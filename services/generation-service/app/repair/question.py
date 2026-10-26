@@ -378,6 +378,7 @@ class QuestionItemRepairer(BaseRepairer):
                             lease_owner=lease_owner,
                             epoch=epoch,
                             parent_operation_id=intent_id,
+                            timeout_seconds=min(self.metadata.timeout_seconds, 180.0),
                         )
                         # Feed approved M3 constraints to Text-01 for bounded regeneration
                         replaced = await _try_gateway_regeneration(

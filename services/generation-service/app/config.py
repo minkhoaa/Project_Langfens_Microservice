@@ -235,13 +235,28 @@ class Settings(BaseSettings):
             (self.benchmark_passage_token_cap, self.benchmark_passage_call_cap, self.benchmark_passage_wall_time_cap_seconds),
             (self.benchmark_questions_token_cap, self.benchmark_questions_call_cap, self.benchmark_questions_wall_time_cap_seconds),
         )
+        quality_first = self.loop_caps_profile_version == "quality_first_13q_v1"
+        if quality_first and (
+            self.benchmark_caps_mode.upper() != "LIMITED" or self.benchmark_monetary_cap_mode.upper() != "LIMITED" or
+            self.loop_max_total_tokens != 1_000_000 or self.reading_paper_run_budget_max_tokens != 1_000_000 or
+            self.legacy_section_token_cap != 1_000_000 or self.legacy_section_call_cap != 1000 or
+            self.legacy_section_wall_time_cap_seconds != 14400 or
+            self.loop_max_total_calls != 1000 or self.reading_paper_run_budget_max_calls != 1000 or
+            self.loop_max_wall_time_seconds != 14400 or self.reading_paper_run_budget_max_wall_time_seconds != 14400
+        ):
+            raise ValueError("Quality-first profile requires exact finite 1M/1000-call/4h run and section limits")
         if (
-            3 * self.legacy_section_token_cap > self.reading_paper_run_budget_max_tokens
-            or 3 * self.legacy_section_call_cap > self.reading_paper_run_budget_max_calls
-            or 3 * self.legacy_section_wall_time_cap_seconds > self.reading_paper_run_budget_max_wall_time_seconds
-            or sum(item[0] for item in legacy_artifacts) > self.legacy_section_token_cap
-            or sum(item[1] for item in legacy_artifacts) > self.legacy_section_call_cap
-            or sum(item[2] for item in legacy_generation_artifacts) > self.legacy_section_wall_time_cap_seconds
+            (not quality_first and 3 * self.legacy_section_token_cap > self.reading_paper_run_budget_max_tokens)
+            or (quality_first and self.legacy_section_token_cap != 1_000_000)
+            or (not quality_first and 3 * self.legacy_section_call_cap > self.reading_paper_run_budget_max_calls)
+            or (quality_first and self.legacy_section_call_cap != 1000)
+            or (not quality_first and 3 * self.legacy_section_wall_time_cap_seconds > self.reading_paper_run_budget_max_wall_time_seconds)
+            or (quality_first and self.legacy_section_wall_time_cap_seconds != 14400)
+            or (not quality_first and sum(item[0] for item in legacy_artifacts) > self.legacy_section_token_cap)
+            or (not quality_first and sum(item[1] for item in legacy_artifacts) > self.legacy_section_call_cap)
+            or (not quality_first and sum(item[2] for item in legacy_generation_artifacts) > self.legacy_section_wall_time_cap_seconds)
+            or (quality_first and any(item[0] > self.legacy_section_token_cap or item[1] > self.legacy_section_call_cap
+                or item[2] > self.legacy_section_wall_time_cap_seconds for item in legacy_artifacts))
             or 3 * self.benchmark_section_token_cap > self.benchmark_child_run_max_tokens
             or 3 * self.benchmark_section_call_cap > self.benchmark_child_run_max_calls
             or 3 * self.benchmark_section_wall_time_cap_seconds > self.benchmark_child_run_max_wall_time_seconds

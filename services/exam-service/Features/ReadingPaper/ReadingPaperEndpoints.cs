@@ -135,12 +135,18 @@ public static class ReadingPaperEndpoints
                 Metadata = new Dictionary<string, string>(s.Metadata ?? new Dictionary<string, string>()) { ["provider"] = provider }
             }).ToList();
         }
-        if (request.AcceptancePolicy is not null)
+        if (request.AcceptancePolicy is not null || request.ExecutionProfile is not null)
         {
-            if (request.AcceptancePolicy != PinnedExecutionPolicy.Acceptance544 || sources.Count != 1)
-                return Results.BadRequest(new { error = "Acceptance policy requires one source and acceptance_5_4_4_v1" });
-            sources = sources.Select(s => s with { Metadata = new Dictionary<string, string>(s.Metadata ?? [])
-                { ["acceptancePolicy"] = request.AcceptancePolicy } }).ToList();
+            if (request.AcceptancePolicy != PinnedExecutionPolicy.Acceptance544 || sources.Count != 1 ||
+                (request.ExecutionProfile is not null && request.ExecutionProfile != PinnedExecutionPolicy.QualityFirst13Q))
+                return Results.BadRequest(new { error = "Execution profile requires one source and acceptance_5_4_4_v1" });
+            sources = sources.Select(s =>
+            {
+                var metadata = new Dictionary<string, string>(s.Metadata ?? [])
+                    { ["acceptancePolicy"] = request.AcceptancePolicy! };
+                if (request.ExecutionProfile is not null) metadata["executionProfile"] = request.ExecutionProfile;
+                return s with { Metadata = metadata };
+            }).ToList();
         }
         if (request.SubmissionAttemptId is not null && (request.SubmissionAttemptId == Guid.Empty || request.AcceptancePolicy != PinnedExecutionPolicy.Acceptance544))
             return Results.BadRequest(new { error = "Explicit submission identity is scoped to acceptance_5_4_4_v1" });

@@ -7,6 +7,7 @@ import logging
 from typing import Any, Dict, List, Optional, Sequence
 from uuid import UUID, uuid4
 
+from app.config import settings
 from app.contracts.issue import Issue, IssueCode
 from app.providers.errors import DeadlineExceededError, ProviderError, TimeoutError as ProviderTimeoutError, TruncatedOutputError
 from app.providers.gateway import ProviderGateway
@@ -131,8 +132,8 @@ class RepairPlanningCapability:
             model_size="large",
             temperature=0.1,
             max_tokens=2048,
-            timeout_seconds=min(timeout_seconds, 60.0),
-            wall_time_reservation_seconds=min(timeout_seconds, 60.0),
+            timeout_seconds=min(timeout_seconds, 180.0 if settings.loop_caps_profile_version == "quality_first_13q_v1" else 60.0),
+            wall_time_reservation_seconds=min(timeout_seconds, 180.0 if settings.loop_caps_profile_version == "quality_first_13q_v1" else 60.0),
             remaining_tokens=remaining_tokens,
             target_model=RepairPlan,
             response_schema=RepairPlan.model_json_schema(),

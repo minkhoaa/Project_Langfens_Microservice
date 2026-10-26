@@ -215,12 +215,13 @@ class LoopPolicy(CanonicalBaseModel):
     ) -> LoopPolicy:
         """Adapts canonical PinnedExecutionPolicy into a bounded LoopPolicy.
 
-        Strictly enforces the unified contract hard ceilings:
+        Strictly enforces the unified contract hard ceilings (with the explicitly
+        scoped quality_first_13q_v1 single-section exception):
         - provider call <= 180s
         - section wall time <= 900s
         - paper wall time <= 2700s (900s * 3)
-        - section token cap <= 100,000
-        - paper token cap <= 300,000 (100,000 * 3)
+        - standard section token cap <= 100,000 and paper cap <= 300,000
+        - quality_first_13q_v1 is exactly one 5/4/4 Section 1 and <= 1,000,000
         No unlimited fallback, silent budget reset, or artificial USD cap.
         Pins the cap snapshot SHA-256 as cap_profile_sha256 and preserves policy_hash.
         """
@@ -229,10 +230,14 @@ class LoopPolicy(CanonicalBaseModel):
             MAX_PROVIDER_CALL_SECONDS,
             MAX_SECTION_WALL_SECONDS,
             MAX_SECTION_TOKEN_CAP,
+            QUALITY_FIRST_PROFILE,
+            QUALITY_FIRST_TOKEN_CAP,
+            QUALITY_FIRST_WALL_SECONDS,
         )
 
         scope_val = scope.value if isinstance(scope, IssueScope) else str(scope).upper()
         is_paper = scope_val == "PAPER"
+        quality_profile = getattr(policy, "execution_profile", None) == QUALITY_FIRST_PROFILE
 
         max_provider_seconds = int(
             min(
@@ -250,7 +255,7 @@ class LoopPolicy(CanonicalBaseModel):
             max_tokens = int(
                 min(
                     int(getattr(policy, "run_token_cap", MAX_SECTION_TOKEN_CAP * 3)),
-                    MAX_SECTION_TOKEN_CAP * 3,
+                    QUALITY_FIRST_TOKEN_CAP if quality_profile else MAX_SECTION_TOKEN_CAP * 3,
                 )
             )
             max_calls = int(getattr(policy, "run_call_cap", 30))
@@ -264,69 +269,67 @@ class LoopPolicy(CanonicalBaseModel):
             max_tokens = int(
                 min(
                     int(getattr(policy, "section_token_cap", MAX_SECTION_TOKEN_CAP)),
-                    MAX_SECTION_TOKEN_CAP,
+                    QUALITY_FIRST_TOKEN_CAP if quality_profile else MAX_SECTION_TOKEN_CAP,
                 )
             )
             max_calls = int(getattr(policy, "section_call_cap", 15))
 
+        if quality_profile:
+            if not is_paper and getattr(policy, "section_index", section_index) not in (None, 1):
+                raise ValueError("Quality-first profile is limited to Section 1")
+            max_wall = min(int(getattr(policy, "section_wall_seconds", QUALITY_FIRST_WALL_SECONDS)), QUALITY_FIRST_WALL_SECONDS)
+            max_calls = int(getattr(policy, "section_call_cap", 1000))
         policy_hash = getattr(policy, "hash", "")
 
         snapshot = {
-            "profileVersion": "pinned-execution-v2",
-            "profileSource": f"PinnedExecutionPolicy ({getattr(policy, 'provider', 'pinned')})",
+            "profileVersion": QUALITY_FIRST_PROFILE if quality_profile else "pinned-execution-v2",
+            "profileSource": ("deploy/envs/loop-caps-quality-first-13q.env" if quality_profile
+                else f"PinnedExecutionPolicy ({getattr(policy, 'provider', 'pinned')})"),
             "policyHash": policy_hash,
             "benchmarkMode": "LIMITED",
             "benchmarkMonetaryCapMode": "LIMITED",
             "caps": {
-                "loopMaxVersions": 3,
-                "loopMaxGeneratedVersions": 3,
-                "loopMaxRepairAttemptsPerVersion": 2,
+                "loopMaxVersions": 10 if quality_profile else 3,
+                "loopMaxGeneratedVersions": 10 if quality_profile else 3,
+                "loopMaxRepairAttemptsPerVersion": 8 if quality_profile else 2,
                 "loopMaxTotalRepairs": getattr(policy, "max_repairs", 2),
                 "loopMaxConsecutiveNoProgress": 2,
                 "loopMaxOscillationCycles": 2,
                 "loopMaxTotalCalls": max_calls,
                 "loopMaxTotalTokens": max_tokens,
                 "loopMaxWallTimeSeconds": max_wall,
-                "generateTokenReservation": min(15_000, max_tokens),
-                "passageGenerateTokenReservation": min(15_000, max_tokens),
-                "evaluateTokenReservation": min(10_000, max_tokens),
-                "repairTokenReservation": min(15_000, max_tokens),
+                "generateTokenReservation": min(QUALITY_FIRST_TOKEN_CAP if quality_profile else 15_000, max_tokens),
+                "passageGenerateTokenReservation": min(QUALITY_FIRST_TOKEN_CAP if quality_profile else 15_000, max_tokens),
+                "evaluateTokenReservation": min(QUALITY_FIRST_TOKEN_CAP if quality_profile else 10_000, max_tokens),
+                "repairTokenReservation": min(QUALITY_FIRST_TOKEN_CAP if quality_profile else 15_000, max_tokens),
                 "loopOperationWallReservationSeconds": max_provider_seconds,
                 "loopMaxResponseBytes": 500_000,
-                "evaluatorSemanticTimeoutSeconds": 30.0,
-                "evaluatorStageTimeoutSeconds": 60.0,
+                "evaluatorSemanticTimeoutSeconds": 360.0 if quality_profile else 30.0,
+                "evaluatorStageTimeoutSeconds": 360.0 if quality_profile else 60.0,
                 "evaluatorDeterministicTimeoutSeconds": 5.0,
-                "repairTimeoutSeconds": 30.0,
+                "repairTimeoutSeconds": 360.0 if quality_profile else 30.0,
                 "repairMaxTokensPerAttempt": 3000,
                 "evaluatorMaxTokensPerEvaluation": 4000,
                 "standaloneRunBudgetCapCalls": max_calls,
                 "standaloneRunBudgetCapTokens": max_tokens,
                 "standaloneRunBudgetCapWallTimeSeconds": max_wall,
-                "passageGenerateMaxTokens": min(15_000, max_tokens),
+                "passageGenerateMaxTokens": min(
+                    int(getattr(settings, "passage_generate_max_tokens", 2500)) if quality_profile else 15_000,
+                    max_tokens),
                 "benchmarkMode": "LIMITED",
                 "benchmarkMonetaryCapMode": "LIMITED",
             },
         }
 
-        expected_sha = cap_snapshot_sha256(snapshot)
+        overrides.setdefault("generate_reservation_cap", "generateTokenReservation")
+        overrides.setdefault("policy_hash", policy_hash)
+        return cls.from_cap_snapshot(snapshot, **overrides)
+    def bound_token_reservation(self, reservation: int, tokens_used: int) -> int:
+        """Quality-first stages share the finite remainder; zero never means unlimited."""
+        if self.cap_profile_version == "quality_first_13q_v1" and reservation > 0:
+            return min(reservation, max(1, self.max_total_tokens - tokens_used))
+        return reservation
 
-        return cls(
-            max_total_calls=max_calls,
-            max_total_tokens=max_tokens,
-            max_wall_time_seconds=max_wall,
-            operation_wall_reservation_seconds=max_provider_seconds,
-            generate_token_reservation=min(15_000, max_tokens),
-            evaluate_token_reservation=min(10_000, max_tokens),
-            repair_token_reservation=min(15_000, max_tokens),
-            max_repair_attempts_per_version=getattr(policy, "max_repairs", 2),
-            max_total_repairs=getattr(policy, "max_repairs", 2),
-            cap_profile_version="pinned-execution-v2",
-            cap_profile_source=f"PinnedExecutionPolicy ({getattr(policy, 'provider', 'pinned')})",
-            cap_profile_sha256=expected_sha,
-            cap_profile_snapshot=snapshot,
-            policy_hash=policy_hash,
-            **overrides,
-        )
     @property
     def is_unlimited(self) -> bool:
         return self.max_total_calls <= 0 and self.max_total_tokens <= 0 and self.max_wall_time_seconds <= 0

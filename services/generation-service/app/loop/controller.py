@@ -110,6 +110,7 @@ class LoopController:
             tokens = (self.policy.repair_token_reservation if kind == DecisionType.REPAIR
                       else self.policy.generate_token_reservation)
             b = context.budget_tracker
+            tokens = self.policy.bound_token_reservation(tokens, b.tokens_used)
             if not self.policy.is_unlimited and self.policy.max_total_calls > 0 and b.calls_used + 1 > self.policy.max_total_calls:
                 return fail(LoopReason.CALL_CAP, "next operation would exceed call cap")
             if not self.policy.is_unlimited and self.policy.max_total_tokens > 0 and b.tokens_used + tokens > self.policy.max_total_tokens:

@@ -118,7 +118,9 @@ public sealed record PinnedExecutionPolicy(
     [property: JsonPropertyName("paperMaxWords")] int PaperMaxWords,
     [property: JsonPropertyName("requireBlindSolver")] bool RequireBlindSolver,
     [property: JsonPropertyName("blueprintMode")] string BlueprintMode,
-    [property: JsonPropertyName("sections")] IReadOnlyList<SectionPolicyConfig> Sections
+    [property: JsonPropertyName("sections")] IReadOnlyList<SectionPolicyConfig> Sections,
+    [property: JsonPropertyName("executionProfile")]
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] string? ExecutionProfile = null
 )
 {
     public static PinnedExecutionPolicy CreateDefault(string provider = "minimax") => new(
@@ -180,17 +182,33 @@ public sealed record PinnedExecutionPolicy(
     );
 
     public const string Acceptance544 = "acceptance_5_4_4_v1";
+    public const string QualityFirst13Q = "quality_first_13q_v1";
 
     public static PinnedExecutionPolicy CreateForSources(string provider, IReadOnlyList<ReadingSource>? sources)
     {
-        var requested = sources?.Select(s => s.Metadata?.GetValueOrDefault("acceptancePolicy")).ToArray() ?? [];
-        if (requested.All(v => v == null)) return CreateDefault(provider);
-        if (requested.Length != 1 || requested[0] != Acceptance544)
-            throw new InvalidOperationException("Acceptance policy requires exactly one source and a recognized policy identity");
+        var acceptance = sources?.Select(s => s.Metadata?.GetValueOrDefault("acceptancePolicy")).ToArray() ?? [];
+        var profile = sources?.Select(s => s.Metadata?.GetValueOrDefault("executionProfile")).ToArray() ?? [];
+        if (acceptance.All(v => v == null) && profile.All(v => v == null)) return CreateDefault(provider);
+        if (acceptance.Length != 1 || acceptance[0] != Acceptance544 || profile.Length != 1 ||
+            (profile[0] is not null and not QualityFirst13Q))
+            throw new InvalidOperationException("Execution profile requires exactly one source and acceptance_5_4_4_v1");
         var standard = CreateDefault(provider);
-        return standard with { BlueprintMode = Acceptance544, ProviderCallSeconds = 60,
+        var quality = profile[0] == QualityFirst13Q;
+        return standard with {
+            BlueprintMode = Acceptance544,
+            ProviderCallSeconds = quality ? 180 : 60,
+            SectionWallSeconds = quality ? 14400 : standard.SectionWallSeconds,
+            SectionTokenCap = quality ? 1000000 : standard.SectionTokenCap,
+            RunTokenCap = quality ? 1000000 : standard.RunTokenCap,
+            RunWallSeconds = quality ? 14400 : standard.RunWallSeconds,
+            MaxCandidates = quality ? 8 : standard.MaxCandidates,
+            MaxRepairs = quality ? 8 : standard.MaxRepairs,
+            MaxEvaluationsPerArtifact = quality ? 32 : standard.MaxEvaluationsPerArtifact,
+            MaxRecoveryAttempts = quality ? 8 : standard.MaxRecoveryAttempts,
+            ExecutionProfile = profile[0],
             Sections = [standard.Sections[0] with { Groups = [
-                new("TRUE_FALSE_NOT_GIVEN", 5), new("TABLE_COMPLETION", 4), new("FLOW_CHART", 4)] }] };
+                new("TRUE_FALSE_NOT_GIVEN", 5), new("TABLE_COMPLETION", 4), new("FLOW_CHART", 4)] }]
+        };
     }
 
     public string ComputeHash()

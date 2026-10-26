@@ -105,6 +105,14 @@ class CrashAfterQuestionAckClient(CheckpointClient):
 
 
 class DurableTargetTransport(TargetTransport):
+    def conservative_token_reservation(self, request):
+        # Scripted admission reproduces the exact LIVE allocation, not model quality.
+        if request.artifact_id.startswith("passage:"):
+            return 16_891
+        if self.scenario == "budget" and request.capability == Capability.SOLVE_ITEM:
+            return 1_000_001  # Fail before dispatch under the strict shared quality budget.
+        return super().conservative_token_reservation(request)
+
     def __init__(self, client, run, scenario):
         super().__init__([], scenario)
         self.client, self.run = client, run
@@ -160,6 +168,8 @@ class DurableTargetTransport(TargetTransport):
 
 class RecordingGateway(ProviderGateway):
     async def execute(self, request, **kwargs):
+        assert request.timeout_seconds == 180, (request.capability, request.timeout_seconds)
+        assert request.wall_time_reservation_seconds == 180, (request.capability, request.wall_time_reservation_seconds)
         path = Path(os.environ["SECTION1_FIXTURE_EVIDENCE"]) / f"{request.run_id}-requests.jsonl"
         with path.open("a") as stream:
             stream.write(json.dumps({"operation": request.operation_id, "messages": [m.model_dump(mode="json") for m in request.messages]}) + "\n")
@@ -208,6 +218,10 @@ def provision():
     # or ad-hoc cap overrides. The host disables credential .env loading only.
     settings = Settings()
     profile = settings.loop_caps_profile_json
+    dotnet_profile = fixture("/fixture/cap-profile")
+    assert settings.loop_caps_profile_version == policy.execution_profile == "quality_first_13q_v1"
+    assert profile == dotnet_profile["json"]
+    assert settings.loop_caps_profile_sha256 == dotnet_profile["sha256"]
     fixture("/fixture/provision", {"request": request.model_dump(mode="json", by_alias=True),
         "capProfileJson": profile, "capProfileSha256": hashlib.sha256(profile.encode()).hexdigest()})
     client = CrashAfterQuestionAckClient()
@@ -293,7 +307,18 @@ def verify_completed(run):
         durable = operations[resumed.operationId]
         assert resumed.parentOperationId == durable["parentOperationId"], resumed.operationId
         assert resumed.sectionId == durable["sectionId"], resumed.operationId
-    caps = json.loads(state.budgetProfileJson)["caps"]
+    pinned = json.loads(state.budgetProfileJson)
+    caps = pinned["caps"]
+    assert pinned["profileVersion"] == "quality_first_13q_v1"
+    assert snapshot["run"]["budgetCapTokens"] == caps["standaloneRunBudgetCapTokens"] == 1_000_000
+    assert snapshot["run"]["budgetCapCalls"] == caps["standaloneRunBudgetCapCalls"] == 1000
+    assert snapshot["run"]["budgetCapWallTimeSeconds"] == 14_400
+    assert {a["scopeId"] for a in snapshot["allocations"] if a["scopeType"] == "SECTION"} == {"1", "section_1"}
+    passage_call = next(op for op in operations.values() if op["operationType"] == "PROVIDER_CALL" and op["artifactId"] == passage.artifact_id)
+    passage_parent = operations[passage_call["parentOperationId"]]
+    assert passage_call["tokenReservation"] == 16_891
+    assert passage_parent["tokenReservation"] == caps["passageGenerateTokenReservation"] == 1_000_000
+    assert passage_parent["wallTimeReservationSeconds"] == 900
     for allocation in snapshot["allocations"]:
         if allocation["scopeType"] == "SECTION":
             prefix = "legacySection"
@@ -384,6 +409,58 @@ def competing_parent_grants(request):
     print("CONCURRENCY_OK exactly one near-cap grant; no acceptance or transport", flush=True)
 
 
+def quality_parent_envelopes(output):
+    """Real PostgreSQL admission: bounded five-call generation and two-call repair/evaluation."""
+    endpoint = "/api/internal/reading-paper/checkpoints/grant-operation"
+    evidence = []
+    for kind, count, tokens, wall in (("GENERATE", 5, 16_891, 180),
+                                     ("REPAIR", 2, 60_000, 180), ("EVALUATE", 2, 60_000, 180)):
+        request = provision()
+        run = request.run_id
+        parent = {"runId": run, "epoch": 1, "leaseOwner": str(request.lease_owner),
+            "operationId": f"bounded-{kind}", "operationType": kind, "requestHash": f"bounded-{kind}",
+            "tokenReservation": count * tokens, "wallTimeReservationSeconds": count * wall,
+            "sectionId": "1", "artifactId": f"passage:{run}:1"}
+        fixture(endpoint, parent)
+        for number in range(count):
+            fixture(endpoint, dict(parent, operationId=f"bounded-{kind}-child-{number}",
+                operationType="PROVIDER_CALL", parentOperationId=parent["operationId"],
+                requestHash=f"child-{number}", tokenReservation=tokens, wallTimeReservationSeconds=wall))
+        before = fixture(f"/fixture/snapshot/{run}")
+        with pytest.raises(httpx.HTTPStatusError) as rejected:
+            fixture(endpoint, dict(parent, operationId=f"bounded-{kind}-overflow", operationType="PROVIDER_CALL",
+                parentOperationId=parent["operationId"], requestHash="overflow", tokenReservation=1,
+                wallTimeReservationSeconds=1))
+        assert rejected.value.response.status_code == 422
+        assert fixture(f"/fixture/snapshot/{run}") == before
+        assert before["run"]["budgetUsedTokens"] == count * tokens
+        evidence.append({"kind": kind, "children_admitted": count, "child_tokens": tokens,
+            "parent_tokens": count * tokens, "parent_wall_seconds": count * wall,
+            "overflow_denied": True, "transport_calls": 0})
+    request = provision()
+    oversized = {"runId": request.run_id, "epoch": 1, "leaseOwner": str(request.lease_owner),
+        "operationId": "over-one-million", "operationType": "PROVIDER_CALL", "requestHash": "over-one-million",
+        "tokenReservation": 1_000_001, "wallTimeReservationSeconds": 1, "sectionId": "1",
+        "artifactId": f"passage:{request.run_id}:1"}
+    before = fixture(f"/fixture/snapshot/{request.run_id}")
+    with pytest.raises(httpx.HTTPStatusError) as rejected:
+        fixture(endpoint, oversized)
+    assert rejected.value.response.status_code == 422
+    assert fixture(f"/fixture/snapshot/{request.run_id}") == before
+    for scope in ("2", "section_2"):
+        with pytest.raises(httpx.HTTPStatusError) as out_of_scope:
+            fixture("/api/internal/reading-paper/checkpoints/budgets/allocate", {
+                "runId": request.run_id, "epoch": 1, "leaseOwner": str(request.lease_owner),
+                "allocations": [{"scopeType": "SECTION", "scopeId": scope,
+                    "tokenCap": 1_000_000, "callCap": 1000, "wallTimeCapSeconds": 14_400}]})
+        assert out_of_scope.value.response.status_code == 422
+        assert fixture(f"/fixture/snapshot/{request.run_id}") == before
+    (output / "quality-budget-admission.json").write_text(json.dumps({"bounded_parents": evidence,
+        "run_cap_tokens": 1_000_000, "reservation_1000001_denied": True,
+        "section_2_allocation_denied": True}, indent=2))
+    print("QUALITY_BUDGET_OK five generation children; two repair/evaluation children; strict 1M overflow denied", flush=True)
+
+
 def successor_postgres_simulation(output):
     """Real predecessor reconciliation + real job-create route, without workers."""
     from concurrent.futures import ThreadPoolExecutor
@@ -397,10 +474,12 @@ def successor_postgres_simulation(output):
     before = marker.read_bytes()
     payload = {"topic": "Benchmark successor simulation", "sources": [{"pmcid": "PMC1234567", "title": "Offline simulation",
         "url": "https://example.invalid", "license": "CC BY 4.0", "wordCount": 800}],
-        "provider": "minimax", "acceptancePolicy": "acceptance_5_4_4_v1", "submissionAttemptId": attempt}
+        "provider": "minimax", "acceptancePolicy": "acceptance_5_4_4_v1",
+        "executionProfile": "quality_first_13q_v1", "submissionAttemptId": attempt}
     authorization = {"action": "SUBMIT_SUCCESSOR", "authorized_by": "OFFLINE_SIMULATION_ONLY", "attempt_id": attempt,
         "expires_at": time.time() + 3600, "historical_marker_sha256": hashlib.sha256(before).hexdigest(),
-        "payload_sha256": digest(payload), "source_sha": "offline-simulation", "policy_id": "acceptance_5_4_4_v1"}
+        "payload_sha256": digest(payload), "source_sha": "offline-simulation", "policy_id": "acceptance_5_4_4_v1",
+        "execution_profile_id": "quality_first_13q_v1"}
     sends = []
     def reconcile(job):
         return fixture(f"/fixture/terminal-proof/{job}")
@@ -479,10 +558,14 @@ def run_section1_postgres_pipeline():
     (output / "positive-final.json").write_text(json.dumps(final, indent=2))
     (output / "acceptance.json").write_text(json.dumps({"run_id": run, "accepted_questions": 13,
         "mandatory_evaluator_passes": 78, "physical_calls": expected_calls, "crash_boundary": boundary,
+        "execution_profile": request.policy.execution_profile, "run_token_cap": 1_000_000,
+        "original_passage_child_reservation": 16_891, "passage_parent_reservation": 1_000_000,
+        "cap_profile_sha256": Settings().loop_caps_profile_sha256,
         "policy_hash": request.policy.hash, "profile_hash": CrashAfterQuestionAckClient().resume_state(run).budgetProfileSha256,
         "mode": "SCRIPTED_TRANSPORT_POSTGRES_HTTP_REAL_PIPELINE"}, indent=2))
     negative_authority(provision())
     competing_parent_grants(provision())
+    quality_parent_envelopes(output)
     for scenario in ("budget", "unknown"):
         bad = provision()
         child(bad.run_id, scenario)

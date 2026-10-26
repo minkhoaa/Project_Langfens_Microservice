@@ -20,7 +20,7 @@ from __future__ import annotations
 
 import hashlib
 from typing import Any, Literal, Tuple
-from pydantic import ConfigDict, Field, field_validator, model_validator
+from pydantic import ConfigDict, Field, field_validator, model_serializer, model_validator
 
 from app.contracts.artifact import canonical_json_dump
 from app.contracts.base import CanonicalBaseModel
@@ -30,6 +30,9 @@ from app.contracts.question_type import QuestionPromptFamily
 MAX_PROVIDER_CALL_SECONDS = 180
 MAX_SECTION_WALL_SECONDS = 900
 MAX_SECTION_TOKEN_CAP = 100_000
+QUALITY_FIRST_PROFILE = "quality_first_13q_v1"
+QUALITY_FIRST_TOKEN_CAP = 1_000_000
+QUALITY_FIRST_WALL_SECONDS = 14_400
 
 # Question numbering domain shared with the .NET blueprint and paper contracts.
 MIN_QUESTION_NUMBER = 1
@@ -214,16 +217,16 @@ class PinnedExecutionPolicy(CanonicalBaseModel):
     section_wall_seconds: float = Field(
         default=float(MAX_SECTION_WALL_SECONDS),
         gt=0.0,
-        le=MAX_SECTION_WALL_SECONDS,
+        le=QUALITY_FIRST_WALL_SECONDS,
         alias="sectionWallSeconds",
     )
     section_token_cap: int = Field(
         default=MAX_SECTION_TOKEN_CAP,
         gt=0,
-        le=MAX_SECTION_TOKEN_CAP,
+        le=QUALITY_FIRST_TOKEN_CAP,
         alias="sectionTokenCap",
     )
-    run_token_cap: int = Field(default=MAX_SECTION_TOKEN_CAP * MAX_SECTION_INDEX, gt=0, alias="runTokenCap")
+    run_token_cap: int = Field(default=MAX_SECTION_TOKEN_CAP * MAX_SECTION_INDEX, gt=0, le=QUALITY_FIRST_TOKEN_CAP, alias="runTokenCap")
     run_wall_seconds: float = Field(
         default=float(MAX_SECTION_WALL_SECONDS * MAX_SECTION_INDEX),
         gt=0.0,
@@ -259,6 +262,7 @@ class PinnedExecutionPolicy(CanonicalBaseModel):
     paper_max_words: int = Field(default=2750, gt=0, alias="paperMaxWords")
     require_blind_solver: Literal[True] = Field(default=True, alias="requireBlindSolver")
     blueprint_mode: str = Field(default="dynamic", alias="blueprintMode")
+    execution_profile: str | None = Field(default=None, alias="executionProfile")
 
     sections: Tuple[SectionConfig, ...] = Field(default_factory=demo_sections, min_length=1)
     @field_validator("provider")
@@ -280,6 +284,20 @@ class PinnedExecutionPolicy(CanonicalBaseModel):
             if len(self.sections) != 1 or self.sections[0].index != 1 or self.sections[0].start_number != 1 or [
                 (g.question_type.value, g.count) for g in self.sections[0].groups] != expected:
                 raise ValueError("Acceptance policy requires exact Section 1 5/4/4 allocation")
+        if self.execution_profile is not None:
+            if self.execution_profile != QUALITY_FIRST_PROFILE or self.blueprint_mode != "acceptance_5_4_4_v1":
+                raise ValueError("Unknown or incompatible execution profile")
+            if (len(self.sections) != 1 or self.sections[0].index != 1 or self.sections[0].start_number != 1 or
+                [(g.question_type.value, g.count) for g in self.sections[0].groups] != [
+                    ("TRUE_FALSE_NOT_GIVEN", 5), ("TABLE_COMPLETION", 4), ("FLOW_CHART", 4)] or
+                self.section_token_cap != QUALITY_FIRST_TOKEN_CAP or self.run_token_cap != QUALITY_FIRST_TOKEN_CAP or
+                self.section_wall_seconds != QUALITY_FIRST_WALL_SECONDS or self.run_wall_seconds != QUALITY_FIRST_WALL_SECONDS or
+                self.max_candidates != 8 or self.max_repairs != 8 or self.max_evaluations_per_artifact != 32 or
+                self.max_recovery_attempts != 8):
+                raise ValueError("Quality-first profile requires exact finite Section 1 5/4/4 and 1M/4h limits")
+        elif (self.section_token_cap > MAX_SECTION_TOKEN_CAP or self.run_token_cap > MAX_SECTION_TOKEN_CAP * MAX_SECTION_INDEX or
+              self.section_wall_seconds > MAX_SECTION_WALL_SECONDS or self.run_wall_seconds > MAX_SECTION_WALL_SECONDS * MAX_SECTION_INDEX):
+            raise ValueError("Execution policy exceeds standard resource ceilings")
         ordered = sorted(self.sections, key=lambda section: section.index)
         if [section.index for section in ordered] != list(range(
             ordered[0].index,
@@ -296,10 +314,19 @@ class PinnedExecutionPolicy(CanonicalBaseModel):
             expected_start = section.start_number + section.question_count
         return self
 
+    @model_serializer(mode="wrap")
+    def _serialize_without_unselected_execution_profile(self, handler):
+        data = handler(self)
+        if self.execution_profile is None:
+            data.pop("execution_profile", None)
+            data.pop("executionProfile", None)
+        return data
+
     # ── Canonical wire form ────────────────────────────────────────────────
     def to_wire_dict(self) -> dict:
         """The exact camelCase dict .NET persists and hashes."""
-        return self.model_dump(mode="json", by_alias=True)
+        # Null optional identity preserves the pre-field canonical bytes/hash for historical policies.
+        return self.model_dump(mode="json", by_alias=True, exclude_none=True)
 
     @property
     def canonical_json(self) -> str:
@@ -328,6 +355,8 @@ class PinnedExecutionPolicy(CanonicalBaseModel):
     @property
     def section_call_cap(self) -> int:
         """Provider calls one section may make, derived from the bounded knobs."""
+        if self.execution_profile == QUALITY_FIRST_PROFILE:
+            return 1000
         return (
             1  # one passage draft
             + self.max_candidates  # bounded candidate pools

@@ -453,8 +453,11 @@ class BoundedLoopRuntime:
                 break
             selected |= descendants
         provider_types = {"PROVIDER_CALL", "LLM", "LLM_CALL", "LLM_PASSAGE"}
-        if not any(all_ops[oid].operationType in provider_types for oid in selected):
+        if (not any(all_ops[oid].operationType in provider_types for oid in selected)
+                and self.policy.cap_profile_version != "quality_first_13q_v1"):
             return False
+        # Quality-first's large envelopes must also release authoritative known-zero
+        # composition work. charge() below still retains every UNKNOWN reservation.
         children: dict[str, list[str]] = {}
         for oid in selected:
             parent = all_ops[oid].parentOperationId
@@ -471,7 +474,8 @@ class BoundedLoopRuntime:
             # cannot release the unused portion of a provider reservation.
             known = (op.status.upper() == "COMPLETED" and accounting != "UNKNOWN" and
                      (accounting in {"REPORTED", "RECONCILED"}
-                      or op.operationType not in provider_types))
+                      or (op.operationType not in provider_types
+                          and self.policy.cap_profile_version != "quality_first_13q_v1")))
             own = used if known else max(used, reservation)
             child_total = sum(charge(cid, path | {oid}) for cid in children.get(oid, []))
             return max(own, child_total)
@@ -597,20 +601,26 @@ class BoundedLoopRuntime:
 
     def _intent(self, kind: str, version: int, tokens: int, identity: str, extra: Any) -> OperationIntent:
         op_id = f"loop:{self.context.run_id}:{self.context.target_artifact_id}:{kind}:{version}:{identity}"
+        if self.policy.cap_profile_version == "quality_first_13q_v1" and tokens > 0:
+            # Envelopes overlap under one strict cap, not arbitrary per-stage subcaps.
+            # Replay retains the durable allocation even after child usage was reconciled.
+            prior = self._operations.get(op_id)
+            tokens = prior.tokenReservation if prior else self.policy.bound_token_reservation(
+                tokens, self.context.budget_tracker.tokens_used)
         return OperationIntent.create(
             operation_id=op_id, operation_type=kind, run_id=self.context.run_id,
             target_artifact_id=self.context.target_artifact_id, expected_version=version,
             token_reservation=tokens,
             wall_time_reservation_seconds=(
                 (
-                    # Account for at most 3 bounded passage calls (initial + quantity guard + word-count guard)
-                    # at up to 180s per call, while respecting finite run cap if configured.
+                    # Quality-first reserves a conservative five-call envelope. Current
+                    # generation has three calls (initial plus one re-ask per guard).
                     min(
-                        3 * min(self.policy.operation_wall_reservation_seconds, 180.0),
+                        (5 if self.policy.cap_profile_version == "quality_first_13q_v1" else 3) * min(self.policy.operation_wall_reservation_seconds, 180.0),
                         float(self.policy.max_wall_time_seconds),
                     )
                     if (not self.policy.is_unlimited and self.policy.max_wall_time_seconds > 0)
-                    else 3 * min(self.policy.operation_wall_reservation_seconds, 180.0)
+                    else (5 if self.policy.cap_profile_version == "quality_first_13q_v1" else 3) * min(self.policy.operation_wall_reservation_seconds, 180.0)
                 )
                 if (
                     kind == "GENERATE"
@@ -624,11 +634,13 @@ class BoundedLoopRuntime:
                     # Mirror child ceiling: up to 120s for Question Candidate GENERATE
                     # bounded by policy wall reservation and finite run cap.
                     min(
-                        min(self.policy.operation_wall_reservation_seconds, 120.0),
+                        min(self.policy.operation_wall_reservation_seconds,
+                            180.0 if self.policy.cap_profile_version == "quality_first_13q_v1" else 120.0),
                         float(self.policy.max_wall_time_seconds),
                     )
                     if (not self.policy.is_unlimited and self.policy.max_wall_time_seconds > 0)
-                    else min(self.policy.operation_wall_reservation_seconds, 120.0)
+                    else min(self.policy.operation_wall_reservation_seconds,
+                        180.0 if self.policy.cap_profile_version == "quality_first_13q_v1" else 120.0)
                 )
                 if (
                     kind == "GENERATE"
@@ -638,7 +650,11 @@ class BoundedLoopRuntime:
                         or str(getattr(self.context, "scope", "")).upper() == "QUESTION"
                     )
                 )
-                else min(self.policy.operation_wall_reservation_seconds, 60.0)
+                else (
+                    min(2 * min(self.policy.operation_wall_reservation_seconds, 180.0), 360.0)
+                    if self.policy.cap_profile_version == "quality_first_13q_v1" and kind in ("REPAIR", "EVALUATE")
+                    else min(self.policy.operation_wall_reservation_seconds, 60.0)
+                )
                 if kind in ("GENERATE", "REPAIR", "EVALUATE")
                 else 0.0
             ),
@@ -938,7 +954,12 @@ class BoundedLoopRuntime:
             self.context.input_dependencies = tuple(refs)
         issues = self.ledger_mgr.get_unresolved_blockers() if repair else []
         intent = self._intent("REPAIR" if repair else "GENERATE", version,
-                              self.policy.repair_token_reservation if repair else self.policy.generate_token_reservation,
+                              self.policy.repair_token_reservation if repair else (
+                                  self.policy.cap_profile_snapshot.get("caps", {}).get(
+                                      self.policy.generate_reservation_cap, self.policy.generate_token_reservation)
+                                  if self.policy.generate_reservation_cap == "passageGenerateTokenReservation"
+                                  else self.policy.generate_token_reservation
+                              ),
                               self.repairer.repairer_version if repair else self.generator.version,
                               {"parents": [r.model_dump(mode="json") for r in self.context.input_dependencies],
                                "previous": old.content_hash if old else None,
@@ -1214,8 +1235,13 @@ class BoundedLoopRuntime:
                     # hanging evaluator pass through; the test demands the strictest
                     # bound wins so a runaway evaluator is killed and recorded as a
                     # fail-closed EVALUATOR_ERROR with TimeoutError evidence.
+                    quality_first = self.policy.cap_profile_version == "quality_first_13q_v1"
+                    # Blind solve plus independent verification can consume two separately
+                    # bounded 180s provider calls under one EVALUATE parent.
+                    operation_timeout = (2 * min(self.policy.operation_wall_reservation_seconds, 180.0)
+                        if quality_first else self.policy.operation_wall_reservation_seconds)
                     eval_timeout_candidates = [
-                        self.policy.operation_wall_reservation_seconds,
+                        operation_timeout,
                         self.policy.evaluator_semantic_timeout_seconds,
                     ]
                     if ev_meta_timeout > 0:

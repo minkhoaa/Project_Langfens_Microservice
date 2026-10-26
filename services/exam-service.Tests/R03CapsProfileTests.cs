@@ -142,6 +142,67 @@ public class R03CapsProfileTests
             "Approved cap-profile env file 'deploy/envs/loop-caps.env' was not found above " + AppContext.BaseDirectory);
     }
 
+    [Fact]
+    public void QualityFirstHttpTimeoutIncludesFiniteRunHeadroomWhileStandardRemains45Minutes()
+    {
+        var qualityPath = LocateDeployEnvFile().Replace("loop-caps.env", "loop-caps-quality-first-13q.env", StringComparison.Ordinal);
+        var values = File.ReadAllLines(qualityPath).Where(line => line.Length > 0 && !line.StartsWith('#'))
+            .Select(line => line.Split('=', 2)).ToDictionary(parts => parts[0], parts => (string?)parts[1], StringComparer.Ordinal);
+        var quality = ReadingPaperCapsProfile.FromConfiguration(new ConfigurationBuilder().AddInMemoryCollection(values).Build());
+        var qualityTimeouts = ReadingPaperCapsProfile.GetHttpTimeouts(quality);
+        Assert.Equal(TimeSpan.FromSeconds(14520), qualityTimeouts.RequestTimeout);
+        Assert.True(qualityTimeouts.CircuitSamplingDuration >= TimeSpan.FromTicks(2 * qualityTimeouts.AttemptTimeout.Ticks));
+
+        var standardTimeouts = ReadingPaperCapsProfile.GetHttpTimeouts(Approved());
+        Assert.Equal(TimeSpan.FromMinutes(45), standardTimeouts.RequestTimeout);
+        Assert.Equal(TimeSpan.FromMinutes(90), standardTimeouts.CircuitSamplingDuration);
+    }
+
+    [Theory]
+    [InlineData("LOOP_MAX_TOTAL_CALLS", "999", 1000, 999)]
+    [InlineData("LOOP_MAX_TOTAL_CALLS", "1001", 1001, 1001)]
+    [InlineData("READING_PAPER_RUN_BUDGET_MAX_CALLS", "999", 999, 999)]
+    [InlineData("READING_PAPER_RUN_BUDGET_MAX_CALLS", "1001", 1001, 1001)]
+    [InlineData("LOOP_MAX_WALL_TIME_SECONDS", "900", 900, 900)]
+    [InlineData("LOOP_MAX_WALL_TIME_SECONDS", "14401", 14401, 14401)]
+    [InlineData("READING_PAPER_RUN_BUDGET_MAX_WALL_TIME_SECONDS", "900", 900, 900)]
+    [InlineData("READING_PAPER_RUN_BUDGET_MAX_WALL_TIME_SECONDS", "14401", 14400, 14401)]
+    public void QualityProfileRejectsLoopAndRunCallWallDrift(string key, string value, int loopCap, int runCap)
+    {
+        var path = LocateDeployEnvFile().Replace("loop-caps.env", "loop-caps-quality-first-13q.env", StringComparison.Ordinal);
+        var values = File.ReadAllLines(path).Where(line => line.Length > 0 && !line.StartsWith('#'))
+            .Select(line => line.Split('=', 2)).ToDictionary(parts => parts[0], parts => (string?)parts[1], StringComparer.Ordinal);
+        values["LOOP_MAX_TOTAL_CALLS"] = loopCap.ToString(CultureInfo.InvariantCulture);
+        values["READING_PAPER_RUN_BUDGET_MAX_CALLS"] = runCap.ToString(CultureInfo.InvariantCulture);
+        values["BENCHMARK_CHILD_RUN_MAX_CALLS"] = Math.Min(loopCap, runCap).ToString(CultureInfo.InvariantCulture);
+        values["LOOP_MAX_WALL_TIME_SECONDS"] = loopCap.ToString(CultureInfo.InvariantCulture);
+        values["READING_PAPER_RUN_BUDGET_MAX_WALL_TIME_SECONDS"] = runCap.ToString(CultureInfo.InvariantCulture);
+        values["BENCHMARK_CHILD_RUN_MAX_WALL_TIME_SECONDS"] = Math.Min(loopCap, runCap).ToString(CultureInfo.InvariantCulture);
+        values[key] = value;
+        Assert.Throws<InvalidOperationException>(() => ReadingPaperCapsProfile.FromConfiguration(
+            new ConfigurationBuilder().AddInMemoryCollection(values).Build()));
+    }
+
+    [Fact]
+    public void QualityFirstDeploymentProfileIsFiniteAndHasSingleSectionArtifactEnvelope()
+    {
+        var path = LocateDeployEnvFile().Replace("loop-caps.env", "loop-caps-quality-first-13q.env", StringComparison.Ordinal);
+        var values = File.ReadAllLines(path).Where(line => line.Length > 0 && !line.StartsWith('#'))
+            .Select(line => line.Split('=', 2)).ToDictionary(parts => parts[0], parts => (string?)parts[1], StringComparer.Ordinal);
+        var profile = ReadingPaperCapsProfile.FromConfiguration(
+            new ConfigurationBuilder().AddInMemoryCollection(values).Build());
+        Assert.Equal("quality_first_13q_v1", profile.Version);
+        Assert.Equal("deploy/envs/loop-caps-quality-first-13q.env", profile.Source);
+        Assert.Equal(1_000_000, profile.RunBudgetCapTokens);
+        Assert.Equal(1000, profile.RunBudgetCapCalls);
+        Assert.Equal("LIMITED", profile.BenchmarkMode);
+        Assert.Equal(1_000_000, profile.Caps["passageGenerateTokenReservation"]);
+        Assert.Equal(1_000_000, profile.Caps["legacyArtifactPassageTokenCap"]);
+        Assert.Equal(1_000_000, profile.Caps["legacyArtifactQuestionsTokenCap"]);
+        Assert.Equal(1_000_000, profile.Caps["legacyArtifactSolverTokenCap"]);
+        Assert.Equal(1_000_000, profile.Caps["legacyArtifactReviewTokenCap"]);
+    }
+
     // ── T1: config omission is rejected, not silently defaulted ──────────────
 
     [Theory]

@@ -18,6 +18,24 @@ public class Section1ExecutionPolicySnapshotTests
     }
 
     [Fact]
+    public void Quality_First_Profile_Requires_Explicit_Source_Selector_And_Uses_Finite_One_Million_Caps()
+    {
+        var metadata = new Dictionary<string, string>
+        {
+            ["acceptancePolicy"] = PinnedExecutionPolicy.Acceptance544,
+            ["executionProfile"] = PinnedExecutionPolicy.QualityFirst13Q
+        };
+        var source = new ReadingSource("PMC1234567", "source", null, "https://example.test", "CC-BY", 700, Metadata: metadata);
+        var policy = PinnedExecutionPolicy.CreateForSources("mock", [source]);
+        Assert.Equal(PinnedExecutionPolicy.QualityFirst13Q, policy.ExecutionProfile);
+        Assert.Equal(1_000_000, policy.SectionTokenCap);
+        Assert.Equal(1_000_000, policy.RunTokenCap);
+        Assert.Equal(14_400, policy.SectionWallSeconds);
+        Assert.Single(policy.Sections);
+        Assert.Throws<InvalidOperationException>(() => ReadingPaperExecutionSnapshot.Pin(Run(), policy));
+    }
+
+    [Fact]
     public void Pinning_Policy_Cannot_Legitimize_Corrupt_Resource_Snapshot()
     {
         var run = Run();

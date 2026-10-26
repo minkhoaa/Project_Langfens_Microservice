@@ -584,6 +584,8 @@ class StageExecutor:
             loop_policy = LoopPolicy.from_cap_snapshot(
                 run_profile,
                 required_evaluator_ids=required_evals,
+                generate_reservation_cap=("passageGenerateTokenReservation"
+                    if artifact_type == ArtifactType.PASSAGE else "generateTokenReservation"),
             )
         else:
             loop_policy = LoopPolicy.from_pinned_execution_policy(
@@ -591,6 +593,8 @@ class StageExecutor:
                 scope=scope,
                 section_index=section_id,
                 required_evaluator_ids=required_evals,
+                generate_reservation_cap=("passageGenerateTokenReservation"
+                    if artifact_type == ArtifactType.PASSAGE else "generateTokenReservation"),
             )
         # 4. Generator capability
         outer_self = self

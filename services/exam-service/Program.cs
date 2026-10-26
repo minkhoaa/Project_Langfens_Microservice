@@ -50,16 +50,22 @@ builder.Services.AddScoped<IAdminSectionService, AdminSectionService>();
 builder.Services.AddScoped<IInternalExamService, InternalExamService>();
 builder.Services.AddScoped<IAdminQuestionService, AdminQuestionService>();
 builder.Services.AddScoped<IQuestionBankService, QuestionBankService>();
-builder.Services.AddSingleton<ReadingPaperCapsProfile>(_ =>
-    ReadingPaperCapsProfile.FromConfiguration(builder.Configuration));
+builder.Services.AddSingleton<ReadingPaperCapsProfile>(serviceProvider =>
+    ReadingPaperCapsProfile.FromConfiguration(serviceProvider.GetRequiredService<IConfiguration>()));
 builder.Services.AddSingleton<CanaryRoutingService>();
+var readingPaperHttpTimeouts = string.Equals(
+    builder.Configuration["LOOP_CAPS_PROFILE_VERSION"],
+    PinnedExecutionPolicy.QualityFirst13Q,
+    StringComparison.Ordinal)
+    ? ReadingPaperCapsProfile.GetHttpTimeouts(ReadingPaperCapsProfile.FromConfiguration(builder.Configuration))
+    : ReadingPaperCapsProfile.GetHttpTimeouts(null);
 builder.Services.AddHttpClient<ReadingPaperAiClient>(client =>
 {
     var url = Environment.GetEnvironmentVariable("GENERATION_SERVICE_URL")
            ?? Environment.GetEnvironmentVariable("AI_SERVICE_URL")
            ?? "http://generation-service:8080";
     client.BaseAddress = new Uri(url.TrimEnd('/') + "/");
-    client.Timeout = TimeSpan.FromMinutes(45);
+    client.Timeout = readingPaperHttpTimeouts.RequestTimeout;
     var internalKey = ReadingPaperAiClientConfiguration.ResolveInternalApiKey(builder.Configuration);
     if (!string.IsNullOrEmpty(internalKey))
     {
@@ -68,9 +74,9 @@ builder.Services.AddHttpClient<ReadingPaperAiClient>(client =>
 })
 .AddStandardResilienceHandler(options =>
 {
-    options.TotalRequestTimeout.Timeout = TimeSpan.FromMinutes(45);
-    options.AttemptTimeout.Timeout = TimeSpan.FromMinutes(45);
-    options.CircuitBreaker.SamplingDuration = TimeSpan.FromMinutes(90);
+    options.TotalRequestTimeout.Timeout = readingPaperHttpTimeouts.RequestTimeout;
+    options.AttemptTimeout.Timeout = readingPaperHttpTimeouts.AttemptTimeout;
+    options.CircuitBreaker.SamplingDuration = readingPaperHttpTimeouts.CircuitSamplingDuration;
 });
 var workerEnabled = builder.Configuration.GetValue<bool>("ReadingPaper:WorkerEnabled", true)
     && Environment.GetEnvironmentVariable("READING_PAPER_WORKER_ENABLED") != "false";

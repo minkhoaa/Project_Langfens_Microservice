@@ -90,6 +90,9 @@ public static class CheckpointService
         CancellationToken ct)
     {
         var (run, job) = await ValidateRunAuthorityAndFencingAsync(db, request.RunId, request.Epoch, request.LeaseOwner, ct);
+        var qualityFirst = run.BudgetProfileVersion == PinnedExecutionPolicy.QualityFirst13Q;
+        if (qualityFirst && ReadingPaperExecutionSnapshot.Read(run).ExecutionProfile != PinnedExecutionPolicy.QualityFirst13Q)
+            throw new CheckpointValidationException(422, "Quality-first allocation requires the exact pinned execution profile");
 
         // Validate ScopeType and scopeIds
         foreach (var alloc in request.Allocations)
@@ -99,6 +102,9 @@ public static class CheckpointService
             {
                 throw new CheckpointValidationException(422, $"Invalid scopeType '{alloc.ScopeType}'; must be 'SECTION' or 'ARTIFACT'");
             }
+            var sectionScope = st == "SECTION" ? alloc.ScopeId : alloc.ParentScopeId;
+            if (qualityFirst && sectionScope is not ("1" or "section_1"))
+                throw new CheckpointValidationException(422, "Quality-first allocations are limited to the pinned Section 1");
             if (string.IsNullOrWhiteSpace(alloc.ScopeId))
             {
                 throw new CheckpointValidationException(422, "ScopeId cannot be empty");
@@ -152,21 +158,27 @@ public static class CheckpointService
         {
             var parentSec = sectionAllocMap[group.Key];
             var childTokensSum = group.Sum(a => a.TokenCap);
-            if (parentSec.TokenCap > 0 && childTokensSum > parentSec.TokenCap)
+            if (qualityFirst && group.Any(a =>
+                (parentSec.TokenCap > 0 && a.TokenCap > parentSec.TokenCap) ||
+                (parentSec.CallCap > 0 && a.CallCap > parentSec.CallCap) ||
+                (parentSec.WallTimeCapSeconds > 0 && a.WallTimeCapSeconds > parentSec.WallTimeCapSeconds)))
+                throw new CheckpointValidationException(422,
+                    $"Invalid quality-first overlapping artifact envelope for section '{group.Key}'");
+            if (!qualityFirst && parentSec.TokenCap > 0 && childTokensSum > parentSec.TokenCap)
             {
                 throw new CheckpointValidationException(422,
                     $"Invalid budget allocation hierarchy: sum of artifact token caps ({childTokensSum}) for section '{group.Key}' exceeds parent section cap ({parentSec.TokenCap})");
             }
 
             var childCallsSum = group.Sum(a => a.CallCap);
-            if (parentSec.CallCap > 0 && childCallsSum > parentSec.CallCap)
+            if (!qualityFirst && parentSec.CallCap > 0 && childCallsSum > parentSec.CallCap)
             {
                 throw new CheckpointValidationException(422,
                     $"Invalid budget allocation hierarchy: sum of artifact call caps ({childCallsSum}) for section '{group.Key}' exceeds parent section cap ({parentSec.CallCap})");
             }
 
             var childWallTimeSum = group.Sum(a => a.WallTimeCapSeconds);
-            if (parentSec.WallTimeCapSeconds > 0 && childWallTimeSum > parentSec.WallTimeCapSeconds)
+            if (!qualityFirst && parentSec.WallTimeCapSeconds > 0 && childWallTimeSum > parentSec.WallTimeCapSeconds)
             {
                 throw new CheckpointValidationException(422,
                     $"Invalid budget allocation hierarchy: sum of artifact wall-time caps ({childWallTimeSum}s) for section '{group.Key}' exceeds parent section cap ({parentSec.WallTimeCapSeconds}s)");
@@ -272,6 +284,9 @@ public static class CheckpointService
             return fallback;
         }
 
+        var isQualityFirst = run.BudgetProfileVersion == PinnedExecutionPolicy.QualityFirst13Q;
+        if (isQualityFirst && ReadingPaperExecutionSnapshot.Read(run).ExecutionProfile != PinnedExecutionPolicy.QualityFirst13Q)
+            throw new CheckpointValidationException(422, "Quality-first resource and execution profiles do not match");
         var isUnlimitedRun = run.BudgetCapCalls == ReadingPaperCapsProfile.UnlimitedCap ||
                              run.BudgetCapTokens == ReadingPaperCapsProfile.UnlimitedCap ||
                              run.BudgetCapWallTimeSeconds == ReadingPaperCapsProfile.UnlimitedCap ||
@@ -302,7 +317,7 @@ public static class CheckpointService
              Wall: isUnlimitedRun ? ReadingPaperCapsProfile.UnlimitedCap : Cap("ArtifactReviewWallTimeCapSeconds", 150))
         };
 
-        foreach (var secNum in new[] { 1, 2, 3 })
+        foreach (var secNum in isQualityFirst ? new[] { 1 } : new[] { 1, 2, 3 })
         {
             var secIds = new[] { secNum.ToString(), $"section_{secNum}" };
             foreach (var sectionId in secIds)

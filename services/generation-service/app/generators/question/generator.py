@@ -340,6 +340,8 @@ class QuestionCandidateGenerator:
                     repair_instructions.append(f"- {c}")
             user_prompt = user_prompt + "\n\n" + "\n".join(repair_instructions)
         eff_wall = float(max_wall_time_seconds) if max_wall_time_seconds is not None else float(settings.loop_operation_wall_reservation_seconds)
+        call_ceiling = (180.0 if settings.loop_caps_profile_version == "quality_first_13q_v1"
+            else 120.0 if pool_limit > 3 else 60.0)
         req = ProviderRequest(
             operation_id=op_id,
             run_id=run_id,
@@ -356,8 +358,8 @@ class QuestionCandidateGenerator:
                 ChatMessage(role="user", content=user_prompt),
             ],
             max_tokens=max_toks,
-            timeout_seconds=min(120.0 if pool_limit > 3 else 60.0, eff_wall),
-            wall_time_reservation_seconds=min(120.0 if pool_limit > 3 else 60.0, eff_wall),
+            timeout_seconds=min(call_ceiling, eff_wall),
+            wall_time_reservation_seconds=min(call_ceiling, eff_wall),
         )
         resp = await self._gateway.execute(
             req,

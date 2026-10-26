@@ -62,11 +62,19 @@ public class Section1PostgresPipelineTests
         // Same scoped selector used by the real worker, not a Python policy override.
         var acceptancePolicy = PinnedExecutionPolicy.CreateForSources("minimax", [new ReadingSource(
             "PMC1234567", "offline", null, "https://example.invalid", "CC BY", 800,
-            Metadata: new() { ["acceptancePolicy"] = PinnedExecutionPolicy.Acceptance544 })]);
+            Metadata: new() { ["acceptancePolicy"] = PinnedExecutionPolicy.Acceptance544,
+                ["executionProfile"] = PinnedExecutionPolicy.QualityFirst13Q })]);
+        var qualityEnv = Path.GetFullPath(Path.Combine(generation, "../../deploy/envs/loop-caps-quality-first-13q.env"));
+        var qualityConfiguration = new ConfigurationBuilder().AddInMemoryCollection(File.ReadLines(qualityEnv)
+            .Where(line => !string.IsNullOrWhiteSpace(line) && !line.TrimStart().StartsWith('#'))
+            .Select(line => line.Split('=', 2)).ToDictionary(parts => parts[0].Trim(), parts => (string?)parts[1].Trim())).Build();
+        var qualityCaps = ReadingPaperCapsProfile.FromConfiguration(qualityConfiguration);
         app.MapGet("/fixture/acceptance-policy", () => Results.Ok(acceptancePolicy));
+        app.MapGet("/fixture/cap-profile", () => Results.Ok(new { json = qualityCaps.SnapshotJson, sha256 = qualityCaps.Sha256 }));
         app.MapPost("/fixture/provision", async (Provision input, ExamDbContext db) => {
             var request = input.Request;
             if (request.Policy.ComputeHash() != acceptancePolicy.ComputeHash() ||
+                input.CapProfileJson != qualityCaps.SnapshotJson || input.CapProfileSha256 != qualityCaps.Sha256 ||
                 !request.RunId.StartsWith("section1_fixture_", StringComparison.Ordinal) || request.Finalize)
                 return Results.BadRequest();
             using var profile = JsonDocument.Parse(input.CapProfileJson);
@@ -101,7 +109,8 @@ public class Section1PostgresPipelineTests
         });
         app.MapGet("/fixture/snapshot/{runId}", async (string runId, ExamDbContext db) => Results.Ok(new {
             run = await db.ReadingPaperRuns.Where(r => r.RunId == runId).Select(r => new {
-                r.Epoch, r.LeaseOwner, r.BudgetUsedCalls, r.BudgetUsedTokens, r.BudgetUsedWallTimeSeconds,
+                r.Epoch, r.LeaseOwner, r.BudgetCapCalls, r.BudgetCapTokens, r.BudgetCapWallTimeSeconds,
+                r.BudgetUsedCalls, r.BudgetUsedTokens, r.BudgetUsedWallTimeSeconds,
                 r.BudgetProfileSha256, r.BudgetProfileJson }).SingleAsync(),
             heads = await db.ReadingPaperArtifactHeads.Where(r => r.RunId == runId).OrderBy(r => r.ArtifactId).ToListAsync(),
             operations = await db.ReadingPaperOperations.Where(r => r.RunId == runId).OrderBy(r => r.OperationId).ToListAsync(),
@@ -173,7 +182,7 @@ public class Section1PostgresPipelineTests
         foreach (var name in new[] { "PATH", "HOME", "LANG" })
             if (Environment.GetEnvironmentVariable(name) is { } value) start.Environment[name] = value;
         start.Environment["PYTHONPATH"] = generation;
-        start.Environment["GENERATION_SERVICE_ENV_FILE"] = "/dev/null";
+        start.Environment["GENERATION_SERVICE_ENV_FILE"] = qualityEnv;
         start.Environment["SECTION1_FIXTURE_URL"] = url;
         start.Environment["SECTION1_FIXTURE_KEY"] = key;
         start.Environment["SECTION1_FIXTURE_EVIDENCE"] = evidence;

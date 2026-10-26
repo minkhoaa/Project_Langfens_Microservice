@@ -1,0 +1,30 @@
+# Apply after compose.benchmark-text.yaml only for explicitly selected quality-first 13Q runs.
+services:
+  generation-service:
+    image: langfens-generation:quality-first-${LANGFENS_SOURCE_SHA:?LANGFENS_SOURCE_SHA is required}
+    build:
+      context: ..
+      dockerfile: services/generation-service/Dockerfile
+      labels:
+        org.opencontainers.image.revision: ${LANGFENS_SOURCE_SHA:?LANGFENS_SOURCE_SHA is required}
+    env_file:
+      - path: ./envs/loop-caps-quality-first-13q.env
+        required: true
+    environment:
+      LOOP_CAPS_PROFILE_VERSION: quality_first_13q_v1
+      LOOP_CAPS_PROFILE_SOURCE: deploy/envs/loop-caps-quality-first-13q.env
+      LANGFENS_SOURCE_SHA: ${LANGFENS_SOURCE_SHA:-}
+  exam-service:
+    image: langfens-exam:quality-first-${LANGFENS_SOURCE_SHA:?LANGFENS_SOURCE_SHA is required}
+    build:
+      context: ..
+      dockerfile: services/exam-service/Dockerfile
+      labels:
+        org.opencontainers.image.revision: ${LANGFENS_SOURCE_SHA:?LANGFENS_SOURCE_SHA is required}
+    env_file:
+      - path: ./envs/loop-caps-quality-first-13q.env
+        required: true
+    environment:
+      LOOP_CAPS_PROFILE_VERSION: quality_first_13q_v1
+      LOOP_CAPS_PROFILE_SOURCE: deploy/envs/loop-caps-quality-first-13q.env
+      LANGFENS_SOURCE_SHA: ${LANGFENS_SOURCE_SHA:-}

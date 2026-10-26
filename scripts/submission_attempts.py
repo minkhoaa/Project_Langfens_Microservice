@@ -14,6 +14,7 @@ import os
 from pathlib import Path
 import sqlite3
 import time
+from urllib.parse import quote
 from uuid import UUID
 
 
@@ -25,8 +26,117 @@ def digest(value):
     return hashlib.sha256(canonical(value).encode()).hexdigest()
 
 
-def submit_successor_intent(marker_path, attempt_id, authorization, payload, source_sha, reconcile, send):
+def _read_attempt_rows_read_only(ledger):
+    uri = "file:" + quote(str(Path(ledger).resolve()), safe="/") + "?mode=ro"
+    try:
+        with sqlite3.connect(uri, uri=True, timeout=30) as db:
+            return db.execute("SELECT attempt_id, state, job_id FROM attempts").fetchall()
+    except sqlite3.Error as error:
+        raise RuntimeError("A submission ledger is corrupt or unreadable; no successor permitted") from error
+
+
+def assert_fresh_attempt_id(marker_path, attempt_id, *, allowed_marker_path=None, allowed_marker_hash=None, authorization=None, payload=None):
     marker_path = Path(marker_path)
+    if str(UUID(attempt_id)) != attempt_id:
+        raise ValueError("Canonical new attempt UUID required")
+    known_jobs = set()
+    candidates = [marker_path, *sorted(marker_path.parent.glob(marker_path.name + ".successor-*.json"))]
+    for candidate in candidates:
+        try:
+            content = json.loads(candidate.read_bytes())
+        except (OSError, json.JSONDecodeError) as error:
+            raise RuntimeError("A submission history marker is corrupt or unreadable") from error
+        if content.get("job_id"):
+            known_jobs.add(str(content["job_id"]))
+        ledger = Path(str(candidate) + ".attempts.sqlite3")
+        if ledger.exists():
+            uri = "file:" + quote(str(ledger.resolve()), safe="/") + "?mode=ro"
+            try:
+                with sqlite3.connect(uri, uri=True, timeout=30) as db:
+                    rows = db.execute("SELECT attempt_id, state, job_id, marker_hash, authorization, payload FROM attempts").fetchall()
+            except sqlite3.Error as error:
+                raise RuntimeError("A submission ledger is corrupt or unreadable; no successor permitted") from error
+            for prior_id, state, job_id, marker_hash, auth_json, payload_json in rows:
+                exact_reentry = (str(prior_id) == attempt_id and candidate == allowed_marker_path and
+                    allowed_marker_hash == marker_hash and authorization is not None and payload is not None and
+                    auth_json == canonical(authorization) and payload_json == canonical(payload))
+                if str(prior_id) == attempt_id and not exact_reentry:
+                    raise RuntimeError("Attempt/job UUID was previously used; successor identity must be fresh")
+                if job_id and not (exact_reentry and str(job_id) == attempt_id):
+                    known_jobs.add(str(job_id))
+    if attempt_id in known_jobs:
+        raise RuntimeError("Attempt/job UUID was previously used; successor identity must be fresh")
+
+
+def prepare_successor_marker(marker_path, predecessor_attempt_id):
+    """Derive an immutable, exclusive predecessor reference without rewriting history."""
+    marker_path = Path(marker_path)
+    root_raw = marker_path.read_bytes()
+    root = json.loads(root_raw)
+    root_hash = hashlib.sha256(root_raw).hexdigest()
+    if str(UUID(predecessor_attempt_id)) != predecessor_attempt_id:
+        raise ValueError("Canonical predecessor attempt UUID required")
+    matches = []
+    candidates = [marker_path, *sorted(marker_path.parent.glob(marker_path.name + ".successor-*.json"))]
+    for candidate in candidates:
+        ledger = Path(str(candidate) + ".attempts.sqlite3")
+        if not ledger.exists():
+            continue
+        rows = _read_attempt_rows_read_only(ledger)
+        row = next((item for item in rows if item[0] == predecessor_attempt_id), None)
+        if row:
+            matches.append((candidate, row[1], row[2]))
+    if len(matches) != 1:
+        raise RuntimeError("Predecessor attempt must have exactly one durable submission ledger row")
+    predecessor_marker, state, predecessor_job = matches[0]
+    if state != "SUBMITTED" or not predecessor_job:
+        raise RuntimeError("Only a durably SUBMITTED predecessor may have a successor")
+    if predecessor_attempt_id == root.get("submission_attempt_id") and root.get("job_id") != predecessor_job:
+        raise RuntimeError("Predecessor ledger identity does not match immutable root marker")
+    predecessor_marker_hash = hashlib.sha256(predecessor_marker.read_bytes()).hexdigest()
+    successor_marker = Path(str(marker_path) + f".successor-{predecessor_attempt_id}.json")
+    body = canonical({"status": "PREDECESSOR_REFERENCE", "job_id": predecessor_job,
+        "predecessor_attempt_id": predecessor_attempt_id, "ancestor_marker_sha256": root_hash,
+        "predecessor_marker_sha256": predecessor_marker_hash}).encode("utf-8") + b"\n"
+    try:
+        fd = os.open(successor_marker, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)
+    except FileExistsError:
+        if successor_marker.read_bytes() != body:
+            raise RuntimeError("Immutable predecessor reference differs from the existing chain marker")
+    else:
+        try:
+            with os.fdopen(fd, "wb") as stream:
+                stream.write(body)
+                stream.flush()
+                os.fsync(stream.fileno())
+            directory = os.open(successor_marker.parent, os.O_RDONLY | os.O_DIRECTORY)
+            try:
+                os.fsync(directory)
+            finally:
+                os.close(directory)
+        except BaseException:
+            raise
+    return successor_marker, hashlib.sha256(body).hexdigest(), predecessor_marker_hash
+
+
+def submit_successor_intent(marker_path, attempt_id, authorization, payload, source_sha, reconcile, send, predecessor_attempt_id=None):
+    marker_path = Path(marker_path)
+    if str(UUID(attempt_id)) != attempt_id:
+        raise ValueError("Canonical new attempt UUID required")
+    if predecessor_attempt_id is not None and attempt_id == predecessor_attempt_id:
+        raise RuntimeError("Attempt/job UUID was previously used; successor identity must be fresh")
+    ancestor_hash = hashlib.sha256(marker_path.read_bytes()).hexdigest()
+    if predecessor_attempt_id is not None:
+        marker_path, derived_marker_hash, predecessor_marker_hash = prepare_successor_marker(marker_path, predecessor_attempt_id)
+        if (authorization.get("ancestor_marker_sha256") != ancestor_hash or
+            authorization.get("predecessor_marker_sha256") != predecessor_marker_hash or
+            authorization.get("historical_marker_sha256") != derived_marker_hash):
+            raise RuntimeError("Authorization does not bind the immutable predecessor chain marker")
+    target_marker_hash = hashlib.sha256(marker_path.read_bytes()).hexdigest()
+    root_marker_path = (marker_path if predecessor_attempt_id is None else
+        Path(str(marker_path).removesuffix(f".successor-{predecessor_attempt_id}.json")))
+    assert_fresh_attempt_id(root_marker_path, attempt_id, allowed_marker_path=marker_path,
+        allowed_marker_hash=target_marker_hash, authorization=authorization, payload=payload)
     raw = marker_path.read_bytes()  # missing/corrupt history is NOT permission
     marker_hash = hashlib.sha256(raw).hexdigest()
     marker = json.loads(raw)
@@ -37,6 +147,9 @@ def submit_successor_intent(marker_path, attempt_id, authorization, payload, sou
         authorization.get("attempt_id") != attempt_id or authorization.get("historical_marker_sha256") != marker_hash or
         authorization.get("payload_sha256") != digest(payload) or authorization.get("source_sha") != source_sha or
         authorization.get("policy_id") != "acceptance_5_4_4_v1" or payload.get("acceptancePolicy") != "acceptance_5_4_4_v1" or
+        authorization.get("execution_profile_id") != "quality_first_13q_v1" or payload.get("executionProfile") != "quality_first_13q_v1" or
+        (predecessor_attempt_id is not None and authorization.get("predecessor_attempt_id") != predecessor_attempt_id) or
+        (predecessor_attempt_id is None and authorization.get("predecessor_attempt_id") is not None) or
         not isinstance(authorization.get("expires_at"), (float, int)) or not now < authorization["expires_at"] < now + 86400):
         raise RuntimeError("Explicit unexpired authorization bound to this attempt, history, payload and source is required")
     if not marker.get("job_id"):

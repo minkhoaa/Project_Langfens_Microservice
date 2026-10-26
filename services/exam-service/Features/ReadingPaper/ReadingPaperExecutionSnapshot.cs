@@ -19,6 +19,10 @@ public static class ReadingPaperExecutionSnapshot
             profile.RootElement.TryGetProperty("executionPolicyHash", out _))
             throw new InvalidOperationException("Execution policy is already pinned");
         Validate(policy);
+        if ((profile.RootElement.TryGetProperty("profileVersion", out var profileVersion) &&
+             profileVersion.GetString() == PinnedExecutionPolicy.QualityFirst13Q) !=
+            (policy.ExecutionProfile == PinnedExecutionPolicy.QualityFirst13Q))
+            throw new InvalidOperationException("Quality-first resource and execution profiles must be selected together");
         var fields = profile.RootElement.EnumerateObject().ToDictionary(p => p.Name, p => p.Value.Clone());
         fields["executionPolicy"] = JsonSerializer.SerializeToElement(policy, ReadingPaperRules.Json);
         fields["executionPolicyHash"] = JsonSerializer.SerializeToElement(policy.ComputeHash());
@@ -51,10 +55,13 @@ public static class ReadingPaperExecutionSnapshot
 
     private static void Validate(PinnedExecutionPolicy p)
     {
-        if (string.IsNullOrWhiteSpace(p.Provider) || !p.RequireBlindSolver ||
+        var qualityFirst = p.ExecutionProfile == PinnedExecutionPolicy.QualityFirst13Q;
+        if ((p.ExecutionProfile is not null && !qualityFirst) || string.IsNullOrWhiteSpace(p.Provider) || !p.RequireBlindSolver ||
             !double.IsFinite(p.ProviderCallSeconds) || p.ProviderCallSeconds is <= 0 or > 180 ||
-            !double.IsFinite(p.SectionWallSeconds) || p.SectionWallSeconds is <= 0 or > 900 ||
-            p.SectionTokenCap is <= 0 or > 100000 || p.RunTokenCap <= 0 ||
+            !double.IsFinite(p.SectionWallSeconds) || p.SectionWallSeconds <= 0 || p.SectionWallSeconds > (qualityFirst ? 14400 : 900) ||
+            p.SectionTokenCap <= 0 || p.SectionTokenCap > (qualityFirst ? 1000000 : 100000) ||
+            p.RunTokenCap <= 0 || p.RunTokenCap > (qualityFirst ? 1000000 : 300000) ||
+            p.RunWallSeconds <= 0 || p.RunWallSeconds > (qualityFirst ? 14400 : 2700) ||
             !double.IsFinite(p.RunWallSeconds) || p.RunWallSeconds <= 0 ||
             p.MaxCandidates is <= 0 or > 20 || p.MaxRepairs is < 0 or > 10 ||
             p.MaxEvaluationsPerArtifact is <= 0 or > 32 || p.MaxDependencyDepth is <= 0 or > 8 ||
@@ -66,6 +73,11 @@ public static class ReadingPaperExecutionSnapshot
              !p.Sections[0].Groups.Select(g => (g.QuestionType, g.Count)).SequenceEqual(new[] {
                  ("TRUE_FALSE_NOT_GIVEN", 5), ("TABLE_COMPLETION", 4), ("FLOW_CHART", 4) })))
             throw new InvalidOperationException("Acceptance policy requires exact Section 1 5/4/4 allocation");
+        if (qualityFirst && (p.BlueprintMode != PinnedExecutionPolicy.Acceptance544 || p.Sections.Count != 1 ||
+            p.Sections[0].Index != 1 || p.Sections[0].StartNumber != 1 || p.SectionTokenCap != 1000000 ||
+            p.RunTokenCap != 1000000 || p.SectionWallSeconds != 14400 || p.RunWallSeconds != 14400 ||
+            p.MaxCandidates != 8 || p.MaxRepairs != 8 || p.MaxEvaluationsPerArtifact != 32 || p.MaxRecoveryAttempts != 8))
+            throw new InvalidOperationException("Quality-first profile requires exact bounded Section 1 policy limits");
         int? nextSection = null, nextQuestion = null;
         foreach (var s in p.Sections.OrderBy(s => s.Index))
         {

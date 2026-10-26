@@ -95,7 +95,11 @@ public sealed class ReadingPaperWorker(IServiceScopeFactory scopes, ILogger<Read
                     ?? Environment.GetEnvironmentVariable("READING_PAPER_LLM_PROVIDER")
                     ?? Environment.GetEnvironmentVariable("LLM_PROVIDER") ?? "minimax";
                 var executionPolicy = PinnedExecutionPolicy.CreateForSources(selectedProvider, selectedSources);
-                var isMiniMaxOrBenchmark = executionPolicy.BlueprintMode != PinnedExecutionPolicy.Acceptance544 && IsMiniMaxOrBenchmark(currentJob);
+                if ((caps.Version == PinnedExecutionPolicy.QualityFirst13Q) !=
+                    (executionPolicy.ExecutionProfile == PinnedExecutionPolicy.QualityFirst13Q))
+                    throw new InvalidOperationException("Quality-first cap profile and explicit request execution profile must match");
+                var isMiniMaxOrBenchmark = executionPolicy.ExecutionProfile is null &&
+                    executionPolicy.BlueprintMode != PinnedExecutionPolicy.Acceptance544 && IsMiniMaxOrBenchmark(currentJob);
                 var runProfile = isMiniMaxOrBenchmark
                     ? (caps.IsBenchmarkUnlimited ? caps : caps.ToUnlimitedBenchmarkProfile())
                     : caps;

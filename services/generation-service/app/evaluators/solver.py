@@ -548,8 +548,10 @@ class BlindSolverEvaluator(BaseEvaluator):
             preferred_provider=self.solver_provider or "minimax",
             allowed_providers=[self.solver_provider] if self.solver_provider else ["minimax"],
             allow_fallback=False,
-            timeout_seconds=min(120.0, float(settings.loop_operation_wall_reservation_seconds)),
-            wall_time_reservation_seconds=min(120.0, float(settings.loop_operation_wall_reservation_seconds)),
+            timeout_seconds=min(180.0 if settings.loop_caps_profile_version == "quality_first_13q_v1" else 120.0,
+                float(settings.loop_operation_wall_reservation_seconds)),
+            wall_time_reservation_seconds=min(180.0 if settings.loop_caps_profile_version == "quality_first_13q_v1" else 120.0,
+                float(settings.loop_operation_wall_reservation_seconds)),
             temperature=0.0,
         )
 
@@ -660,8 +662,10 @@ class BlindSolverEvaluator(BaseEvaluator):
             preferred_provider=self.adversary_provider or "minimax",
             allowed_providers=[self.adversary_provider] if self.adversary_provider else ["minimax"],
             allow_fallback=False,
-            timeout_seconds=min(120.0, float(settings.loop_operation_wall_reservation_seconds)),
-            wall_time_reservation_seconds=min(120.0, float(settings.loop_operation_wall_reservation_seconds)),
+            timeout_seconds=min(180.0 if settings.loop_caps_profile_version == "quality_first_13q_v1" else 120.0,
+                float(settings.loop_operation_wall_reservation_seconds)),
+            wall_time_reservation_seconds=min(180.0 if settings.loop_caps_profile_version == "quality_first_13q_v1" else 120.0,
+                float(settings.loop_operation_wall_reservation_seconds)),
             temperature=0.3,
         )
 

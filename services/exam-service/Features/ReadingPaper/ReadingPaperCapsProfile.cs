@@ -7,6 +7,8 @@ using System.Text.Json;
 
 namespace exam_service.Features.ReadingPaper;
 
+public sealed record ReadingPaperHttpTimeouts(TimeSpan RequestTimeout, TimeSpan AttemptTimeout, TimeSpan CircuitSamplingDuration);
+
 public sealed class ReadingPaperCapsProfile
 {
     public const int UnlimitedCap = -1;
@@ -142,12 +144,24 @@ public sealed class ReadingPaperCapsProfile
             ["standaloneRunBudgetCapWallTimeSeconds"] = RequiredInt(configuration, "READING_PAPER_RUN_BUDGET_MAX_WALL_TIME_SECONDS")
         };
 
-        ValidateHierarchy(caps);
         var benchmarkMode = configuration["BENCHMARK_CAPS_MODE"]?.Trim();
         if (string.IsNullOrWhiteSpace(benchmarkMode)) benchmarkMode = "LIMITED";
         var benchmarkMonetaryCapMode = configuration["BENCHMARK_MONETARY_CAP_MODE"]?.Trim();
         if (string.IsNullOrWhiteSpace(benchmarkMonetaryCapMode)) benchmarkMonetaryCapMode = "LIMITED";
+        ValidateHierarchy(caps, version, benchmarkMode, benchmarkMonetaryCapMode);
         return new ReadingPaperCapsProfile(version, source, benchmarkMode, benchmarkMonetaryCapMode, caps);
+    }
+
+    public static ReadingPaperHttpTimeouts GetHttpTimeouts(ReadingPaperCapsProfile? profile)
+    {
+        var requestTimeout = profile?.Version == PinnedExecutionPolicy.QualityFirst13Q
+            ? TimeSpan.FromSeconds(checked(profile.RunBudgetCapWallTimeSeconds + 120))
+            : TimeSpan.FromMinutes(45);
+        var attemptTimeout = requestTimeout;
+        var circuitSampling = profile?.Version == PinnedExecutionPolicy.QualityFirst13Q
+            ? TimeSpan.FromTicks(checked(attemptTimeout.Ticks * 2))
+            : TimeSpan.FromMinutes(90);
+        return new ReadingPaperHttpTimeouts(requestTimeout, attemptTimeout, circuitSampling);
     }
 
     public static bool IsValidSnapshot(string? snapshotJson, string? expectedSha256)
@@ -221,7 +235,7 @@ public sealed class ReadingPaperCapsProfile
             capsDict);
     }
 
-    private static void ValidateHierarchy(SortedDictionary<string, int> caps)
+    private static void ValidateHierarchy(SortedDictionary<string, int> caps, string version, string benchmarkMode, string monetaryMode)
     {
         int Cap(string key) => caps[key];
         if (Cap("loopMaxGeneratedVersions") > Cap("loopMaxVersions") ||
@@ -235,19 +249,28 @@ public sealed class ReadingPaperCapsProfile
             Cap("loopOperationWallReservationSeconds") > Cap("loopMaxWallTimeSeconds"))
             throw new InvalidOperationException("Configured reading-paper cap hierarchy is inconsistent");
 
-        if (3L * Cap("legacySectionTokenCap") > Cap("standaloneRunBudgetCapTokens") ||
-            3L * Cap("legacySectionCallCap") > Cap("standaloneRunBudgetCapCalls") ||
-            3L * Cap("legacySectionWallTimeCapSeconds") > Cap("standaloneRunBudgetCapWallTimeSeconds") ||
+        var qualityFirst = string.Equals(version, PinnedExecutionPolicy.QualityFirst13Q, StringComparison.Ordinal);
+        if (qualityFirst && (Cap("standaloneRunBudgetCapTokens") != 1000000 || Cap("loopMaxTotalTokens") != 1000000 ||
+            Cap("legacySectionTokenCap") != 1000000 || Cap("legacySectionCallCap") != 1000 ||
+            Cap("legacySectionWallTimeCapSeconds") != 14400 || Cap("loopMaxTotalCalls") != 1000 ||
+            Cap("standaloneRunBudgetCapCalls") != 1000 || Cap("loopMaxWallTimeSeconds") != 14400 ||
+            Cap("standaloneRunBudgetCapWallTimeSeconds") != 14400 ||
+            !string.Equals(benchmarkMode, "LIMITED", StringComparison.OrdinalIgnoreCase) ||
+            !string.Equals(monetaryMode, "LIMITED", StringComparison.OrdinalIgnoreCase)))
+            throw new InvalidOperationException("Quality-first profile requires exact finite 1M/1000-call/4h run and section caps");
+        if ((!qualityFirst && 3L * Cap("legacySectionTokenCap") > Cap("standaloneRunBudgetCapTokens")) ||
+            (!qualityFirst && 3L * Cap("legacySectionCallCap") > Cap("standaloneRunBudgetCapCalls")) ||
+            (!qualityFirst && 3L * Cap("legacySectionWallTimeCapSeconds") > Cap("standaloneRunBudgetCapWallTimeSeconds")) ||
             3L * Cap("benchmarkSectionTokenCap") > Cap("benchmarkChildRunTokenCap") ||
             3L * Cap("benchmarkSectionCallCap") > Cap("benchmarkChildRunCallCap") ||
             3L * Cap("benchmarkSectionWallTimeCapSeconds") > Cap("benchmarkChildRunWallTimeCapSeconds"))
             throw new InvalidOperationException("Section caps exceed their parent run allocation");
 
-        ValidateArtifacts(caps, "legacy", Cap("legacySectionTokenCap"), Cap("legacySectionCallCap"), Cap("legacySectionWallTimeCapSeconds"));
+        ValidateArtifacts(caps, "legacy", Cap("legacySectionTokenCap"), Cap("legacySectionCallCap"), Cap("legacySectionWallTimeCapSeconds"), qualityFirst);
         ValidateArtifacts(caps, "benchmark", Cap("benchmarkSectionTokenCap"), Cap("benchmarkSectionCallCap"), Cap("benchmarkSectionWallTimeCapSeconds"));
     }
 
-    private static void ValidateArtifacts(SortedDictionary<string, int> caps, string profile, int tokenCap, int callCap, int wallCap)
+    private static void ValidateArtifacts(SortedDictionary<string, int> caps, string profile, int tokenCap, int callCap, int wallCap, bool overlapping = false)
     {
         int ProfileCap(string artifact, string suffix) => caps[$"{profile}Artifact{artifact}{suffix}"];
         var tokenTotal = ProfileCap("Passage", "TokenCap") + ProfileCap("Questions", "TokenCap") +
@@ -255,7 +278,15 @@ public sealed class ReadingPaperCapsProfile
         var callTotal = ProfileCap("Passage", "CallCap") + ProfileCap("Questions", "CallCap") +
                         ProfileCap("Solver", "CallCap") + ProfileCap("Review", "CallCap");
         var wallTotal = ProfileCap("Passage", "WallTimeCapSeconds") + ProfileCap("Questions", "WallTimeCapSeconds");
-        if (tokenTotal > tokenCap || callTotal > callCap || wallTotal > wallCap)
+        if (overlapping)
+        {
+            if (Enumerable.Range(0, 4).Any(i =>
+                ProfileCap(new[] { "Passage", "Questions", "Solver", "Review" }[i], "TokenCap") > tokenCap ||
+                ProfileCap(new[] { "Passage", "Questions", "Solver", "Review" }[i], "CallCap") > callCap ||
+                ProfileCap(new[] { "Passage", "Questions", "Solver", "Review" }[i], "WallTimeCapSeconds") > wallCap))
+                throw new InvalidOperationException($"{profile} artifact envelope exceeds its parent section cap");
+        }
+        else if (tokenTotal > tokenCap || callTotal > callCap || wallTotal > wallCap)
             throw new InvalidOperationException($"{profile} artifact allocations exceed their parent section cap");
     }
 

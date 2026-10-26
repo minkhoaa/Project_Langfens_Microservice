@@ -15,6 +15,8 @@ from app.config import Settings
 
 PROFILE = Path(__file__).resolve().parents[3] / "deploy/envs/loop-caps.env"
 PROFILE_VALUES = dict(dotenv_values(PROFILE))
+QUALITY_PROFILE = PROFILE.with_name("loop-caps-quality-first-13q.env")
+QUALITY_PROFILE_VALUES = dict(dotenv_values(QUALITY_PROFILE))
 
 
 @pytest.fixture(autouse=True)
@@ -29,6 +31,28 @@ def profile_file(tmp_path, changes=None, omitted=None):
     path = tmp_path / "caps.env"
     path.write_text("\n".join(f"{key}={value}" for key, value in values.items() if key != omitted))
     return path
+
+
+def quality_file(tmp_path, changes):
+    values = {**QUALITY_PROFILE_VALUES, **changes}
+    path = tmp_path / "quality-caps.env"
+    path.write_text("\n".join(f"{key}={value}" for key, value in values.items()))
+    return path
+
+
+@pytest.mark.parametrize(("field", "value", "compensating"), [
+    ("LOOP_MAX_TOTAL_CALLS", "999", {"READING_PAPER_RUN_BUDGET_MAX_CALLS": "1000", "BENCHMARK_CHILD_RUN_MAX_CALLS": "999"}),
+    ("LOOP_MAX_TOTAL_CALLS", "1001", {"READING_PAPER_RUN_BUDGET_MAX_CALLS": "1001", "BENCHMARK_CHILD_RUN_MAX_CALLS": "1001"}),
+    ("READING_PAPER_RUN_BUDGET_MAX_CALLS", "999", {"LOOP_MAX_TOTAL_CALLS": "999", "BENCHMARK_CHILD_RUN_MAX_CALLS": "999"}),
+    ("READING_PAPER_RUN_BUDGET_MAX_CALLS", "1001", {"LOOP_MAX_TOTAL_CALLS": "1001", "BENCHMARK_CHILD_RUN_MAX_CALLS": "1001"}),
+    ("LOOP_MAX_WALL_TIME_SECONDS", "900", {"READING_PAPER_RUN_BUDGET_MAX_WALL_TIME_SECONDS": "14400", "BENCHMARK_CHILD_RUN_MAX_WALL_TIME_SECONDS": "900"}),
+    ("LOOP_MAX_WALL_TIME_SECONDS", "14401", {"READING_PAPER_RUN_BUDGET_MAX_WALL_TIME_SECONDS": "14401", "BENCHMARK_CHILD_RUN_MAX_WALL_TIME_SECONDS": "14401"}),
+    ("READING_PAPER_RUN_BUDGET_MAX_WALL_TIME_SECONDS", "900", {"LOOP_MAX_WALL_TIME_SECONDS": "900", "BENCHMARK_CHILD_RUN_MAX_WALL_TIME_SECONDS": "900"}),
+    ("READING_PAPER_RUN_BUDGET_MAX_WALL_TIME_SECONDS", "14401", {"LOOP_MAX_WALL_TIME_SECONDS": "14400", "BENCHMARK_CHILD_RUN_MAX_WALL_TIME_SECONDS": "14400"}),
+])
+def test_quality_profile_requires_exact_loop_and_run_call_wall_envelopes(tmp_path, field, value, compensating):
+    with pytest.raises(ValidationError):
+        Settings(_env_file=quality_file(tmp_path, {**compensating, field: value}))
 
 
 @pytest.mark.parametrize("omitted", tuple(PROFILE_VALUES))

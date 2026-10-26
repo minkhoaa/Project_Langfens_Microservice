@@ -46,6 +46,7 @@ AI_ENV_PATH = os.path.join(REPO_ROOT, "deploy", "envs", "ai.env")
 EXAM_ENV_PATH = os.path.join(REPO_ROOT, "deploy", "envs", "exam.env")
 AUTH_ENV_PATH = os.path.join(REPO_ROOT, "deploy", "envs", "auth.env")
 COMPOSE_FILE = os.path.join(REPO_ROOT, "deploy", "compose.benchmark-text.yaml")
+QUALITY_COMPOSE_FILE = os.path.join(REPO_ROOT, "deploy", "compose.quality-first-13q.yaml")
 REPORTS_DIR = os.path.join(REPO_ROOT, "reports")
 os.makedirs(REPORTS_DIR, exist_ok=True)
 SUBMISSION_MARKER_PATH = os.path.join(REPORTS_DIR, ".hybrid_13q_live_submission_marker.json")
@@ -260,6 +261,37 @@ def check_git_revision() -> dict[str, Any]:
 # ==============================================================================
 # Docker & Database Helpers
 # ==============================================================================
+
+def quality_runtime_identity_matches(expected_sha, environment_sha, image_revision, tracked_sources_clean):
+    return bool(expected_sha and environment_sha == expected_sha and image_revision == expected_sha and tracked_sources_clean)
+
+
+def quality_runtime_sources_clean() -> bool:
+    paths = ["services/generation-service/app", "services/generation-service/Dockerfile",
+        "services/generation-service/requirements.txt", "services/exam-service", "services/_shared",
+        "deploy/envs/loop-caps-quality-first-13q.env", "deploy/compose.quality-first-13q.yaml",
+        "deploy/compose.benchmark-text.yaml", "scripts/run_hybrid_single_section_live.py",
+        "scripts/submission_attempts.py"]
+    status = subprocess.run(["git", "status", "--porcelain", "--", *paths], cwd=REPO_ROOT,
+        capture_output=True, text=True)
+    if status.returncode != 0 or status.stdout.strip():
+        return False
+    required = paths[5:7]
+    tracked = subprocess.run(["git", "ls-files", "--error-unmatch", *required], cwd=REPO_ROOT,
+        capture_output=True, text=True)
+    return tracked.returncode == 0
+
+
+def inspect_image_revision(container_name: str) -> str:
+    container = subprocess.run(["docker", "inspect", "--format", "{{.Image}}", container_name],
+        capture_output=True, text=True)
+    if container.returncode != 0 or not container.stdout.strip():
+        return ""
+    image = subprocess.run(["docker", "image", "inspect", "--format",
+        '{{index .Config.Labels "org.opencontainers.image.revision"}}', container.stdout.strip()],
+        capture_output=True, text=True)
+    return image.stdout.strip() if image.returncode == 0 else ""
+
 
 def check_docker_available() -> Tuple[bool, str]:
     """Verify Docker daemon and Docker Compose availability."""
@@ -500,12 +532,27 @@ def verify_worker_topology() -> dict[str, Any]:
     gen_env = dict(line.split("=", 1) for line in gen_env_res.stdout.splitlines() if "=" in line)
     result["generation_provider"] = gen_env.get("LLM_PROVIDER_ORDER")
     cap_keys = ("LOOP_CAPS_PROFILE_VERSION", "LOOP_CAPS_PROFILE_SOURCE", "LOOP_OPERATION_WALL_RESERVATION_SECONDS",
+        "LOOP_GENERATE_TOKEN_RESERVATION", "PASSAGE_GENERATE_TOKEN_RESERVATION",
         "LOOP_MAX_TOTAL_CALLS", "LOOP_MAX_TOTAL_TOKENS", "LOOP_MAX_WALL_TIME_SECONDS",
         "READING_PAPER_RUN_BUDGET_MAX_CALLS", "READING_PAPER_RUN_BUDGET_MAX_TOKENS", "READING_PAPER_RUN_BUDGET_MAX_WALL_TIME_SECONDS")
     result["configured_runtime_caps"] = {key: {"exam": exam_env.get(key), "generation": gen_env.get(key)} for key in cap_keys}
     result["runtime_caps_aligned"] = all(exam_env.get(key) == gen_env.get(key) and exam_env.get(key) for key in cap_keys)
-    result["runtime_caps_aligned"] = bool(result["runtime_caps_aligned"] and gen_env.get("LOOP_OPERATION_WALL_RESERVATION_SECONDS") == "60")
+    result["runtime_caps_aligned"] = bool(result["runtime_caps_aligned"] and
+        gen_env.get("LOOP_CAPS_PROFILE_VERSION") == "quality_first_13q_v1" and
+        gen_env.get("LOOP_CAPS_PROFILE_SOURCE") == "deploy/envs/loop-caps-quality-first-13q.env" and
+        gen_env.get("LOOP_MAX_TOTAL_TOKENS") == "1000000" and
+        gen_env.get("READING_PAPER_RUN_BUDGET_MAX_TOKENS") == "1000000" and
+        gen_env.get("LOOP_MAX_WALL_TIME_SECONDS") == "14400" and
+        gen_env.get("LOOP_OPERATION_WALL_RESERVATION_SECONDS") == "180" and
+        gen_env.get("PASSAGE_GENERATE_TOKEN_RESERVATION") == "1000000")
     result["runtime_source_sha"] = {"exam": exam_env.get("LANGFENS_SOURCE_SHA"), "generation": gen_env.get("LANGFENS_SOURCE_SHA")}
+    result["runtime_image_revision"] = {"exam": inspect_image_revision("benchmark-text-exam"),
+        "generation": inspect_image_revision("benchmark-text-gen")}
+    result["runtime_sources_clean"] = quality_runtime_sources_clean()
+    expected_sha = get_git_head_sha()
+    result["runtime_identity_verified"] = all(quality_runtime_identity_matches(expected_sha,
+        result["runtime_source_sha"].get(name), result["runtime_image_revision"].get(name),
+        result["runtime_sources_clean"]) for name in ("exam", "generation"))
     gen_key = gen_env.get("MINIMAX_API_KEY", "").strip()
     if gen_key and len(gen_key) > 8 and not any(p in gen_key.lower() for p in ("mock", "placeholder", "xxx")):
         result["minimax_key_in_generation"] = True
@@ -614,10 +661,13 @@ class SubmissionMarker:
 # ==============================================================================
 
 def start_topology(timeout: int = 90) -> None:
-    """Start isolated benchmark Docker Compose stack without wiping volumes."""
-    print("[STACK] Starting isolated topology via compose.benchmark-text.yaml...", flush=True)
+    """Build/start only a clean committed quality-first runtime; never wipe volumes."""
+    if not quality_runtime_sources_clean():
+        raise RuntimeError("Refusing quality-first image build/start while tracked runtime sources are dirty or untracked")
+    print("[STACK] Starting isolated quality-first topology via pinned-source compose overlay...", flush=True)
     # NEVER run `docker compose down -v`
-    subprocess.run(["docker", "compose", "-f", COMPOSE_FILE, "up", "-d"], check=True)
+    env = dict(os.environ, LANGFENS_SOURCE_SHA=get_git_head_sha())
+    subprocess.run(["docker", "compose", "-f", COMPOSE_FILE, "-f", QUALITY_COMPOSE_FILE, "up", "-d", "--build"], env=env, check=True)
 
     print(f"[STACK] Waiting up to {timeout}s for PostgreSQL, generation-service (8086), and exam-service (8087)...", flush=True)
     deadline = time.time() + timeout
@@ -861,7 +911,10 @@ def run_preflight(start_stack_if_needed: bool = False, keep_stack: bool = False)
     print(f"          - Pinned run profile/lease authority: UNVERIFIED until an authorized run exists")
     print(f"          - Runtime source attribution: {topo.get('runtime_source_sha', 'UNVERIFIED')}")
     if not topo.get("runtime_caps_aligned"):
-        blockers.append("Runtime cap configuration is missing, divergent, or does not enforce the approved 60s profile")
+        blockers.append("Runtime caps are not aligned to the explicit finite quality_first_13q_v1 1M-token profile")
+        passed = False
+    if not topo.get("runtime_identity_verified"):
+        blockers.append("Runtime image OCI revision, container SHA, or clean tracked runtime source identity is stale/unverified")
         passed = False
     observed_sha = topo.get("runtime_source_sha", {})
     if not observed_sha or any(observed_sha.get(name) != git_rev["head_sha"] for name in ("exam", "generation")):
@@ -905,13 +958,14 @@ def fetch_jobs_list(base_url: str, auth_headers: dict[str, str]) -> list[dict[st
         return json.loads(r.read().decode())
 
 
-def submit_authorized_successor(base_url, auth_headers, attempt_id, authorization_file):
+def submit_authorized_successor(base_url, auth_headers, attempt_id, predecessor_attempt_id, authorization_file):
     """No topic-only recovery and no historical-marker updates on this path."""
     from pathlib import Path
     from uuid import UUID
     identity = str(UUID(attempt_id))
     payload = {"topic": TOPIC, "pmcids": [TARGET_PMCID], "provider": "minimax",
-        "acceptancePolicy": "acceptance_5_4_4_v1", "submissionAttemptId": identity}
+        "acceptancePolicy": "acceptance_5_4_4_v1", "executionProfile": "quality_first_13q_v1",
+        "submissionAttemptId": identity}
     authorization = json.loads(Path(authorization_file).read_text())
     def reconcile(predecessor):
         predecessor = str(UUID(predecessor))
@@ -935,7 +989,8 @@ def submit_authorized_successor(base_url, auth_headers, attempt_id, authorizatio
         if job.get("id") != identity:
             raise RuntimeError("Server did not persist the authorized attempt identity; reconcile before proceeding")
         return identity
-    return submit_successor_intent(SUBMISSION_MARKER_PATH, identity, authorization, payload, get_git_head_sha(), reconcile, send)
+    return submit_successor_intent(SUBMISSION_MARKER_PATH, identity, authorization, payload, get_git_head_sha(), reconcile, send,
+        predecessor_attempt_id=str(UUID(predecessor_attempt_id)))
 
 
 def submit_single_job(base_url: str, auth_headers: dict[str, str]) -> str:
@@ -947,7 +1002,8 @@ def submit_single_job(base_url: str, auth_headers: dict[str, str]) -> str:
         "topic": TOPIC,
         "pmcids": [TARGET_PMCID],
         "provider": "minimax",
-        "acceptancePolicy": "acceptance_5_4_4_v1"
+        "acceptancePolicy": "acceptance_5_4_4_v1",
+        "executionProfile": "quality_first_13q_v1"
     }
 
     # Query prior job IDs directly from DB if available, without disturbing HTTP mock state in tests
@@ -1663,8 +1719,9 @@ Safeguards:
     parser.add_argument("--confirm-live", action="store_true", help="Required confirmation flag for live execution.")
     parser.add_argument("--keep-stack", action="store_true", help="Keep benchmark Docker stack running upon completion.")
     parser.add_argument("--timeout", type=int, default=1800, help="Maximum job polling timeout in seconds (default: 1800).")
-    parser.add_argument("--successor-attempt", default="", help="New canonical UUID; requires a separately supplied authorization file.")
-    parser.add_argument("--authorization-file", default="", help="Explicit expiring successor authorization bound to attempt/history/payload/source.")
+    parser.add_argument("--successor-attempt", default="", help="Fresh canonical UUID for an authorized successor; never reuse a historical JobId.")
+    parser.add_argument("--successor-predecessor-attempt", default="", help="Previously SUBMITTED attempt UUID whose terminal job is authoritatively reconciled.")
+    parser.add_argument("--authorization-file", default="", help="Fresh expiring authorization bound to successor, predecessor, derived history marker, payload and source SHA.")
     parser.add_argument("--poll-job", type=str, default="", help="Resume monitoring and forensic extraction for an existing Job ID without resubmitting.")
     return parser
 
@@ -1673,8 +1730,9 @@ def main() -> None:
     parser = build_parser()
     args = parser.parse_args()
 
-    if bool(args.successor_attempt) != bool(args.authorization_file) or (args.successor_attempt and not args.execute):
-        parser.error("Successor submission requires --execute, --successor-attempt and --authorization-file together")
+    successor_flags = (args.successor_attempt, args.successor_predecessor_attempt, args.authorization_file)
+    if any(successor_flags) and (not all(successor_flags) or not args.execute):
+        parser.error("Successor submission requires --execute, fresh --successor-attempt, --successor-predecessor-attempt and --authorization-file together")
 
     # Poll existing job mode
     if args.poll_job:
@@ -1724,7 +1782,8 @@ def main() -> None:
 
         # 3. Submit Single Section Job
         t0 = time.time()
-        job_id = (submit_authorized_successor(base_url, auth_headers, args.successor_attempt, args.authorization_file)
+        job_id = (submit_authorized_successor(base_url, auth_headers, args.successor_attempt,
+            args.successor_predecessor_attempt, args.authorization_file)
             if args.successor_attempt else submit_single_job(base_url, auth_headers))
 
         # 4. Monitor Job Execution

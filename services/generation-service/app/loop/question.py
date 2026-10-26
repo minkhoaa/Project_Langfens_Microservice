@@ -155,8 +155,8 @@ class QuestionCandidateLoop:
         if hasattr(stored_state, "wallTimeUsedSeconds") and stored_state.wallTimeUsedSeconds:
             budget_tracker.wall_time_used_seconds = float(stored_state.wallTimeUsedSeconds)
 
-        SECTION_MAX_TOKENS = 100_000
-        SECTION_MAX_WALL_TIME_SECONDS = 900.0
+        SECTION_MAX_TOKENS = (1_000_000 if self.policy.cap_profile_version == "quality_first_13q_v1" else 100_000)
+        SECTION_MAX_WALL_TIME_SECONDS = (14_400.0 if self.policy.cap_profile_version == "quality_first_13q_v1" else 900.0)
 
         if not self.policy.is_unlimited:
             if budget_tracker.tokens_used >= SECTION_MAX_TOKENS:
