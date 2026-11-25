@@ -38,7 +38,7 @@ var ollama = builder.AddContainer("ollama", "ollama/ollama", "latest")
 var ollamaInit = builder.AddContainer("ollama-init", "ollama/ollama", "latest")
     .WithEnvironment("OLLAMA_HOST", ollama.GetEndpoint("http"))
     .WithEntrypoint("/bin/sh")
-    .WithArgs("-c", "ollama pull bge-m3")
+    .WithArgs("-c", "i=0; until ollama list >/dev/null 2>&1 || [ $i -ge 30 ]; do i=$((i+1)); sleep 1; done; if ollama show bge-m3 >/dev/null 2>&1; then echo 'bge-m3 already present'; else ollama pull bge-m3; fi")
     .WaitFor(ollama);
 
 // ── AI Service (Python, built from Dockerfile) ───────────────────────────
