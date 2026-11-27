@@ -8,7 +8,7 @@ import { InMemoryCredentialStore,fauxAssistantMessage,fauxProvider,fauxToolCall 
 import reading from '../../extensions/reading.ts';
 import * as subagents from 'generation-subagents';
 export const entry=fileURLToPath(new URL('../../extensions/reading.ts',import.meta.url));
-export async function createNativeFixture(t,{loading='factory',withReading=true}={}) {
+export async function createNativeFixture(t,{loading='factory',withReading=true,reasoning=false}={}) {
  const cwd=mkdtempSync(join(tmpdir(),'reading-native-')),agentDir=join(cwd,'agent');
  t.after(()=>rmSync(cwd,{recursive:true,force:true}));
  mkdirSync(join(cwd,'.generation','agents'),{recursive:true});
@@ -19,7 +19,7 @@ export async function createNativeFixture(t,{loading='factory',withReading=true}
   writeFileSync(join(cwd,'.generation','extensions','reading.ts'),`export {default} from ${JSON.stringify(new URL('../../extensions/reading.ts',import.meta.url).href)};`);
  }
  const modelRuntime=await ModelRuntime.create({credentials:new InMemoryCredentialStore(),modelsPath:null,refreshOnCreate:false});
- const faux=fauxProvider({models:[{id:'parent'}]});modelRuntime.registerNativeProvider(faux.provider);
+ const faux=fauxProvider({models:[{id:'parent',reasoning}]});modelRuntime.registerNativeProvider(faux.provider);
  const settingsManager=SettingsManager.inMemory({cacheWarming:'off',retry:{enabled:false},compaction:{enabled:false}});
  const loader=new DefaultResourceLoader({cwd,agentDir,settingsManager,noExtensions:loading==='factory',noSkills:true,noThemes:true,noPromptTemplates:true,noContextFiles:true,
   ...(loading==='explicit'?{additionalExtensionPaths:[entry]}:loading==='both'?{additionalExtensionPaths:[join(cwd,'.generation','extensions','reading.ts')]}:{}),

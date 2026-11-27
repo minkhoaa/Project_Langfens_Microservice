@@ -30,7 +30,8 @@ const adapt=(result: ReadingResult)=>({content:[{type:'text' as const,text:JSON.
 function parameters(family: string,types: string[],answerFields: readonly string[]): CanonicalRecord {
  const properties: CanonicalRecord={};
  for(const key of ['id','sectionId','groupId','idx','difficulty','promptMd','explanationMd','imageUrl'])properties[key]=inline(defs.QuestionBase.properties[key]);
- if(types.length>1)properties.type={type:'string',enum:types};
+ properties.difficulty.description='Required integer 1..5 on every call; never omit or quote it.';
+ if(types.length>1)properties.type={type:'string',enum:types,description:'Required exact canonical type; never inferred from prompt or choices.'};
  const required=defs.QuestionBase.required.filter((k: string)=>own(properties,k));
  if(['single','multiple','matching'].includes(family)){
   const option=inline(defs.PrivateOption);delete option.properties.idx;
@@ -44,6 +45,15 @@ function parameters(family: string,types: string[],answerFields: readonly string
  for(const key of answerFields){
   const source=types.map(type=>defs[type].properties[key]).find(Boolean)??defs.CompletionQuestion.properties[key]??defs.MatchingQuestion.properties[key];
   properties[key]=inline(source);
+  const hints: Record<string,string>={
+   blankAcceptTexts:'Required map from [N] to string[] alternatives, e.g. {"1":["roots","root"]}. Even numeric answers are strings: {"1":["2019"]}; no scalars or {item:...}.',
+   blankAcceptRegex:'Optional map from [N] to string[] regex alternatives; never a scalar.',
+   matchPairs:'Required map from target number to exactly [gradingKey,displayLabel], e.g. {"1":["A","Water"]}; not an option id or scalar.',
+   shortAnswerAcceptTexts:'Required non-empty string[] alternatives, e.g. ["roots","root"]. Omit type and options; this builder fixes SHORT_ANSWER.',
+   shortAnswerAcceptRegex:'Optional string[] regex alternatives, e.g. ["^roots?$"]; never a scalar.',
+   orderCorrects:'Required string[] node keys in private solution order, e.g. ["collect","heat"]. Omit type and options; this builder fixes FLOW_CHART.',
+  };
+  if(hints[key])properties[key].description=hints[key];
   if(types.some(type=>defs[type].required?.includes(key))||key==='blankAcceptTexts'||key==='matchPairs')required.push(key);
  }
  return {type:'object',properties,required,additionalProperties:false};
@@ -63,6 +73,15 @@ function location(schema: CanonicalRecord,instancePath: string): {path: string; 
  return {path:path||'/',node};
 }
 
+// Small wire examples, not generated content, defaults or a second validation contract.
+const examples: Record<string,CanonicalRecord>={
+ single:{type:'TRUE_FALSE_NOT_GIVEN',promptMd:'Mangroves tolerate salt.',options:[{contentMd:'True',isCorrect:true},{contentMd:'False',isCorrect:false},{contentMd:'Not Given',isCorrect:false}]},
+ multiple:{promptMd:'Choose TWO answers.',options:[{contentMd:'River',isCorrect:true},{contentMd:'Forest',isCorrect:true},{contentMd:'Desert',isCorrect:false}]},
+ completion:{type:'SUMMARY_COMPLETION',promptMd:'Write ONE WORD ONLY. Water comes from the [1].',blankAcceptTexts:{'1':['river']}},
+ matching:{type:'MATCHING_FEATURES',promptMd:'You may use any letter more than once.\n1. Target one\n2. Target two',options:[{contentMd:'A. Water'},{contentMd:'B. Food'},{contentMd:'C. Travel'}],matchPairs:{'1':['A','Target one'],'2':['B','Target two']}},
+ short:{promptMd:'Write ONE WORD ONLY. What supplies water?',shortAnswerAcceptTexts:['river']},
+ flow:{promptMd:'Arrange the process nodes.\n- heat: Heat water\n- collect: Collect water',orderCorrects:['collect','heat']},
+};
 export function createCreationTools(): ToolDefinition<TSchema,ReadingResult>[] {
  let context: CanonicalContext | undefined;
  return builders.map(([name,family,answerFields,description])=>{
@@ -84,7 +103,7 @@ export function createCreationTools(): ToolDefinition<TSchema,ReadingResult>[] {
    }
    return r.finish();
   };
-  return {name,label:name,description:`${description} Requires id, sectionId, idx, difficulty and promptMd. skill=READING; empty banks are derived. Returns data.question only without FAIL/ERROR; UNVERIFIED is not semantic correctness or readiness.`,parameters:schema,outputSchema,
+  return {name,label:name,description:`${description} Requires ${schema.required.join(', ')}. skill=READING; empty banks are derived. Returns data.question only without FAIL/ERROR; UNVERIFIED is not semantic correctness or readiness. Example: ${JSON.stringify({id:'q1',sectionId:'s1',idx:1,difficulty:3,...examples[family]})}`,parameters:schema,outputSchema,
    prepareArguments(args: unknown){const report=invalid(args);if(report)throw new Error(JSON.stringify(report));return args;},
    formatPreparationError(_error: unknown,args: unknown){const report=invalid(args);return report?adapt(report):undefined;},
    async execute(_id: string,args: unknown,signal?: AbortSignal){

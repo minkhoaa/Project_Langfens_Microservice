@@ -122,6 +122,18 @@ export function configuration({root=harnessRoot,env=process.env,scope='user'}={}
     };
   }
 
+  function setProviderOAuthCredential(provider, credential) {
+    const cleanProvider = providerName(provider);
+    if (credential?.type !== 'oauth' || typeof credential.access !== 'string' || !credential.access.trim() ||
+        typeof credential.refresh !== 'string' || !credential.refresh.trim() || !Number.isFinite(credential.expires)) {
+      throw new Error('Invalid OAuth credential; no changes saved');
+    }
+    editAuth(data => {
+      Object.defineProperty(data, cleanProvider, { value: { ...credential }, enumerable: true, configurable: true, writable: true });
+    });
+    return { provider: cleanProvider, type: 'oauth', status: 'configured', authPath };
+  }
+
   function removeProviderApiKey(provider) {
     if (!provider || typeof provider !== 'string' || !provider.trim()) {
       throw new Error('Provider name is required');
@@ -138,12 +150,17 @@ export function configuration({root=harnessRoot,env=process.env,scope='user'}={}
     if(!/^[a-z0-9][a-z0-9._-]{0,127}$/.test(name)||['__proto__','constructor','prototype'].includes(name))throw new Error('Invalid provider identifier');
     return name;
   }
-  function editAuth(mutator) {
+  function readAuth() {
     checkFile(authPath,runtime);
     const previous=existsSync(authPath)?readFileSync(authPath,'utf8'):null;
     let data;
     try{data=previous===null?{}:JSON.parse(previous);}catch{throw new Error('Invalid project credential file; no changes saved');}
     if(!data||typeof data!=='object'||Array.isArray(data))throw new Error('Invalid project credential file; no changes saved');
+    return { previous, data };
+  }
+  function validateCredentialStorage() { readAuth(); }
+  function editAuth(mutator) {
+    const { previous, data } = readAuth();
     mutator(data);
     mkdirSync(dirname(authPath),{recursive:true,mode:0o700});checkFile(authPath,runtime);
     const temp=join(dirname(authPath),`.auth-${randomUUID()}.tmp`);
@@ -228,6 +245,8 @@ export function configuration({root=harnessRoot,env=process.env,scope='user'}={}
     getAuthProviders,
     getEnvironmentProviders,
     setProviderApiKey,
+    setProviderOAuthCredential,
+    validateCredentialStorage,
     removeProviderApiKey
   };
 }

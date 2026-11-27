@@ -42,14 +42,16 @@ npm run config -- --scope project --set retry.enabled false
 npm run config -- --unset defaultModel
 ```
 
-For credentials prefer native `/login` or injected provider environment variables. Historical `--set-key PROVIDER KEY` / `--unset-key PROVIDER` are retained for compatibility; command-line keys may enter shell history/process listings. Key writes are local, mode-0600 atomic replacements; symlink escapes/corrupt credential files fail rather than silently overwrite them. Do not use real keys in tests. Config never imports global Pi credentials or syncs host keys.
+For ChatGPT/Codex account login, use native `/login openai-codex` inside the harness (close `/config` first), or `npm run config -- --login openai-codex` in an interactive terminal. This reuses the native browser/device-code OAuth flow without starting a model session or inference. The browser URL is printed for you to open; Ctrl+C/EOF cancels. Tokens are saved only in the selected runtime's `agent/auth.json`, never printed. Use `--logout openai-codex` to remove the saved local credential (no remote revocation). Login does not select a model; use `/model` afterward. Reading has separate state: sign in inside `start:reading`, or set `GENERATION_HARNESS_RUNTIME_DIR="$PWD/.runtime/reading"` for the standalone command.
+
+For other credentials prefer native `/login` or injected provider environment variables. Historical `--set-key PROVIDER KEY` / `--unset-key PROVIDER` are retained for compatibility; command-line keys may enter shell history/process listings. Key writes are local, mode-0600 atomic replacements; symlink escapes/corrupt credential files fail rather than silently overwrite them. Do not use real keys in tests. Config never imports global Pi credentials or syncs host keys.
 
 Native resource discovery runs in a sanitized, filesystem-permission-bounded metadata worker, with no network, installation, child execution, resource imports or model/session creation. Changing settings affects a later native launch/reload. Local runtime separation is not filesystem isolation, consumer compatibility, IELTS quality or permission for paid inference/production operations.
 
 ## Verification
 
 ```sh
-GENERATION_HARNESS_OFFLINE=1 node --test test/config.test.mjs test/config-resources.test.mjs test/config-restoration.test.mjs
+GENERATION_HARNESS_OFFLINE=1 node --test test/config.test.mjs test/config-resources.test.mjs test/config-restoration.test.mjs test/config-login.test.mjs
 GENERATION_HARNESS_OFFLINE=1 npm test
 GENERATION_HARNESS_OFFLINE=1 node --test .generation/reading/test/*.test.mjs
 ```

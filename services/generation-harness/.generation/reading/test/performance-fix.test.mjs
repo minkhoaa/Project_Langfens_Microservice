@@ -47,7 +47,7 @@ test('all seven existing tools accept exact saved inputs through the native loop
 
 test('Reading profiles retain independent reviews but prohibit trace-reproduced repetition and explanation history',()=>{
  const profile=readFileSync(new URL('../SYSTEM.md',import.meta.url),'utf8');
- for(const pattern of [/once per type/,/sections\[\]\.passageMd/,/explanationMd.*never review history/,/Collect both reports before revising/,/only affected independent reviews/,/not status polling/])assert.match(profile,pattern);
+ for(const pattern of [/once per type/,/sections\[\]\.passageMd/,/explanationMd.*never review history/,/Collect all required reports before revising/,/only affected independent reviews/,/not status polling/])assert.match(profile,pattern);
  for(const role of ['semantic-checker','ielts-examiner']){
   const text=readFileSync(new URL(`../agents/${role}.md`,import.meta.url),'utf8');
   assert.match(text,/defaultContext: fresh/);assert.match(text,/tools: read, bash,/);assert.match(text,/\{file,pointer\}/);assert.match(text,/never explanationMd/);

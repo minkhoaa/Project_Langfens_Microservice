@@ -1,0 +1,406 @@
+{
+  "id": "exam-mangrove-reading-01",
+  "complete": true,
+  "slug": "mangrove-forests-history-ecology",
+  "title": "Academic Reading Test: Mangroves - Forests at the Edge of the Sea",
+  "descriptionMd": "Section 1 of an IELTS Academic Reading test. The passage surveys the evolutionary history, human use, current ecological role and threats facing mangrove forests.",
+  "category": "IELTS Academic Reading",
+  "level": "B2-C1",
+  "durationMin": 60,
+  "sections": [
+    {
+      "id": "section-1",
+      "idx": 1,
+      "examId": "exam-mangrove-reading-01",
+      "title": "Mangroves: Forests at the Edge of the Sea",
+      "instructionsMd": "Reading test: read the passage below and answer the questions 1-13 which follow. Choose the correct answer from the options and the information given in the passage, and write the required words, letters or numbers.",
+      "passageMd": "# Mangroves: Forests at the Edge of the Sea\n\nMangroves are the collective name for roughly 120 species of woody plant growing in the intertidal zone of tropical and subtropical coasts, where land meets seawater for part of the day. The group is not a single family: it spans Rhizophoraceae, Acanthaceae (which absorbed the former Avicenniaceae) and Sonneratiaceae, and includes genera such as Rhizophora, Avicennia, Bruguiera and Sonneratia. What unites these unrelated lineages is a suite of adaptations to salty, waterlogged and oxygen-poor soil. Where such trees dominate the shoreline they form dense stands called mangrove swamps, and the Global Mangrove Watch estimated the world's remaining mangrove forest at about 13.7 million hectares in 2020.\n\nThe history of the mangrove community extends deeper than recent mangrove science suggests. Leaves and pollen attributable to mangrove lineages appear in Late Cretaceous sediments some 60 to 70 million years old, indicating that trees adapted to brackish settings long before such habitats became widespread. The group expanded markedly during the Miocene, between roughly 23 and 5 million years ago, when fluctuating sea levels repeatedly created and abandoned new intertidal habitats. Because mangroves originated from terrestrial ancestors rather than a shared forebear, the mangrove habit is generally regarded as a case of convergent evolution, and their closest living relatives include members of the hibiscus family.\n\nMangroves manage salt in two principal ways. Species of Avicennia, Aegiceras and Sonneratia excrete surplus salt through specialised glands in their leaves, so crystals glitter on the foliage after the tide retreats. Others, notably Rhizophora and Bruguiera, largely exclude salt at the root surface, allowing fresh water to pass into the stem before it reaches the leaves. During his voyage on the Beagle in the 1830s, Charles Darwin collected mangroves and later cited salt exclusion as evidence that organisms are modified in response to surroundings. Many mangroves also reproduce by vivipary: the seed germinates while attached to the parent tree, producing a buoyant propagule carried by tides before rooting in mud.\n\nCoastal communities have used mangroves for millennia. The wood of Rhizophora and Bruguiera is straight, dense and rot-resistant, making it a traditional material for house posts, boat frames, fishing stakes and fuel. The bark of Rhizophora is rich in tannin and was traded for tanning leather, while honey collected from tree cavities by Apis cerana bees is still valued in the region. In the Sundarbans, on the Bangladesh-India border and the largest mangrove forest in the world, mangroves have long provided boat timber and the fishery communities depend on. By the late nineteenth century, colonial administrations in Bengal regulated cutting here, transferring control of a resource previously governed by local custom.\n\nTwentieth-century development transformed the mangrove estate. Conversion to shrimp and prawn ponds was the most important driver of mangrove loss across Southeast Asia, and aquaculture expanded rapidly from the 1970s as markets for farmed shrimp grew in Europe, Japan and North America. A widely cited global analysis by Donato and colleagues in 2011 estimated that between 1980 and 2005 the world's mangrove forests diminished by about 35 per cent, mostly through direct human activity. Other pressures included clearance for coastal urban development, harvesting of wood for fuel, conversion of mangrove fringes to rubber and oil palm plantations, and drainage for agriculture. These figures are global averages; any single country may differ considerably from the mean.\n\nThe remaining forests are valued for ecological functions disproportionate to their area. Their interlocked roots and soft mud flats provide nursery habitat for fish, prawns and crabs, and in many estuaries much of the commercial catch depends at some stage on that habitat. The carbon in waterlogged mangrove soils is described as \"blue carbon\", and coastal wetlands of this kind can hold several times more carbon per hectare than tropical upland forests, most of it buried where decomposition is slow. The stands also act as natural breakwaters, reducing wave height and trapping sediment. Policy discussions often value these services at around a thousand US dollars per hectare per year, though estimates vary with methods used.\n\nClimate change brings both opportunity and risk. Rising sea levels threaten to submerge mangrove coastlines, particularly where roads, sea walls and development have blocked the sideways migration that mangroves normally use to escape drowning. Measurements at several Southeast Asian sites indicate that many shorelines accrete sediment at 3 to 9 millimetres per year, comparable to local relative sea-level rise, so some stands build land and keep pace with the water. Where the sediment supply has been cut off, or the shoreline hemmed in by hard infrastructure, the stands are lost; this pattern is known as coastal squeeze. Warming also matters, altering sea surface temperature and rainfall and potentially shifting the ranges of temperature-sensitive species.\n\nEfforts to rebuild the resource have gathered pace since the early 2000s. The Millennium Ecosystem Assessment of 2003 identified mangrove restoration as a priority, and initiatives such as the Global Mangrove Alliance have since supported planting in Indonesia, the Philippines, Viet Nam and several Caribbean states. Specialists stress that planting seedlings alone rarely produces a functioning forest, because a recovering stand also needs suitable hydrology, propagules and protection from repeated harvesting; community schemes that pay local villagers to manage replanted areas often record better survival than central campaigns. Research gaps remain, including how quickly restored mangroves recover their carbon stocks and fish nurseries, and how genetic diversity is maintained when few species are planted widely.\n",
+      "questionGroups": [
+        {
+          "id": "g-tfng",
+          "idx": 1,
+          "sectionId": "section-1",
+          "startIdx": 1,
+          "endIdx": 4,
+          "instructionMd": "Do the following statements agree with the information given in the Passage? Write True if the statement agrees with the information given, False if the statement contradicts the information given, Not Given if there is no information about it. Choose the correct answer from the box.",
+          "questions": [
+            {
+              "id": "q01",
+              "sectionId": "section-1",
+              "groupId": "g-tfng",
+              "idx": 1,
+              "type": "TRUE_FALSE_NOT_GIVEN",
+              "skill": "READING",
+              "difficulty": 2,
+              "promptMd": "Where mangrove trees dominate a shoreline, they form dense stands called mangrove swamps.",
+              "explanationMd": "Paragraph 1 states that \"Where such trees dominate the shoreline they form dense stands called mangrove swamps\", so the statement matches the passage.",
+              "options": [
+                {
+                  "id": "q01:option:1",
+                  "idx": 1,
+                  "contentMd": "True",
+                  "isCorrect": true
+                },
+                {
+                  "id": "q01:option:2",
+                  "idx": 2,
+                  "contentMd": "False",
+                  "isCorrect": false
+                },
+                {
+                  "id": "q01:option:3",
+                  "idx": 3,
+                  "contentMd": "Not Given",
+                  "isCorrect": false
+                }
+              ]
+            },
+            {
+              "id": "q02",
+              "sectionId": "section-1",
+              "groupId": "g-tfng",
+              "idx": 2,
+              "type": "TRUE_FALSE_NOT_GIVEN",
+              "skill": "READING",
+              "difficulty": 3,
+              "promptMd": "Leaves and pollen attributable to mangrove lineages appear in Late Cretaceous sediments some 60 to 70 million years old.",
+              "explanationMd": "Paragraph 2 reports that \"Leaves and pollen attributable to mangrove lineages appear in Late Cretaceous sediments some 60 to 70 million years old\", so the statement agrees with the text.",
+              "options": [
+                {
+                  "id": "q02:option:1",
+                  "idx": 1,
+                  "contentMd": "True",
+                  "isCorrect": true
+                },
+                {
+                  "id": "q02:option:2",
+                  "idx": 2,
+                  "contentMd": "False",
+                  "isCorrect": false
+                },
+                {
+                  "id": "q02:option:3",
+                  "idx": 3,
+                  "contentMd": "Not Given",
+                  "isCorrect": false
+                }
+              ]
+            },
+            {
+              "id": "q03",
+              "sectionId": "section-1",
+              "groupId": "g-tfng",
+              "idx": 3,
+              "type": "TRUE_FALSE_NOT_GIVEN",
+              "skill": "READING",
+              "difficulty": 3,
+              "promptMd": "The mangrove habit evolved from a single shared ancestor.",
+              "explanationMd": "Paragraph 2 explains that mangroves \"originated from terrestrial ancestors rather than a shared forebear\" and that the mangrove habit is \"generally regarded as a case of convergent evolution\". This contradicts the proposition that the mangrove habit evolved from a single shared ancestor, while remaining consistent with the common ancestry of flowering plants generally.",
+              "options": [
+                {
+                  "id": "q03:option:1",
+                  "idx": 1,
+                  "contentMd": "True",
+                  "isCorrect": false
+                },
+                {
+                  "id": "q03:option:2",
+                  "idx": 2,
+                  "contentMd": "False",
+                  "isCorrect": true
+                },
+                {
+                  "id": "q03:option:3",
+                  "idx": 3,
+                  "contentMd": "Not Given",
+                  "isCorrect": false
+                }
+              ]
+            },
+            {
+              "id": "q04",
+              "sectionId": "section-1",
+              "groupId": "g-tfng",
+              "idx": 4,
+              "type": "TRUE_FALSE_NOT_GIVEN",
+              "skill": "READING",
+              "difficulty": 3,
+              "promptMd": "Restored mangrove stands in the Philippines recover their fish nurseries more quickly than restored stands in Indonesia.",
+              "explanationMd": "The passage names Indonesia and the Philippines only as places where the Global Mangrove Alliance has supported planting, and it explicitly records \"how quickly restored mangroves recover their carbon stocks and fish nurseries\" as an open research gap. It never compares recovery rates between the two countries, so the proposition is neither supported nor contradicted and the answer is Not Given.",
+              "options": [
+                {
+                  "id": "q04:option:1",
+                  "idx": 1,
+                  "contentMd": "True",
+                  "isCorrect": false
+                },
+                {
+                  "id": "q04:option:2",
+                  "idx": 2,
+                  "contentMd": "False",
+                  "isCorrect": false
+                },
+                {
+                  "id": "q04:option:3",
+                  "idx": 3,
+                  "contentMd": "Not Given",
+                  "isCorrect": true
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "g-mc",
+          "idx": 2,
+          "sectionId": "section-1",
+          "startIdx": 5,
+          "endIdx": 7,
+          "instructionMd": "Choose the correct letter, A, B, C or D.",
+          "questions": [
+            {
+              "id": "q05",
+              "sectionId": "section-1",
+              "groupId": "g-mc",
+              "idx": 5,
+              "type": "MULTIPLE_CHOICE_SINGLE",
+              "skill": "READING",
+              "difficulty": 2,
+              "promptMd": "According to the passage, what was the most important driver of mangrove loss across Southeast Asia?",
+              "explanationMd": "Paragraph 5 states that \"Conversion to shrimp and prawn ponds was the most important driver of mangrove loss across Southeast Asia\"; the other three options are listed only as additional pressures.",
+              "options": [
+                {
+                  "id": "q05:option:1",
+                  "idx": 1,
+                  "contentMd": "Conversion to shrimp and prawn ponds",
+                  "isCorrect": true
+                },
+                {
+                  "id": "q05:option:2",
+                  "idx": 2,
+                  "contentMd": "Harvesting of wood for fuel",
+                  "isCorrect": false
+                },
+                {
+                  "id": "q05:option:3",
+                  "idx": 3,
+                  "contentMd": "Conversion of mangrove fringes to rubber and oil palm plantations",
+                  "isCorrect": false
+                },
+                {
+                  "id": "q05:option:4",
+                  "idx": 4,
+                  "contentMd": "Drainage for agriculture",
+                  "isCorrect": false
+                }
+              ]
+            },
+            {
+              "id": "q06",
+              "sectionId": "section-1",
+              "groupId": "g-mc",
+              "idx": 6,
+              "type": "MULTIPLE_CHOICE_SINGLE",
+              "skill": "READING",
+              "difficulty": 3,
+              "promptMd": "Which of the following genera does the passage describe as largely excluding salt at the root surface?",
+              "explanationMd": "Paragraph 3 states that \"Others, notably Rhizophora and Bruguiera, largely exclude salt at the root surface\", whereas Avicennia, Aegiceras and Sonneratia are named as the genera that excrete surplus salt through specialised glands in their leaves. Of the genera listed here, only Rhizophora is described as largely excluding salt at the root surface.",
+              "options": [
+                {
+                  "id": "q06:option:1",
+                  "idx": 1,
+                  "contentMd": "Rhizophora",
+                  "isCorrect": true
+                },
+                {
+                  "id": "q06:option:2",
+                  "idx": 2,
+                  "contentMd": "Avicennia",
+                  "isCorrect": false
+                },
+                {
+                  "id": "q06:option:3",
+                  "idx": 3,
+                  "contentMd": "Sonneratia",
+                  "isCorrect": false
+                },
+                {
+                  "id": "q06:option:4",
+                  "idx": 4,
+                  "contentMd": "Aegiceras",
+                  "isCorrect": false
+                }
+              ]
+            },
+            {
+              "id": "q07",
+              "sectionId": "section-1",
+              "groupId": "g-mc",
+              "idx": 7,
+              "type": "MULTIPLE_CHOICE_SINGLE",
+              "skill": "READING",
+              "difficulty": 3,
+              "promptMd": "Which of the following statements about the Sundarbans is supported by the passage?",
+              "explanationMd": "Paragraph 4 places the Sundarbans \"on the Bangladesh-India border and the largest mangrove forest in the world\". The 13.7 million hectares figure is a global total, regulation of cutting dates from the late nineteenth century, and boat timber is a long-standing use there.",
+              "options": [
+                {
+                  "id": "q07:option:1",
+                  "idx": 1,
+                  "contentMd": "It lies on the Bangladesh-India border and is the largest mangrove forest in the world",
+                  "isCorrect": true
+                },
+                {
+                  "id": "q07:option:2",
+                  "idx": 2,
+                  "contentMd": "Its mangroves cover about 13.7 million hectares",
+                  "isCorrect": false
+                },
+                {
+                  "id": "q07:option:3",
+                  "idx": 3,
+                  "contentMd": "Colonial administrations first regulated cutting there in the twentieth century",
+                  "isCorrect": false
+                },
+                {
+                  "id": "q07:option:4",
+                  "idx": 4,
+                  "contentMd": "Its mangroves have never been used for boat timber or fishing stakes",
+                  "isCorrect": false
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "g-sa",
+          "idx": 3,
+          "sectionId": "section-1",
+          "startIdx": 8,
+          "endIdx": 10,
+          "instructionMd": "Answer the questions below. Write ONE WORD AND/OR A NUMBER for each answer, as indicated in each question.",
+          "questions": [
+            {
+              "id": "q08",
+              "sectionId": "section-1",
+              "groupId": "g-sa",
+              "idx": 8,
+              "type": "SHORT_ANSWER",
+              "skill": "READING",
+              "difficulty": 2,
+              "promptMd": "Write ONE WORD AND/OR A NUMBER. In what year did the Global Mangrove Watch estimate the world's remaining mangrove forest?",
+              "explanationMd": "Paragraph 1 attributes the figure of about 13.7 million hectares to the Global Mangrove Watch \"in 2020\".",
+              "options": [],
+              "shortAnswerAcceptTexts": [
+                "2020"
+              ]
+            },
+            {
+              "id": "q09",
+              "sectionId": "section-1",
+              "groupId": "g-sa",
+              "idx": 9,
+              "type": "SHORT_ANSWER",
+              "skill": "READING",
+              "difficulty": 3,
+              "promptMd": "Write ONE WORD ONLY. What is the name of the reproductive process in which the seed germinates while attached to the parent tree?",
+              "explanationMd": "Paragraph 3 gives the term: \"Many mangroves also reproduce by vivipary: the seed germinates while attached to the parent tree\".",
+              "options": [],
+              "shortAnswerAcceptTexts": [
+                "vivipary"
+              ]
+            },
+            {
+              "id": "q10",
+              "sectionId": "section-1",
+              "groupId": "g-sa",
+              "idx": 10,
+              "type": "SHORT_ANSWER",
+              "skill": "READING",
+              "difficulty": 2,
+              "promptMd": "Write ONE WORD ONLY. During which geological period did the mangrove group expand markedly?",
+              "explanationMd": "Paragraph 2 states that the group \"expanded markedly during the Miocene, between roughly 23 and 5 million years ago\".",
+              "options": [],
+              "shortAnswerAcceptTexts": [
+                "Miocene"
+              ]
+            }
+          ]
+        },
+        {
+          "id": "g-sum",
+          "idx": 4,
+          "sectionId": "section-1",
+          "startIdx": 11,
+          "endIdx": 12,
+          "instructionMd": "Complete the sentences below. Write ONE WORD ONLY for each answer.",
+          "questions": [
+            {
+              "id": "q11",
+              "sectionId": "section-1",
+              "groupId": "g-sum",
+              "idx": 11,
+              "type": "SENTENCE_COMPLETION",
+              "skill": "READING",
+              "difficulty": 2,
+              "promptMd": "Write ONE WORD ONLY. Mangroves that get rid of surplus salt do so through specialised glands in their [1].",
+              "explanationMd": "Paragraph 3 states that Avicennia, Aegiceras and Sonneratia \"excrete surplus salt through specialised glands in their leaves\".",
+              "options": [],
+              "blankAcceptTexts": {
+                "1": [
+                  "leaves",
+                  "Leaves"
+                ]
+              }
+            },
+            {
+              "id": "q12",
+              "sectionId": "section-1",
+              "groupId": "g-sum",
+              "idx": 12,
+              "type": "SENTENCE_COMPLETION",
+              "skill": "READING",
+              "difficulty": 3,
+              "promptMd": "Write ONE WORD ONLY. Loss of mangrove stands where the sediment supply is cut off or the shore is hemmed in by hard infrastructure is known as coastal [1].",
+              "explanationMd": "Paragraph 7 states that where the sediment supply is cut off or the shoreline is hemmed in by hard infrastructure \"this pattern is known as coastal squeeze\".",
+              "options": [],
+              "blankAcceptTexts": {
+                "1": [
+                  "squeeze",
+                  "Squeeze"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "id": "g-note",
+          "idx": 5,
+          "sectionId": "section-1",
+          "startIdx": 13,
+          "endIdx": 13,
+          "instructionMd": "Complete the notes below. Write NO MORE THAN TWO WORDS and/or a number for each answer.",
+          "questions": [
+            {
+              "id": "q13",
+              "sectionId": "section-1",
+              "groupId": "g-note",
+              "idx": 13,
+              "type": "NOTE_COMPLETION",
+              "skill": "READING",
+              "difficulty": 3,
+              "promptMd": "Write NO MORE THAN TWO WORDS and/or a number for each answer.\n- Note on mangrove carbon: the carbon in waterlogged mangrove soils is described as [1], and coastal wetlands of this kind can hold several times more carbon per hectare than tropical upland forests.",
+              "explanationMd": "Paragraph 6 states that \"The carbon in waterlogged mangrove soils is described as 'blue carbon'\".",
+              "options": [],
+              "blankAcceptTexts": {
+                "1": [
+                  "blue carbon"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "expectedQuestionCount": 13
+}

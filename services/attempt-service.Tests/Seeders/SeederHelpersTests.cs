@@ -4,7 +4,7 @@ using Xunit;
 
 namespace attempt_service.Tests.Seeders;
 
-public class ReadingSeederDeterminismTests
+public class SeederHelpersTests
 {
     [Fact]
     public void CreateDeterministicGuid_ProducesIdenticalGuid_Across100Iterations()

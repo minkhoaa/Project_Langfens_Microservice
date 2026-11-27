@@ -1,0 +1,220 @@
+{
+  "methodology": "All metrics and JSONL parsed. Calls deduplicated by toolCallId across mirror transcripts; model responses from canonical sessions only. Actual raw builder inputs replayed through unchanged strict preparation. Parallel cases are synthetic: no recorded workflow call exists. No model/provider execution, no replayed shell commands. Bytes are exact; bytes/4 is only a token proxy, not MiniMax tokens. Historical turns/usage are not an after-run forecast.",
+  "metrics": [
+    {
+      "run": "high-run-1",
+      "turns": 57,
+      "calls": 102,
+      "failures": 14,
+      "tokens": 2248265
+    },
+    {
+      "run": "high-run-2",
+      "turns": 54,
+      "calls": 95,
+      "failures": 12,
+      "tokens": 3127007
+    },
+    {
+      "run": "medium-run-1",
+      "turns": 42,
+      "calls": 53,
+      "failures": 0,
+      "tokens": 1180719
+    },
+    {
+      "run": "medium-run-2",
+      "turns": 42,
+      "calls": 63,
+      "failures": 3,
+      "tokens": 1697660
+    },
+    {
+      "run": "minimal-run-1",
+      "turns": 53,
+      "calls": 91,
+      "failures": 2,
+      "tokens": 2107735
+    },
+    {
+      "run": "minimal-run-2",
+      "turns": 48,
+      "calls": 87,
+      "failures": 8,
+      "tokens": 2505306
+    },
+    {
+      "run": "off-run-1",
+      "turns": 42,
+      "calls": 77,
+      "failures": 4,
+      "tokens": 2207069
+    },
+    {
+      "run": "off-run-2",
+      "turns": 36,
+      "calls": 49,
+      "failures": 0,
+      "tokens": 767447
+    }
+  ],
+  "jsonlFiles": 74,
+  "rows": 8951,
+  "uniqueCalls": 790,
+  "historicalModelResponses": 481,
+  "historicalUsage": {
+    "input": 1849294,
+    "output": 536274,
+    "reasoning": 269348,
+    "cacheRead": 22095847,
+    "cacheWrite": 0,
+    "totalTokens": 24481415
+  },
+  "recordedWorkflowCalls": 0,
+  "builderReplay": {
+    "accepted": 122,
+    "rejected": 16,
+    "failures": [
+      {
+        "id": "call_KTWswj7cWUsKVyu7MJHqY5mR",
+        "name": "create_single_choice",
+        "source": "benchmarks/runs/high-run-1/runtime/reading/sessions/2026-10-31T15-32-37-897Z_01a19297-6588-77b9-a70b-d90df31a99ad/b9841dbe-a011-452a-99b8-f986ca10a653/run-0/session.jsonl",
+        "line": 28
+      },
+      {
+        "id": "call_VEFU8Jpv9AHlfvbo2evzCwLN",
+        "name": "create_single_choice",
+        "source": "benchmarks/runs/high-run-1/runtime/reading/sessions/2026-10-31T15-32-37-897Z_01a19297-6588-77b9-a70b-d90df31a99ad/b9841dbe-a011-452a-99b8-f986ca10a653/run-0/session.jsonl",
+        "line": 28
+      },
+      {
+        "id": "call_Ay2IWXYo7NZmqj0L2yU9IAEH",
+        "name": "create_single_choice",
+        "source": "benchmarks/runs/high-run-1/runtime/reading/sessions/2026-10-31T15-32-37-897Z_01a19297-6588-77b9-a70b-d90df31a99ad/b9841dbe-a011-452a-99b8-f986ca10a653/run-0/session.jsonl",
+        "line": 28
+      },
+      {
+        "id": "call_heAWveZKupuUz5ZXKlTxLOvu",
+        "name": "create_single_choice",
+        "source": "benchmarks/runs/high-run-1/runtime/reading/sessions/2026-10-31T15-32-37-897Z_01a19297-6588-77b9-a70b-d90df31a99ad/b9841dbe-a011-452a-99b8-f986ca10a653/run-0/session.jsonl",
+        "line": 28
+      },
+      {
+        "id": "call_1z46Z2HMlP2a01SFbSKMFh5t",
+        "name": "create_single_choice",
+        "source": "benchmarks/runs/high-run-1/runtime/reading/sessions/2026-10-31T15-32-37-897Z_01a19297-6588-77b9-a70b-d90df31a99ad/b9841dbe-a011-452a-99b8-f986ca10a653/run-0/session.jsonl",
+        "line": 28
+      },
+      {
+        "id": "call_V20FEHNtiiOtkjCeufV9WdR1",
+        "name": "create_short_answer",
+        "source": "benchmarks/runs/high-run-1/runtime/reading/sessions/2026-10-31T15-32-37-897Z_01a19297-6588-77b9-a70b-d90df31a99ad/b9841dbe-a011-452a-99b8-f986ca10a653/run-0/session.jsonl",
+        "line": 28
+      },
+      {
+        "id": "call_01a192a39e387479a744dc24",
+        "name": "create_completion",
+        "source": "benchmarks/runs/high-run-2/runtime/reading/sessions/2026-10-31T15-41-06-507Z_01a1929f-284a-7504-8e7d-88b5789ea6e7/3305c4e5-78eb-49e5-9a7d-58b3002c5a19/run-0/session.jsonl",
+        "line": 30
+      },
+      {
+        "id": "call_01a192a3c5f276b0b9e13b79",
+        "name": "create_completion",
+        "source": "benchmarks/runs/high-run-2/runtime/reading/sessions/2026-10-31T15-41-06-507Z_01a1929f-284a-7504-8e7d-88b5789ea6e7/3305c4e5-78eb-49e5-9a7d-58b3002c5a19/run-0/session.jsonl",
+        "line": 35
+      },
+      {
+        "id": "call_01a1928ef3b3703a9202f1fc",
+        "name": "create_completion",
+        "source": "benchmarks/runs/medium-run-1/runtime/reading/sessions/2026-10-31T15-15-08-563Z_01a19287-6292-7296-a1eb-c1519b1c8c73/b271f5c1-d3c1-43c7-bcd8-79b66e89b42f/run-0/session.jsonl",
+        "line": 34
+      },
+      {
+        "id": "call_g0SWVJUBQn9VlnJ0AruOXA1M",
+        "name": "create_short_answer",
+        "source": "benchmarks/runs/medium-run-2/runtime/reading/sessions/2026-10-31T15-23-39-569Z_01a1928f-2eb0-72a2-bb59-6049f4b4cc93/d7ce8e28-adbd-406b-89b3-c694c3bb30f9/run-0/session.jsonl",
+        "line": 31
+      },
+      {
+        "id": "call_8yGmP4JD6EyFz6fWNeeRQ55O",
+        "name": "create_short_answer",
+        "source": "benchmarks/runs/medium-run-2/runtime/reading/sessions/2026-10-31T15-23-39-569Z_01a1928f-2eb0-72a2-bb59-6049f4b4cc93/d7ce8e28-adbd-406b-89b3-c694c3bb30f9/run-0/session.jsonl",
+        "line": 31
+      },
+      {
+        "id": "call_7EqjTQZXELfepaqDFXjOuKdE",
+        "name": "create_short_answer",
+        "source": "benchmarks/runs/medium-run-2/runtime/reading/sessions/2026-10-31T15-23-39-569Z_01a1928f-2eb0-72a2-bb59-6049f4b4cc93/d7ce8e28-adbd-406b-89b3-c694c3bb30f9/run-0/session.jsonl",
+        "line": 37
+      },
+      {
+        "id": "call_01a1927d3a32719f8a923aa7",
+        "name": "create_completion",
+        "source": "benchmarks/runs/minimal-run-1/runtime/reading/sessions/2026-10-31T14-59-40-421Z_01a19279-3905-723b-a623-4ad1fc39ee5f/b3d264f5-e49c-42c7-85d6-615c3eaa1007/run-0/session.jsonl",
+        "line": 34
+      },
+      {
+        "id": "call_01a1927d534171c4946e676c",
+        "name": "create_completion",
+        "source": "benchmarks/runs/minimal-run-1/runtime/reading/sessions/2026-10-31T14-59-40-421Z_01a19279-3905-723b-a623-4ad1fc39ee5f/b3d264f5-e49c-42c7-85d6-615c3eaa1007/run-0/session.jsonl",
+        "line": 39
+      },
+      {
+        "id": "call_01a191cbfb50715ebd24163e",
+        "name": "create_completion",
+        "source": "benchmarks/runs/off-run-1/runtime/reading/sessions/2026-10-31T11-46-06-534Z_01a191c8-0246-740c-9c89-7b4312b64b16/bf5576bd-9589-44c8-986c-60dfecaeefb3/run-0/session.jsonl",
+        "line": 33
+      },
+      {
+        "id": "call_01a191cc05d3723abd5cad9d",
+        "name": "create_completion",
+        "source": "benchmarks/runs/off-run-1/runtime/reading/sessions/2026-10-31T11-46-06-534Z_01a191c8-0246-740c-9c89-7b4312b64b16/bf5576bd-9589-44c8-986c-60dfecaeefb3/run-0/session.jsonl",
+        "line": 37
+      }
+    ]
+  },
+  "parallel": [
+    {
+      "shape": "array(2)",
+      "declarationAccepted": true,
+      "resolverAccepted": true
+    },
+    {
+      "shape": "object",
+      "declarationAccepted": true,
+      "resolverAccepted": false,
+      "error": "workflow 'parallel' args.tasks must be a non-empty array of { agent, task } items."
+    },
+    {
+      "shape": "array(0)",
+      "declarationAccepted": true,
+      "resolverAccepted": false,
+      "error": "workflow 'parallel' args.tasks must be a non-empty array of { agent, task } items."
+    },
+    {
+      "shape": "string",
+      "declarationAccepted": true,
+      "resolverAccepted": false,
+      "error": "workflow 'parallel' args.tasks must be a non-empty array of { agent, task } items."
+    },
+    {
+      "shape": "array(1)",
+      "declarationAccepted": true,
+      "resolverAccepted": false,
+      "error": "workflow 'parallel' args.tasks[0].task must be a non-empty string."
+    }
+  ],
+  "parentSkillReads": 30,
+  "nativeWaitCalls": 20,
+  "declarations": {
+    "readingTools": 13,
+    "readingBytes": 35706,
+    "builderBytes": 11586,
+    "subagentBytes": 2144,
+    "builderTokenProxy": 2897
+  },
+  "profileBytes": {
+    "system": 6559,
+    "entrySkill": 9660
+  }
+}

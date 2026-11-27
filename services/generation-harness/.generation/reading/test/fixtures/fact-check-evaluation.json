@@ -1,0 +1,287 @@
+[
+  {
+    "id": "eval-yakhchal-01",
+    "topic": "Persian yakhchal architecture and cooling",
+    "claim": "Yakhchals utilized nocturnal radiative cooling towards the clear night desert sky to produce ice in shallow trenches even when ambient air temperatures remained above freezing.",
+    "claimType": "SUPPORTED",
+    "passageContext": "Adjacent to the northern face of the yakhchal, engineers excavated long, shallow linear trenches called jub. A towering east-west mud-brick wall was erected directly south of these channels, casting a perpetual shadow over the water and completely obstructing daytime solar radiation. At night, water diverted from mountain conduits was fed into the shallow trenches. Exposed to the clear desert sky, the water shed thermal energy via nocturnal radiative cooling towards the cold upper atmosphere, allowing surface ice sheets to freeze even when ambient air temperatures hovered slightly above zero degrees Celsius.",
+    "retrievedEvidence": [
+      {
+        "sourceId": "src-yakhchal-thermo-2018",
+        "title": "Thermal Performance and Nocturnal Radiative Freezing in Historical Desert Yakhchals",
+        "publisher": "Journal of Architectural Heritage & Desert Engineering",
+        "excerpt": "Under clear nocturnal desert skies with low relative humidity, the effective sky temperature drops significantly below ambient dry-bulb temperature. Historical Iranian yakhchal channels (jub) achieved ice formation through net longwave radiative loss to the cold upper atmosphere, routinely freezing water layers when ambient air temperatures remained at 1 to 3 degrees Celsius.",
+        "contentHash": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      }
+    ],
+    "expectedVerdict": "SUPPORTED",
+    "expectedPassageEntailment": true,
+    "expectedExternalAccuracy": "SUPPORTED"
+  },
+  {
+    "id": "eval-yakhchal-02",
+    "topic": "Persian yakhchal architecture and cooling",
+    "claim": "Sarooj mortar used in yakhchal construction was formulated exclusively from gypsum and volcanic ash, entirely omitting slaked lime or animal fibers.",
+    "claimType": "CONTRADICTED",
+    "passageContext": "Central to the enduring structural integrity and thermal resistance of the yakhchal was an indigenous hydraulic mortar known as sarooj. Applied in exceptionally thick layers—frequently measuring up to two metres at the base of the structure—this compound was formulated from a meticulously balanced mixture of sand, clay, slaked lime, ash, and egg whites. To counteract the inherent brittleness of traditional masonry under severe thermal contraction and expansion, Persian builders incorporated goat hair and plant fibers into the matrix.",
+    "retrievedEvidence": [
+      {
+        "sourceId": "src-mortar-persia-2016",
+        "title": "Compositional and Mechanical Characterization of Traditional Iranian Sarooj Mortars",
+        "publisher": "Construction and Building Materials Science Review",
+        "excerpt": "Sarooj is historically categorized as a lime-pozzolan hydraulic binder. Chemical and petrographic assays demonstrate that slaked lime (calcium hydroxide) is the indispensable binder agent reacting with silica in ash, with goat hair added universally for tensile fiber reinforcement. Mortars lacking slaked lime or fiber reinforcement do not meet the definition or functional waterproof performance of genuine historical sarooj.",
+        "contentHash": "7f83b1657ff1fc53b92dc18148a1d65dfc2d4b1fa3d677284addd200126d9069"
+      }
+    ],
+    "expectedVerdict": "CONTRADICTED",
+    "expectedPassageEntailment": false,
+    "expectedExternalAccuracy": "CONTRADICTED"
+  },
+  {
+    "id": "eval-yakhchal-03",
+    "topic": "Persian yakhchal architecture and cooling",
+    "claim": "Every Persian yakhchal dome was finished with a reflective outer glaze of crushed lapis lazuli to reflect solar radiation.",
+    "claimType": "INSUFFICIENT_EVIDENCE",
+    "passageContext": "The physical manifestation of the yakhchal is a marvel of passive architectural engineering, dominating the desert landscape with its towering conical dome, known natively as the gonbad. Beneath this massive earthen superstructure lies a subterranean cavernous storage pit, often descending to depths exceeding ten to fifteen metres and encompassing storage volumes of up to 5,000 cubic metres.",
+    "retrievedEvidence": [
+      {
+        "sourceId": "src-yakhchal-survey-2020",
+        "title": "Vernacular Icehouses of Iran: Architectural Survey and Material Sampling",
+        "publisher": "Iranian Cultural Heritage and Tourism Organization Reports",
+        "excerpt": "Surveys of surviving yakhchal structures across Yazd, Kerman, and Kashan show mud-brick, straw, and clay-lime plaster exterior finishes. While lapis lazuli glazed tiles appear on prominent mosques and mausoleums of the Safavid period, no archeological or material evidence documents the systemic use of crushed lapis lazuli on utilitarian yakhchal gonbad surfaces.",
+        "contentHash": "5a8dd3ad0756a93ded72b823b19dd877bc35619f3435f61b567a08844ac33b18"
+      }
+    ],
+    "expectedVerdict": "INSUFFICIENT_EVIDENCE",
+    "expectedPassageEntailment": false,
+    "expectedExternalAccuracy": "INSUFFICIENT_EVIDENCE"
+  },
+  {
+    "id": "eval-yakhchal-04",
+    "topic": "Persian yakhchal architecture and cooling",
+    "claim": "Subterranean qanats directly supplied moisture for evaporative cooling inside yakhchals, but historical architectural records dispute whether badgirs or qanats were the primary driver of internal air drafts.",
+    "claimType": "CONFLICTING_SOURCES",
+    "passageContext": "Many yakhchals were directly linked to subterranean aqueducts, known as qanats, which carried cold subterranean groundwater beneath the desert floor. Concurrently, tall architectural windcatchers (badgir) captured ambient desert breezes and directed them downward into the subterranean chambers. As dry air passed over the chilled qanat water, moisture evaporated, absorbing latent heat and driving chamber temperatures down towards the freezing mark.",
+    "retrievedEvidence": [
+      {
+        "sourceId": "src-vernacular-vent-a",
+        "title": "Thermodynamics of Qanat-Linked Cooling Systems in Central Iranian Architecture",
+        "publisher": "International Journal of Vernacular Architecture",
+        "excerpt": "Computational fluid dynamics simulations demonstrate that subterranean qanat channels provided over 75 percent of the motive force for convective air drafts through buoyancy differentials generated by subterranean temperature gradients.",
+        "contentHash": "b2c125a815a5f36e4f32371d17ef2f20387532dfc9cd699a2bf88e174ef1b83d"
+      },
+      {
+        "sourceId": "src-vernacular-vent-b",
+        "title": "Windcatcher Aerodynamics and Air Exchange Rates in Historical Icehouses",
+        "publisher": "Architectural Science Review",
+        "excerpt": "Experimental field measurements show badgir towers overwhelmingly dominated passive airflow rates, with wind pressure differentials accounting for more than 70 percent of internal air exchange rather than qanat-induced buoyancy.",
+        "contentHash": "3f79bb7b435b05321651daefd374cdc681dc06faa65e374e38337b07d45ecd06"
+      }
+    ],
+    "expectedVerdict": "CONFLICTING",
+    "expectedPassageEntailment": false,
+    "expectedExternalAccuracy": "CONFLICTING"
+  },
+  {
+    "id": "eval-yakhchal-05",
+    "topic": "Persian yakhchal architecture and cooling",
+    "claim": "Archival blueprints from Persepolis describe micro-channel convection heat pipes embedded inside 5th-century BCE yakhchal foundations.",
+    "claimType": "RETRIEVAL_FAILED",
+    "passageContext": "Despite these environmental constraints, ancient Persian engineers as early as 400 BCE devised ingenious methods to manage scarce natural resources and harvest cold energy. Among their most sophisticated thermodynamic innovations was the yakhchal—a vernacular architectural complex designed to manufacture and preserve substantial quantities of ice throughout the blistering summer.",
+    "retrievedEvidence": [],
+    "retrievalError": "HTTP 503: National Archeological Archives repository endpoint unavailable; connection timed out.",
+    "expectedVerdict": "UNVERIFIED",
+    "expectedPassageEntailment": false,
+    "expectedExternalAccuracy": "UNVERIFIED"
+  },
+  {
+    "id": "eval-ocean-01",
+    "topic": "Anthropogenic ocean noise and marine mammals",
+    "claim": "Commercial maritime shipping generates predominant low-frequency broadband acoustic energy between 20 Hz and 300 Hz largely attributable to propeller cavitation, overlapping baleen whale vocalization frequencies.",
+    "claimType": "SUPPORTED",
+    "passageContext": "Since the mid-twentieth century, this pristine acoustic landscape has undergone profound artificial transformation. The exponential growth of commercial maritime trade has expanded the global merchant fleet in both tonnage and numerical capacity. Large cargo vessels, container carriers, and supertankers generate immense acoustic output characterized by high source levels concentrated in the low-frequency spectrum between 20 Hz and 300 Hz. Most of this noise originates not from onboard engines, but from propeller cavitation. As heavily loaded propeller blades rotate at velocity, localized pressure differentials across the foil drop below the vapor pressure of seawater, creating micro-bubbles that violently collapse in high-pressure recovery regions. This continuous implosion releases acoustic broadband energy that propagates horizontally across entire ocean basins. Crucially, this 20–300 Hz bandwidth precisely overlaps the fundamental frequencies utilized by baleen whales—including blue, fin, and humpback whales—fundamentally degrading their acoustic niche.",
+    "retrievedEvidence": [
+      {
+        "sourceId": "src-noaa-ocean-noise-2016",
+        "title": "Ocean Noise Strategy Roadmap: Acoustic Impacts on Marine Life",
+        "publisher": "National Oceanic and Atmospheric Administration (NOAA)",
+        "excerpt": "Commercial ship propulsion creates broadband acoustic emissions peaking in the 20 to 300 Hz band due to blade cavitation dynamics. This acoustic energy propagates efficiently over hundreds of kilometers and directly overlaps with communication sweeps and song spectra of mysticete cetaceans.",
+        "contentHash": "1a2b3c4d5e6f7a8b9c0d1e2f3a4b5c6d7e8f9a0b1c2d3e4f5a6b7c8d9e0f1a2b"
+      }
+    ],
+    "expectedVerdict": "SUPPORTED",
+    "expectedPassageEntailment": true,
+    "expectedExternalAccuracy": "SUPPORTED"
+  },
+  {
+    "id": "eval-ocean-02",
+    "topic": "Anthropogenic ocean noise and marine mammals",
+    "claim": "Naval mid-frequency active sonar transmissions operate strictly above 50 kHz and cause direct cochlear mechanical rupture rather than behavioral decompression sickness in beaked whales.",
+    "claimType": "CONTRADICTED",
+    "passageContext": "Equally devastating consequences stem from tactical military operations, specifically naval mid-frequency active sonar (MFAS) systems operating in the 1 to 10 kHz range... Forensic necropsies conducted on stranded specimens have revealed severe systemic pathology inconsistent with conventional stranding causes. Instead of direct mechanical acoustic blast injury, the mortality appears predominantly behavioral. Disoriented and panicked by the sudden, penetrating sonar sweeps, deep-foraging beaked whales abandon their calculated ascent profiles, surfacing precipitously from depths exceeding one thousand metres. This rapid ascent disrupts nitrogen decompression dynamics, triggering widespread intravascular gas-bubble formation, extensive acoustic fat embolism, and fatal decompression sickness analogous to that observed in human divers.",
+    "retrievedEvidence": [
+      {
+        "sourceId": "src-nature-sonar-2003",
+        "title": "Gas-Bubble Lesions in Stranded Cetaceans: Was Sonar Responsible?",
+        "publisher": "Nature",
+        "excerpt": "Mid-frequency active sonar operates in the 1 to 10 kHz range, not ultrasonic frequencies above 50 kHz. Systematic necropsies of beaked whales stranded in temporal and spatial association with naval exercises revealed widespread gas-bubble emboli and systemic tissue injury identical to decompression sickness, driven by flight reactions and altered dive profiles rather than acoustic blast rupture.",
+        "contentHash": "99887766554433221100aabbccddeeff00112233445566778899aabbccddeeff"
+      }
+    ],
+    "expectedVerdict": "CONTRADICTED",
+    "expectedPassageEntailment": false,
+    "expectedExternalAccuracy": "CONTRADICTED"
+  },
+  {
+    "id": "eval-ocean-03",
+    "topic": "Anthropogenic ocean noise and marine mammals",
+    "claim": "Every oceanic seismic survey vessel employs piezoelectric magnetic levitation transducers rather than compressed airguns.",
+    "claimType": "INSUFFICIENT_EVIDENCE",
+    "passageContext": "In marine hydrocarbon exploration and sub-seafloor geological mapping, seismic survey vessels tow extensive arrays of high-pressure airguns. These arrays discharge pressurized gas into the water column every ten to twelve seconds for months at a time, directing focused impulses downward toward the seabed.",
+    "retrievedEvidence": [
+      {
+        "sourceId": "src-geophys-acoustic-2021",
+        "title": "Marine Geophysical Sources: Contemporary Practice and Emerging Technologies",
+        "publisher": "Society of Exploration Geophysicists",
+        "excerpt": "Compressed airgun arrays remain the ubiquitous industry standard for marine seismic reflection surveys. While laboratory prototypes of alternative marine vibroseis devices exist, there are no commercial fleets operating piezoelectric magnetic levitation transducers for sub-seafloor geological mapping.",
+        "contentHash": "11223344556677889900aabbccddeeff11223344556677889900aabbccddeeff"
+      }
+    ],
+    "expectedVerdict": "INSUFFICIENT_EVIDENCE",
+    "expectedPassageEntailment": false,
+    "expectedExternalAccuracy": "INSUFFICIENT_EVIDENCE"
+  },
+  {
+    "id": "eval-ocean-04",
+    "topic": "Anthropogenic ocean noise and marine mammals",
+    "claim": "Commercial vessel speed reduction to 10 knots universally eliminates mysticete auditory masking across all continental shelf habitats.",
+    "claimType": "CONFLICTING_SOURCES",
+    "passageContext": "Operationally, modest reductions in commercial vessel cruising speeds yield dramatic, nonlinear drops in radiated low-frequency cavitation. Nevertheless, comprehensive governance remains elusive.",
+    "retrievedEvidence": [
+      {
+        "sourceId": "src-slow-speed-a",
+        "title": "Vessel Speed Restrictions and Mysticete Acoustic Repertoire Recovery",
+        "publisher": "Journal of Marine Environmental Management",
+        "excerpt": "Mandatory vessel slowdowns to 10 knots restored mysticete communication space by 80 percent in shallow shelf waters, demonstrating that speed limits near-totally eliminate acoustic masking of call fundamentals.",
+        "contentHash": "44556677889900112233aabbccddeeff44556677889900112233aabbccddeeff"
+      },
+      {
+        "sourceId": "src-slow-speed-b",
+        "title": "Acoustic Limitations of Slow Steaming: Propagation in Complex Bathymetry",
+        "publisher": "Acoustical Society of America Proceedings",
+        "excerpt": "While vessel slowdown reduces source levels, shallow-water multipath propagation and continuous high vessel traffic density sustain substantial masking thresholds; slowdown policies alone fail to universally restore baleen acoustic space.",
+        "contentHash": "77889900112233445566aabbccddeeff77889900112233445566aabbccddeeff"
+      }
+    ],
+    "expectedVerdict": "CONFLICTING",
+    "expectedPassageEntailment": false,
+    "expectedExternalAccuracy": "CONFLICTING"
+  },
+  {
+    "id": "eval-ocean-05",
+    "topic": "Anthropogenic ocean noise and marine mammals",
+    "claim": "Underwater telemetry records from tagged bowhead whales demonstrate complete behavioral habituation to continuous 260 dB seismic airgun pulses.",
+    "claimType": "RETRIEVAL_FAILED",
+    "passageContext": "When marine mammals encounter these high-amplitude pressure fronts at proximate distances, direct acoustic trauma ensues. Exposure routinely induces temporary threshold shifts (TTS)—a transient elevation in hearing threshold resulting from sensory hair cell fatigue—or, in more severe instances, permanent threshold shifts (PTS).",
+    "retrievedEvidence": [],
+    "retrievalError": "DNS resolution failure: arctic-telemetry-consortium.org domain name cannot be resolved.",
+    "expectedVerdict": "UNVERIFIED",
+    "expectedPassageEntailment": false,
+    "expectedExternalAccuracy": "UNVERIFIED"
+  },
+  {
+    "id": "eval-bilingual-01",
+    "topic": "Bilingualism and cognitive reserve",
+    "claim": "Epidemiological studies by Bialystok and Craik documented that bilingual patients diagnosed with probable Alzheimer's disease demonstrated clinical symptom onset 4 to 5 years later than monolinguals despite equivalent or greater neuropathological atrophy.",
+    "claimType": "SUPPORTED",
+    "passageContext": "Investigating age-related cognitive decline, Ellen Bialystok, Thomas Craik, and their clinical associates documented a striking epidemiological phenomenon: bilingual individuals diagnosed with probable Alzheimer’s disease manifested clinical symptoms approximately four to five years later than their monolingual counterparts. Remarkably, neuroimaging demonstrated that at matched points of clinical dementia severity, bilingual patients exhibited equivalent, or in several instances significantly greater, neuropathological brain atrophy than monolinguals. This discrepancy provides profound empirical validation for the construct of 'cognitive reserve.'",
+    "retrievedEvidence": [
+      {
+        "sourceId": "src-neurology-bialystok-2007",
+        "title": "Bilingualism as a Protection Against the Onset of Symptoms of Dementia",
+        "publisher": "Neuropsychologia",
+        "excerpt": "Lifelong bilingualism delayed the onset of symptoms of dementia by 4.1 years in a sample of 184 patients diagnosed with Alzheimer's disease. Subsequent computed tomography evaluations confirmed that bilingual patients exhibited greater brain atrophy than monolinguals at comparable stages of cognitive impairment.",
+        "contentHash": "33445566778899001122aabbccddeeff33445566778899001122aabbccddeeff"
+      }
+    ],
+    "expectedVerdict": "SUPPORTED",
+    "expectedPassageEntailment": true,
+    "expectedExternalAccuracy": "SUPPORTED"
+  },
+  {
+    "id": "eval-bilingual-02",
+    "topic": "Bilingualism and cognitive reserve",
+    "claim": "Kenneth Paap and colleagues proved that bilingualism permanently cures underlying Alzheimer's neuropathology by eliminating beta-amyloid plaques from the cerebral cortex.",
+    "claimType": "CONTRADICTED",
+    "passageContext": "A prominent challenge was mounted by Kenneth Paap and colleagues, whose extensive empirical investigations failed to replicate executive function differentials between bilinguals and monolinguals... Lifelong bilingualism does not prevent underlying neurodegenerative pathology, but appears to furnish compensatory functional networks and heightened neuroplasticity, allowing patients to maintain behavioral autonomy despite advancing cerebral degradation.",
+    "retrievedEvidence": [
+      {
+        "sourceId": "src-cortex-paap-2015",
+        "title": "Bilingual Advantages on Executive Functioning Either Do Not Exist or Are Restricted to Very Specific and Undetermined Circumstances",
+        "publisher": "Cortex",
+        "excerpt": "Paap's empirical investigations evaluate behavioral executive function tasks in healthy young adults and critically assess cognitive reserve hypotheses. The claim that bilingualism prevents, cures, or reverses neurodegenerative tau or beta-amyloid plaque pathology is biologically baseless; cognitive reserve relates strictly to functional compensation in the presence of neuropathology.",
+        "contentHash": "55667788990011223344aabbccddeeff55667788990011223344aabbccddeeff"
+      }
+    ],
+    "expectedVerdict": "CONTRADICTED",
+    "expectedPassageEntailment": false,
+    "expectedExternalAccuracy": "CONTRADICTED"
+  },
+  {
+    "id": "eval-bilingual-03",
+    "topic": "Bilingualism and cognitive reserve",
+    "claim": "Learning a second language after age seventy provides complete immunity against frontotemporal lobar degeneration.",
+    "claimType": "INSUFFICIENT_EVIDENCE",
+    "passageContext": "Factors including the age and context of acquisition, relative language proficiency, sociolinguistic interactional diversity, and immersion dynamics profoundly moderate neurocognitive outcomes. In environments requiring dense, sustained code-switching, executive demands differ dramatically from single-language contexts where one tongue is confined strictly to domestic domains.",
+    "retrievedEvidence": [
+      {
+        "sourceId": "src-gerontology-2022",
+        "title": "Late-Life Foreign Language Learning and Cognitive Health: A Systematic Review",
+        "publisher": "Frontiers in Aging Neuroscience",
+        "excerpt": "While late-life language acquisition stimulates neural engagement and self-reported well-being, current scientific literature provides no empirical evidence that late-life acquisition imparts clinical immunity against neurodegenerative conditions such as frontotemporal dementia.",
+        "contentHash": "88990011223344556677aabbccddeeff88990011223344556677aabbccddeeff"
+      }
+    ],
+    "expectedVerdict": "INSUFFICIENT_EVIDENCE",
+    "expectedPassageEntailment": false,
+    "expectedExternalAccuracy": "INSUFFICIENT_EVIDENCE"
+  },
+  {
+    "id": "eval-bilingual-04",
+    "topic": "Bilingualism and cognitive reserve",
+    "claim": "Bilingual executive advantage reliably manifests in standardized non-verbal Flanker and Simon psychometric tasks among healthy young adults.",
+    "claimType": "CONFLICTING_SOURCES",
+    "passageContext": "Bialystok postulated a pervasive 'bilingual advantage,' arguing that managing two distinct linguistic systems confers generalizable enhancements to the brain's executive function suite... Despite the initial resonance of Bialystok’s paradigm, the universal validity of the bilingual advantage has encountered formidable skepticism. A prominent challenge was mounted by Kenneth Paap and colleagues, whose extensive empirical investigations failed to replicate executive function differentials between bilinguals and monolinguals. Employing standardized non-verbal psychometric paradigms—notably the Eriksen Flanker task, the Simon task, and antisaccade paradigms—Paap demonstrated that across large cohorts of young adults, bilinguals exhibited no significant advantage in reaction latency or conflict resolution.",
+    "retrievedEvidence": [
+      {
+        "sourceId": "src-bialystok-meta-2012",
+        "title": "Bilingualism: Consequences for Mind and Brain",
+        "publisher": "Trends in Cognitive Sciences",
+        "excerpt": "Extensive behavioral testing indicates consistent bilingual advantages on non-verbal executive tasks requiring conflict resolution, including Simon and Flanker paradigms, attributable to chronic cross-linguistic competition resolution in frontal networks.",
+        "contentHash": "66778899001122334455aabbccddeeff66778899001122334455aabbccddeeff"
+      },
+      {
+        "sourceId": "src-paap-failure-2013",
+        "title": "Bilingual Advantages in Executive Functioning: Problems with Theory, Replication, and Interpretation",
+        "publisher": "Cognitive Psychology",
+        "excerpt": "Systematic testing across multiple large-sample cohorts of young adults using identical Flanker and Simon tasks demonstrates null results. Significant differences disappear when proper controls for socioeconomic status and demographics are imposed.",
+        "contentHash": "aabbccddeeff00112233445566778899aabbccddeeff00112233445566778899"
+      }
+    ],
+    "expectedVerdict": "CONFLICTING",
+    "expectedPassageEntailment": true,
+    "expectedExternalAccuracy": "CONFLICTING"
+  },
+  {
+    "id": "eval-bilingual-05",
+    "topic": "Bilingualism and cognitive reserve",
+    "claim": "Functional PET imaging studies conducted at CERN conclusively identified the single quantum molecular receptor responsible for bilingual neural efficiency.",
+    "claimType": "RETRIEVAL_FAILED",
+    "passageContext": "Utilizing structural Magnetic Resonance Imaging (MRI) and diffusion tensor imaging, researchers observed that behavioral equivalence does not necessarily indicate identical neurocomputational processing.",
+    "retrievedEvidence": [],
+    "retrievalError": "HTTP 404: Evidence repository database not found at remote citation index.",
+    "expectedVerdict": "UNVERIFIED",
+    "expectedPassageEntailment": false,
+    "expectedExternalAccuracy": "UNVERIFIED"
+  }
+]

@@ -4,6 +4,8 @@ const help=`Langfens Harness configuration (no inference)
 
   npm run config                           Global Resources TUI (Tab: Project; F2: Settings)
   npm run config -- --set-key PROVIDER KEY    Save an API key for a project model provider
+  npm run config -- --login openai-codex      Sign in with ChatGPT (browser or device code; no inference)
+  npm run config -- --logout PROVIDER         Remove a saved credential (no remote revocation)
   npm run config -- --unset-key PROVIDER      Remove a model provider credential
   npm run config -- --creds                   Show project model credentials and storage path
   npm run config -- --settings                Open the separate preferences panel
@@ -34,9 +36,9 @@ try {
     const arg=args[i];
     if(arg==='--local' || arg==='-l') scope='project';
     else if(arg==='--scope') {scope=args[++i];if(!scope) throw new Error('--scope requires project or user');}
-    else if(['--show','--settings','--resources','--paths','--validate','--help','--set','--unset','--creds','--set-key','--unset-key'].includes(arg)) {
+    else if(['--show','--settings','--resources','--paths','--validate','--help','--set','--unset','--creds','--set-key','--unset-key','--login','--logout'].includes(arg)) {
       if(action) throw new Error('Choose one configuration action');action=arg;
-      const count=arg==='--set'?2:arg==='--set-key'?2:arg==='--unset'?1:arg==='--unset-key'?1:0;
+      const count=['--set','--set-key'].includes(arg)?2:['--unset','--unset-key','--login','--logout'].includes(arg)?1:0;
       operands=args.slice(i+1,i+1+count);
       if(operands.length!==count || operands.some(v=>v.startsWith('--'))) throw new Error(`${arg} requires ${count} argument(s)`);
       i+=count;
@@ -47,7 +49,11 @@ try {
     const controller=configuration({scope});let output;
     if(action==='--paths') output={scope,paths:controller.paths};
     else if(action==='--set-key') output=controller.setProviderApiKey(...operands);
-    else if(action==='--unset-key') output=controller.removeProviderApiKey(operands[0]);
+    else if(action==='--unset-key' || action==='--logout') output=controller.removeProviderApiKey(operands[0]);
+    else if(action==='--login') {
+      const {openProviderLogin}=await import('./configuration-login.mjs');
+      output=await openProviderLogin(controller,operands[0]);
+    }
     else if(action==='--creds') output={credentials:controller.show().credentials};
     else if(action==='--set') output=controller.update(...operands);
     else if(action==='--unset') output=controller.update(operands[0],undefined,true);

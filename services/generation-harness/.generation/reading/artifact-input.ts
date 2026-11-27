@@ -3,7 +3,7 @@ import { resolve } from 'node:path';
 import { LIMITS,object,own } from './support.ts';
 
 export const fileReference={type:'object',properties:{file:{type:'string',minLength:1},pointer:{type:'string',pattern:'^(?:/(?:[^~]|~[01])*)*$'}},required:['file'],additionalProperties:false,
- description:'Read a saved artifact instead of retransmitting it: {file:"exam.json",pointer:"/sections/0/questionGroups/0/questions/0"}. RFC 6901 pointer; omit for the JSON root. For passage only, omit pointer to read exact UTF-8 text. Paths are relative to tool cwd. Files are read anew, never cached.'};
+ description:'Read a saved artifact instead of retransmitting it: {file:"exam.json",pointer:"/sections/0/questionGroups/0/questions/0"}. RFC 6901 pointer; omit for the JSON root. Only "file" and "pointer" keys are permitted in reference objects; never place extra fields like complete or expectedQuestionCount inside {file,pointer}. For passage only, omit pointer to read exact UTF-8 text. Paths are relative to tool cwd. Files are read anew, never cached.'};
 
 // Extension input convenience only: canonical validators still receive the exact, unmodified value.
 // No coercion, wrapper repair, searching, implicit defaults, artifact cache or recursive references.

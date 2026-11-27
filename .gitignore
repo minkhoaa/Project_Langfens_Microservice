@@ -18,6 +18,10 @@ logs/
 *.orig
 deploy/envs/**
 /.gsd/
+/.generation/
+/benchmarks/runs/
+**/test-results/
+**/.pytest_cache/
 # ------------------------------
 # Env and secrets (repo-wide)
 # ------------------------------
@@ -73,6 +77,7 @@ npm-debug.log*
 **/obj/
 **/.vs/
 **/TestResults/
+*.trx
 *.user
 *.suo
 *.userosscache

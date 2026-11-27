@@ -1,10 +1,13 @@
 import type { ToolDefinition } from 'generation-harness-core';
+import { existsSync } from 'node:fs';
+import { resolve } from 'node:path';
 import type { JsonValue } from 'generation-harness-core/ai';
 import type { TSchema } from 'typebox';
 import { Value } from 'typebox/value';
 import type { CanonicalRecord, Domain, ReadingResult } from './types.ts';
 import { at,checkArguments,createReport,object,own } from './support.ts';
 import { artifactInput,fileReference } from './artifact-input.ts';
+import { evaluateRuntimeCompletion } from './provenance.ts';
 import canonical from '../contracts/question-types.v1.schema.json' with { type: 'json' };
 // Structural wire hints are derived from the canonical fields; domain rules remain authoritative.
 const defs: CanonicalRecord=canonical.$defs;
@@ -44,7 +47,7 @@ const argumentsSchema: Record<string,TSchema & {type?: string; description: stri
  group:withFile(groupWire,'QuestionGroup with full questions array, not IDs. Numeric indices; optional bounds and instructionMd.'),
  exam:withFile(examWire,'Exam with sections and questionGroups arrays (not groups). complete is boolean; expectedQuestionCount counts Question records, not slots. Include the full passage in sections[].passageMd.'),
  passage:withFile({anyOf:[string,{type:'object',properties:{id:string,text:string},required:['id','text'],additionalProperties:false}]},'Exact passage text or {id,text}; a file without pointer reads UTF-8 text. Use {id,text} to verify source identity.'),
- evidence:withFile({anyOf:[spanWire,{type:'array',items:spanWire}]},'One exact span or array. Compute zero-based UTF-16 start/end (end-exclusive) locally, never guess offsets or submit sweeps. Mechanical spans do not prove entailment.'),
+ evidence:withFile({anyOf:[spanWire,{type:'array',items:spanWire}]},'One exact span or array of {start,end,quote}. start and end must be unquoted JSON integers (e.g. start:549, never "549"); no {item:...} wrappers. Compute zero-based UTF-16 offsets locally. Mechanical spans do not prove entailment.'),
  submission:withFile({anyOf:[answerWire,{type:'object',properties:{state:{enum:['autosave','final','restored']},answer:answerWire},required:['state','answer'],additionalProperties:false}]},'Canonical wire answer or {state,answer}. UUID identities require a verified backend map; do not invent UUIDs to obtain PASS. Does not execute .NET.'),
 };
 const outputSchema: TSchema={type:'object',required:['status','contractVersion','checks','diagnostics'],properties:{status:{enum:['PASS','FAIL','UNVERIFIED','ERROR']},contractVersion:{type:'string'},checks:{type:'array'},diagnostics:{type:'array'},data:{type:'object',additionalProperties:true}},additionalProperties:true};
@@ -60,7 +63,7 @@ export function createReadingTools(): ToolDefinition<TSchema,ReadingResult>[] {
  };
  return declarations.map(([name,names,description])=>{
  const optional=name==='validate_exam'?['pilot']:[];
- const parameters: TSchema={type:'object',properties:{...Object.fromEntries(names.map(k=>[k,argumentsSchema[k]])),...(optional.length?{pilot:{type:'boolean',description:'Set true for the 13-mark pilot: require complete artifact, embedded passages, exactly 13 Questions/slots/scoring units and one independently scored slot per Question. Mechanical PASS is not quality PASS; both independent revision-bound reviews remain required.'}}:{})},required:[...names],additionalProperties:false};
+ const parameters: TSchema={type:'object',properties:{...Object.fromEntries(names.map(k=>[k,argumentsSchema[k]])),...(optional.length?{pilot:{type:'boolean',description:'Set true for the 13-mark pilot: require complete artifact, embedded passages, exactly 13 Questions/slots/scoring units and one independently scored slot per Question. Mechanical PASS is not quality PASS; both independent revision-bound reviews remain required. Completion also consumes reading.completion.json in cwd (exact artifact/projection hashes, persisted reports/derivations and native transcripts); absent evidence is UNVERIFIED. Use a root saved Exam file reference for completion.'}}:{})},required:[...names],additionalProperties:false};
  return {
   name,label:name,description,
   parameters,
@@ -75,6 +78,7 @@ export function createReadingTools(): ToolDefinition<TSchema,ReadingResult>[] {
     if(type && (typeof v!==type || v===null || Array.isArray(v)))r.diagnostic('NATIVE_ARGUMENT_INVALID',`/${k}`,`Native argument schema requires a JSON ${type}; domain validation was not invoked.`,String(argumentsSchema[k].description));
    }
    if(name==='verify_evidence'&&object(args)){
+    if(object(args.evidence)&&own(args.evidence,'item'))r.diagnostic('NATIVE_ARGUMENT_INVALID','/evidence','Evidence must be a JSON array or single span object, not an {item:...} wrapper.','Pass [{start,end,quote}] or a single {start,end,quote} object directly.');
     const spans=Array.isArray(args.evidence)?args.evidence:[args.evidence];
     spans.forEach((span,i)=>{if(!object(span)||own(span,'file'))return;
      for(const key of ['start','end'])if(own(span,key)&&!Number.isInteger(span[key]))r.diagnostic('NATIVE_ARGUMENT_INVALID',at(Array.isArray(args.evidence)?`/evidence/${i}`:'/evidence',key),'Evidence offsets must be JSON integers, not quoted strings; domain validation was not invoked.','Compute UTF-16 offsets with JavaScript and JSON.stringify numeric values into a saved evidence file; pass {file,pointer}. Do not retry other shapes.');
@@ -92,7 +96,17 @@ export function createReadingTools(): ToolDefinition<TSchema,ReadingResult>[] {
     try{for(const k of names)resolved[k]=k==='type'?(args as Record<string,unknown>)[k]:await artifactInput((args as Record<string,unknown>)[k],ctx?.cwd??process.cwd(),k==='passage');}
     catch{const r=createReport();r.diagnostic('ARTIFACT_INPUT_INVALID','/','Artifact reference could not be read as bounded JSON/text or its pointer was absent.','Check {file,pointer}, the tool cwd, file size and JSON syntax. No validation verdict was produced.',undefined,'ERROR');return adapt(r.finish());}
     if(optional.length&&object(args)&&own(args,'pilot'))resolved.pilot=args.pilot;
-    const domain=await getDomain();if(signal?.aborted)return aborted();return adapt(domain.call(name,resolved));
+    const domain=await getDomain();if(signal?.aborted)return aborted();
+    const result=domain.call(name,resolved);
+    const completionCwd=ctx?.cwd??process.cwd();
+    const completionRequested=name==='validate_exam'&&(resolved.pilot===true||existsSync(resolve(completionCwd,'reading.completion.json')));
+    if(completionRequested){
+     const gate=evaluateRuntimeCompletion(completionCwd,(args as CanonicalRecord).exam);
+     result.data={...result.data,completionGate:gate};
+     if(result.status!=='FAIL'&&result.status!=='ERROR')result.status=gate.overallStatus;
+     result.diagnostics.push(...gate.diagnostics.map(d=>({...d,path:d.path??'/completion',suggestedCorrection:d.suggestedCorrection??'Preserve evidence and stop BLOCKED/UNVERIFIED; do not claim overall PASS.'})));
+    }
+    return adapt(result);
    }catch{const r=createReport();r.diagnostic('INTERNAL_ERROR','/','Reading tool dependency or execution failed before a domain report was available.','Check that the local Reading extension and its domain.ts dependency load. No validation verdict was produced; do not claim readiness.',undefined,'ERROR');return adapt(r.finish());}
   },
  };});

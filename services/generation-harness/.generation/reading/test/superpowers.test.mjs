@@ -29,9 +29,10 @@ const REQUIRED_AGENTS = [
   'question-author',
   'semantic-checker',
   'ielts-examiner',
+  'fact-checker',
 ];
 
-test('reading bootstrap automatically configures 4 skills, 4 agents, and Exam Designer rules', () => {
+test('reading bootstrap automatically configures 4 skills, 5 agents, and Exam Designer rules', () => {
   const launch = runtimeLaunch(['--reading']);
 
   // 1. Verify parent system prompt specifies Exam Designer role and automatic skill entry
@@ -45,6 +46,7 @@ test('reading bootstrap automatically configures 4 skills, 4 agents, and Exam De
   assert.match(systemPrompt, /question-author/);
   assert.match(systemPrompt, /semantic-checker/);
   assert.match(systemPrompt, /ielts-examiner/);
+  assert.match(systemPrompt, /fact-checker/);
   assert.match(systemPrompt, /Passage authoring precedes question creation/);
   assert.match(systemPrompt, /Revalidate changed artifacts without restarting successful stages/);
   assert.match(systemPrompt, /Bound repair iterations and stop with BLOCKED\/UNVERIFIED/);
@@ -61,7 +63,7 @@ test('reading bootstrap automatically configures 4 skills, 4 agents, and Exam De
     assert.ok(typeof frontmatter.description === 'string' && frontmatter.description.trim().length > 0);
   }
 
-  // 3. Verify all 4 agents exist and declare correct configuration
+  // 3. Verify all 5 agents exist and declare correct configuration
   for (const agentName of REQUIRED_AGENTS) {
     const agentFile = join(agentsDir, `${agentName}.md`);
     assert.ok(existsSync(agentFile), `Agent file must exist at ${agentFile}`);
@@ -76,27 +78,30 @@ test('reading bootstrap automatically configures 4 skills, 4 agents, and Exam De
     assert.equal(frontmatter.inheritGlobalContext, false);
     assert.ok(frontmatter.tools, `Agent ${agentName} must declare tools`);
 
-    // Verify skill declarations and resolution
-    assert.ok(frontmatter.skills, `Agent ${agentName} must declare skills`);
-    assert.ok(frontmatter.skillPath, `Agent ${agentName} must declare skillPath`);
-
-    const agentSkills = typeof frontmatter.skills === 'string'
-      ? frontmatter.skills.split(',').map((s) => s.trim())
-      : frontmatter.skills;
-    const skillPathList = typeof frontmatter.skillPath === 'string'
-      ? [frontmatter.skillPath]
-      : frontmatter.skillPath;
-
-    const resolved = resolveSkillsWithFallback(
-      agentSkills,
-      readingProfile,
-      readingProfile,
-      skillPathList,
-      agentsDir,
-    );
-    assert.equal(resolved.missing.length, 0, `Agent ${agentName} has missing skills: ${resolved.missing.join(', ')}`);
-    assert.equal(resolved.resolved.length, agentSkills.length);
+    // Roles with explicit skills must resolve them; fact-checker uses its self-contained protocol.
+    if (frontmatter.skills) {
+      assert.ok(frontmatter.skillPath, `Agent ${agentName} with skills must declare skillPath`);
+      const agentSkills = typeof frontmatter.skills === 'string'
+        ? frontmatter.skills.split(',').map((s) => s.trim())
+        : frontmatter.skills;
+      const skillPathList = typeof frontmatter.skillPath === 'string' ? [frontmatter.skillPath] : frontmatter.skillPath;
+      const resolved = resolveSkillsWithFallback(agentSkills, readingProfile, readingProfile, skillPathList, agentsDir);
+      assert.equal(resolved.missing.length, 0, `Agent ${agentName} has missing skills: ${resolved.missing.join(', ')}`);
+      assert.equal(resolved.resolved.length, agentSkills.length);
+    }
   }
+
+  const factChecker = parseFrontmatter(readFileSync(join(agentsDir, 'fact-checker.md'), 'utf8')).frontmatter;
+  const factTools = factChecker.tools.split(',').map(t => t.trim());
+  assert.ok(factTools.includes('retrieve_source'));
+  assert.ok(factTools.includes('read') && factTools.includes('bash'));
+  assert.ok(!factTools.some(t => ['write', 'edit', 'create_single_choice'].includes(t)));
+  assert.equal(factChecker.thinking, 'minimal');
+  const factExtensions = factChecker.extensions.split(',').map(s => s.trim());
+  assert.equal(factExtensions.filter(s => s.includes('source-retrieval')).length, 1);
+  assert.equal(factExtensions.filter(s => s.includes('extensions/reading.ts')).length, 1);
+  const discovered = discoverAgents(harnessRoot, readingProfile);
+  assert.ok(discovered.some(agent => agent.name === 'fact-checker'), 'native discoverAgents must see configured fact-checker');
 
   // 4. Verify coding mode isolation: normal launch does NOT discover reading agents or skills
   const codingLaunch = runtimeLaunch([]);

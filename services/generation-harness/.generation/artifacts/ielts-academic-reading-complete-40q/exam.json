@@ -1,0 +1,1305 @@
+{
+  "id": "01928000-0000-7000-8000-000000000001",
+  "complete": true,
+  "expectedQuestionCount": 40,
+  "title": "IELTS Academic Reading Examination — Practice Test 1",
+  "slug": "ielts-academic-reading-complete-40q",
+  "descriptionMd": "Complete original 40-question IELTS Academic Reading examination across three progressive passages.",
+  "category": "IELTS_ACADEMIC_READING",
+  "level": "ACADEMIC",
+  "durationMin": 60,
+  "sections": [
+    {
+      "id": "01928000-0000-7000-8000-000000000010",
+      "idx": 1,
+      "examId": "01928000-0000-7000-8000-000000000001",
+      "title": "Reading Passage 1: The Ancient Engineering of Persian Yakhchals",
+      "instructionsMd": "You should spend about 20 minutes on Questions 1–13, which are based on Reading Passage 1 below.",
+      "passageMd": "# The Ancient Engineering of Persian Yakhchals\n\n### Paragraph A\nThe arid terrain of the Iranian plateau has historically presented some of the most unforgiving climatic conditions encountered by human civilizations. Characterised by extreme diurnal and seasonal temperature variations, the region experiences blisteringly hot summers where daytime temperatures frequently surpass forty degrees Celsius, juxtaposed against clear, frigid winter nights. Despite these environmental constraints, ancient Persian engineers as early as 400 BCE devised ingenious methods to manage scarce natural resources and harvest cold energy. Among their most sophisticated thermodynamic innovations was the yakhchal—literally translated from Persian as \"ice pit.\" In an era long preceding modern mechanical refrigeration, securing a dependable, year-round reservoir of ice was not merely an aristocratic luxury, but an ecological necessity. Preserving perishable organic matter, sustaining civic morale during oppressive heat waves, and supporting public health required an architectural solution that operated entirely without fossil fuels or external artificial power.\n\n### Paragraph B\nThe physical manifestation of the yakhchal is a marvel of passive architectural engineering, dominating the desert landscape with its towering conical dome, known natively as the gonbad. Beneath this massive earthen superstructure lies a subterranean cavernous storage pit, often descending to depths exceeding ten to fifteen metres and encompassing storage volumes of up to 5,000 cubic metres. The conical shape was strategically selected to minimise the surface area exposed to direct solar radiation while providing substantial interior volume. Structurally, the outer shell features a distinctive spiraling stepped profile or tiered ribbing. This deliberate design served a dual functional purpose: it distributed the colossal compressive loads of the dome evenly across its broad circular base, while simultaneously offering practical footings and maintenance scaffolding for laborers tasked with regular structural upkeep, plastering, and seasonal repairs.\n\n### Paragraph C\nCentral to the enduring structural integrity and thermal resistance of the yakhchal was an indigenous hydraulic mortar known as sarooj. Applied in exceptionally thick layers—frequently measuring up to two metres at the base of the structure—this compound was formulated from a meticulously balanced mixture of sand, clay, slaked lime, ash, and egg whites. To counteract the inherent brittleness of traditional masonry under severe thermal contraction and expansion, Persian builders incorporated goat hair into the composite paste. These embedded animal fibres acted as tensile reinforcement, effectively preventing catastrophic fissuring and micro-cracking caused by seismic tremors and dramatic day-to-night temperature swings. Furthermore, once cured, sarooj formed a completely impermeable waterproof barrier that prevented melted runoff from seeping into the surrounding soil, while its remarkably low thermal conductivity insulated the subterranean cavity from ambient external heat.\n\n### Paragraph D\nThe process of harvesting ice occurred during the crisp winter months and relied on subtle atmospheric physics rather than freezing ambient weather alone. Adjacent to the northern face of the yakhchal, engineers excavated long, shallow linear trenches called jub. A towering east-west mud-brick wall was erected directly south of these channels, casting a perpetual shadow over the water and completely obstructing daytime solar radiation. At night, water diverted from mountain conduits was fed into the shallow troughs. Under the dry, cloudless desert skies, the water experienced intense nocturnal radiative cooling, shedding its thermal energy as longwave infrared radiation directly into outer space. This thermodynamic phenomenon lowered the water temperature past the freezing point, forming thick sheets of ice even when the ambient air temperature remained several degrees above zero Celsius. Before sunrise, workers sliced the newly formed ice into transportable slabs and transferred them to the subterranean vault.\n\n### Paragraph E\nMaintaining the solid mass of ice throughout the scorching summer months required an intricate, passive thermodynamic system that harmonised conduction, convection, and evaporative cooling. Many yakhchals were directly linked to subterranean aqueducts, known as qanats, which carried cold subterranean groundwater beneath the desert floor. Concurrently, tall architectural windcatchers (badgir) captured ambient desert breezes and directed them downward into the subterranean chambers. As dry air passed over the subterranean water channels, evaporative cooling substantially depressed the air temperature. Guided by natural buoyancy principles, the cooler, denser air sank toward the bottom of the cavernous pit, maintaining an envelope of cold air over the stored ice slabs, which were systematically insulated using layers of woven straw. Meanwhile, warmer, less dense air naturally migrated upward toward the dome's highest point, where it was continuously vented into the atmosphere through a calibrated aperture at the apex.\n\n### Paragraph F\nBeyond its technical brilliance, the yakhchal played an indispensable socio-cultural and economic role across urban and rural Persian communities. Rather than serving solely as private amenities for royal elites, many installations functioned as municipal reserves, guaranteeing communal access to fresh ice regardless of social standing. The stored ice was vital for the preservation of meat, dairy, and sensitive herbal medicines during summer epidemics. Culturally, it facilitated the widespread enjoyment of traditional delicacies, most notably faludeh—a celebrated frozen confection made from thin vermicelli starch noodles steeped in chilled rose water, sugar, and lime juice. For over two millennia, these passive architectural monuments anchored community life across Iran. However, with the advent of electrical grid expansion and affordable commercial refrigeration units in the mid-twentieth century, the labor-intensive maintenance of yakhchals waned, consigning many of these ancient thermodynamic masterpieces to slow decay or historical preservation.",
+      "questionGroups": [
+        {
+          "id": "01928000-0000-7000-8000-000000000101",
+          "idx": 1,
+          "sectionId": "01928000-0000-7000-8000-000000000010",
+          "startIdx": 1,
+          "endIdx": 6,
+          "instructionMd": "Do the following statements agree with the information given in Reading Passage 1?\nIn boxes 1–6 on your answer sheet, write\nTRUE if the statement agrees with the information\nFALSE if the statement contradicts the information\nNOT GIVEN if there is no information on this",
+          "questions": [
+            {
+              "id": "01928000-0000-7000-8000-000000000001",
+              "sectionId": "01928000-0000-7000-8000-000000000010",
+              "groupId": "01928000-0000-7000-8000-000000000101",
+              "idx": 1,
+              "type": "TRUE_FALSE_NOT_GIVEN",
+              "skill": "READING",
+              "difficulty": 1,
+              "promptMd": "Ancient Persian engineers began constructing yakhchals around the fourth century BCE.",
+              "explanationMd": "Paragraph A confirms: \"ancient Persian engineers as early as 400 BCE devised ingenious methods to manage scarce natural resources and harvest cold energy. Among their most sophisticated thermodynamic innovations was the yakhchal\".",
+              "options": [
+                {
+                  "id": "01928000-0000-7000-8000-000000000001",
+                  "idx": 1,
+                  "contentMd": "True",
+                  "isCorrect": true
+                },
+                {
+                  "id": "01928000-0000-7000-8000-000000000002",
+                  "idx": 2,
+                  "contentMd": "False",
+                  "isCorrect": false
+                },
+                {
+                  "id": "01928000-0000-7000-8000-000000000003",
+                  "idx": 3,
+                  "contentMd": "Not Given",
+                  "isCorrect": false
+                }
+              ]
+            },
+            {
+              "id": "01928000-0000-7000-8000-000000000002",
+              "sectionId": "01928000-0000-7000-8000-000000000010",
+              "groupId": "01928000-0000-7000-8000-000000000101",
+              "idx": 2,
+              "type": "TRUE_FALSE_NOT_GIVEN",
+              "skill": "READING",
+              "difficulty": 1,
+              "promptMd": "The subterranean storage pit of a yakhchal was typically deeper than the height of the conical dome above it.",
+              "explanationMd": "Paragraph B gives dimensions of the pit (depths exceeding 10 to 15 metres, volume up to 5,000 cubic metres), but nowhere in the passage is the pit depth compared to the height of the conical dome.",
+              "options": [
+                {
+                  "id": "01928000-0000-7000-8000-000000000004",
+                  "idx": 1,
+                  "contentMd": "True",
+                  "isCorrect": false
+                },
+                {
+                  "id": "01928000-0000-7000-8000-000000000005",
+                  "idx": 2,
+                  "contentMd": "False",
+                  "isCorrect": false
+                },
+                {
+                  "id": "01928000-0000-7000-8000-000000000006",
+                  "idx": 3,
+                  "contentMd": "Not Given",
+                  "isCorrect": true
+                }
+              ]
+            },
+            {
+              "id": "01928000-0000-7000-8000-000000000003",
+              "sectionId": "01928000-0000-7000-8000-000000000010",
+              "groupId": "01928000-0000-7000-8000-000000000101",
+              "idx": 3,
+              "type": "TRUE_FALSE_NOT_GIVEN",
+              "skill": "READING",
+              "difficulty": 1,
+              "promptMd": "Goat hair was added to sarooj mortar primarily to shorten its drying time.",
+              "explanationMd": "Paragraph C states: \"These embedded animal fibres acted as tensile reinforcement, effectively preventing catastrophic fissuring and micro-cracking caused by seismic tremors and dramatic day-to-night temperature swings.\" It was added for tensile strength against cracking, not to shorten drying time.",
+              "options": [
+                {
+                  "id": "01928000-0000-7000-8000-000000000007",
+                  "idx": 1,
+                  "contentMd": "True",
+                  "isCorrect": false
+                },
+                {
+                  "id": "01928000-0000-7000-8000-000000000008",
+                  "idx": 2,
+                  "contentMd": "False",
+                  "isCorrect": true
+                },
+                {
+                  "id": "01928000-0000-7000-8000-000000000009",
+                  "idx": 3,
+                  "contentMd": "Not Given",
+                  "isCorrect": false
+                }
+              ]
+            },
+            {
+              "id": "01928000-0000-7000-8000-000000000004",
+              "sectionId": "01928000-0000-7000-8000-000000000010",
+              "groupId": "01928000-0000-7000-8000-000000000101",
+              "idx": 4,
+              "type": "TRUE_FALSE_NOT_GIVEN",
+              "skill": "READING",
+              "difficulty": 2,
+              "promptMd": "Water in the shallow harvesting channels could freeze even if the surrounding air was warmer than zero degrees Celsius.",
+              "explanationMd": "Paragraph D states: \"This thermodynamic phenomenon lowered the water temperature past the freezing point, forming thick sheets of ice even when the ambient air temperature remained several degrees above zero Celsius.\"",
+              "options": [
+                {
+                  "id": "01928000-0000-7000-8000-000000000010",
+                  "idx": 1,
+                  "contentMd": "True",
+                  "isCorrect": true
+                },
+                {
+                  "id": "01928000-0000-7000-8000-000000000011",
+                  "idx": 2,
+                  "contentMd": "False",
+                  "isCorrect": false
+                },
+                {
+                  "id": "01928000-0000-7000-8000-000000000012",
+                  "idx": 3,
+                  "contentMd": "Not Given",
+                  "isCorrect": false
+                }
+              ]
+            },
+            {
+              "id": "01928000-0000-7000-8000-000000000005",
+              "sectionId": "01928000-0000-7000-8000-000000000010",
+              "groupId": "01928000-0000-7000-8000-000000000101",
+              "idx": 5,
+              "type": "TRUE_FALSE_NOT_GIVEN",
+              "skill": "READING",
+              "difficulty": 2,
+              "promptMd": "Architectural windcatchers blew warm desert air directly onto the ice slabs to melt them.",
+              "explanationMd": "Paragraph E explains that windcatchers channeled air over underground water channels so that \"evaporative cooling substantially depressed the air temperature\" and dense cool air sank over the ice to preserve it, rather than melting it.",
+              "options": [
+                {
+                  "id": "01928000-0000-7000-8000-000000000013",
+                  "idx": 1,
+                  "contentMd": "True",
+                  "isCorrect": false
+                },
+                {
+                  "id": "01928000-0000-7000-8000-000000000014",
+                  "idx": 2,
+                  "contentMd": "False",
+                  "isCorrect": true
+                },
+                {
+                  "id": "01928000-0000-7000-8000-000000000015",
+                  "idx": 3,
+                  "contentMd": "Not Given",
+                  "isCorrect": false
+                }
+              ]
+            },
+            {
+              "id": "01928000-0000-7000-8000-000000000006",
+              "sectionId": "01928000-0000-7000-8000-000000000010",
+              "groupId": "01928000-0000-7000-8000-000000000101",
+              "idx": 6,
+              "type": "TRUE_FALSE_NOT_GIVEN",
+              "skill": "READING",
+              "difficulty": 2,
+              "promptMd": "The widespread adoption of commercial refrigeration in the mid-twentieth century led to a decline in yakhchal maintenance.",
+              "explanationMd": "Paragraph F confirms: \"with the advent of electrical grid expansion and affordable commercial refrigeration units in the mid-twentieth century, the labor-intensive maintenance of yakhchals waned\".",
+              "options": [
+                {
+                  "id": "01928000-0000-7000-8000-000000000016",
+                  "idx": 1,
+                  "contentMd": "True",
+                  "isCorrect": true
+                },
+                {
+                  "id": "01928000-0000-7000-8000-000000000017",
+                  "idx": 2,
+                  "contentMd": "False",
+                  "isCorrect": false
+                },
+                {
+                  "id": "01928000-0000-7000-8000-000000000018",
+                  "idx": 3,
+                  "contentMd": "Not Given",
+                  "isCorrect": false
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "01928000-0000-7000-8000-000000000102",
+          "idx": 2,
+          "sectionId": "01928000-0000-7000-8000-000000000010",
+          "startIdx": 7,
+          "endIdx": 10,
+          "instructionMd": "Complete the table below.\nChoose ONE WORD ONLY from the passage for each answer.\nWrite your answers in boxes 7–10 on your answer sheet.",
+          "questions": [
+            {
+              "id": "01928000-0000-7000-8000-000000000007",
+              "sectionId": "01928000-0000-7000-8000-000000000010",
+              "groupId": "01928000-0000-7000-8000-000000000102",
+              "idx": 7,
+              "type": "TABLE_COMPLETION",
+              "skill": "READING",
+              "difficulty": 2,
+              "promptMd": "| Component | Construction & Features | Functional Purpose |\n|---|---|---|\n| Sarooj mortar | Thick mixture of sand, clay, lime, ash, and egg whites | Formed a waterproof [1] that stopped melted runoff from seeping into the soil |",
+              "explanationMd": "Paragraph C states: \"sarooj formed a completely impermeable waterproof barrier that prevented melted runoff from seeping into the surrounding soil\".",
+              "options": [],
+              "blankAcceptTexts": {
+                "1": [
+                  "barrier"
+                ]
+              }
+            },
+            {
+              "id": "01928000-0000-7000-8000-000000000008",
+              "sectionId": "01928000-0000-7000-8000-000000000010",
+              "groupId": "01928000-0000-7000-8000-000000000102",
+              "idx": 8,
+              "type": "TABLE_COMPLETION",
+              "skill": "READING",
+              "difficulty": 2,
+              "promptMd": "| Component | Construction & Features | Functional Purpose |\n|---|---|---|\n| Shading wall | Mud-brick structure built south of channels | Provided shade by obstructing daytime solar [1] |",
+              "explanationMd": "Paragraph D states that the south wall stood \"completely obstructing daytime solar radiation\".",
+              "options": [],
+              "blankAcceptTexts": {
+                "1": [
+                  "radiation"
+                ]
+              }
+            },
+            {
+              "id": "01928000-0000-7000-8000-000000000009",
+              "sectionId": "01928000-0000-7000-8000-000000000010",
+              "groupId": "01928000-0000-7000-8000-000000000102",
+              "idx": 9,
+              "type": "TABLE_COMPLETION",
+              "skill": "READING",
+              "difficulty": 2,
+              "promptMd": "| Component | Construction & Features | Functional Purpose |\n|---|---|---|\n| Conical dome | Outer shell featuring a stepped profile | Distributed compressive weight and served as [1] for structural repairs |",
+              "explanationMd": "Paragraph B notes the tiered ribbing offered \"practical footings and maintenance scaffolding for laborers tasked with regular structural upkeep\".",
+              "options": [],
+              "blankAcceptTexts": {
+                "1": [
+                  "scaffolding",
+                  "footings"
+                ]
+              }
+            },
+            {
+              "id": "01928000-0000-7000-8000-000000000010",
+              "sectionId": "01928000-0000-7000-8000-000000000010",
+              "groupId": "01928000-0000-7000-8000-000000000102",
+              "idx": 10,
+              "type": "TABLE_COMPLETION",
+              "skill": "READING",
+              "difficulty": 2,
+              "promptMd": "| Component | Construction & Features | Functional Purpose |\n|---|---|---|\n| Apex aperture | Calibrated opening at the dome summit | Allowed warm air to be [1] into the atmosphere |",
+              "explanationMd": "Paragraph E states: \"where it was continuously vented into the atmosphere through a calibrated aperture at the apex.\"",
+              "options": [],
+              "blankAcceptTexts": {
+                "1": [
+                  "vented"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "id": "01928000-0000-7000-8000-000000000103",
+          "idx": 3,
+          "sectionId": "01928000-0000-7000-8000-000000000010",
+          "startIdx": 11,
+          "endIdx": 13,
+          "instructionMd": "Answer the questions below.\nChoose NO MORE THAN TWO WORDS from the passage for each answer.\nWrite your answers in boxes 11–13 on your answer sheet.",
+          "questions": [
+            {
+              "id": "01928000-0000-7000-8000-000000000011",
+              "sectionId": "01928000-0000-7000-8000-000000000010",
+              "groupId": "01928000-0000-7000-8000-000000000103",
+              "idx": 11,
+              "type": "SHORT_ANSWER",
+              "skill": "READING",
+              "difficulty": 2,
+              "promptMd": "What chilled dessert made from vermicelli noodles was traditionally chilled using yakhchal ice?",
+              "explanationMd": "Paragraph F states: \"delicacies, most notably faludeh—a celebrated frozen confection made from thin vermicelli starch noodles\".",
+              "options": [],
+              "shortAnswerAcceptTexts": [
+                "faludeh"
+              ]
+            },
+            {
+              "id": "01928000-0000-7000-8000-000000000012",
+              "sectionId": "01928000-0000-7000-8000-000000000010",
+              "groupId": "01928000-0000-7000-8000-000000000103",
+              "idx": 12,
+              "type": "SHORT_ANSWER",
+              "skill": "READING",
+              "difficulty": 2,
+              "promptMd": "Which underground water transport systems provided moisture for evaporative cooling in yakhchals?",
+              "explanationMd": "Paragraph E states: \"subterranean aqueducts, known as qanats, which carried cold subterranean groundwater\".",
+              "options": [],
+              "shortAnswerAcceptTexts": [
+                "qanats",
+                "subterranean aqueducts"
+              ]
+            },
+            {
+              "id": "01928000-0000-7000-8000-000000000013",
+              "sectionId": "01928000-0000-7000-8000-000000000010",
+              "groupId": "01928000-0000-7000-8000-000000000103",
+              "idx": 13,
+              "type": "SHORT_ANSWER",
+              "skill": "READING",
+              "difficulty": 2,
+              "promptMd": "What modern equipment replaced yakhchals during the twentieth century?",
+              "explanationMd": "Paragraph F states: \"affordable commercial refrigeration units in the mid-twentieth century\".",
+              "options": [],
+              "shortAnswerAcceptTexts": [
+                "refrigeration units",
+                "commercial refrigeration"
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "01928000-0000-7000-8000-000000000020",
+      "idx": 2,
+      "examId": "01928000-0000-7000-8000-000000000001",
+      "title": "Reading Passage 2: Anthropogenic Ocean Noise: The Acoustic Ecology of Marine Mammals",
+      "instructionsMd": "You should spend about 20 minutes on Questions 14–26, which are based on Reading Passage 2 below.",
+      "passageMd": "# Anthropogenic Ocean Noise: The Acoustic Ecology of Marine Mammals\n\n### Paragraph A\nPhysical properties of the marine environment dictate that sound serves as the primary sensory modality for aquatic vertebrates. Sunlight diminishes exponentially with depth, with the photic zone rarely extending beyond two hundred metres in pelagic waters and high-energy wavelengths being absorbed within mere tens of metres. Propagating at approximately 1,500 metres per second—nearly five times faster than its velocity in air—compressional sound waves travel vast distances through oceanic basins with negligible attenuation, particularly at lower frequencies. Over fifty million years, cetaceans have adapted to this physical reality, reorganizing their neuroanatomy and sensory physiology around acoustic processing. Odontocetes (toothed whales, dolphins, and porpoises) have developed sophisticated ultrasonic echolocation biosonars to resolve prey targets and navigate bathymetric features in turbid waters, while mysticetes (baleen whales) utilize infrasonic and low-frequency tonal sweeps to orchestrate conspecific communication across hundreds, and historically thousands, of kilometres of open ocean.\n\n### Paragraph B\nSince the mid-twentieth century, this pristine acoustic landscape has undergone profound artificial transformation. The exponential growth of commercial maritime trade has expanded the global merchant fleet in both tonnage and numerical capacity. Large cargo vessels, container carriers, and supertankers generate immense acoustic output characterized by high source levels concentrated in the low-frequency spectrum between 20 Hz and 300 Hz. Most of this noise originates not from onboard engines, but from propeller cavitation. As heavily loaded propeller blades rotate at velocity, localized pressure differentials across the foil drop below the vapor pressure of seawater, creating micro-bubbles that violently collapse in high-pressure recovery regions. This continuous implosion releases acoustic broadband energy that propagates horizontally across entire ocean basins. Crucially, this 20–300 Hz bandwidth precisely overlaps the fundamental frequencies utilized by baleen whales—including blue, fin, and humpback whales—fundamentally degrading their acoustic niche.\n\n### Paragraph C\nSuperimposed upon this chronic ambient hum are acute, pulse-based sound sources of exceptional intensity, predominantly derived from geophysical surveying. In marine hydrocarbon exploration and sub-seafloor geological mapping, seismic survey vessels tow extensive arrays of high-pressure airguns. These arrays discharge pressurized gas into the water column every ten to twelve seconds for months at a time, directing focused impulses downward toward the seabed. With source levels exceeding 250 decibels referenced to one micropascal at one metre (dB re 1 µPa), these acoustic shocks generate catastrophic pressure waves. When marine mammals encounter these high-amplitude pressure fronts at proximate distances, direct acoustic trauma ensues. Exposure routinely induces temporary threshold shifts (TTS)—a transient elevation in hearing threshold resulting from sensory hair cell fatigue—or, in more severe instances, permanent threshold shifts (PTS), characterized by irreversible mechanical damage and structural necrosis within the cochlea, permanently compromising the animal's survival capacity.\n\n### Paragraph D\nEqually devastating consequences stem from tactical military operations, specifically naval mid-frequency active sonar (MFAS) systems operating in the 1 to 10 kHz range. Designed to detect submerged tactical submarines through acoustic backscatter, these high-energy transmissions have been definitively linked to atypical mass stranding events globally, most acutely affecting pelagic, deep-diving beaked whales such as Cuvier’s beaked whale (Ziphius cavirostris). Forensic necropsies conducted on stranded specimens have revealed severe systemic pathology inconsistent with conventional stranding causes. Instead of direct mechanical acoustic blast injury, the mortality appears predominantly behavioral. Disoriented and panicked by the sudden, penetrating sonar sweeps, deep-foraging beaked whales abandon their calculated ascent profiles, surfacing precipitously from depths exceeding one thousand metres. This rapid ascent disrupts nitrogen decompression dynamics, triggering widespread intravascular gas-bubble formation, extensive acoustic fat embolism, and fatal decompression sickness analogous to that observed in human divers.\n\n### Paragraph E\nBeyond instantaneous physical mortality, chronic acoustic pollution exerts severe, sublethal pressures through sensory masking and physiological stress. Chronic shipping hum raises baseline background noise across entire marine ecoregions, shrinking the effective acoustic communication space of communicative mysticetes by up to 90 percent. Deprived of contact, individuals struggle to locate mates, coordinate foraging migrations, or maintain mother-calf proximity. The systemic endocrine toll of this persistent auditory assault was definitively quantified in a landmark investigation led by Dr. Rosalind Rolland in the Bay of Fundy. Following the catastrophic terrorist attacks of September 11, 2001, commercial shipping was abruptly halted across North American waterways, causing an immediate six-decibel reduction in underwater ambient noise. By analyzing baseline fecal glucocorticoid metabolites collected from endangered North Atlantic right whales (Eubalaena glacialis) before, during, and after the maritime cessation, researchers established the first direct empirical correlation between chronic commercial shipping noise and elevated physiological stress hormones in large marine mammals.\n\n### Paragraph F\nAddressing ocean noise pollution necessitates a combined paradigm of naval architecture innovation, operational mitigation, and international legal accountability. Technologically, noise abatement can be achieved through redesigned propeller geometries, such as skewed tips and ducting, alongside wake-field optimization and streamlined hull designs that delay the inception of cavitation. For discrete high-energy operations, such as offshore wind-turbine pile driving, engineering interventions like bubble curtains—which attenuate acoustic energy via acoustic scattering through injected gas layers—substantially curtail shock transmission. Operationally, modest reductions in commercial vessel cruising speeds yield dramatic, nonlinear drops in radiated low-frequency cavitation. Nevertheless, comprehensive governance remains elusive. The International Maritime Organization (IMO) has formulated voluntary vessel-quieting guidelines, yet compliance among commercial shipping nations remains negligible due to competing economic pressures and the absence of binding international acoustic caps. Without enforceable international treaties, the acoustic fragmentation of marine habitats will continue unabated.",
+      "questionGroups": [
+        {
+          "id": "01928000-0000-7000-8000-000000000201",
+          "idx": 1,
+          "sectionId": "01928000-0000-7000-8000-000000000020",
+          "startIdx": 14,
+          "endIdx": 18,
+          "instructionMd": "Reading Passage 2 has six paragraphs, A–F.\nWhich paragraph contains the following information?\nChoose the correct letter, A–F, in boxes 14–18 on your answer sheet.",
+          "questions": [
+            {
+              "id": "01928000-0000-7000-8000-000000000014",
+              "sectionId": "01928000-0000-7000-8000-000000000020",
+              "groupId": "01928000-0000-7000-8000-000000000201",
+              "idx": 14,
+              "type": "MULTIPLE_CHOICE_SINGLE",
+              "skill": "READING",
+              "difficulty": 3,
+              "promptMd": "14. A description of how a temporary halt in shipping allowed scientists to evaluate marine hormone levels",
+              "explanationMd": "Paragraph E describes Dr. Rosalind Rolland's study in the Bay of Fundy after September 11, 2001, when commercial shipping was halted, allowing fecal glucocorticoid stress hormones to be measured in North Atlantic right whales.",
+              "options": [
+                {
+                  "id": "01928000-0000-7000-8000-000000000019",
+                  "idx": 1,
+                  "contentMd": "A. Paragraph A",
+                  "isCorrect": false
+                },
+                {
+                  "id": "01928000-0000-7000-8000-000000000020",
+                  "idx": 2,
+                  "contentMd": "B. Paragraph B",
+                  "isCorrect": false
+                },
+                {
+                  "id": "01928000-0000-7000-8000-000000000021",
+                  "idx": 3,
+                  "contentMd": "C. Paragraph C",
+                  "isCorrect": false
+                },
+                {
+                  "id": "01928000-0000-7000-8000-000000000022",
+                  "idx": 4,
+                  "contentMd": "D. Paragraph D",
+                  "isCorrect": false
+                },
+                {
+                  "id": "01928000-0000-7000-8000-000000000023",
+                  "idx": 5,
+                  "contentMd": "E. Paragraph E",
+                  "isCorrect": true
+                },
+                {
+                  "id": "01928000-0000-7000-8000-000000000024",
+                  "idx": 6,
+                  "contentMd": "F. Paragraph F",
+                  "isCorrect": false
+                }
+              ]
+            },
+            {
+              "id": "01928000-0000-7000-8000-000000000015",
+              "sectionId": "01928000-0000-7000-8000-000000000020",
+              "groupId": "01928000-0000-7000-8000-000000000201",
+              "idx": 15,
+              "type": "MULTIPLE_CHOICE_SINGLE",
+              "skill": "READING",
+              "difficulty": 3,
+              "promptMd": "15. An account of decompression sickness symptoms resulting from altered diving behavior",
+              "explanationMd": "Paragraph D explains that beaked whales disoriented by sonar abandon calculated ascent profiles, which disrupts nitrogen decompression and causes gas-bubble lesions and decompression sickness.",
+              "options": [
+                {
+                  "id": "01928000-0000-7000-8000-000000000025",
+                  "idx": 1,
+                  "contentMd": "A. Paragraph A",
+                  "isCorrect": false
+                },
+                {
+                  "id": "01928000-0000-7000-8000-000000000026",
+                  "idx": 2,
+                  "contentMd": "B. Paragraph B",
+                  "isCorrect": false
+                },
+                {
+                  "id": "01928000-0000-7000-8000-000000000027",
+                  "idx": 3,
+                  "contentMd": "C. Paragraph C",
+                  "isCorrect": false
+                },
+                {
+                  "id": "01928000-0000-7000-8000-000000000028",
+                  "idx": 4,
+                  "contentMd": "D. Paragraph D",
+                  "isCorrect": true
+                },
+                {
+                  "id": "01928000-0000-7000-8000-000000000029",
+                  "idx": 5,
+                  "contentMd": "E. Paragraph E",
+                  "isCorrect": false
+                },
+                {
+                  "id": "01928000-0000-7000-8000-000000000030",
+                  "idx": 6,
+                  "contentMd": "F. Paragraph F",
+                  "isCorrect": false
+                }
+              ]
+            },
+            {
+              "id": "01928000-0000-7000-8000-000000000016",
+              "sectionId": "01928000-0000-7000-8000-000000000020",
+              "groupId": "01928000-0000-7000-8000-000000000201",
+              "idx": 16,
+              "type": "MULTIPLE_CHOICE_SINGLE",
+              "skill": "READING",
+              "difficulty": 3,
+              "promptMd": "16. A comparison of sound velocity through water compared to air",
+              "explanationMd": "Paragraph A states: \"Propagating at approximately 1,500 metres per second—nearly five times faster than its velocity in air\".",
+              "options": [
+                {
+                  "id": "01928000-0000-7000-8000-000000000031",
+                  "idx": 1,
+                  "contentMd": "A. Paragraph A",
+                  "isCorrect": true
+                },
+                {
+                  "id": "01928000-0000-7000-8000-000000000032",
+                  "idx": 2,
+                  "contentMd": "B. Paragraph B",
+                  "isCorrect": false
+                },
+                {
+                  "id": "01928000-0000-7000-8000-000000000033",
+                  "idx": 3,
+                  "contentMd": "C. Paragraph C",
+                  "isCorrect": false
+                },
+                {
+                  "id": "01928000-0000-7000-8000-000000000034",
+                  "idx": 4,
+                  "contentMd": "D. Paragraph D",
+                  "isCorrect": false
+                },
+                {
+                  "id": "01928000-0000-7000-8000-000000000035",
+                  "idx": 5,
+                  "contentMd": "E. Paragraph E",
+                  "isCorrect": false
+                },
+                {
+                  "id": "01928000-0000-7000-8000-000000000036",
+                  "idx": 6,
+                  "contentMd": "F. Paragraph F",
+                  "isCorrect": false
+                }
+              ]
+            },
+            {
+              "id": "01928000-0000-7000-8000-000000000017",
+              "sectionId": "01928000-0000-7000-8000-000000000020",
+              "groupId": "01928000-0000-7000-8000-000000000201",
+              "idx": 17,
+              "type": "MULTIPLE_CHOICE_SINGLE",
+              "skill": "READING",
+              "difficulty": 3,
+              "promptMd": "17. An explanation of how gas bubbles can be utilized to cushion underwater construction shockwaves",
+              "explanationMd": "Paragraph F describes: \"bubble curtains—which attenuate acoustic energy via acoustic scattering through injected gas layers—substantially curtail shock transmission.\"",
+              "options": [
+                {
+                  "id": "01928000-0000-7000-8000-000000000037",
+                  "idx": 1,
+                  "contentMd": "A. Paragraph A",
+                  "isCorrect": false
+                },
+                {
+                  "id": "01928000-0000-7000-8000-000000000038",
+                  "idx": 2,
+                  "contentMd": "B. Paragraph B",
+                  "isCorrect": false
+                },
+                {
+                  "id": "01928000-0000-7000-8000-000000000039",
+                  "idx": 3,
+                  "contentMd": "C. Paragraph C",
+                  "isCorrect": false
+                },
+                {
+                  "id": "01928000-0000-7000-8000-000000000040",
+                  "idx": 4,
+                  "contentMd": "D. Paragraph D",
+                  "isCorrect": false
+                },
+                {
+                  "id": "01928000-0000-7000-8000-000000000041",
+                  "idx": 5,
+                  "contentMd": "E. Paragraph E",
+                  "isCorrect": false
+                },
+                {
+                  "id": "01928000-0000-7000-8000-000000000042",
+                  "idx": 6,
+                  "contentMd": "F. Paragraph F",
+                  "isCorrect": true
+                }
+              ]
+            },
+            {
+              "id": "01928000-0000-7000-8000-000000000018",
+              "sectionId": "01928000-0000-7000-8000-000000000020",
+              "groupId": "01928000-0000-7000-8000-000000000201",
+              "idx": 18,
+              "type": "MULTIPLE_CHOICE_SINGLE",
+              "skill": "READING",
+              "difficulty": 3,
+              "promptMd": "18. The specific frequency range generated by cargo vessel cavitation that masks mysticete calls",
+              "explanationMd": "Paragraph B states: \"concentrated in the low-frequency spectrum between 20 Hz and 300 Hz... Crucially, this 20–300 Hz bandwidth precisely overlaps the fundamental frequencies utilized by baleen whales\".",
+              "options": [
+                {
+                  "id": "01928000-0000-7000-8000-000000000043",
+                  "idx": 1,
+                  "contentMd": "A. Paragraph A",
+                  "isCorrect": false
+                },
+                {
+                  "id": "01928000-0000-7000-8000-000000000044",
+                  "idx": 2,
+                  "contentMd": "B. Paragraph B",
+                  "isCorrect": true
+                },
+                {
+                  "id": "01928000-0000-7000-8000-000000000045",
+                  "idx": 3,
+                  "contentMd": "C. Paragraph C",
+                  "isCorrect": false
+                },
+                {
+                  "id": "01928000-0000-7000-8000-000000000046",
+                  "idx": 4,
+                  "contentMd": "D. Paragraph D",
+                  "isCorrect": false
+                },
+                {
+                  "id": "01928000-0000-7000-8000-000000000047",
+                  "idx": 5,
+                  "contentMd": "E. Paragraph E",
+                  "isCorrect": false
+                },
+                {
+                  "id": "01928000-0000-7000-8000-000000000048",
+                  "idx": 6,
+                  "contentMd": "F. Paragraph F",
+                  "isCorrect": false
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "01928000-0000-7000-8000-000000000202",
+          "idx": 2,
+          "sectionId": "01928000-0000-7000-8000-000000000020",
+          "startIdx": 19,
+          "endIdx": 22,
+          "instructionMd": "Complete the sentences below.\nChoose NO MORE THAN TWO WORDS from the passage for each answer.\nWrite your answers in boxes 19–22 on your answer sheet.",
+          "questions": [
+            {
+              "id": "01928000-0000-7000-8000-000000000019",
+              "sectionId": "01928000-0000-7000-8000-000000000020",
+              "groupId": "01928000-0000-7000-8000-000000000202",
+              "idx": 19,
+              "type": "SENTENCE_COMPLETION",
+              "skill": "READING",
+              "difficulty": 2,
+              "promptMd": "Write NO MORE THAN TWO WORDS. Aquatic animals rely on sound because [1] is absorbed within a few tens of metres of the surface.",
+              "explanationMd": "Paragraph A states: \"Sunlight diminishes exponentially with depth, with the photic zone rarely extending beyond two hundred metres in pelagic waters and high-energy wavelengths being absorbed within mere tens of metres.\"",
+              "options": [],
+              "blankAcceptTexts": {
+                "1": [
+                  "Sunlight",
+                  "sunlight"
+                ]
+              }
+            },
+            {
+              "id": "01928000-0000-7000-8000-000000000020",
+              "sectionId": "01928000-0000-7000-8000-000000000020",
+              "groupId": "01928000-0000-7000-8000-000000000202",
+              "idx": 20,
+              "type": "SENTENCE_COMPLETION",
+              "skill": "READING",
+              "difficulty": 2,
+              "promptMd": "Write NO MORE THAN TWO WORDS. Low-frequency cavitation sounds overlap directly with the communication band of [1] whales.",
+              "explanationMd": "Paragraph B states: \"this 20–300 Hz bandwidth precisely overlaps the fundamental frequencies utilized by baleen whales\".",
+              "options": [],
+              "blankAcceptTexts": {
+                "1": [
+                  "baleen"
+                ]
+              }
+            },
+            {
+              "id": "01928000-0000-7000-8000-000000000021",
+              "sectionId": "01928000-0000-7000-8000-000000000020",
+              "groupId": "01928000-0000-7000-8000-000000000202",
+              "idx": 21,
+              "type": "SENTENCE_COMPLETION",
+              "skill": "READING",
+              "difficulty": 2,
+              "promptMd": "Write NO MORE THAN TWO WORDS. Geological exploration vessels use arrays of high-pressure [1] to map the seabed.",
+              "explanationMd": "Paragraph C states: \"seismic survey vessels tow extensive arrays of high-pressure airguns.\"",
+              "options": [],
+              "blankAcceptTexts": {
+                "1": [
+                  "airguns"
+                ]
+              }
+            },
+            {
+              "id": "01928000-0000-7000-8000-000000000022",
+              "sectionId": "01928000-0000-7000-8000-000000000020",
+              "groupId": "01928000-0000-7000-8000-000000000202",
+              "idx": 22,
+              "type": "SENTENCE_COMPLETION",
+              "skill": "READING",
+              "difficulty": 2,
+              "promptMd": "Write NO MORE THAN TWO WORDS. Engineers can surround offshore construction sites with [1] to scatter and reduce acoustic energy.",
+              "explanationMd": "Paragraph F states: \"engineering interventions like bubble curtains—which attenuate acoustic energy via acoustic scattering through injected gas layers\".",
+              "options": [],
+              "blankAcceptTexts": {
+                "1": [
+                  "bubble curtains"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "id": "01928000-0000-7000-8000-000000000203",
+          "idx": 3,
+          "sectionId": "01928000-0000-7000-8000-000000000020",
+          "startIdx": 23,
+          "endIdx": 26,
+          "instructionMd": "Complete the summary below.\nChoose ONE WORD ONLY from the passage for each answer.\nWrite your answers in boxes 23–26 on your answer sheet.",
+          "questions": [
+            {
+              "id": "01928000-0000-7000-8000-000000000023",
+              "sectionId": "01928000-0000-7000-8000-000000000020",
+              "groupId": "01928000-0000-7000-8000-000000000203",
+              "idx": 23,
+              "type": "SUMMARY_COMPLETION",
+              "skill": "READING",
+              "difficulty": 3,
+              "promptMd": "Write ONE WORD ONLY. Deep-diving beaked whales disoriented by sonar abandon their calculated [1] profiles, causing nitrogen gas lesions.",
+              "explanationMd": "Paragraph D states: \"deep-foraging beaked whales abandon their calculated ascent profiles, surfacing precipitously\".",
+              "options": [],
+              "blankAcceptTexts": {
+                "1": [
+                  "ascent"
+                ]
+              }
+            },
+            {
+              "id": "01928000-0000-7000-8000-000000000024",
+              "sectionId": "01928000-0000-7000-8000-000000000020",
+              "groupId": "01928000-0000-7000-8000-000000000203",
+              "idx": 24,
+              "type": "SUMMARY_COMPLETION",
+              "skill": "READING",
+              "difficulty": 3,
+              "promptMd": "Write ONE WORD ONLY. Continuous shipping noise causes acoustic masking, shrinking the communication [1] of mysticetes by up to ninety percent.",
+              "explanationMd": "Paragraph E states: \"shrinking the effective acoustic communication space of communicative mysticetes by up to 90 percent.\"",
+              "options": [],
+              "blankAcceptTexts": {
+                "1": [
+                  "space"
+                ]
+              }
+            },
+            {
+              "id": "01928000-0000-7000-8000-000000000025",
+              "sectionId": "01928000-0000-7000-8000-000000000020",
+              "groupId": "01928000-0000-7000-8000-000000000203",
+              "idx": 25,
+              "type": "SUMMARY_COMPLETION",
+              "skill": "READING",
+              "difficulty": 3,
+              "promptMd": "Write ONE WORD ONLY. Analysis of whale droppings confirmed that lower noise levels correlate with reduced stress [1] in right whales.",
+              "explanationMd": "Paragraph E states: \"empirical correlation between chronic commercial shipping noise and elevated physiological stress hormones in large marine mammals.\"",
+              "options": [],
+              "blankAcceptTexts": {
+                "1": [
+                  "hormones"
+                ]
+              }
+            },
+            {
+              "id": "01928000-0000-7000-8000-000000000026",
+              "sectionId": "01928000-0000-7000-8000-000000000020",
+              "groupId": "01928000-0000-7000-8000-000000000203",
+              "idx": 26,
+              "type": "SUMMARY_COMPLETION",
+              "skill": "READING",
+              "difficulty": 3,
+              "promptMd": "Write ONE WORD ONLY. Current vessel quieting standards established by the International Maritime Organization remain [1] rather than binding.",
+              "explanationMd": "Paragraph F states: \"The International Maritime Organization (IMO) has formulated voluntary vessel-quieting guidelines\".",
+              "options": [],
+              "blankAcceptTexts": {
+                "1": [
+                  "voluntary"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "01928000-0000-7000-8000-000000000030",
+      "idx": 3,
+      "examId": "01928000-0000-7000-8000-000000000001",
+      "title": "Reading Passage 3: Bilingualism and Cognitive Reserve: The Scientific Debate on Executive Function",
+      "instructionsMd": "You should spend about 20 minutes on Questions 27–40, which are based on Reading Passage 3 below.",
+      "passageMd": "# Bilingualism and Cognitive Reserve: The Scientific Debate on Executive Function\n\n### Paragraph A\nIn the late twentieth century, cognitive science witnessed a paradigm shift regarding polyglotism. Once viewed with skepticism by educational theorists, bilingualism was radically reframed through empirical work by psycholinguist Ellen Bialystok. Bialystok postulated a pervasive \"bilingual advantage,\" arguing that managing two distinct linguistic systems confers generalizable enhancements to the brain's executive function suite. This domain-general apparatus encompasses an array of higher-order cognitive faculties, notably inhibitory control—the capacity to suppress task-irrelevant stimuli—attentional shifting, and working memory. According to this framework, the continuous, competitive demands of managing alternating phonetic, syntactic, and semantic representations cultivate a fortified mental scaffolding, conferring cognitive proficiencies that extend well beyond purely communicative or linguistic domains.\n\n### Paragraph B\nTo elucidate how language management yields non-verbal cognitive enhancements, psycholinguists scrutinized the neurocomputational mechanics underpinning bilingual production. Research demonstrates that a bilingual individual’s two language lexicons remain simultaneously active, even when communicating in a strictly unilingual setting. During speech preparation, lexical candidates from both languages compete, forcing the brain to resolve cross-linguistic conflict. Neuroimaging and lesion studies implicate a distributed neural network in this perpetual mediation, principally recruiting the prefrontal cortex—specifically the dorsolateral prefrontal cortex and anterior cingulate cortex—alongside the basal ganglia. These structures orchestrate the suppression of non-target linguistic interference while facilitating target retrieval. Proponents assert that this relentless neurochemical exercise refines frontal-subcortical circuitry, yielding superior inhibitory control and attentional flexibility during non-linguistic executive tasks.\n\n### Paragraph C\nDespite the initial resonance of Bialystok’s paradigm, the universal validity of the bilingual advantage has encountered formidable skepticism. A prominent challenge was mounted by Kenneth Paap and colleagues, whose extensive empirical investigations failed to replicate executive function differentials between bilinguals and monolinguals. Employing standardized non-verbal psychometric paradigms—notably the Eriksen Flanker task, the Simon task, and antisaccade paradigms—Paap demonstrated that across large cohorts of young adults, bilinguals exhibited no significant advantage in reaction latency or conflict resolution. Methodological critiques highlighted that early affirmative findings frequently suffered from underpowered samples and failed to isolate confounding socio-demographic variables. Foremost among these confounds are socioeconomic status (SES), parental educational attainment, and immigrant status; immigrant populations frequently possess distinctive motivational or cultural attributes that systematically skew cognitive performance independently of linguistic duality.\n\n### Paragraph D\nThe debate escalated from disputes over experimental methodology to profound critiques regarding systemic publication bias. In an influential meta-analysis, Angela de Bruin and colleagues systematically scrutinized hundreds of conference abstracts and subsequent peer-reviewed journal articles concerning bilingual executive function between 1999 and 2012. Their findings uncovered an undeniable editorial asymmetry: studies yielding statistically significant results in favor of the bilingual advantage were dramatically more likely to achieve formal publication in prestigious academic journals than studies documenting null results. Conversely, researchers who observed no performance discrepancies frequently encountered editorial resistance or relegated their findings to file drawers. De Bruin’s revelation suggested that the scientific literature had been systematically distorted, creating an artificial consensus through the disproportionate amplification of positive outcomes and the suppression of null findings.\n\n### Paragraph E\nConfronted with equivocal behavioral evidence, cognitive neuroscientists turned to neuroimaging modalities, uncovering a far more nuanced physiological landscape. Utilizing structural Magnetic Resonance Imaging (MRI) and diffusion tensor imaging, researchers observed that behavioral equivalence does not necessarily indicate identical neurocomputational processing. Even when bilingual and monolingual young adults exhibit comparable response latencies, their underlying neural substrates display marked discrepancies. Structural imaging reveals that lifelong bilingualism correlates with greater white matter integrity in the corpus callosum and fronto-striatal pathways, which facilitate rapid interhemispheric and corticostriatal communication. Furthermore, functional MRI demonstrates that bilinguals often accomplish equivalent behavioral milestones while recruiting smaller, more circumscribed clusters of cortical activation. This phenomenon, termed neural efficiency, suggests that prolonged linguistic coordination optimizes cerebral resource allocation, achieving identical behavioral outcomes with reduced metabolic expenditure.\n\n### Paragraph F\nThe tangible implications of these structural adaptations become most pronounced not in laboratory experiments on healthy young adults, but in geriatric clinical populations. Investigating age-related cognitive decline, Ellen Bialystok, Thomas Craik, and their clinical associates documented a striking epidemiological phenomenon: bilingual individuals diagnosed with probable Alzheimer’s disease manifested clinical symptoms approximately four to five years later than their monolingual counterparts. Remarkably, neuroimaging demonstrated that at matched points of clinical dementia severity, bilingual patients exhibited equivalent, or in several instances significantly greater, neuropathological brain atrophy than monolinguals. This discrepancy provides profound empirical validation for the construct of \"cognitive reserve.\" Lifelong bilingualism does not prevent underlying neurodegenerative pathology, but appears to furnish compensatory functional networks and heightened neuroplasticity, allowing patients to maintain behavioral autonomy despite advancing cerebral degradation.\n\n### Paragraph G\nIn light of these divergent behavioral and clinical paradigms, contemporary cognitive linguists such as Antonella Sorace advocate for a fundamental re-conceptualization of the phenomenon. Sorace contends that treating bilingualism as a monolithic, binary dichotomy—pitting \"the bilingual\" against \"the monolingual\"—is fundamentally reductive. Instead, bilingualism should be conceptualized as an experiential continuum characterized by multi-dimensional variability. Factors including the age and context of acquisition, relative language proficiency, sociolinguistic interactional diversity, and immersion dynamics profoundly moderate neurocognitive outcomes. In environments requiring dense, sustained code-switching, executive demands differ dramatically from single-language contexts where one tongue is confined strictly to domestic domains. Rather than asking whether bilingualism ubiquitously enhances executive function, current cognitive science focuses on identifying the specific experiential and neurobiological conditions under which cognitive adaptations manifest across the lifespan.",
+      "questionGroups": [
+        {
+          "id": "01928000-0000-7000-8000-000000000301",
+          "idx": 1,
+          "sectionId": "01928000-0000-7000-8000-000000000030",
+          "startIdx": 27,
+          "endIdx": 31,
+          "instructionMd": "Choose the correct letter, A, B, C or D.\nWrite the correct letter in boxes 27–31 on your answer sheet.",
+          "questions": [
+            {
+              "id": "01928000-0000-7000-8000-000000000027",
+              "sectionId": "01928000-0000-7000-8000-000000000030",
+              "groupId": "01928000-0000-7000-8000-000000000301",
+              "idx": 27,
+              "type": "MULTIPLE_CHOICE_SINGLE",
+              "skill": "READING",
+              "difficulty": 4,
+              "promptMd": "27. In Paragraph A, Ellen Bialystok argued that managing two languages:",
+              "explanationMd": "Paragraph A states: \"Bialystok postulated a pervasive 'bilingual advantage,' arguing that managing two distinct linguistic systems confers generalizable enhancements to the brain's executive function suite. This domain-general apparatus encompasses an array of higher-order cognitive faculties, notably inhibitory control\".",
+              "options": [
+                {
+                  "id": "01928000-0000-7000-8000-000000000049",
+                  "idx": 1,
+                  "contentMd": "A. completely shields individuals from childhood cognitive disorders.",
+                  "isCorrect": false
+                },
+                {
+                  "id": "01928000-0000-7000-8000-000000000050",
+                  "idx": 2,
+                  "contentMd": "B. improves general executive function by exercising inhibitory control.",
+                  "isCorrect": true
+                },
+                {
+                  "id": "01928000-0000-7000-8000-000000000051",
+                  "idx": 3,
+                  "contentMd": "C. causes noticeable speech delay during formative linguistic development.",
+                  "isCorrect": false
+                },
+                {
+                  "id": "01928000-0000-7000-8000-000000000052",
+                  "idx": 4,
+                  "contentMd": "D. replaces the need for working memory during verbal communication.",
+                  "isCorrect": false
+                }
+              ]
+            },
+            {
+              "id": "01928000-0000-7000-8000-000000000028",
+              "sectionId": "01928000-0000-7000-8000-000000000030",
+              "groupId": "01928000-0000-7000-8000-000000000301",
+              "idx": 28,
+              "type": "MULTIPLE_CHOICE_SINGLE",
+              "skill": "READING",
+              "difficulty": 4,
+              "promptMd": "28. What neurocomputational mechanism is described in Paragraph B?",
+              "explanationMd": "Paragraph B describes how resolving lexical competition requires \"principally recruiting the prefrontal cortex—specifically the dorsolateral prefrontal cortex and anterior cingulate cortex—alongside the basal ganglia. These structures orchestrate the suppression of non-target linguistic interference while facilitating target retrieval.\"",
+              "options": [
+                {
+                  "id": "01928000-0000-7000-8000-000000000053",
+                  "idx": 1,
+                  "contentMd": "A. The complete deactivation of the non-target language during speech.",
+                  "isCorrect": false
+                },
+                {
+                  "id": "01928000-0000-7000-8000-000000000054",
+                  "idx": 2,
+                  "contentMd": "B. The continuous recruitment of frontal brain regions to resolve lexical conflict.",
+                  "isCorrect": true
+                },
+                {
+                  "id": "01928000-0000-7000-8000-000000000055",
+                  "idx": 3,
+                  "contentMd": "C. The physical enlargement of the entire temporal lobe.",
+                  "isCorrect": false
+                },
+                {
+                  "id": "01928000-0000-7000-8000-000000000056",
+                  "idx": 4,
+                  "contentMd": "D. The rapid degradation of auditory processing pathways.",
+                  "isCorrect": false
+                }
+              ]
+            },
+            {
+              "id": "01928000-0000-7000-8000-000000000029",
+              "sectionId": "01928000-0000-7000-8000-000000000030",
+              "groupId": "01928000-0000-7000-8000-000000000301",
+              "idx": 29,
+              "type": "MULTIPLE_CHOICE_SINGLE",
+              "skill": "READING",
+              "difficulty": 4,
+              "promptMd": "29. Why did Kenneth Paap challenge early findings of the bilingual advantage?",
+              "explanationMd": "Paragraph C states: \"Paap demonstrated that across large cohorts of young adults, bilinguals exhibited no significant advantage in reaction latency or conflict resolution. Methodological critiques highlighted that early affirmative findings frequently suffered from underpowered samples and failed to isolate confounding socio-demographic variables.\"",
+              "options": [
+                {
+                  "id": "01928000-0000-7000-8000-000000000057",
+                  "idx": 1,
+                  "contentMd": "A. His experiments detected significant flaws in neuroimaging equipment.",
+                  "isCorrect": false
+                },
+                {
+                  "id": "01928000-0000-7000-8000-000000000058",
+                  "idx": 2,
+                  "contentMd": "B. He found no executive differences in large groups of young adults after controlling for confounds.",
+                  "isCorrect": true
+                },
+                {
+                  "id": "01928000-0000-7000-8000-000000000059",
+                  "idx": 3,
+                  "contentMd": "C. He proved that monolinguals possess superior attentional flexibility.",
+                  "isCorrect": false
+                },
+                {
+                  "id": "01928000-0000-7000-8000-000000000060",
+                  "idx": 4,
+                  "contentMd": "D. He discovered that bilinguals failed basic linguistic competence tests.",
+                  "isCorrect": false
+                }
+              ]
+            },
+            {
+              "id": "01928000-0000-7000-8000-000000000030",
+              "sectionId": "01928000-0000-7000-8000-000000000030",
+              "groupId": "01928000-0000-7000-8000-000000000301",
+              "idx": 30,
+              "type": "MULTIPLE_CHOICE_SINGLE",
+              "skill": "READING",
+              "difficulty": 4,
+              "promptMd": "30. What was the central finding of Angela de Bruin's meta-analysis?",
+              "explanationMd": "Paragraph D states: \"studies yielding statistically significant results in favor of the bilingual advantage were dramatically more likely to achieve formal publication in prestigious academic journals than studies documenting null results.\"",
+              "options": [
+                {
+                  "id": "01928000-0000-7000-8000-000000000061",
+                  "idx": 1,
+                  "contentMd": "A. Studies demonstrating a bilingual advantage were far more likely to be published.",
+                  "isCorrect": true
+                },
+                {
+                  "id": "01928000-0000-7000-8000-000000000062",
+                  "idx": 2,
+                  "contentMd": "B. Researchers had deliberately fabricated reaction-time metrics.",
+                  "isCorrect": false
+                },
+                {
+                  "id": "01928000-0000-7000-8000-000000000063",
+                  "idx": 3,
+                  "contentMd": "C. Academic journals preferred studies with small sample sizes.",
+                  "isCorrect": false
+                },
+                {
+                  "id": "01928000-0000-7000-8000-000000000064",
+                  "idx": 4,
+                  "contentMd": "D. Null results were published at the same rate as positive results.",
+                  "isCorrect": false
+                }
+              ]
+            },
+            {
+              "id": "01928000-0000-7000-8000-000000000031",
+              "sectionId": "01928000-0000-7000-8000-000000000030",
+              "groupId": "01928000-0000-7000-8000-000000000301",
+              "idx": 31,
+              "type": "MULTIPLE_CHOICE_SINGLE",
+              "skill": "READING",
+              "difficulty": 4,
+              "promptMd": "31. The concept of 'neural efficiency' in Paragraph E suggests that bilinguals:",
+              "explanationMd": "Paragraph E states: \"This phenomenon, termed neural efficiency, suggests that prolonged linguistic coordination optimizes cerebral resource allocation, achieving identical behavioral outcomes with reduced metabolic expenditure.\"",
+              "options": [
+                {
+                  "id": "01928000-0000-7000-8000-000000000065",
+                  "idx": 1,
+                  "contentMd": "A. require far more brain regions to execute non-linguistic tasks.",
+                  "isCorrect": false
+                },
+                {
+                  "id": "01928000-0000-7000-8000-000000000066",
+                  "idx": 2,
+                  "contentMd": "B. achieve equal behavioral outcomes while using less metabolic energy.",
+                  "isCorrect": true
+                },
+                {
+                  "id": "01928000-0000-7000-8000-000000000067",
+                  "idx": 3,
+                  "contentMd": "C. perform significantly faster on every psychometric test.",
+                  "isCorrect": false
+                },
+                {
+                  "id": "01928000-0000-7000-8000-000000000068",
+                  "idx": 4,
+                  "contentMd": "D. produce weaker white matter connectivity across the hemispheres.",
+                  "isCorrect": false
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "01928000-0000-7000-8000-000000000302",
+          "idx": 2,
+          "sectionId": "01928000-0000-7000-8000-000000000030",
+          "startIdx": 32,
+          "endIdx": 36,
+          "instructionMd": "Do the following statements agree with the views of the writer in Reading Passage 3?\nIn boxes 32–36 on your answer sheet, write\nYES if the statement agrees with the views of the writer\nNO if the statement contradicts the views of the writer\nNOT GIVEN if it is impossible to say what the writer thinks about this",
+          "questions": [
+            {
+              "id": "01928000-0000-7000-8000-000000000032",
+              "sectionId": "01928000-0000-7000-8000-000000000030",
+              "groupId": "01928000-0000-7000-8000-000000000302",
+              "idx": 32,
+              "type": "YES_NO_NOT_GIVEN",
+              "skill": "READING",
+              "difficulty": 4,
+              "promptMd": "32. Lifelong bilingualism prevents the biological development of Alzheimer's pathology in brain tissue.",
+              "explanationMd": "Paragraph F explicitly states: \"Lifelong bilingualism does not prevent underlying neurodegenerative pathology, but appears to furnish compensatory functional networks and heightened neuroplasticity\". Hence the claim is contradicted.",
+              "options": [
+                {
+                  "id": "01928000-0000-7000-8000-000000000069",
+                  "idx": 1,
+                  "contentMd": "Yes",
+                  "isCorrect": false
+                },
+                {
+                  "id": "01928000-0000-7000-8000-000000000070",
+                  "idx": 2,
+                  "contentMd": "No",
+                  "isCorrect": true
+                },
+                {
+                  "id": "01928000-0000-7000-8000-000000000071",
+                  "idx": 3,
+                  "contentMd": "Not Given",
+                  "isCorrect": false
+                }
+              ]
+            },
+            {
+              "id": "01928000-0000-7000-8000-000000000033",
+              "sectionId": "01928000-0000-7000-8000-000000000030",
+              "groupId": "01928000-0000-7000-8000-000000000302",
+              "idx": 33,
+              "type": "YES_NO_NOT_GIVEN",
+              "skill": "READING",
+              "difficulty": 4,
+              "promptMd": "33. Bilingual individuals typically earn higher academic degrees than monolinguals.",
+              "explanationMd": "Paragraph C mentions parental educational attainment and socioeconomic status as confounding variables, but the passage never claims or implies that bilingual individuals earn higher academic degrees.",
+              "options": [
+                {
+                  "id": "01928000-0000-7000-8000-000000000072",
+                  "idx": 1,
+                  "contentMd": "Yes",
+                  "isCorrect": false
+                },
+                {
+                  "id": "01928000-0000-7000-8000-000000000073",
+                  "idx": 2,
+                  "contentMd": "No",
+                  "isCorrect": false
+                },
+                {
+                  "id": "01928000-0000-7000-8000-000000000074",
+                  "idx": 3,
+                  "contentMd": "Not Given",
+                  "isCorrect": true
+                }
+              ]
+            },
+            {
+              "id": "01928000-0000-7000-8000-000000000034",
+              "sectionId": "01928000-0000-7000-8000-000000000030",
+              "groupId": "01928000-0000-7000-8000-000000000302",
+              "idx": 34,
+              "type": "YES_NO_NOT_GIVEN",
+              "skill": "READING",
+              "difficulty": 4,
+              "promptMd": "34. Behavioral tests alone may fail to capture structural brain differences between bilinguals and monolinguals.",
+              "explanationMd": "Paragraph E states: \"Confronted with equivocal behavioral evidence, cognitive neuroscientists turned to neuroimaging modalities... behavioral equivalence does not necessarily indicate identical neurocomputational processing... their underlying neural substrates display marked discrepancies.\"",
+              "options": [
+                {
+                  "id": "01928000-0000-7000-8000-000000000075",
+                  "idx": 1,
+                  "contentMd": "Yes",
+                  "isCorrect": true
+                },
+                {
+                  "id": "01928000-0000-7000-8000-000000000076",
+                  "idx": 2,
+                  "contentMd": "No",
+                  "isCorrect": false
+                },
+                {
+                  "id": "01928000-0000-7000-8000-000000000077",
+                  "idx": 3,
+                  "contentMd": "Not Given",
+                  "isCorrect": false
+                }
+              ]
+            },
+            {
+              "id": "01928000-0000-7000-8000-000000000035",
+              "sectionId": "01928000-0000-7000-8000-000000000030",
+              "groupId": "01928000-0000-7000-8000-000000000302",
+              "idx": 35,
+              "type": "YES_NO_NOT_GIVEN",
+              "skill": "READING",
+              "difficulty": 4,
+              "promptMd": "35. Confounding variables such as socioeconomic status were properly controlled in all early bilingual advantage studies.",
+              "explanationMd": "Paragraph C states: \"early affirmative findings frequently suffered from underpowered samples and failed to isolate confounding socio-demographic variables. Foremost among these confounds are socioeconomic status (SES)\". This contradicts the statement.",
+              "options": [
+                {
+                  "id": "01928000-0000-7000-8000-000000000078",
+                  "idx": 1,
+                  "contentMd": "Yes",
+                  "isCorrect": false
+                },
+                {
+                  "id": "01928000-0000-7000-8000-000000000079",
+                  "idx": 2,
+                  "contentMd": "No",
+                  "isCorrect": true
+                },
+                {
+                  "id": "01928000-0000-7000-8000-000000000080",
+                  "idx": 3,
+                  "contentMd": "Not Given",
+                  "isCorrect": false
+                }
+              ]
+            },
+            {
+              "id": "01928000-0000-7000-8000-000000000036",
+              "sectionId": "01928000-0000-7000-8000-000000000030",
+              "groupId": "01928000-0000-7000-8000-000000000302",
+              "idx": 36,
+              "type": "YES_NO_NOT_GIVEN",
+              "skill": "READING",
+              "difficulty": 4,
+              "promptMd": "36. Treating bilingualism as a simple binary category fails to reflect its complex reality.",
+              "explanationMd": "Paragraph G states: \"Sorace contends that treating bilingualism as a monolithic, binary dichotomy—pitting 'the bilingual' against 'the monolingual'—is fundamentally reductive. Instead, bilingualism should be conceptualized as an experiential continuum\".",
+              "options": [
+                {
+                  "id": "01928000-0000-7000-8000-000000000081",
+                  "idx": 1,
+                  "contentMd": "Yes",
+                  "isCorrect": true
+                },
+                {
+                  "id": "01928000-0000-7000-8000-000000000082",
+                  "idx": 2,
+                  "contentMd": "No",
+                  "isCorrect": false
+                },
+                {
+                  "id": "01928000-0000-7000-8000-000000000083",
+                  "idx": 3,
+                  "contentMd": "Not Given",
+                  "isCorrect": false
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "01928000-0000-7000-8000-000000000303",
+          "idx": 3,
+          "sectionId": "01928000-0000-7000-8000-000000000030",
+          "startIdx": 37,
+          "endIdx": 40,
+          "instructionMd": "Look at the following statements (Questions 37–40) and the list of researchers below.\nMatch each statement with the correct researcher, A–D.\nWrite the correct letter, A–D, in boxes 37–40 on your answer sheet.",
+          "questions": [
+            {
+              "id": "01928000-0000-7000-8000-000000000037",
+              "sectionId": "01928000-0000-7000-8000-000000000030",
+              "groupId": "01928000-0000-7000-8000-000000000303",
+              "idx": 37,
+              "type": "MULTIPLE_CHOICE_SINGLE",
+              "skill": "READING",
+              "difficulty": 3,
+              "promptMd": "37. Uncovered evidence that academic journals disproportionately favored studies supporting cognitive advantages.",
+              "explanationMd": "Paragraph D states that Angela de Bruin and colleagues uncovered publication bias: positive studies were far more likely to achieve publication than null results.",
+              "options": [
+                {
+                  "id": "01928000-0000-7000-8000-000000000084",
+                  "idx": 1,
+                  "contentMd": "A. Ellen Bialystok",
+                  "isCorrect": false
+                },
+                {
+                  "id": "01928000-0000-7000-8000-000000000085",
+                  "idx": 2,
+                  "contentMd": "B. Kenneth Paap",
+                  "isCorrect": false
+                },
+                {
+                  "id": "01928000-0000-7000-8000-000000000086",
+                  "idx": 3,
+                  "contentMd": "C. Angela de Bruin",
+                  "isCorrect": true
+                },
+                {
+                  "id": "01928000-0000-7000-8000-000000000087",
+                  "idx": 4,
+                  "contentMd": "D. Antonella Sorace",
+                  "isCorrect": false
+                }
+              ]
+            },
+            {
+              "id": "01928000-0000-7000-8000-000000000038",
+              "sectionId": "01928000-0000-7000-8000-000000000030",
+              "groupId": "01928000-0000-7000-8000-000000000303",
+              "idx": 38,
+              "type": "MULTIPLE_CHOICE_SINGLE",
+              "skill": "READING",
+              "difficulty": 3,
+              "promptMd": "38. Documented that clinical signs of dementia appeared several years later in bilingual patients.",
+              "explanationMd": "Paragraph F states that Ellen Bialystok and Thomas Craik documented that bilinguals diagnosed with probable Alzheimer's disease manifested symptoms 4 to 5 years later than monolinguals.",
+              "options": [
+                {
+                  "id": "01928000-0000-7000-8000-000000000088",
+                  "idx": 1,
+                  "contentMd": "A. Ellen Bialystok",
+                  "isCorrect": true
+                },
+                {
+                  "id": "01928000-0000-7000-8000-000000000089",
+                  "idx": 2,
+                  "contentMd": "B. Kenneth Paap",
+                  "isCorrect": false
+                },
+                {
+                  "id": "01928000-0000-7000-8000-000000000090",
+                  "idx": 3,
+                  "contentMd": "C. Angela de Bruin",
+                  "isCorrect": false
+                },
+                {
+                  "id": "01928000-0000-7000-8000-000000000091",
+                  "idx": 4,
+                  "contentMd": "D. Antonella Sorace",
+                  "isCorrect": false
+                }
+              ]
+            },
+            {
+              "id": "01928000-0000-7000-8000-000000000039",
+              "sectionId": "01928000-0000-7000-8000-000000000030",
+              "groupId": "01928000-0000-7000-8000-000000000303",
+              "idx": 39,
+              "type": "MULTIPLE_CHOICE_SINGLE",
+              "skill": "READING",
+              "difficulty": 3,
+              "promptMd": "39. Argued that cognitive outcomes depend on a continuum of linguistic and environmental factors.",
+              "explanationMd": "Paragraph G states that Antonella Sorace advocates conceptualizing bilingualism as an experiential continuum characterized by multi-dimensional variability.",
+              "options": [
+                {
+                  "id": "01928000-0000-7000-8000-000000000092",
+                  "idx": 1,
+                  "contentMd": "A. Ellen Bialystok",
+                  "isCorrect": false
+                },
+                {
+                  "id": "01928000-0000-7000-8000-000000000093",
+                  "idx": 2,
+                  "contentMd": "B. Kenneth Paap",
+                  "isCorrect": false
+                },
+                {
+                  "id": "01928000-0000-7000-8000-000000000094",
+                  "idx": 3,
+                  "contentMd": "C. Angela de Bruin",
+                  "isCorrect": false
+                },
+                {
+                  "id": "01928000-0000-7000-8000-000000000095",
+                  "idx": 4,
+                  "contentMd": "D. Antonella Sorace",
+                  "isCorrect": true
+                }
+              ]
+            },
+            {
+              "id": "01928000-0000-7000-8000-000000000040",
+              "sectionId": "01928000-0000-7000-8000-000000000030",
+              "groupId": "01928000-0000-7000-8000-000000000303",
+              "idx": 40,
+              "type": "MULTIPLE_CHOICE_SINGLE",
+              "skill": "READING",
+              "difficulty": 3,
+              "promptMd": "40. Found no observable difference in conflict resolution latency among young adults.",
+              "explanationMd": "Paragraph C states that Kenneth Paap and colleagues demonstrated that across large cohorts of young adults, bilinguals exhibited no significant advantage in reaction latency or conflict resolution.",
+              "options": [
+                {
+                  "id": "01928000-0000-7000-8000-000000000096",
+                  "idx": 1,
+                  "contentMd": "A. Ellen Bialystok",
+                  "isCorrect": false
+                },
+                {
+                  "id": "01928000-0000-7000-8000-000000000097",
+                  "idx": 2,
+                  "contentMd": "B. Kenneth Paap",
+                  "isCorrect": true
+                },
+                {
+                  "id": "01928000-0000-7000-8000-000000000098",
+                  "idx": 3,
+                  "contentMd": "C. Angela de Bruin",
+                  "isCorrect": false
+                },
+                {
+                  "id": "01928000-0000-7000-8000-000000000099",
+                  "idx": 4,
+                  "contentMd": "D. Antonella Sorace",
+                  "isCorrect": false
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

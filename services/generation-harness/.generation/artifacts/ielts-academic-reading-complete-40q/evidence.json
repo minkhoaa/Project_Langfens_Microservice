@@ -1,0 +1,280 @@
+[
+  {
+    "questionId": "01928000-0000-7000-8000-000000000001",
+    "sourceId": "p1",
+    "start": 492,
+    "end": 697,
+    "quote": "ancient Persian engineers as early as 400 BCE devised ingenious methods to manage scarce natural resources and harvest cold energy. Among their most sophisticated thermodynamic innovations was the yakhchal"
+  },
+  {
+    "questionId": "01928000-0000-7000-8000-000000000002",
+    "sourceId": "p1",
+    "isNotGiven": true,
+    "reasoning": "Verified absence across entire passage text."
+  },
+  {
+    "questionId": "01928000-0000-7000-8000-000000000003",
+    "sourceId": "p1",
+    "start": 2682,
+    "end": 2879,
+    "quote": "These embedded animal fibres acted as tensile reinforcement, effectively preventing catastrophic fissuring and micro-cracking caused by seismic tremors and dramatic day-to-night temperature swings."
+  },
+  {
+    "questionId": "01928000-0000-7000-8000-000000000004",
+    "sourceId": "p1",
+    "start": 3948,
+    "end": 4058,
+    "quote": "forming thick sheets of ice even when the ambient air temperature remained several degrees above zero Celsius."
+  },
+  {
+    "questionId": "01928000-0000-7000-8000-000000000005",
+    "sourceId": "p1",
+    "start": 4687,
+    "end": 4976,
+    "quote": "As dry air passed over the subterranean water channels, evaporative cooling substantially depressed the air temperature. Guided by natural buoyancy principles, the cooler, denser air sank toward the bottom of the cavernous pit, maintaining an envelope of cold air over the stored ice slabs"
+  },
+  {
+    "questionId": "01928000-0000-7000-8000-000000000006",
+    "sourceId": "p1",
+    "start": 6040,
+    "end": 6211,
+    "quote": "with the advent of electrical grid expansion and affordable commercial refrigeration units in the mid-twentieth century, the labor-intensive maintenance of yakhchals waned"
+  },
+  {
+    "questionId": "01928000-0000-7000-8000-000000000007",
+    "sourceId": "p1",
+    "start": 2905,
+    "end": 3030,
+    "quote": "sarooj formed a completely impermeable waterproof barrier that prevented melted runoff from seeping into the surrounding soil"
+  },
+  {
+    "questionId": "01928000-0000-7000-8000-000000000008",
+    "sourceId": "p1",
+    "start": 3549,
+    "end": 3595,
+    "quote": "completely obstructing daytime solar radiation"
+  },
+  {
+    "questionId": "01928000-0000-7000-8000-000000000009",
+    "sourceId": "p1",
+    "start": 2000,
+    "end": 2097,
+    "quote": "practical footings and maintenance scaffolding for laborers tasked with regular structural upkeep"
+  },
+  {
+    "questionId": "01928000-0000-7000-8000-000000000010",
+    "sourceId": "p1",
+    "start": 5136,
+    "end": 5231,
+    "quote": "where it was continuously vented into the atmosphere through a calibrated aperture at the apex."
+  },
+  {
+    "questionId": "01928000-0000-7000-8000-000000000011",
+    "sourceId": "p1",
+    "start": 5798,
+    "end": 5805,
+    "quote": "faludeh"
+  },
+  {
+    "questionId": "01928000-0000-7000-8000-000000000012",
+    "sourceId": "p1",
+    "start": 4430,
+    "end": 4469,
+    "quote": "subterranean aqueducts, known as qanats"
+  },
+  {
+    "questionId": "01928000-0000-7000-8000-000000000013",
+    "sourceId": "p1",
+    "start": 6089,
+    "end": 6159,
+    "quote": "affordable commercial refrigeration units in the mid-twentieth century"
+  },
+  {
+    "questionId": "01928000-0000-7000-8000-000000000014",
+    "sourceId": "p2",
+    "start": 5218,
+    "end": 5539,
+    "quote": "Following the catastrophic terrorist attacks of September 11, 2001, commercial shipping was abruptly halted across North American waterways, causing an immediate six-decibel reduction in underwater ambient noise. By analyzing baseline fecal glucocorticoid metabolites collected from endangered North Atlantic right whales"
+  },
+  {
+    "questionId": "01928000-0000-7000-8000-000000000015",
+    "sourceId": "p2",
+    "start": 4354,
+    "end": 4563,
+    "quote": "disrupts nitrogen decompression dynamics, triggering widespread intravascular gas-bubble formation, extensive acoustic fat embolism, and fatal decompression sickness analogous to that observed in human divers."
+  },
+  {
+    "questionId": "01928000-0000-7000-8000-000000000016",
+    "sourceId": "p2",
+    "start": 413,
+    "end": 515,
+    "quote": "Propagating at approximately 1,500 metres per second—nearly five times faster than its velocity in air"
+  },
+  {
+    "questionId": "01928000-0000-7000-8000-000000000017",
+    "sourceId": "p2",
+    "start": 6304,
+    "end": 6403,
+    "quote": "bubble curtains—which attenuate acoustic energy via acoustic scattering through injected gas layers"
+  },
+  {
+    "questionId": "01928000-0000-7000-8000-000000000018",
+    "sourceId": "p2",
+    "start": 1611,
+    "end": 1658,
+    "quote": "low-frequency spectrum between 20 Hz and 300 Hz"
+  },
+  {
+    "questionId": "01928000-0000-7000-8000-000000000019",
+    "sourceId": "p2",
+    "start": 214,
+    "end": 412,
+    "quote": "Sunlight diminishes exponentially with depth, with the photic zone rarely extending beyond two hundred metres in pelagic waters and high-energy wavelengths being absorbed within mere tens of metres."
+  },
+  {
+    "questionId": "01928000-0000-7000-8000-000000000020",
+    "sourceId": "p2",
+    "start": 2105,
+    "end": 2202,
+    "quote": "this 20–300 Hz bandwidth precisely overlaps the fundamental frequencies utilized by baleen whales"
+  },
+  {
+    "questionId": "01928000-0000-7000-8000-000000000021",
+    "sourceId": "p2",
+    "start": 2534,
+    "end": 2603,
+    "quote": "seismic survey vessels tow extensive arrays of high-pressure airguns."
+  },
+  {
+    "questionId": "01928000-0000-7000-8000-000000000022",
+    "sourceId": "p2",
+    "start": 6304,
+    "end": 6403,
+    "quote": "bubble curtains—which attenuate acoustic energy via acoustic scattering through injected gas layers"
+  },
+  {
+    "questionId": "01928000-0000-7000-8000-000000000023",
+    "sourceId": "p2",
+    "start": 4199,
+    "end": 4292,
+    "quote": "deep-foraging beaked whales abandon their calculated ascent profiles, surfacing precipitously"
+  },
+  {
+    "questionId": "01928000-0000-7000-8000-000000000024",
+    "sourceId": "p2",
+    "start": 4821,
+    "end": 4922,
+    "quote": "shrinking the effective acoustic communication space of communicative mysticetes by up to 90 percent."
+  },
+  {
+    "questionId": "01928000-0000-7000-8000-000000000025",
+    "sourceId": "p2",
+    "start": 5721,
+    "end": 5784,
+    "quote": "elevated physiological stress hormones in large marine mammals."
+  },
+  {
+    "questionId": "01928000-0000-7000-8000-000000000026",
+    "sourceId": "p2",
+    "start": 6642,
+    "end": 6739,
+    "quote": "The International Maritime Organization (IMO) has formulated voluntary vessel-quieting guidelines"
+  },
+  {
+    "questionId": "01928000-0000-7000-8000-000000000027",
+    "sourceId": "p3",
+    "start": 346,
+    "end": 646,
+    "quote": "Bialystok postulated a pervasive \"bilingual advantage,\" arguing that managing two distinct linguistic systems confers generalizable enhancements to the brain's executive function suite. This domain-general apparatus encompasses an array of higher-order cognitive faculties, notably inhibitory control"
+  },
+  {
+    "questionId": "01928000-0000-7000-8000-000000000028",
+    "sourceId": "p3",
+    "start": 1607,
+    "end": 1878,
+    "quote": "principally recruiting the prefrontal cortex—specifically the dorsolateral prefrontal cortex and anterior cingulate cortex—alongside the basal ganglia. These structures orchestrate the suppression of non-target linguistic interference while facilitating target retrieval."
+  },
+  {
+    "questionId": "01928000-0000-7000-8000-000000000029",
+    "sourceId": "p3",
+    "start": 2575,
+    "end": 2903,
+    "quote": "Paap demonstrated that across large cohorts of young adults, bilinguals exhibited no significant advantage in reaction latency or conflict resolution. Methodological critiques highlighted that early affirmative findings frequently suffered from underpowered samples and failed to isolate confounding socio-demographic variables."
+  },
+  {
+    "questionId": "01928000-0000-7000-8000-000000000030",
+    "sourceId": "p3",
+    "start": 3629,
+    "end": 3847,
+    "quote": "studies yielding statistically significant results in favor of the bilingual advantage were dramatically more likely to achieve formal publication in prestigious academic journals than studies documenting null results."
+  },
+  {
+    "questionId": "01928000-0000-7000-8000-000000000031",
+    "sourceId": "p3",
+    "start": 5187,
+    "end": 5393,
+    "quote": "This phenomenon, termed neural efficiency, suggests that prolonged linguistic coordination optimizes cerebral resource allocation, achieving identical behavioral outcomes with reduced metabolic expenditure."
+  },
+  {
+    "questionId": "01928000-0000-7000-8000-000000000032",
+    "sourceId": "p3",
+    "start": 6242,
+    "end": 6407,
+    "quote": "Lifelong bilingualism does not prevent underlying neurodegenerative pathology, but appears to furnish compensatory functional networks and heightened neuroplasticity"
+  },
+  {
+    "questionId": "01928000-0000-7000-8000-000000000033",
+    "sourceId": "p3",
+    "isNotGiven": true,
+    "reasoning": "Verified absence across entire passage text."
+  },
+  {
+    "questionId": "01928000-0000-7000-8000-000000000034",
+    "sourceId": "p3",
+    "start": 4253,
+    "end": 4619,
+    "quote": "Confronted with equivocal behavioral evidence, cognitive neuroscientists turned to neuroimaging modalities, uncovering a far more nuanced physiological landscape. Utilizing structural Magnetic Resonance Imaging (MRI) and diffusion tensor imaging, researchers observed that behavioral equivalence does not necessarily indicate identical neurocomputational processing."
+  },
+  {
+    "questionId": "01928000-0000-7000-8000-000000000035",
+    "sourceId": "p3",
+    "start": 2768,
+    "end": 2965,
+    "quote": "early affirmative findings frequently suffered from underpowered samples and failed to isolate confounding socio-demographic variables. Foremost among these confounds are socioeconomic status (SES)"
+  },
+  {
+    "questionId": "01928000-0000-7000-8000-000000000036",
+    "sourceId": "p3",
+    "start": 6704,
+    "end": 6934,
+    "quote": "Sorace contends that treating bilingualism as a monolithic, binary dichotomy—pitting \"the bilingual\" against \"the monolingual\"—is fundamentally reductive. Instead, bilingualism should be conceptualized as an experiential continuum"
+  },
+  {
+    "questionId": "01928000-0000-7000-8000-000000000037",
+    "sourceId": "p3",
+    "start": 3336,
+    "end": 3505,
+    "quote": "In an influential meta-analysis, Angela de Bruin and colleagues systematically scrutinized hundreds of conference abstracts and subsequent peer-reviewed journal articles"
+  },
+  {
+    "questionId": "01928000-0000-7000-8000-000000000038",
+    "sourceId": "p3",
+    "start": 5631,
+    "end": 5912,
+    "quote": "Ellen Bialystok, Thomas Craik, and their clinical associates documented a striking epidemiological phenomenon: bilingual individuals diagnosed with probable Alzheimer’s disease manifested clinical symptoms approximately four to five years later than their monolingual counterparts."
+  },
+  {
+    "questionId": "01928000-0000-7000-8000-000000000039",
+    "sourceId": "p3",
+    "start": 6579,
+    "end": 6858,
+    "quote": "contemporary cognitive linguists such as Antonella Sorace advocate for a fundamental re-conceptualization of the phenomenon. Sorace contends that treating bilingualism as a monolithic, binary dichotomy—pitting \"the bilingual\" against \"the monolingual\"—is fundamentally reductive."
+  },
+  {
+    "questionId": "01928000-0000-7000-8000-000000000040",
+    "sourceId": "p3",
+    "start": 2245,
+    "end": 2441,
+    "quote": "A prominent challenge was mounted by Kenneth Paap and colleagues, whose extensive empirical investigations failed to replicate executive function differentials between bilinguals and monolinguals."
+  }
+]

@@ -170,6 +170,11 @@ export async function resourceConfigurationPanel(initial, {
     lines.push(chalk.dim('Isolation Mode: ') + chalk.green.bold('PROJECT_LOCAL_ONLY') + chalk.dim(' (local storage only; not a filesystem sandbox)'));
     lines.push('');
 
+    lines.push(chalk.bold.cyan('ChatGPT / Codex — Sign in with your account:'));
+    lines.push(chalk.dim('  ▸ In harness TUI: /login openai-codex (close /config first)'));
+    lines.push(chalk.dim('  ▸ Standalone: npm run config -- --login openai-codex'));
+    lines.push(chalk.dim('  ▸ Native browser or device-code login; no API key required.'));
+    lines.push('');
     lines.push(chalk.bold.yellow('Configured Model Providers (Project Runtime):'));
     if (localCreds.length === 0) {
       lines.push(chalk.yellow('  [!] No credentials configured in project runtime yet.'));
@@ -192,7 +197,7 @@ export async function resourceConfigurationPanel(initial, {
     return renderRoundedBox('Model Credentials & Authentication', lines, width, {
       borderColor: chalk.cyan,
       titleColor: chalk.bold.cyan,
-      bottomHint: 'Set key: npm run config -- --set-key <prov> <key> · Esc: Back'
+      bottomHint: 'Account: --login openai-codex · API key: --set-key <prov> <key> · Esc: Back'
     });
   }
 

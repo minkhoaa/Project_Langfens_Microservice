@@ -48,3 +48,14 @@ packages/env/daemon/target/
 todo.md
 plans/
 collect.sh
+
+# Benchmark runs, metrics, and raw logs
+benchmarks/runs/
+benchmarks/metrics/
+benchmarks/final-evidence-wiring/
+benchmarks/runtime-provenance-closure/
+/.generation/reviews/live-*/
+*.log.gz
+
+# Local-only database import draft; contains workstation-specific configuration.
+/scripts/import_pass_exams_to_db.py

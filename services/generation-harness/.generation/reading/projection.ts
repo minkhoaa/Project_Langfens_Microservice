@@ -24,6 +24,33 @@ function privateAnnotation(text: string): boolean {
  return false;
 }
 function allow(value: CanonicalRecord,properties: CanonicalRecord): CanonicalRecord{const publicValue: CanonicalRecord={};for(const key of Object.keys(properties))if(own(value,key))Object.defineProperty(publicValue,key,{value:structuredClone(value[key]),enumerable:true,writable:true,configurable:true});return publicValue;}
+
+export function stripDuplicatedPromptOptions(promptMd: string, options: CanonicalRecord[]): string {
+ if (!promptMd || !Array.isArray(options) || options.length === 0) return promptMd;
+ const lines = promptMd.split('\n');
+ const optionTexts = new Set(options.map(o => (typeof o.contentMd === 'string' ? o.contentMd.trim().toLowerCase() : '')));
+ const optionLetterReg = /^[A-Z]\.\s+(.*)$/i;
+
+ const hasOptionLines = lines.some(line => {
+  const t = line.trim().toLowerCase();
+  if (optionTexts.has(t)) return true;
+  const m = line.trim().match(optionLetterReg);
+  return m && options.some(o => typeof o.contentMd === 'string' && (o.contentMd.trim().toLowerCase() === m[1].toLowerCase() || o.contentMd.trim().toLowerCase() === line.trim().toLowerCase()));
+ });
+
+ if (!hasOptionLines) return promptMd;
+
+ const keptLines: string[] = [];
+ for (const line of lines) {
+  const t = line.trim().toLowerCase();
+  const m = line.trim().match(optionLetterReg);
+  const isOptionLine = optionTexts.has(t) || (m && options.some(o => typeof o.contentMd === 'string' && (o.contentMd.trim().toLowerCase() === m[1].toLowerCase() || o.contentMd.trim().toLowerCase() === line.trim().toLowerCase())));
+  if (!isOptionLine) {
+   keptLines.push(line);
+  }
+ }
+ return keptLines.join('\n').trimEnd();
+}
 export function inspectProjection(c: CanonicalContext,r: Report,q: CanonicalRecord): CanonicalRecord {
  const summary=validateQuestion(c,r,q),provenance=`${c.schema.$id}#/x-langfens/semanticRules/PROJECTION`;
  const base={inputIdentities:[],fieldPrivacyStatus:'UNVERIFIED',semanticPrivacyStatus:'UNVERIFIED',consumerCompatibility:'UNVERIFIED'};
@@ -31,6 +58,9 @@ export function inspectProjection(c: CanonicalContext,r: Report,q: CanonicalReco
  const student=allow(q,c.schema.$defs.StudentQuestion.properties);
  // flowChartNodes is not a private canonical field; no solution-ordered array is copied.
  student.options=q.options.map((o: CanonicalRecord)=>allow(o,c.schema.$defs.PublicOption.properties));
+ if(summary.family==='single'||summary.family==='multiple'){
+  student.promptMd=stripDuplicatedPromptOptions(student.promptMd,student.options);
+ }
  const scan=(v: unknown,path: string)=>{
   if(typeof v==='string'){if(privateAnnotation(v))r.diagnostic('STUDENT_ANSWER_HINT',path,'Public content contains an explicit private-answer annotation.','Remove private answer annotations from public content.',undefined,'FAIL','PROJECTION');return;}
   if(Array.isArray(v)){v.forEach((item,i)=>scan(item,at(path,i)));return;}

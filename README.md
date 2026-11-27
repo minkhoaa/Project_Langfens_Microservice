@@ -22,6 +22,8 @@ Traditional IELTS preparation suffers from expensive and delayed manual grading,
 - **Event-driven gamification** and **SM2-based spaced repetition**.
 - A **scalable microservices architecture** (.NET 10 + Python) leveraging asynchronous message queues and independent data stores.
 
+**Research handoff:** [Thesis checkpoint (RQ1 and RQ2)](research/CHECKPOINT.md) records frozen inputs, offline checks, and what is not ready for production.
+
 ## Key Capabilities
 
 ### AI & Machine Learning

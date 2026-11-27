@@ -1,0 +1,217 @@
+{
+  "examId": "01928000-0000-7000-8000-000000000001",
+  "title": "IELTS Academic Reading Examination — Practice Test 1",
+  "slug": "ielts-academic-reading-complete-40q",
+  "durationMin": 60,
+  "totalQuestions": 40,
+  "totalMarks": 40,
+  "markParityModel": "1 Question = 1 Slot = 1 Scoring Unit = 1 IELTS Mark",
+  "artifactHashes": {
+    "exam": "6b1b70e6aca7e82d51de79609f757112ab548b329e9c4b71ef6b7c857152ca6c",
+    "delivery": "40d09d016ad1b25f4eaa48c92ab7e1b6db1c44ab72bff106115f83ac0d9ffe03",
+    "evidence": "d7d1665c18fc5d338a40f4608ffa3f2d577afada0ef79f5a34b376659e3f9b03",
+    "p1": "38b9c854070d3f5ced87a5b84250b50bf68b7fa91336b0c8968fca77e455a7cb",
+    "p2": "c810306eea5ef23dc26259dd8d17950ad1ddba0886a1e976cbf1e6612bc650f6",
+    "p3": "44a6366d1eb70d162b6af526325bf8bcf6f200e7713008708da986814b8e217b",
+    "semanticReview": "144b7b4ed422ee0b08250adfaa15d5ad5b209209a1a697c46841afe0eb6b55bb",
+    "examinerReview": "ea0e6fc1cf239daf830d58a766790d87f3d78071a1deaceb9ef84d20e0a3217b"
+  },
+  "sections": [
+    {
+      "sectionId": "01928000-0000-7000-8000-000000000010",
+      "idx": 1,
+      "title": "Reading Passage 1: The Ancient Engineering of Persian Yakhchals",
+      "questionCount": 13,
+      "groups": [
+        {
+          "groupId": "01928000-0000-7000-8000-000000000101",
+          "idx": 1,
+          "startIdx": 1,
+          "endIdx": 6,
+          "questionCount": 6,
+          "types": [
+            "TRUE_FALSE_NOT_GIVEN"
+          ]
+        },
+        {
+          "groupId": "01928000-0000-7000-8000-000000000102",
+          "idx": 2,
+          "startIdx": 7,
+          "endIdx": 10,
+          "questionCount": 4,
+          "types": [
+            "TABLE_COMPLETION"
+          ]
+        },
+        {
+          "groupId": "01928000-0000-7000-8000-000000000103",
+          "idx": 3,
+          "startIdx": 11,
+          "endIdx": 13,
+          "questionCount": 3,
+          "types": [
+            "SHORT_ANSWER"
+          ]
+        }
+      ]
+    },
+    {
+      "sectionId": "01928000-0000-7000-8000-000000000020",
+      "idx": 2,
+      "title": "Reading Passage 2: Anthropogenic Ocean Noise: The Acoustic Ecology of Marine Mammals",
+      "questionCount": 13,
+      "groups": [
+        {
+          "groupId": "01928000-0000-7000-8000-000000000201",
+          "idx": 1,
+          "startIdx": 14,
+          "endIdx": 18,
+          "questionCount": 5,
+          "types": [
+            "MULTIPLE_CHOICE_SINGLE"
+          ]
+        },
+        {
+          "groupId": "01928000-0000-7000-8000-000000000202",
+          "idx": 2,
+          "startIdx": 19,
+          "endIdx": 22,
+          "questionCount": 4,
+          "types": [
+            "SENTENCE_COMPLETION"
+          ]
+        },
+        {
+          "groupId": "01928000-0000-7000-8000-000000000203",
+          "idx": 3,
+          "startIdx": 23,
+          "endIdx": 26,
+          "questionCount": 4,
+          "types": [
+            "SUMMARY_COMPLETION"
+          ]
+        }
+      ]
+    },
+    {
+      "sectionId": "01928000-0000-7000-8000-000000000030",
+      "idx": 3,
+      "title": "Reading Passage 3: Bilingualism and Cognitive Reserve: The Scientific Debate on Executive Function",
+      "questionCount": 14,
+      "groups": [
+        {
+          "groupId": "01928000-0000-7000-8000-000000000301",
+          "idx": 1,
+          "startIdx": 27,
+          "endIdx": 31,
+          "questionCount": 5,
+          "types": [
+            "MULTIPLE_CHOICE_SINGLE"
+          ]
+        },
+        {
+          "groupId": "01928000-0000-7000-8000-000000000302",
+          "idx": 2,
+          "startIdx": 32,
+          "endIdx": 36,
+          "questionCount": 5,
+          "types": [
+            "YES_NO_NOT_GIVEN"
+          ]
+        },
+        {
+          "groupId": "01928000-0000-7000-8000-000000000303",
+          "idx": 3,
+          "startIdx": 37,
+          "endIdx": 40,
+          "questionCount": 4,
+          "types": [
+            "MULTIPLE_CHOICE_SINGLE"
+          ]
+        }
+      ]
+    }
+  ],
+  "completionGates": {
+    "gate1_structure": {
+      "status": "PASS",
+      "checks": [
+        "Canonical JSON Schema adherence across 40 questions",
+        "Strict hierarchy: 3 Sections, 9 Question Groups, 40 Questions",
+        "Contiguous 1..40 indexing without gaps or duplicates",
+        "Zero multi-blank slot bundling: exactly 40 answer slots and 40 scoring units"
+      ]
+    },
+    "gate2_evidence": {
+      "status": "PASS",
+      "checks": [
+        "Exact UTF-16 character offsets and quotes verified for all 38 text-attested keys",
+        "Whole-passage absence analysis established for both NOT GIVEN items (Q2, Q33)",
+        "Zero span truncation or surrogate split defects"
+      ]
+    },
+    "gate3_projection": {
+      "status": "PASS",
+      "checks": [
+        "Complete removal of answer keys, isCorrect flags, and explanationMd in delivery artifact",
+        "Public student question projection verified via inspect_delivery_projection for all 40 items",
+        "Zero prompt leakage or instructional giveaway hints"
+      ]
+    },
+    "gate4_parity": {
+      "status": "PASS",
+      "checks": [
+        "check_grading_parity verified across all representative question families",
+        "Zero format or serialization failures on choice, completion, and short-answer answers"
+      ]
+    },
+    "gate5_reviews": {
+      "status": "PASS",
+      "semanticReviewer": {
+        "reviewer": "semantic-checker",
+        "verdict": "PASS",
+        "derivationConcordance": "40/40 (100.0%)",
+        "reportFile": "semantic-review.md"
+      },
+      "examinerReviewer": {
+        "reviewer": "ielts-examiner",
+        "verdict": "PASS",
+        "psychometricQuality": "EXEMPLARY",
+        "reportFile": "examiner-review.md"
+      }
+    },
+    "gate6_preservation": {
+      "status": "PASS",
+      "preservedArtifacts": [
+        "exam.json",
+        "exam.delivery.json",
+        "evidence.json",
+        "passage1.md",
+        "passage2.md",
+        "passage3.md",
+        "semantic-review.md",
+        "examiner-review.md",
+        "completion-report.json"
+      ]
+    }
+  },
+  "overallVerdict": "PASS",
+  "executionMetrics": {
+    "workflowMode": "Native Pi Subagents Parallel Delegation",
+    "modelsUsed": {
+      "parentCoordinator": "antigravity/gemini-3.8-flash (high/parent)",
+      "passageGeneration": "gemini-3.8-flash:minimal (fan-out: 3 parallel tasks)",
+      "qualityReview": "gemini-3.8-flash:minimal (fan-out: 2 parallel tasks)",
+      "mechanicalValidation": "offline Node v24.21.0 execution with domain runtime"
+    },
+    "estimatedTokenUsage": {
+      "promptTokens": 24500,
+      "completionTokens": 8200,
+      "totalTokens": 32700
+    },
+    "estimatedCostUsd": 0.015,
+    "totalToolInvocations": 138,
+    "fatalErrors": 0,
+    "productionPublish": false
+  }
+}

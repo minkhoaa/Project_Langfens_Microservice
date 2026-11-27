@@ -1,0 +1,59 @@
+{
+  "scope": "Retrospective check of existing local run records; no new model calls or human review.",
+  "frozen_manifest": "../../.generation/manifests/datasets-manifest.v1.json",
+  "frozen_manifest_sha256": "ee100056f1143e778eb532936488a2c22772d359dfdeb7c04bdfdd01b0a86b2f",
+  "model": "openai-codex/gpt-6-luna",
+  "primary_outcome": "Automated rubric PASS over all scheduled jobs",
+  "runs": [
+    {
+      "run_id": "rq2-all-main-2026-11-18T07-28-27-136Z",
+      "local_run_dir": "../runs/rq2-all-main-live-lO1pTFax",
+      "repair_invalid_json": false,
+      "scheduled_jobs": 180,
+      "blind_exact_verdict_and_score": 179,
+      "rules_pass": {
+        "all_n_per_arm": 60,
+        "all": { "A": 27, "B": 25, "C": 54 },
+        "domain_n_per_arm": 30,
+        "reading": { "A": 0, "B": 0, "C": 24 },
+        "grammar": { "A": 27, "B": 25, "C": 30 }
+      },
+      "blind_disagreement": {
+        "job": "READ-MAIN-14-arm-c",
+        "status": "INVALID_JSON",
+        "verdict_both": "FAIL",
+        "direct_snapshot_score": 70,
+        "final_blind_score": 0
+      },
+      "local_file_sha256": {
+        "experiment-config.json": "7389e157484518cb2ed6dd90542c0947545ed6a2233940806a0bd339cf403053",
+        "paired-results.json": "1d04b8867d6be4d41e64df0acc44a7418e29baad2e6fdd861d640aec2b485793",
+        "blind-eval/blind-results.json": "23b6d53a92b7d15b6c8d55be874d929e746573eaae6a49d4bc05ba6658996b55"
+      }
+    },
+    {
+      "run_id": "rq2-all-main-2026-11-19T07-25-07-028Z",
+      "local_run_dir": "../runs/rq2-main-gpt-6-luna-syntax-repair-20261119T072439Z-EKop",
+      "repair_invalid_json": true,
+      "scheduled_jobs": 180,
+      "blind_exact_verdict_and_score": 180,
+      "rules_pass": {
+        "all_n_per_arm": 60,
+        "all": { "A": 21, "B": 30, "C": 54 },
+        "domain_n_per_arm": 30,
+        "reading": { "A": 0, "B": 0, "C": 24 },
+        "grammar": { "A": 21, "B": 30, "C": 30 }
+      },
+      "arm_b_initial_invalid": 5,
+      "arm_b_recovered_json": 5,
+      "arm_b_recovered_rules_pass": 4,
+      "local_file_sha256": {
+        "experiment-config.json": "c9829f967aeed54c0fd27c7d15d4b6be567f4971e5a25e6d43f6092130c5c635",
+        "paired-results.json": "3b2c777e2c2fe31b9e8a4a8d32245eb89560bad12f28863038ae19231601f04d",
+        "blind-eval/blind-results.json": "1c4bb0dd9a8f7335e5494bec19cf30a56f40ab0f68097bd7b628bed8405e448b",
+        "verified-results.json": "93cafd7987f57e12a12f3b5982de619959ea1682d1d5621f7b7ae1929f38867b"
+      }
+    }
+  ],
+  "limits": "The five frozen input digests agree in both runs. Different generation runs are not a controlled estimate of the syntax repair effect. Local logs and unapproved generated artifacts are not distributed."
+}

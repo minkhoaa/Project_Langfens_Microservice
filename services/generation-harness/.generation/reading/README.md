@@ -1,6 +1,6 @@
 # Reading domain extension
 
-13 independent native tools (seven existing checks plus six creation builders), backed by the unchanged canonical contract at `../contracts/question-types.v1.schema.json` (`urn:langfens:question-types:1.0.0`). Product code is strict ESM TypeScript; tests/finite benchmarks are `.mjs`. No new packages, orchestration, inference or policy hooks. The Reading startup profile uses four native specialist definitions and an Exam Designer prompt. Separately scoped backend bug repairs and their offline evidence are recorded in `PROGRESS.md`; the canonical contract remains unchanged. The operator-authorized P1-06 SDK exception adds only an opt-in preparation-error formatter; it does not change runtime orchestration or default tool errors.
+13 independent native tools (seven existing checks plus six creation builders), backed by the unchanged canonical contract at `../contracts/question-types.v1.schema.json` (`urn:langfens:question-types:1.0.0`). Product code is strict ESM TypeScript; tests/finite benchmarks are `.mjs`. No new packages, orchestration, inference or policy hooks. The Reading startup profile uses five native specialist definitions and an Exam Designer prompt. Separately scoped backend bug repairs and their offline evidence are recorded in `PROGRESS.md`; the canonical contract remains unchanged. The operator-authorized P1-06 SDK exception adds only an opt-in preparation-error formatter; it does not change runtime orchestration or default tool errors.
 
 ## Loading
 
@@ -8,7 +8,7 @@ From `services/generation-harness/`, run `npm run start:reading` for native TUI,
 
 Reading state, credentials and workspace are separate: `<runtime>/reading/{agent,home,sessions,workspace}` (default runtime `.runtime`). `settings.json` seeds native user settings once, disabling SWE builtins and scanning the owned `agents/` directory. Edit this profile's provider/model settings with its `/config`; coding credentials are not copied. The explicit Reading extensions remain loaded even with `--no-extensions`, as native CLI explicit paths do. Ordinary `npm start` retains its existing coding prompt, tools, discovery, state and `.runtime/workspace` CWD. A direct extension load adds tools only, not the Reading profile.
 
-`semantic-checker` and `ielts-examiner` are advertised native roles alongside `passage-author` and `question-author`. All four replace the coding prompt, default to fresh context and explicitly load the Reading extension with distinct tool allowlists and role instructions. The parent acts as Exam Designer, orchestrating the workflow through native Subagents according to the `using-reading-superpowers` skill.
+`semantic-checker`, `ielts-examiner`, and `fact-checker` are advertised native roles alongside `passage-author` and `question-author`. Each specialist replaces the coding prompt, defaults to fresh context and declares its tool allowlist and required extensions. Fact-checker is a required factual-review stage, not a substitute for semantic or IELTS review. Its frontmatter loads both Reading and source-retrieval extensions; do not register `retrieve_source` a second time in the Reading extension. The parent acts as Exam Designer, orchestrating the workflow through native Subagents according to the `using-reading-superpowers` skill. Offline scripted probes establish wiring only; unsigned local transcripts and self-authored reports are not independent factual signoff.
 
 ## Automatic Reading Superpowers
 
@@ -20,6 +20,9 @@ The Reading profile configures skill discovery and instructs automatic, model-di
   - `question-author`: Derives canonical questions from the established passage using native builders (`create_*`), validates exam structure.
   - `semantic-checker`: Fresh-context independent reviewer verifying factual entailment, UTF-16 evidence spans, and answerability.
   - `ielts-examiner`: Fresh-context independent examiner evaluating authentic task design, difficulty progression, distractors, and scoring parity.
+  - `fact-checker`: Minimal-thinking external factual reviewer with `read`, `bash`, and a separately registered `retrieve_source` tool; never a replacement for passage-internal entailment review.
+
+See [the controlled live review readiness gate](READINESS_GATE.md) for tested native invocation, exact 40Q receipt simulations, retrieval authorization and remaining live limitations.
 - **Four Minimal Skills**:
   - `using-reading-superpowers`: Automatic entry, workflow activation, role handoffs, and completion gates.
   - `reading-authoring`: Passage guidelines, canonical question builder standards, student-content vs. answer key separation.

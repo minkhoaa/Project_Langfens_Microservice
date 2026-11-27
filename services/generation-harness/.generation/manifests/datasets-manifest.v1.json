@@ -1,0 +1,68 @@
+{
+  "$schema": "https://langfens.com/schemas/datasets-manifest.v1.json",
+  "version": "1.0.0",
+  "title": "RQ2 Frozen Datasets Master Manifest",
+  "frozenDate": "2026-11-18T00:00:00Z",
+  "governance": {
+    "status": "FROZEN",
+    "antiLeakageGuarantees": "Strict holdout separation: pilot requests are barred from being used in main benchmark runs. Main and robustness datasets remain unobserved during prompt tuning and verifier development.",
+    "evaluationPolicy": "Unified objective evaluation applied across Arm A (Direct LLM), Arm B (Single LLM + Self-Review), and Arm C (Multi-Agent). Evaluators run post-generation on blinded artifacts and do not grant structural advantage to any single arm."
+  },
+  "domains": {
+    "READING": {
+      "blueprintFile": ".generation/reading/requests/reading-blueprints.v1.json",
+      "sha256": "0dd3340e24fa5ccc84db93953f5af91d91cfa60e61c463d17aaa21c4c966afa9",
+      "contractSchemaFile": ".generation/contracts/question-types.v1.schema.json",
+      "contractSha256": "6345070a86b3271bc2ae348a0afcb33c928b42a1b55346809cb566a21c6478c5",
+      "totalRequests": 45,
+      "suites": {
+        "pilot": { "count": 5, "idPrefix": "READ-PILOT-" },
+        "main": { "count": 30, "idPrefix": "READ-MAIN-" },
+        "robustness": { "count": 10, "idPrefix": "READ-ROBUST-" }
+      },
+      "experimentalArmMatrix": {
+        "pilot": { "arms": ["A", "B", "C"], "totalJobs": 15 },
+        "main": { "arms": ["A", "B", "C"], "totalJobs": 90 },
+        "robustness": { "arms": ["A", "B", "C"], "totalJobs": 30 }
+      }
+    },
+    "GRAMMAR": {
+      "blueprintFile": ".generation/grammar/requests/grammar-blueprints.v1.json",
+      "sha256": "95e0119c232898d075810fd3cafe14ab50835ede2458ed8c1f02daa081b74def",
+      "contractSchemaFile": ".generation/grammar/contracts/grammar-types.v1.schema.json",
+      "contractSha256": "f91971ca707b3efd06a286f2d4c67c669e24ffd1dc35118769ab1b29d0fc825b",
+      "totalRequests": 45,
+      "suites": {
+        "pilot": { "count": 5, "idPrefix": "GRAM-PILOT-" },
+        "main": { "count": 30, "idPrefix": "GRAM-MAIN-" },
+        "robustness": { "count": 10, "idPrefix": "GRAM-ROBUST-" }
+      },
+      "experimentalArmMatrix": {
+        "pilot": { "arms": ["A", "B", "C"], "totalJobs": 15 },
+        "main": { "arms": ["A", "B", "C"], "totalJobs": 90 },
+        "robustness": { "arms": ["A", "B", "C"], "totalJobs": 30 }
+      }
+    }
+  },
+  "verifierBenchmark": {
+    "corpusFile": ".generation/verifier/test/fixtures/verifier-corpus-120.v1.json",
+    "sha256": "b4f95c87ef52fc09e547b0a9cdbed9a9457ae60cadd8811881f60baf5d563e16",
+    "totalCases": 120,
+    "cleanCases": 40,
+    "faultyCases": 80
+  },
+  "fullExamStressTest": {
+    "script": "benchmarks/run-40q-live-benchmark.mjs",
+    "targetRuns": 5,
+    "minRuns": 3,
+    "maxRuns": 5,
+    "questionCount": 40
+  },
+  "overallSummary": {
+    "totalPilotJobs": 30,
+    "totalMainJobs": 180,
+    "totalRobustnessJobs": 60,
+    "totalFullExam40QRuns": 5,
+    "totalVerifierCases": 120
+  }
+}

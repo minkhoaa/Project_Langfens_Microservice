@@ -33,6 +33,7 @@ GENERATION_HARNESS_OFFLINE=1 npm run smoke
 npm run start:tui
 npm run start:rpc
 npm run start:reading
+npm run start:grammar
 npm run config
 npm run dev
 ```
@@ -61,6 +62,20 @@ The shell tool retains the system `PATH` for local commands. Runtime path/config
 
 Provider credentials can be supplied through environment variables or configured interactively with `/login`. Local credentials are stored under `.runtime/agent/auth.json` in the default runtime.
 
+### ChatGPT / Codex account login
+
+Uses the existing native pi-derived OAuth flow, not an OpenAI API key:
+
+```sh
+npm run config -- --login openai-codex   # choose browser or headless device-code login
+npm run config -- --creds               # metadata only, never prints tokens
+npm run config -- --logout openai-codex # remove local credential; does not revoke it remotely
+```
+
+In the harness TUI use `/login openai-codex`, then `/model` to select a model under `openai-codex`. Standalone browser login prints a URL to open; the native flow accepts the callback on port 1455 or a pasted authorization code/redirect URL. Ctrl+C cancels. Login does not change your default model or start inference.
+
+The Reading profile has separate credentials: use `/login openai-codex` inside `npm run start:reading`, or run `GENERATION_HARNESS_RUNTIME_DIR="$PWD/.runtime/reading" npm run config -- --login openai-codex`. No global Pi credentials are read or copied.
+
 | Provider | Environment variable |
 | --- | --- |
 | Anthropic | `ANTHROPIC_API_KEY` or `ANTHROPIC_AUTH_TOKEN` |
@@ -78,6 +93,7 @@ In the TUI, `/model` opens model selection; `/model <provider/model-id>` selects
 
 ## Limitations
 
+- `npm run start:server` is a loopback-only HTTP prototype using the checked-in Reading fixture (10 questions, 13 answer slots). It requires development Admin authentication for jobs and is not wired into AppHost, the gateway or production. It does not run live generation.
 - The default Core tool set is exactly `read`, `bash`, `edit`, `write`. Native Subagents registers its own delegation/supervision tools separately.
 - Static model catalogs may remain available while startup network access is disabled.
 - Clipboard support uses operating-system utilities or terminal OSC 52 fallbacks; native `.node` clipboard loading is disabled.
