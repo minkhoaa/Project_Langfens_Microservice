@@ -1,8 +1,11 @@
 using Aspire.Hosting;
 using Aspire.Hosting.ApplicationModel;
 using CommunityToolkit.Aspire.MassTransit.RabbitMQ;
+using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.Hosting;
 
 var builder = DistributedApplication.CreateBuilder(args);
+builder.Configuration.AddAppHostEnvDefaults();
 
 // ── Shared infra ──────────────────────────────────────────────────────────
 // RabbitMQ: declare credentials as parameters so we can both hand them to
@@ -45,20 +48,31 @@ var ollamaInit = builder.AddContainer("ollama-init", "ollama/ollama", "latest")
 // Declared here so all downstream .NET services can reference its endpoint
 // for AI_SERVICE_URL injection. Python ai-service listens on container port
 // 8080; Aspire allocates the host port dynamically.
+var pronunciationKey = builder.AddParameter("pronunciation-internal-api-key", secret: true);
+var ens3ModelSource = builder.Configuration["ENS3_MODEL_HOST_DIR"] ?? "../services/ai-service/models/koel-ens3";
+var gatewayAuthSecret = builder.AddParameter("gateway-internal-auth-secret", secret: true);
 var aiService = builder.AddDockerfile("ai-service", "../", "services/ai-service/Dockerfile")
     .WithHttpEndpoint(targetPort: 8080, name: "http")
     .WithBindMount("../services/ai-service/app", "/app/app")
+    .WithBindMount("../services/ai-service/data", "/app/data", isReadOnly: true)
+    .WithBindMount(ens3ModelSource, "/app/models/koel-ens3", isReadOnly: true)
     .WithEntrypoint("uvicorn")
     .WithArgs("app.main:app", "--host", "0.0.0.0", "--port", "8080",
               "--reload", "--reload-dir", "/app/app")
     .WithEnvironment("REDIS_HOST", redis.Resource.PrimaryEndpoint.Property(EndpointProperty.Host))
     .WithEnvironment("REDIS_PORT", redis.Resource.PrimaryEndpoint.Property(EndpointProperty.Port))
     .WithEnvironment("REDIS_PASSWORD", redis.Resource.PasswordParameter!)
-    .WithEnvironment("REDIS_SSL", "true")
+    .WithEnvironment("REDIS_SSL", "false")
     .WithEnvironment("QDRANT_HOST", qdrant.GetEndpoint("http").Property(EndpointProperty.Host))
     .WithEnvironment("QDRANT_PORT", qdrant.GetEndpoint("http").Property(EndpointProperty.Port))
     .WithEnvironment("OLLAMA_BASE_URL", ollama.GetEndpoint("http"))
     .WithComposeEnvFile("ai")
+    .WithEnvironment("GATEWAY_INTERNAL_AUTH_SECRET", gatewayAuthSecret)
+    .WithEnvironment("REQUIRE_GATEWAY_AUTH", "true")
+    .WithEnvironment("PRONUNCIATION_INTERNAL_KEY", pronunciationKey)
+    .WithEnvironment("ENS3_MODEL_DIR", "/app/models/koel-ens3")
+    .WithEnvironment("HF_HUB_OFFLINE", "1")
+    .WithEnvironment("TRANSFORMERS_OFFLINE", "1")
     .WaitFor(redis)
     .WaitFor(qdrant)
     .WaitForCompletion(ollamaInit);
@@ -219,12 +233,15 @@ var attempt = builder.AddProject("attempt-service", "../services/attempt-service
 
 // AI URL injection into writing & speaking (aiService declared above infra section)
 writing.WithEnvironment("AI_SERVICE_URL", aiService.GetEndpoint("http"));
-speaking.WithEnvironment("AI_SERVICE_URL", aiService.GetEndpoint("http"));
+speaking.WithEnvironment("AI_SERVICE_URL", aiService.GetEndpoint("http"))
+    .WithEnvironment("Pronunciation__WorkerUrl", aiService.GetEndpoint("http"))
+    .WithEnvironment("Pronunciation__ApiKey", pronunciationKey);
 
 // ── API Gateway ──────────────────────────────────────────────────────────
 // Reference every downstream so service discovery works, and override every
 // YARP cluster destination so we use Aspire-allocated endpoints instead of
 // the compose hostnames baked into gateway/api-gateway/appsettings.json.
+// Don't wait for downstreams: a failed service must not block unrelated routes.
 var gateway = builder.AddProject("api-gateway", "../gateway/api-gateway/api-gateway.csproj")
     .WithHttpEndpoint(port: 5000, name: "http", env: "ASPNETCORE_HTTP_PORTS")
     .WithReference(exam)
@@ -238,6 +255,7 @@ var gateway = builder.AddProject("api-gateway", "../gateway/api-gateway/api-gate
     .WithReference(course)
     .WithReference(email)
     .WithComposeEnvFile("gateway")
+    .WithEnvironment("GATEWAY_INTERNAL_AUTH_SECRET", gatewayAuthSecret)
     .WithEnvironment("ReverseProxy__Clusters__auth-cluster__Destinations__d1__Address", auth.GetEndpoint("http"))
     .WithEnvironment("ReverseProxy__Clusters__exam-cluster__Destinations__d1__Address", exam.GetEndpoint("http"))
     .WithEnvironment("ReverseProxy__Clusters__attempt-cluster__Destinations__d1__Address", attempt.GetEndpoint("http"))
@@ -248,17 +266,27 @@ var gateway = builder.AddProject("api-gateway", "../gateway/api-gateway/api-gate
     .WithEnvironment("ReverseProxy__Clusters__email-cluster__Destinations__d1__Address", email.GetEndpoint("http"))
     .WithEnvironment("ReverseProxy__Clusters__dictionary-cluster__Destinations__d1__Address", dictionary.GetEndpoint("http"))
     .WithEnvironment("ReverseProxy__Clusters__gamification-cluster__Destinations__d1__Address", gamification.GetEndpoint("http"))
-    .WithEnvironment("ReverseProxy__Clusters__ai-cluster__Destinations__d1__Address", aiService.GetEndpoint("http"))
-    .WaitFor(exam)
-    .WaitFor(gamification)
-    .WaitFor(speaking)
-    .WaitFor(dictionary)
-    .WaitFor(vocabulary)
-    .WaitFor(writing)
-    .WaitFor(auth)
-    .WaitFor(attempt)
-    .WaitFor(course)
-    .WaitFor(email);
+    .WithEnvironment("ReverseProxy__Clusters__ai-cluster__Destinations__d1__Address", aiService.GetEndpoint("http"));
+
+if (builder.Environment.IsDevelopment() && builder.Configuration.GetValue<bool>("LangfensDemo:EnableGenerationHarness"))
+{
+    var generationMode = builder.Configuration["LangfensDemo:GenerationMode"] ?? "evidence";
+    var generation = builder.AddExecutable("generation-local", "node", "../services/generation-harness", "scripts/server.mjs")
+        .WithComposeEnvFile("gateway")
+        .WithEnvironment("GENERATION_SERVER_MODE", generationMode)
+        .WithEnvironment("GENERATION_HARNESS_OFFLINE", generationMode == "native" ? "0" : "1")
+        .WithEnvironment("PORT", "5050")
+        .WithHttpEndpoint(port: 5050, targetPort: 5050, name: "http", isProxied: false)
+        .ExcludeFromManifest();
+    if (generationMode == "native")
+    {
+        generation.WithEnvironment("GENERATION_SERVER_PROVIDER", builder.Configuration["LangfensDemo:GenerationProvider"]
+                ?? throw new InvalidOperationException("Set LangfensDemo:GenerationProvider to the approved provider"))
+            .WithEnvironment("GENERATION_SERVER_MODEL", builder.Configuration["LangfensDemo:GenerationModel"]
+                ?? throw new InvalidOperationException("Set LangfensDemo:GenerationModel to the approved model"));
+    }
+    gateway.WithEnvironment("ASPNETCORE_ENVIRONMENT", "Development");
+}
 
 // ── Frontend ─────────────────────────────────────────────────────────────
 // The Next.js dev server (langfens-fe-app) is run outside Aspire — start it
@@ -278,27 +306,26 @@ finally
 // ── Helpers ──────────────────────────────────────────────────────────────
 internal static class AppHostExtensions
 {
-    private static readonly string EnvDir = Path.Combine(
-        AppContext.BaseDirectory, "..", "..", "..", "..", "deploy", "envs");
+    private static readonly string RepoRoot = FindRepoRoot();
+    private static readonly string EnvDir = Path.Combine(RepoRoot, "deploy", "envs");
 
-    /// <summary>
-    /// Loads deploy/envs/&lt;name&gt;.env and applies every key/value pair to the
-    /// service via WithEnvironment. The same env files compose uses, so secrets
-    /// (JwtSettings, SMTP, Azure OpenAI, Groq, etc.) reach the service without
-    /// duplicating them in AppHost. Skips RABBITMQ__*, CONNECTIONSTRING__*,
-    /// EXAMSERVICE__EXAM__ADDRESS and AI_SERVICE_URL because AppHost injects
-    /// those with Aspire-allocated values.
-    /// </summary>
-    public static IResourceBuilder<T> WithComposeEnvFile<T>(
-        this IResourceBuilder<T> service,
-        string name)
-        where T : IResourceWithEnvironment
+    private static string FindRepoRoot()
     {
-        var path = Path.GetFullPath(Path.Combine(EnvDir, $"{name}.env"));
-        if (!File.Exists(path))
+        foreach (var start in new[] { AppContext.BaseDirectory, Directory.GetCurrentDirectory() })
         {
-            return service;
+            for (var dir = new DirectoryInfo(start); dir is not null; dir = dir.Parent)
+            {
+                if (Directory.Exists(Path.Combine(dir.FullName, "deploy", "envs")))
+                    return dir.FullName;
+            }
         }
+        return Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, "..", "..", "..", ".."));
+    }
+
+    private static IEnumerable<(string Key, string Value)> ReadEnvFile(string path)
+    {
+        if (!File.Exists(path))
+            yield break;
 
         foreach (var raw in File.ReadAllLines(path))
         {
@@ -320,8 +347,82 @@ internal static class AppHostExtensions
             {
                 val = val[1..^1];
             }
-            val = val.Replace("\\n", "\n");
+            yield return (key, val.Replace("\\n", "\n"));
+        }
+    }
 
+    /// <summary>
+    /// Populates unset configuration keys (such as Parameters:exam-internal-api-key)
+    /// from AppHost/.env, .env, or deploy/envs/apphost.env, with a fallback to
+    /// EXAMSERVICE__INTERNAL__API__KEY in deploy/envs/{exam,attempt}.env.
+    /// </summary>
+    public static IConfigurationBuilder AddAppHostEnvDefaults(this ConfigurationManager config)
+    {
+        var defaults = new Dictionary<string, string?>(StringComparer.OrdinalIgnoreCase);
+
+        void ApplyFile(string path)
+        {
+            foreach (var (key, val) in ReadEnvFile(path))
+            {
+                var configKey = key.Replace("__", ":");
+                if (string.IsNullOrWhiteSpace(config[configKey]) && !defaults.ContainsKey(configKey))
+                {
+                    defaults[configKey] = val;
+                }
+            }
+        }
+
+        ApplyFile(Path.Combine(RepoRoot, "AppHost", ".env"));
+        ApplyFile(Path.Combine(RepoRoot, ".env"));
+        ApplyFile(Path.Combine(EnvDir, "apphost.env"));
+
+        const string examKeyParam = "Parameters:exam-internal-api-key";
+        if (string.IsNullOrWhiteSpace(config[examKeyParam]) && !defaults.ContainsKey(examKeyParam))
+        {
+            var examKey = ReadEnvFile(Path.Combine(EnvDir, "exam.env"))
+                .FirstOrDefault(kv => kv.Key == "EXAMSERVICE__INTERNAL__API__KEY").Value;
+            var attemptKey = ReadEnvFile(Path.Combine(EnvDir, "attempt.env"))
+                .FirstOrDefault(kv => kv.Key == "EXAMSERVICE__INTERNAL__API__KEY").Value;
+
+            if (!string.IsNullOrWhiteSpace(examKey) && !string.IsNullOrWhiteSpace(attemptKey) && examKey != attemptKey)
+            {
+                throw new InvalidOperationException(
+                    "EXAMSERVICE__INTERNAL__API__KEY differs between deploy/envs/exam.env and deploy/envs/attempt.env.");
+            }
+
+            var resolved = !string.IsNullOrWhiteSpace(examKey) ? examKey
+                : !string.IsNullOrWhiteSpace(attemptKey) ? attemptKey
+                : defaults.GetValueOrDefault("EXAMSERVICE:INTERNAL:API:KEY");
+
+            if (!string.IsNullOrWhiteSpace(resolved))
+            {
+                defaults[examKeyParam] = resolved;
+            }
+        }
+
+        if (defaults.Count > 0)
+        {
+            config.AddInMemoryCollection(defaults);
+        }
+        return config;
+    }
+
+    /// <summary>
+    /// Loads deploy/envs/&lt;name&gt;.env and applies every key/value pair to the
+    /// service via WithEnvironment. The same env files compose uses, so secrets
+    /// (JwtSettings, SMTP, Azure OpenAI, Groq, etc.) reach the service without
+    /// duplicating them in AppHost. Skips RABBITMQ__*, CONNECTIONSTRING__*,
+    /// EXAMSERVICE__EXAM__ADDRESS and AI_SERVICE_URL because AppHost injects
+    /// those with Aspire-allocated values.
+    /// </summary>
+    public static IResourceBuilder<T> WithComposeEnvFile<T>(
+        this IResourceBuilder<T> service,
+        string name)
+        where T : IResourceWithEnvironment
+    {
+        var path = Path.GetFullPath(Path.Combine(EnvDir, $"{name}.env"));
+        foreach (var (key, val) in ReadEnvFile(path))
+        {
             // Don't override values AppHost injects from the live resource graph.
             if (key.StartsWith("RABBITMQ__") ||
                 key.StartsWith("CONNECTIONSTRING__") ||
@@ -329,6 +430,9 @@ internal static class AppHostExtensions
                 key == "EXAMSERVICE__EXAM__ADDRESS" ||
                 key == "EXAMSERVICE__INTERNAL__API__KEY" ||
                 key == "AI_SERVICE_URL" ||
+                key is "GATEWAY_INTERNAL_AUTH_SECRET" or "Gateway__InternalAuthSecret" or "REQUIRE_GATEWAY_AUTH" ||
+                key is "PRONUNCIATION_INTERNAL_KEY" or "Pronunciation__WorkerUrl" or "Pronunciation__ApiKey"
+                    or "ENS3_MODEL_DIR" or "HF_HUB_OFFLINE" or "TRANSFORMERS_OFFLINE" ||
                 key == "REDIS_HOST" ||
                 key == "REDIS_PORT" ||
                 key == "QDRANT_HOST" ||

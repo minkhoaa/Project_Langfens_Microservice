@@ -3,7 +3,7 @@ from unittest.mock import AsyncMock, patch
 
 import pytest
 
-from app.schemas import WritingGradeRequest
+from app.schemas import ReassembledEssay, WritingGradeRequest
 
 @pytest.mark.asyncio
 async def test_grade_writing_returns_envelope_with_evidence_ids():
@@ -15,9 +15,9 @@ async def test_grade_writing_returns_envelope_with_evidence_ids():
     )
 
     fake_refs_by_criterion = {
-        "ta": [],
+        "ta": [ReassembledEssay(parent_id="ref-ta-1", text="A clear opening position.", score=0.8, metadata={})],
         "cc": [],
-        "lr": [],
+        "lr": [ReassembledEssay(parent_id="ref-lr-1", text="Precise academic vocabulary.", score=0.7, metadata={})],
         "gr": [],
     }
 

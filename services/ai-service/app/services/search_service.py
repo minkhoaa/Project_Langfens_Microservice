@@ -45,12 +45,11 @@ async def search(collection: str, query: str, top_k: int = 5, filters: dict | No
     results = []
     for point in hits.points:
         payload = point.payload or {}
-        text = payload.pop("text", "")
         results.append(SearchResult(
-            id=str(point.id),
-            text=text,
+            id=str(payload.get("doc_id") or point.id),
+            text=payload.get("text", ""),
             score=point.score,
-            metadata=payload,
+            metadata={key: value for key, value in payload.items() if key != "text"},
         ))
     return results
 
@@ -86,8 +85,10 @@ async def search_and_reassemble(
     client = get_qdrant_client()
     f = filters or {}
 
-    # Check cache
-    cached = cache_service.get_cached(f"reassemble:{collection}", vector, top_k, f)
+    # Pin the cache generation before retrieval so an in-flight read cannot
+    # repopulate the newly invalidated namespace with old results.
+    prefix = cache_service.versioned_prefix(cache_service.reassembly_prefix(collection))
+    cached = cache_service.get_cached(prefix, vector, top_k, f) if prefix is not None else None
     if cached:
         data = json_lib.loads(cached)
         return [ReassembledEssay(**item) for item in data]
@@ -126,7 +127,7 @@ async def search_and_reassemble(
         first_payload = children[0].payload or {}
         metadata = {
             k: v for k, v in first_payload.items()
-            if k not in ("text", "chunk_id", "chunk_type", "parent_id")
+            if k not in ("text", "chunk_id", "chunk_type", "parent_id", "doc_id")
         }
         results.append(ReassembledEssay(
             parent_id=parent_id,
@@ -137,9 +138,9 @@ async def search_and_reassemble(
         ))
 
     # Store in cache
-    if results:
+    if results and prefix is not None:
         cache_service.set_cached(
-            f"reassemble:{collection}",
+            prefix,
             vector,
             top_k,
             f,

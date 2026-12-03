@@ -1,3 +1,4 @@
+using Microsoft.AspNetCore.Authentication.JwtBearer;
 using speaking_service.Contracts;
 using speaking_service.Features.Handler;
 using Shared.Security.Roles;
@@ -8,6 +9,23 @@ namespace speaking_service.Features;
 
 public static class SpeakingEndpoint
 {
+    public static IServiceCollection AddSpeakingWebSocketAuthentication(this IServiceCollection services)
+    {
+        services.Configure<JwtBearerOptions>(JwtBearerDefaults.AuthenticationScheme, options =>
+        {
+            options.Events.OnMessageReceived = context =>
+            {
+                var request = context.Request;
+                if (request.Path == "/ws/speaking/transcript" && context.HttpContext.WebSockets.IsWebSocketRequest &&
+                    !request.Headers.ContainsKey("Authorization") &&
+                    request.Query.TryGetValue("access_token", out var token) && token.Count == 1)
+                    context.Token = token[0];
+                return Task.CompletedTask;
+            };
+        });
+        return services;
+    }
+
     public static void MapSpeakingEndpoint(this IEndpointRouteBuilder route)
     {
         var app = route.MapGroup("/api/speaking");
@@ -30,7 +48,7 @@ public static class SpeakingEndpoint
     public static void MapWebsocketSpeaking(this IEndpointRouteBuilder route)
     {
         var app = route.MapGroup("/ws/speaking");
-        app.Map("/transcript", WhisperHandler.HandleWebsocketAsync);
+        app.Map("/transcript", WhisperHandler.HandleWebsocketAsync).RequireAuthorization(Roles.User);
     }
 
     public static void MapSpeakingAdminEndpoint(this IEndpointRouteBuilder route)

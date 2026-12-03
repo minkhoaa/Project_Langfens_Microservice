@@ -24,6 +24,8 @@
 
   <ItemGroup>
     <ProjectReference Include="..\exam-service\exam-service.csproj" />
+    <None Include="../generation-harness/.generation/reading/test/fixtures/evaluator-13q.v1.json"
+          Link="reading-13q.json" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 
 </Project>

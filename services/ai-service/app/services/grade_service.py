@@ -10,8 +10,9 @@ from app.core import get_guardrails
 from app.prompts.writing_grade import build_grade_prompt
 from app.prompts.speaking_grade import build_speaking_prompt
 from app.schemas import CriterionItem, ReassembledEssay, WritingGradeRequest, WritingGradeResponse
-from app.schemas import SpeakingGradeRequest, SpeakingGradeResponse as SpeakingGradeResponseSchema, SpeakingCriterionResult
+from app.schemas import SpeakingGradeRequest, SpeakingGradeResponse as SpeakingGradeResponseSchema
 from app.services import llm_service, search_service, qwen_service
+from app.services.pronunciation_band import grade_pronunciation, round_half_band
 
 logger = logging.getLogger(__name__)
 
@@ -216,7 +217,9 @@ async def _estimate_band_with_llm(req: "WritingGradeRequest") -> tuple[float, di
             variables={"prompt": prompt},
             expect_json=True,
             model_size="xlarge",  # gpt-oss-120b
-            max_tokens=128,
+            # Reasoning models consume internal thinking tokens before emitting
+            # JSON; 128 tokens triggers Groq HTTP 400 json_validate_failed.
+            max_tokens=1024,
             temperature=0.1,
         )
         if not isinstance(result, dict):
@@ -291,13 +294,14 @@ async def grade_writing(req: WritingGradeRequest) -> WritingGradeResponse:
     t_search = time.time()
     logger.info("grade: per-criterion search took %.1fms", (t_search - t0) * 1000)
 
-    # Step 2: Build prompt
+    # Step 2: Build the prompt from the exact excerpts returned as evidence.
+    evidence_by_criterion, evidence = per_criterion_rag.build_writing_evidence(rag_by_criterion)
     from app.prompts.writing_grade_criterion import build_grade_prompt_criterion
     prompt = build_grade_prompt_criterion(
         task=req.task,
         essay=req.answer,
         word_count=req.word_count,
-        rag_by_criterion=rag_by_criterion,
+        rag_by_criterion=evidence_by_criterion,
         task_type=req.task_type,
         chart_description=req.chart_description,
     )
@@ -418,22 +422,26 @@ async def grade_writing(req: WritingGradeRequest) -> WritingGradeResponse:
     # Build the shared envelope from the same data.
     from app.schemas.rag_feedback import (
         CriterionScore,
-        Evidence,
         RagFeedbackEnvelope,
         Suggestion as EnvelopeSuggestion,
     )
 
-    def _crit(name: str, data: dict) -> CriterionScore:
+    def _crit(key: str, name: str, data: dict) -> CriterionScore:
         if not isinstance(data, dict):
             data = {}
-        raw_ids = data.get("evidence_ids", [])
-        if not isinstance(raw_ids, list):
-            raw_ids = []
+        allowed = dict.fromkeys(item.id for item in evidence_by_criterion[key])
+        if key == "gr":
+            allowed.update(dict.fromkeys(item.id for item in evidence_by_criterion["grammar_rules"]))
+        raw_ids = data.get("evidence_ids")
+        valid_ids = dict.fromkeys(
+            evidence_id for item in raw_ids
+            if isinstance(item, (str, int)) and (evidence_id := str(item)) in allowed
+        ) if isinstance(raw_ids, list) else {}
         return CriterionScore(
             name=name,
             band=float(data.get("b", 0.0)) or 0.0,
             comment=str(data.get("c", "")).strip(),
-            evidence_ids=[str(i) for i in raw_ids if isinstance(i, (str, int))],
+            evidence_ids=list(valid_ids or allowed),
         )
 
     envelope = RagFeedbackEnvelope(
@@ -441,12 +449,12 @@ async def grade_writing(req: WritingGradeRequest) -> WritingGradeResponse:
         domain="writing",
         overall_band=ob,
         criteria=[
-            _crit("task_response", ta_data),
-            _crit("coherence", cc_data),
-            _crit("lexical_resource", lr_data),
-            _crit("grammatical_range", gr_data),
+            _crit("ta", "task_response", ta_data),
+            _crit("cc", "coherence", cc_data),
+            _crit("lr", "lexical_resource", lr_data),
+            _crit("gr", "grammatical_range", gr_data),
         ],
-        evidence=[],  # refs live in Qdrant; we don't dump full text into the envelope
+        evidence=evidence,
         suggestions=[
             EnvelopeSuggestion(text=str(s), target="writing")
             for s in (suggestions if isinstance(suggestions, list) else [])
@@ -490,20 +498,18 @@ async def grade_writing(req: WritingGradeRequest) -> WritingGradeResponse:
 
 
 async def grade_speaking(req: SpeakingGradeRequest) -> SpeakingGradeResponseSchema:
-    """Grade an IELTS speaking submission using LLM (no RAG)."""
-    import json as json_lib_inner
-
+    """Grade transcript criteria with the LLM and pronunciation with ENS3."""
     t0 = time.time()
+    band, summary = grade_pronunciation(req.pronunciation_analysis)
+    prompt = build_speaking_prompt(req.task, req.transcript, band, summary)
 
-    # Build prompt
-    prompt = build_speaking_prompt(req.task, req.transcript)
-
-    # Call local LoRA (qwen2.5-lora)
     try:
-        result = await qwen_service.qwen_generate(
-            prompt=prompt,
-            expect_json=True,
-        )
+        if settings.use_local_lora:
+            result = await qwen_service.qwen_generate(prompt=prompt, expect_json=True)
+            model, provider = settings.lora_base_model, "local"
+        else:
+            result = await llm_service.generate("{prompt}", {"prompt": prompt}, expect_json=True)
+            model, provider = settings.groq_model, "groq"
     except Exception as exc:
         logger.error("LLM speaking grading failed: %s", exc)
         raise HTTPException(status_code=503, detail="LLM grading temporarily unavailable, please retry")
@@ -511,27 +517,17 @@ async def grade_speaking(req: SpeakingGradeRequest) -> SpeakingGradeResponseSche
     t_llm = time.time()
     logger.info("grade_speaking: llm took %.1fms", (t_llm - t0) * 1000)
 
-    # Parse response
     try:
-        ob = float(result.get("ob", 6.0))
-        return SpeakingGradeResponseSchema(
-            ob=ob,
-            fc=SpeakingCriterionResult(
-                b=float(result.get("fc", {}).get("b", ob)),
-                c=str(result.get("fc", {}).get("c", ""))),
-            lr=SpeakingCriterionResult(
-                b=float(result.get("lr", {}).get("b", ob)),
-                c=str(result.get("lr", {}).get("c", ""))),
-            gr=SpeakingCriterionResult(
-                b=float(result.get("gr", {}).get("b", ob)),
-                c=str(result.get("gr", {}).get("c", ""))),
-            pr=SpeakingCriterionResult(
-                b=float(result.get("pr", {}).get("b", ob)),
-                c=str(result.get("pr", {}).get("c", ""))),
-            s=result.get("s", []),
-            p=str(result.get("p", "")),
-            raw_llm_json=json_lib_inner.dumps(result),
-        )
-    except (ValueError, TypeError) as exc:
-        logger.error("Failed to parse LLM speaking response: %s — raw: %s", exc, result)
-        raise HTTPException(status_code=502, detail="Failed to parse LLM response")
+        raw = json_lib.dumps(result)
+        response = SpeakingGradeResponseSchema.model_validate({
+            **result, "ob": 0.0, "pr": {**result["pr"], "b": band},
+        })
+        if not response.pr.c.strip():
+            raise ValueError("Missing pronunciation feedback")
+        response.ob = round_half_band((response.fc.b + response.lr.b + response.gr.b + band) / 4)
+        response.raw_llm_json = raw
+        response.model, response.model_provider = model, provider
+        return response
+    except (KeyError, ValueError, TypeError) as exc:
+        logger.error("Failed to parse LLM speaking response (%s)", type(exc).__name__)
+        raise HTTPException(status_code=502, detail="Failed to parse LLM response") from exc

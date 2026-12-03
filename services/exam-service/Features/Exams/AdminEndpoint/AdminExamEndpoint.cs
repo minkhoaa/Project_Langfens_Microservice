@@ -13,6 +13,9 @@ public static class AdminExamEndpoint
     public static void MapAdminExamEndpoint(this IEndpointRouteBuilder app)
     {
         var adminGroup = app.MapGroup("/api/admin/exam/");
+        adminGroup.MapPost("/import-draft", AdminDraftImport.ImportDraftAsync).RequireAuthorization(Roles.Admin);
+        adminGroup.MapPost("/{id:guid}/approve", AdminExamReview.ApproveAsync).RequireAuthorization(Roles.Admin);
+        adminGroup.MapGet("/{id:guid}/review-status", AdminExamReview.ReviewStatusAsync).RequireAuthorization(Roles.Admin);
         adminGroup.MapPost("/addexam", AdminExamHandler.AddExamHandler).RequireAuthorization(Roles.Admin)
             .Produces(StatusCodes.Status401Unauthorized)
             .Produces(StatusCodes.Status200OK);

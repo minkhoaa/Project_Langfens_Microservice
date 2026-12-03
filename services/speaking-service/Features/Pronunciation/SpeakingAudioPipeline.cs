@@ -1,0 +1,148 @@
+using System.Net;
+using System.Text.Json;
+using speaking_service.Contracts;
+using speaking_service.Domains.Entities;
+using speaking_service.Features.Helper;
+using speaking_service.Features.Services.Helper;
+using speaking_service.Infrastructure.Persistence;
+
+namespace speaking_service.Features.Pronunciation;
+
+public sealed class SpeakingPipelineException(int statusCode, string code, string message, Exception? inner = null)
+    : Exception(message, inner)
+{
+    public int StatusCode { get; } = statusCode;
+    public string Code { get; } = code;
+
+    public static SpeakingPipelineException AudioTooLarge() =>
+        new(422, "audio_too_large", "Recording exceeds 25 MiB.");
+
+    public static SpeakingPipelineException InvalidAudio(string message, Exception? inner = null) =>
+        new(422, "invalid_audio", message, inner);
+
+    public static SpeakingPipelineException PronunciationUnavailable(Exception? inner = null) =>
+        new(503, "pronunciation_unavailable", "Pronunciation analysis is unavailable. Please retry.", inner);
+
+    public static SpeakingPipelineException InsufficientCoverage() =>
+        new(422, "insufficient_pronunciation_coverage", "Insufficient analyzed speech or phoneme coverage for pronunciation grading.");
+}
+
+public sealed record SpeakingAudioResult(
+    Guid PronunciationAnalysisId, string PronunciationStatus, string Transcript,
+    JsonElement Pronunciation, SpeakingGradeResult? Grade);
+
+public sealed class SpeakingAudioPipeline(SpeakingDbContext db, IPronunciationAudioStore store,
+    IPronunciationTranscriber transcriber, IPronunciationWorkerClient worker, ISpeakingGrader grader,
+    TimeProvider clock, ILogger<SpeakingAudioPipeline> logger)
+{
+    public async Task<SpeakingAudioResult> RunAsync(IFormFile audio, Guid userId, string mode, string reference,
+        string? task, CancellationToken ct)
+    {
+        if (userId == Guid.Empty) throw new SpeakingPipelineException(401, "invalid_user", "A user identity is required.");
+        if (audio.Length > AudioNormalizer.MaxBytes) throw SpeakingPipelineException.AudioTooLarge();
+        if (audio.Length == 0) throw SpeakingPipelineException.InvalidAudio("Provide an audio recording.");
+        if (!worker.IsConfigured) throw SpeakingPipelineException.PronunciationUnavailable();
+
+        var now = clock.GetUtcNow();
+        var row = new PronunciationAnalysis
+        {
+            UserId = userId, RequestId = Guid.NewGuid(), Mode = mode, Reference = reference,
+            CreatedAt = now, Deadline = now.AddMinutes(10), ExpiresAt = now.AddHours(24),
+        };
+        try
+        {
+            var stored = await store.SaveAsync(row.Id, audio, ct);
+            row.AudioSha256 = stored.AudioSha256;
+            row.OriginalSha256 = stored.OriginalSha256;
+        }
+        catch (InvalidDataException ex) { throw SpeakingPipelineException.InvalidAudio(ex.Message, ex); }
+        catch (OperationCanceledException ex) when (!ct.IsCancellationRequested)
+        { throw SpeakingPipelineException.InvalidAudio("Audio decoding exceeded its time limit.", ex); }
+        catch (Exception ex) when (!ct.IsCancellationRequested)
+        { throw new SpeakingPipelineException(503, "audio_processing_unavailable", "Audio processing is unavailable. Please retry.", ex); }
+
+        var retained = false;
+        try
+        {
+            using var deadline = CancellationTokenSource.CreateLinkedTokenSource(ct);
+            deadline.CancelAfter(row.Deadline - now);
+            string transcript = "";
+            JsonElement report = default;
+            SpeakingPipelineException? failure = null;
+            try
+            {
+                PronunciationTranscript timed;
+                await using (var recording = store.Open(row.Id))
+                {
+                    try { timed = await transcriber.TranscribeAsync(recording, deadline.Token); }
+                    catch (InvalidDataException ex) { throw SpeakingPipelineException.InvalidAudio(ex.Message, ex); }
+                }
+                transcript = timed.Text;
+
+                await using var normalized = store.Open(row.Id);
+                report = await worker.AnalyzeAsync(normalized, mode, reference, row.AudioSha256, timed, deadline.Token);
+                row.ResultJson = report.GetRawText();
+                row.Status = report.GetProperty("status").GetString()!;
+                EnsureCoverage(report, row.Status);
+            }
+            catch (SpeakingPipelineException ex) { failure = ex; }
+            catch (OperationCanceledException) when (ct.IsCancellationRequested) { throw; }
+            catch (Exception ex) { failure = SpeakingPipelineException.PronunciationUnavailable(ex); }
+
+            if (failure is not null)
+            {
+                // Keep the worker's incomplete report available to the owner for troubleshooting.
+                if (row.ResultJson is null || failure.StatusCode == 503) row.Status = "failed";
+                row.Error = failure.Message;
+                logger.LogWarning("Speaking pronunciation {AnalysisId} stopped with {Code} ({ErrorType})",
+                    row.Id, failure.Code, failure.InnerException?.GetType().Name);
+            }
+            db.PronunciationAnalyses.Add(row);
+            await db.SaveChangesAsync(ct);
+            retained = true;
+            if (failure is not null) throw failure;
+
+            SpeakingGradeResult? grade = null;
+            if (task is not null)
+            {
+                try
+                {
+                    grade = await grader.GradeAsync(new ContentSubmission
+                    {
+                        Task = task, Transcript = transcript, PronunciationAnalysis = report,
+                    }, ct);
+                }
+                catch (HttpRequestException ex) when (ex.StatusCode == HttpStatusCode.UnprocessableEntity)
+                { throw SpeakingPipelineException.InsufficientCoverage(); }
+                catch (Exception ex) when (!ct.IsCancellationRequested)
+                { throw new SpeakingPipelineException(503, "grading_unavailable", "Speaking grading is unavailable. Please retry.", ex); }
+            }
+            return new(row.Id, row.Status, transcript, report, grade);
+        }
+        finally { if (!retained) store.Delete(row.Id); }
+    }
+
+    private static void EnsureCoverage(JsonElement report, string status)
+    {
+        if (status == "failed" && report.TryGetProperty("segments", out var segments) &&
+            segments.EnumerateArray().Any(s => s.TryGetProperty("reason", out var reason)
+                && reason.GetString() == "alignment_or_inference_failed"))
+            throw SpeakingPipelineException.PronunciationUnavailable();
+        if (status is not ("completed" or "partial"))
+            throw SpeakingPipelineException.InsufficientCoverage();
+
+        var coverage = report.GetProperty("coverage");
+        var total = coverage.GetProperty("phones").GetInt32();
+        var workerAnalyzed = coverage.GetProperty("phones_analyzed").GetInt32();
+        var words = report.GetProperty("words");
+        var phones = words.EnumerateArray().SelectMany(w => w.GetProperty("phones").EnumerateArray()).Count();
+        var analyzed = words.EnumerateArray()
+            .Where(w => w.GetProperty("status").GetString() == "analyzed")
+            .SelectMany(w => w.GetProperty("phones").EnumerateArray())
+            .Count(p => p.GetProperty("status").GetString() == "analyzed");
+        // Keep the pre-grader coverage check aligned with ai-service's pronunciation_band.py.
+        if (total <= 0 || total != phones || workerAnalyzed <= 0 || workerAnalyzed > total ||
+            analyzed > workerAnalyzed || (double)analyzed / total < 0.25)
+            throw SpeakingPipelineException.InsufficientCoverage();
+    }
+}

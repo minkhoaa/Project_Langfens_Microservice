@@ -3,6 +3,7 @@ using exam_service.Infrastructure.Persistence;
 using Grpc.Core;
 using Microsoft.EntityFrameworkCore;
 using Shared.Grpc.ExamInternal;
+using Shared.ExamDto.Contracts.Exam.Enums;
 
 namespace exam_service.Features.Exams.InternalEndpoint;
 
@@ -19,7 +20,7 @@ public class ExamInternalGrpcService : ExamInternal.ExamInternalBase
         ServerCallContext context)
     {
         var exams = await _context.Exams.AsNoTracking()
-            .Where(x => x.Id.ToString() == request.ExamId)
+            .Where(x => x.Id.ToString() == request.ExamId && x.Status == ExamStatus.Published)
             .Include(x => x.Sections).ThenInclude(x => x.Questions).ThenInclude(x => x.Options)
             .Include(x => x.Sections).ThenInclude(x => x.QuestionGroups)
             .FirstOrDefaultAsync(context.CancellationToken);
@@ -31,7 +32,7 @@ public class ExamInternalGrpcService : ExamInternal.ExamInternalBase
     public override async Task<GetExamListResponse> GetExamList(GetExamListRequest request,
         ServerCallContext context)
     {
-        var query = _context.Exams.AsNoTracking()
+        var query = _context.Exams.AsNoTracking().Where(e => e.Status == ExamStatus.Published)
             .Include(x => x.Sections)
             .ThenInclude(s => s.Questions)
             .AsQueryable();

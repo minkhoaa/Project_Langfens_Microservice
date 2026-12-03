@@ -11,6 +11,9 @@ concurrency:
 jobs:
   build_push:
     runs-on: ubuntu-latest
+    env:
+      # Compose interpolates runtime variables during build/push; deployment reads the real secret on the host.
+      GATEWAY_INTERNAL_AUTH_SECRET: compose-build-only
     steps:
       - uses: actions/checkout@v4
 

@@ -1,15 +1,10 @@
-using System.ComponentModel;
-using System.Net.WebSockets;
-using System.Text;
 using System.Text.Json;
-using CloudinaryDotNet;
 using Microsoft.EntityFrameworkCore;
-using Microsoft.Extensions.Options;
 using Shared.ExamDto.Contracts;
 using Shared.ExamDto.Contracts.Speaking;
 using speaking_service.Contracts;
 using speaking_service.Domains.Entities;
-using speaking_service.Features.Helper;
+using speaking_service.Features.Pronunciation;
 using speaking_service.Features.Services.Helper;
 using speaking_service.Infrastructure.Persistence;
 
@@ -19,6 +14,8 @@ namespace speaking_service.Features.Services.User;
 public interface ISpeakingService
 {
     Task<IResult> SpeakingSubmit(SpeakingSubmitForm submitForm, CancellationToken token);
+    Task<SpeakingFinalResult> FinalizeAsync(IFormFile audio, Guid? examId, string mode, string reference,
+        int? timeSpentSeconds, bool grade, CancellationToken token);
     Task<IResult> StartSpeakingExam(Guid examId, CancellationToken token);
     Task<IResult> GetExam(Guid examId, CancellationToken token);
     Task<IResult> GetExams(CancellationToken token);
@@ -26,84 +23,94 @@ public interface ISpeakingService
     Task<IResult> GetHistoryInDetail(Guid submissionId, Guid? evaluationId, CancellationToken token);
 }
 
-public class SpeakingService : ISpeakingService
+public class SpeakingService(SpeakingDbContext context, IUserContext user,
+    ISpeakingGrader grader, SpeakingAudioPipeline pipeline, TimeProvider clock) : ISpeakingService
 {
-    private readonly SpeakingDbContext _context;
-    private readonly IUserContext _user;
-    private readonly IWhisperService _whisper;
-    private readonly ISpeakingGrader _grader;
-    public SpeakingService(SpeakingDbContext context, IUserContext user,
-        ISpeakingGrader grader,
-        IWhisperService whisper)
-    {
-        _whisper = whisper;
-        _context = context;
-        _user = user;
-        _grader = grader;
-
-    }
-
     public async Task<IResult> SpeakingSubmit(SpeakingSubmitForm submitForm, CancellationToken token)
     {
-
-        var transcript = await _whisper.Transcript(submitForm.Speech);
-        var userId = _user.UserId;
-        var exam = await _context.SpeakingExams.AsNoTracking().Where(x => x.Id == submitForm.ExamId)
-            .FirstOrDefaultAsync(token);
-        if (exam is null)
-            return Results.NotFound(new ApiResultDto(false, "Exam not found", new { examId = submitForm.ExamId }));
-
-        var gradeResult = await _grader.GradeAsync(new ContentSubmission
+        if (user.UserId == Guid.Empty) return Results.Unauthorized();
+        try
         {
-            Task = exam.TaskText,
-            Transcript = transcript
-        }, token);
-        // gradeResult.Response = SpeakingGradeResponseDto (JSON compat)
-        // gradeResult.Compact = LlmSpeakingScoreCompact
-        var res = gradeResult.Response;
-        var raw = gradeResult.Compact;
-
-        var submission = new SpeakingSubmission()
+            var result = await FinalizeAsync(submitForm.Speech, submitForm.ExamId, "free_speech", "",
+                submitForm.TimeSpentSeconds, grade: true, token);
+            return Results.Ok(new ApiResultDto(true, "Submitted", new
+            {
+                id = result.SubmissionId,
+                res = result.Grade,
+                result.PronunciationAnalysisId,
+                result.PronunciationStatus,
+            }));
+        }
+        catch (SpeakingPipelineException ex) when (ex.StatusCode == 404)
         {
-            UserId = userId,
-            ExamId = submitForm.ExamId,
-            TaskTextSnapshot = exam.TaskText,
-            TranscriptRaw = transcript,
-            TranscriptNormalized = transcript,
-            ExamType = exam.ExamType,
-            WordCount = res.WordCount,
-            Level = exam.Level,
-            TimeSpentSeconds = submitForm.TimeSpentSeconds,
-            SubmittedAt = DateTime.UtcNow,
-        };
-        await _context.SpeakingSubmissions.AddAsync(submission, token);
-        // Build a full SpeakingGradeResponse for MapToEvaluation
-        var fullResponse = new SpeakingGradeResponse
+            return Results.NotFound(new ApiResultDto(false, ex.Message, new { examId = submitForm.ExamId }));
+        }
+        catch (SpeakingPipelineException ex)
         {
-            SubmissionId = submission.Id,
-            TaskText = exam.TaskText,
-            TranscriptRaw = transcript,
-            TranscriptNormalized = transcript,
-            WordCount = res.WordCount,
-            OverallBand = res.OverallBand,
-            FluencyAndCoherence = new CriterionScore { Band = res.FluencyAndCoherence.Band, Comment = res.FluencyAndCoherence.Comment },
-            LexicalResource = new CriterionScore { Band = res.LexicalResource.Band, Comment = res.LexicalResource.Comment },
-            GrammaticalRangeAndAccuracy = new CriterionScore { Band = res.GrammaticalRangeAndAccuracy.Band, Comment = res.GrammaticalRangeAndAccuracy.Comment },
-            Pronunciation = new CriterionScore { Band = res.Pronunciation.Band, Comment = res.Pronunciation.Comment },
-            Suggestions = res.Suggestions,
-            ImprovedAnswer = res.ImprovedAnswer,
-        };
-        var evaluation = _grader.MapToEvaluation(fullResponse, raw);
-        _context.SpeakingEvaluations.Add(evaluation);
-        await _context.SaveChangesAsync(token);
-        return Results.Ok(new ApiResultDto(true, "Submitted", new { submission.Id, res }));
+            return Results.Problem(ex.Message, statusCode: ex.StatusCode, extensions: new Dictionary<string, object?> { ["code"] = ex.Code });
+        }
+    }
 
+    public async Task<SpeakingFinalResult> FinalizeAsync(IFormFile audio, Guid? examId, string mode, string reference,
+        int? timeSpentSeconds, bool grade, CancellationToken token)
+    {
+        SpeakingExam? exam = null;
+        if (examId.HasValue)
+        {
+            exam = await context.SpeakingExams.AsNoTracking().SingleOrDefaultAsync(e => e.Id == examId, token)
+                ?? throw new SpeakingPipelineException(404, "exam_not_found", "Exam not found");
+        }
+
+        var task = exam?.TaskText;
+        if (task is null && grade)
+            task = mode == "read_aloud" ? "Read the supplied reference aloud." : "Speak in English about a topic of your choice.";
+
+        var result = await pipeline.RunAsync(audio, user.UserId, mode, reference, task, token);
+        Guid? submissionId = null;
+        if (exam is not null)
+        {
+            var submission = new SpeakingSubmission
+            {
+                UserId = user.UserId,
+                ExamId = exam.Id,
+                TaskTextSnapshot = exam.TaskText,
+                TranscriptRaw = result.Transcript,
+                TranscriptNormalized = result.Transcript,
+                ExamType = exam.ExamType,
+                WordCount = result.Grade!.Response.WordCount,
+                Level = exam.Level,
+                TimeSpentSeconds = timeSpentSeconds,
+                SubmittedAt = clock.GetUtcNow().UtcDateTime,
+                PronunciationAnalysisId = result.PronunciationAnalysisId,
+            };
+            context.SpeakingSubmissions.Add(submission);
+            var score = result.Grade.Response;
+            var evaluation = grader.MapToEvaluation(new SpeakingGradeResponse
+            {
+                SubmissionId = submission.Id,
+                OverallBand = score.OverallBand,
+                FluencyAndCoherence = score.FluencyAndCoherence,
+                LexicalResource = score.LexicalResource,
+                GrammaticalRangeAndAccuracy = score.GrammaticalRangeAndAccuracy,
+                Pronunciation = score.Pronunciation,
+                Suggestions = score.Suggestions,
+                ImprovedAnswer = score.ImprovedAnswer,
+                Model = result.Grade.Model ?? string.Empty,
+                ModelProvider = result.Grade.ModelProvider,
+            }, result.Grade.Compact);
+            context.SpeakingEvaluations.Add(evaluation);
+            await context.SaveChangesAsync(token);
+            submissionId = submission.Id;
+        }
+
+        return new(submissionId, result.PronunciationAnalysisId, result.PronunciationStatus,
+            result.Transcript, result.Grade?.Response, result.Pronunciation);
     }
 
     public async Task<IResult> StartSpeakingExam(Guid examId, CancellationToken token)
     {
-        var userId = _user.UserId;
-        var response = await _context.SpeakingExams.AsNoTracking()
+        var userId = user.UserId;
+        var response = await context.SpeakingExams.AsNoTracking()
                            .Where(x => x.Id == examId)
                            .Select(x =>
                                new StartSpeakingExamResponse(x.Id, x.Title, x.TaskText, x.Tags, x.ImageUrl, x.CreatedAt,
@@ -116,7 +123,7 @@ public class SpeakingService : ISpeakingService
 
     public async Task<IResult> GetExam(Guid examId, CancellationToken token)
     {
-        var exam = await _context.SpeakingExams.AsNoTracking()
+        var exam = await context.SpeakingExams.AsNoTracking()
             .Where(x => x.Id == examId)
             .Select(x => new SpeakingExamResponse(x.Id, x.Title, x.TaskText, x.ExamType, x.Level, x.Tags, x.ImageUrl,
                 x.CreatedAt, x.CreatedBy))
@@ -129,7 +136,7 @@ public class SpeakingService : ISpeakingService
 
     public async Task<IResult> GetExams(CancellationToken token)
     {
-        var exams = await _context.SpeakingExams.AsNoTracking()
+        var exams = await context.SpeakingExams.AsNoTracking()
             .OrderByDescending(x => x.CreatedAt)
             .Select(x => new SpeakingExamResponse(x.Id, x.Title, x.TaskText, x.ExamType, x.Level, x.Tags, x.ImageUrl,
                 x.CreatedAt, x.CreatedBy))
@@ -140,8 +147,8 @@ public class SpeakingService : ISpeakingService
 
     public async Task<IResult> GetHistory(CancellationToken token)
     {
-        var userId = _user.UserId;
-        var history = await _context.SpeakingSubmissions.AsNoTracking()
+        var userId = user.UserId;
+        var history = await context.SpeakingSubmissions.AsNoTracking()
             .Where(x => x.UserId == userId)
             .OrderByDescending(x => x.SubmittedAt)
             .Select(x => new SpeakingHistoryItem(
@@ -154,7 +161,7 @@ public class SpeakingService : ISpeakingService
                 x.SpeakingExam != null ? x.SpeakingExam.Tags : null,
                 x.TimeSpentSeconds,
                 x.SubmittedAt,
-                _context.SpeakingEvaluations
+                context.SpeakingEvaluations
                     .Where(e => e.SubmissionId == x.Id)
                     .OrderByDescending(e => e.CreatedAt)
                     .Select(e => e.OverallBand)
@@ -173,8 +180,8 @@ public class SpeakingService : ISpeakingService
 
     public async Task<IResult> GetHistoryInDetail(Guid submissionId, Guid? evaluationId, CancellationToken token)
     {
-        var userId = _user.UserId;
-        var query = _context.SpeakingEvaluations.AsNoTracking()
+        var userId = user.UserId;
+        var query = context.SpeakingEvaluations.AsNoTracking()
             .Include(k => k.SpeakingSubmission)
             .Where(k => k.SubmissionId == submissionId && k.SpeakingSubmission.UserId == userId);
         if (evaluationId is not null)
@@ -199,9 +206,21 @@ public class SpeakingService : ISpeakingService
             }
         }
 
+        var analysisId = evaluation.SpeakingSubmission.PronunciationAnalysisId;
+        string? pronunciationStatus = null;
+        if (analysisId.HasValue)
+        {
+            var now = clock.GetUtcNow();
+            pronunciationStatus = await context.PronunciationAnalyses.AsNoTracking()
+                .Where(a => a.Id == analysisId && a.UserId == userId && a.ExpiresAt > now)
+                .Select(a => a.Status).SingleOrDefaultAsync(token);
+        }
+
         var result = new SpeakingGradeResponse
         {
             SubmissionId = evaluation.SubmissionId,
+            PronunciationAnalysisId = analysisId,
+            PronunciationStatus = pronunciationStatus,
             TaskText = evaluation.SpeakingSubmission.TaskTextSnapshot,
             TranscriptRaw = evaluation.SpeakingSubmission.TranscriptRaw,
             TranscriptNormalized = evaluation.SpeakingSubmission.TranscriptNormalized,

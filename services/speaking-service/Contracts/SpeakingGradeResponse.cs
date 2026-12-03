@@ -1,3 +1,4 @@
+using System.Text.Json;
 using Shared.ExamDto.Contracts.Speaking;
 
 namespace speaking_service.Contracts;
@@ -5,6 +6,8 @@ namespace speaking_service.Contracts;
 public class SpeakingGradeResponse
 {
     public Guid SubmissionId { get; set; }
+    public Guid? PronunciationAnalysisId { get; set; }
+    public string? PronunciationStatus { get; set; }
 
     public string TaskText { get; set; } = string.Empty;
     public string TranscriptRaw { get; set; } = string.Empty;
@@ -27,3 +30,6 @@ public class SpeakingGradeResponse
     public string? RawLlmJson { get; set; }
 }
 
+
+public sealed record SpeakingFinalResult(Guid? SubmissionId, Guid PronunciationAnalysisId, string PronunciationStatus,
+    string Transcript, SpeakingGradeResponseDto? Grade, JsonElement Pronunciation);

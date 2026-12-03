@@ -7,7 +7,9 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Diagnostics.HealthChecks;
 using speaking_service.Features;
 using speaking_service.Features.Helper;
+using speaking_service.Features.Pronunciation;
 using speaking_service.Features.RabbitMq;
+using speaking_service.Features.Roleplay;
 using speaking_service.Features.Services.Admin;
 using speaking_service.Features.Services.Helper;
 using speaking_service.Features.Services.User;
@@ -27,6 +29,7 @@ static string EnvOrDefault(string key, string fallback) =>
 
 // ── Shared bootstrap ────────────────────────────────────────────────────
 builder.Services.AddLangfensAuth(key => Environment.GetEnvironmentVariable(key));
+builder.Services.AddSpeakingWebSocketAuthentication();
 builder.Services.AddSpeakingAuthorization();
 builder.Services.AddLangfensCors();
 builder.Services.AddLangfensSwagger("Speaking Service");
@@ -68,15 +71,14 @@ var rabbitPort = ushort.TryParse(Environment.GetEnvironmentVariable("RABBITMQ__P
 var connectionString = builder.Configuration.GetConnectionString("speaking-db")
     ?? $"Host=localhost;Port=5432;Database=speaking-db;Username=speaking;Password=speaking";
 
-var amqpUri = new Uri($"amqp://{rabbitUser}:{rabbitPass}@{rabbitHost}:{rabbitPort}/{rabbitVhost}");
-
+// AddMassTransit registers the bus/endpoints health check using its own RabbitMQ.Client version.
 builder.Services.AddHealthChecks()
-    .AddNpgSql(connectionString, name: "speaking-db", failureStatus: HealthStatus.Unhealthy, tags: new[] { "db", "postgresql" })
-    .AddRabbitMQ(o => o.ConnectionUri = amqpUri, name: "rabbitmq", failureStatus: HealthStatus.Unhealthy, tags: new[] { "messaging" });
+    .AddNpgSql(connectionString, name: "speaking-db", failureStatus: HealthStatus.Unhealthy, tags: new[] { "db", "postgresql" });
 
 builder.Services.AddMassTransit(cfg =>
 {
     cfg.AddConsumer<SpeakingGradingConsumer>();
+    cfg.AddConsumer<PronunciationConsumer, PronunciationConsumerDefinition>();
     cfg.UsingRabbitMq((ctx, bus) =>
     {
         bus.Host(new Uri($"rabbitmq://{rabbitHost}:{rabbitPort}/{rabbitVhost}"), h =>
@@ -97,6 +99,13 @@ builder.Services.AddSingleton<ICloudinaryService, CloudinaryService>();
 builder.Services.AddScoped<IWhisperService, WhisperService>();
 builder.Services.AddScoped<ISpeakingService, SpeakingService>();
 builder.Services.AddScoped<IAdminService, AdminService>();
+builder.Services.AddSingleton<TimeProvider>(TimeProvider.System);
+builder.Services.AddSingleton<IPronunciationAudioStore, PronunciationAudioStore>();
+builder.Services.AddScoped<PronunciationService>();
+builder.Services.AddScoped<SpeakingAudioPipeline>();
+builder.Services.AddScoped<IPronunciationTranscriber, PronunciationTranscriber>();
+builder.Services.AddHttpClient<IPronunciationWorkerClient, PronunciationWorkerClient>(client => client.Timeout = TimeSpan.FromMinutes(9));
+builder.Services.AddHostedService<PronunciationRetention>();
 
 // ── AI clients ───────────────────────────────────────────────────────────
 // AZURE_OPENAI removed — grading delegated to ai-service via HttpClient
@@ -104,24 +113,19 @@ builder.Services.AddScoped<IAdminService, AdminService>();
 // ── Whisper ───────────────────────────────────────────────────────────────
 RuntimeOptions.RuntimeLibraryOrder = [RuntimeLibrary.Cuda, RuntimeLibrary.Cpu, RuntimeLibrary.CpuNoAvx];
 var whisperModelPath = await WhisperModelHelper.EnsureModelDownloadedAsync();
+builder.Services.AddSingleton(new PronunciationWhisperModel(whisperModelPath));
 builder.Services.AddSingleton<WhisperFactory>(_ => WhisperFactory.FromPath(whisperModelPath));
-builder.Services.AddScoped<WhisperProcessor>(sp =>
-    sp.GetRequiredService<WhisperFactory>()
-      .CreateBuilder()
-      .WithLanguage("en")
-      .Build());
 builder.Services.AddHttpClient<IAudioDownloader, AudioDownloader>();
 // Default to localhost so `dotnet run` works out of the box. In
 // compose/Aspire, AI_SERVICE_URL is set to the internal service name
 // (e.g. http://ai-service:8080 — ai-service container listens on 8080
 // internally, mapped to host 8092).
 var aiServiceUrl = EnvOrDefault("AI_SERVICE_URL", "http://localhost:8092");
-var aiClient = new HttpClient {
-    BaseAddress = new Uri(aiServiceUrl),
-    Timeout = TimeSpan.FromMinutes(10)
-};
-builder.Services.AddSingleton<ISpeakingGrader>(sp => 
-    new AiSpeakingGrader(aiClient, sp.GetRequiredService<ILogger<AiSpeakingGrader>>()));
+builder.Services.AddHttpClient<ISpeakingGrader, AiSpeakingGrader>(client =>
+{
+    client.BaseAddress = new Uri(aiServiceUrl);
+    client.Timeout = TimeSpan.FromMinutes(3);
+});
 
 // ── App ──────────────────────────────────────────────────────────────────
 var app = builder.Build();
@@ -142,10 +146,13 @@ app.MapDefaultEndpoints();
 app.UseSwagger();
 app.UseSwaggerUI();
 app.UseCors("FE");
+app.UseWebSockets();
 app.UseAuthentication();
 app.UseAuthorization();
 
 app.MapSpeakingEndpoint();
+app.MapRoleplayHistory();
+app.MapPronunciation();
 app.MapWebsocketSpeaking();
 app.MapSpeakingAdminEndpoint();
 app.MapUploadEndpoint();

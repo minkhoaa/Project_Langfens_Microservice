@@ -25,14 +25,12 @@ var rabbitPass = Environment.GetEnvironmentVariable("RABBITMQ__PASSWORD") ?? "gu
 var rabbitVhost = Environment.GetEnvironmentVariable("RABBITMQ__VHOST") ?? "/";
 var rabbitPort = ushort.TryParse(Environment.GetEnvironmentVariable("RABBITMQ__PORT"), out var rp) ? rp : (ushort)5672;
 
-var amqpUri = new Uri($"amqp://{rabbitUser}:{rabbitPass}@{rabbitHost}:{rabbitPort}/{rabbitVhost}");
-
 // ── Database ─────────────────────────────────────────────────────────────
 var connectionString = builder.Configuration.GetConnectionString("course-db") ?? "Host=course-database;Port=5432;Database=course-db;Username=course;Password=course";
 
+// AddMassTransit registers the bus/endpoints health check using its own RabbitMQ.Client version.
 builder.Services.AddHealthChecks()
-    .AddNpgSql(connectionString, name: "course-db", failureStatus: HealthStatus.Unhealthy, tags: new[] { "db", "postgresql" })
-    .AddRabbitMQ(o => o.ConnectionUri = amqpUri, name: "rabbitmq", failureStatus: HealthStatus.Unhealthy, tags: new[] { "messaging" });
+    .AddNpgSql(connectionString, name: "course-db", failureStatus: HealthStatus.Unhealthy, tags: new[] { "db", "postgresql" });
 
 builder.AddNpgsqlDbContext<CourseDbContext>("course-db", configureDbContextOptions: opts =>
 {

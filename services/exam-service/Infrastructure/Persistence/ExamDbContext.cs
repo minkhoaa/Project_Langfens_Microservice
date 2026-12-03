@@ -24,6 +24,7 @@ public class ExamDbContext : DbContext
             e.HasKey(x => x.Id);
             e.Property(x => x.Slug).IsRequired();
             e.HasIndex(x => x.Slug).IsUnique();
+            e.HasIndex(x => x.ArtifactSha256).IsUnique().HasFilter("\"ArtifactSha256\" IS NOT NULL");
             e.Property(x => x.CreatedAt).HasDefaultValueSql("now()");
         });
         mb.Entity<ExamSection>(e =>

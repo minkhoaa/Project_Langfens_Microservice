@@ -1,7 +1,6 @@
 using System.Text.Json;
 using System.Text.Json.Serialization;
 using Aspire.Npgsql.EntityFrameworkCore.PostgreSQL;
-using HealthChecks.RabbitMQ;
 using Microsoft.AspNetCore.Diagnostics.HealthChecks;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Storage;
@@ -118,11 +117,9 @@ builder.AddNpgsqlDbContext<AttemptDbContext>("attempt-db", configureDbContextOpt
 var attemptConnectionString = builder.Configuration.GetConnectionString("attempt-db")
     ?? throw new InvalidOperationException("attempt-db connection string is required");
 
-var amqpUri = new Uri($"amqp://{rabbitUser}:{rabbitPass}@{rabbitHost}:{rabbitPort}/{rabbitVhost}");
-
+// AddMassTransit registers the bus/endpoints health check using its own RabbitMQ.Client version.
 builder.Services.AddHealthChecks()
-    .AddNpgSql(attemptConnectionString, name: "attempt-db", failureStatus: HealthStatus.Unhealthy, tags: new[] { "db", "postgresql" })
-    .AddRabbitMQ(o => o.ConnectionUri = amqpUri, name: "rabbitmq", failureStatus: HealthStatus.Unhealthy, tags: new[] { "messaging" });
+    .AddNpgSql(attemptConnectionString, name: "attempt-db", failureStatus: HealthStatus.Unhealthy, tags: new[] { "db", "postgresql" });
 
 // ── MassTransit (RabbitMQ) ────────────────────────────────────────────────────
 builder.Services.AddMassTransit(cfg =>
@@ -306,7 +303,7 @@ app.MapHealthChecks("/health", new HealthCheckOptions
         };
         await context.Response.WriteAsync(JsonSerializer.Serialize(result, new JsonSerializerOptions { PropertyNamingPolicy = JsonNamingPolicy.CamelCase }));
     }
-});
+}).AllowAnonymous();
 
 app.UseResponseCompression();
 app.UseCors("FE");

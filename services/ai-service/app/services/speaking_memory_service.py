@@ -99,6 +99,7 @@ async def save_speaking_memory(
         "session_id": session_id,
         "scenario_slug": scenario_slug,
         "errors": errors_payload,
+        "error_source": "asr_text_alignment",
         "score": score,
         "timestamp": datetime.now(timezone.utc).isoformat(),
     }
@@ -116,7 +117,7 @@ async def save_speaking_memory(
             points=[point],
         )
         logger.debug(
-            "Speaking memory saved: user=%s session=%s score=%.2f errors=%d",
+            "Speaking memory saved: user=%s session=%s score=%s errors=%d",
             user_id, session_id, score, len(errors_payload),
         )
     except Exception as exc:
@@ -178,7 +179,8 @@ async def search_speaking_memory(
         results.append({
             "text": payload.get("text", ""),
             "errors": payload.get("errors", []),
-            "score": payload.get("score", 0.0),
+            "score": payload.get("score"),
+            "error_source": payload.get("error_source", "legacy_unverified"),
         })
 
     return results
@@ -207,7 +209,7 @@ def summarise_memory_for_prompt(memory_hits: list[dict]) -> str:
     low_score_count = 0
 
     for hit in memory_hits:
-        if hit.get("score", 1.0) < 0.70:
+        if isinstance(hit.get("score"), (int, float)) and hit["score"] < 0.70:
             low_score_count += 1
         for err in hit.get("errors", []):
             word = err.get("word", "").strip().lower()
@@ -224,9 +226,9 @@ def summarise_memory_for_prompt(memory_hits: list[dict]) -> str:
         # Cap at 3 words to avoid bloating the prompt
         sample = problem_words[:3]
         words_str = ", ".join(f'"{w}"' for w in sample)
-        lines.append(f"• This learner has previously struggled with: {words_str}.")
+        lines.append(f"• Earlier unverified ASR/reference differences involved {words_str}; these are not established pronunciation mistakes.")
 
     if low_score_count >= 2:
-        lines.append("• They've had several unclear deliveries — keep your sentences short and well-paced.")
+        lines.append("• Several prior score estimates were low; this does not establish any specific sound error.")
 
     return "\n".join(lines)

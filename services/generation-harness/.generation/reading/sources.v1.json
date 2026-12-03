@@ -18,7 +18,7 @@
     {"id":"delivery-membership","path":"services/exam-service/Application/Common/ExamDeliveryLayout.cs","symbols":["Groups","FlowKeys"],"sha256":"6d9c2fdebeefe08eaf56c6b91bff06faabfbc064569771bd51b67495be97e7aa"},
     {"id":"proto-mapper","path":"services/exam-service/Application/Common/ProtoHelper.cs","symbols":["MapToProto"],"sha256":"a44ccf7c8b2a35feb05f57195400b559e1b051961bffec5a660345d70fc8d308"},
     {"id":"snapshot-reader","path":"services/attempt-service/Features/Helpers/AttemptSnapshotReader.cs","symbols":["AttemptSnapshotReader"],"sha256":"ea8620272990d3dc62e406af7580fd746eb7a3ee05555227dc4f490974a2c8eb"},
-    {"id":"admin-service","path":"services/exam-service/Features/Exams/AdminEndpoint/QuestionEndpoint/AdminQuestion_Service.cs","symbols":["AdminQuestionService"],"sha256":"308e32dd7ed297d034f9c379d7c7779bd44db8804973ff55511c93bb170781e3"},
+    {"id":"admin-service","path":"services/exam-service/Features/Exams/AdminEndpoint/QuestionEndpoint/AdminQuestion_Service.cs","symbols":["AdminQuestionService"],"sha256":"c18437d6cfd0d3b7f712758ef2f4d3640cf8b165260d7e0c01a5cc7a3294f606"},
     {"id":"public-service","path":"services/exam-service/Features/Exams/PublicEndpoint/ExamService.cs","symbols":["GetBySlugAsync"],"sha256":"d8ed311651618fcaa8882048030f5ebfeccb5e2865460eb9ab6f4f1c1247e358"},
     {"id":"autosave","path":"services/attempt-service/Features/Attempt/AttemptEndpoint/AttemptService.cs","symbols":["Autosave"],"sha256":"4f761da0ff0b9d672749c48f77f8488cca64acdaa9f1f6832147613ea7c11b18"}
   ],

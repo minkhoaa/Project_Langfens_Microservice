@@ -4,7 +4,6 @@ using MassTransit;
 using Microsoft.AspNetCore.Diagnostics.HealthChecks;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Diagnostics.HealthChecks;
-using HealthChecks.RabbitMQ;
 using Shared.Bootstrap;
 using Shared.Security.Scopes;
 using System.Text.Json;
@@ -40,12 +39,8 @@ var rabbitPass = Environment.GetEnvironmentVariable("RABBITMQ__PASSWORD")
 var rabbitVhost = EnvOrDefault("RABBITMQ__VHOST", "/");
 var rabbitPort = ushort.TryParse(Environment.GetEnvironmentVariable("RABBITMQ__PORT"), out var port) ? port : (ushort)5672;
 
-var amqpUri = new Uri($"amqp://{rabbitUser}:{rabbitPass}@{rabbitHost}:{rabbitPort}/{rabbitVhost}");
-
 // ── Health checks ────────────────────────────────────────────────────────
-// NOTE: AspNetCore.HealthChecks.Rabbitmq 9.x requires registering an IConnection
-// in DI rather than passing a connection URI directly. Until that infra is added,
-// the RabbitMQ health probe is omitted here (MassTransit handles its own retries).
+// AddMassTransit registers the bus/endpoints health check using its own RabbitMQ.Client version.
 builder.Services.AddHealthChecks()
     .AddNpgSql(
         connectionString: builder.Configuration.GetConnectionString("vocabulary-db")!,
@@ -127,7 +122,7 @@ app.MapHealthChecks("/health", new HealthCheckOptions
         };
         await context.Response.WriteAsync(JsonSerializer.Serialize(result, new JsonSerializerOptions { PropertyNamingPolicy = JsonNamingPolicy.CamelCase }));
     }
-});
+}).AllowAnonymous();
 
 app.MapPublicVocabularyEndpoints();
 app.MapUserVocabularyEndpoints();

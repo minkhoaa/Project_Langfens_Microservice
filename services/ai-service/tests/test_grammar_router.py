@@ -66,6 +66,29 @@ def test_post_detect_returns_422_on_empty_essay():
     assert response.status_code == 422
 
 
+def test_detect_distinguishes_clean_essay_from_groq_text_fallback():
+    from fastapi import FastAPI
+    from fastapi.testclient import TestClient
+    from app.routers.grammar import router
+    from app.services import grammar_service
+
+    test_app = FastAPI()
+    test_app.include_router(router, prefix="/api")
+    with TestClient(test_app) as client, patch.object(
+        grammar_service.llm_service, "generate",
+        side_effect=[{"text": "Unparseable", "provider": "groq"}, {"errors": []}],
+    ):
+        path = "/api/v1/grammar/detect"
+        payload = {"essay": "The engine works."}
+        failure = client.post(path, json=payload)
+        clean = client.post(path, json=payload)
+
+    assert failure.status_code == 502
+    assert failure.json() == {"detail": "Grammar analysis could not be parsed; please retry."}
+    assert clean.status_code == 200
+    assert clean.json() == {"errors": []}
+
+
 def test_post_detect_rate_limited_after_10_requests():
     """Hammer the endpoint and verify the 11th request returns 429."""
     from fastapi.testclient import TestClient
@@ -108,3 +131,31 @@ def test_post_detect_rate_limited_after_10_requests():
 
     assert statuses[-1] == 429
     assert all(s == 200 for s in statuses[:10])
+
+
+@pytest.mark.asyncio
+async def test_post_batch_detect_routes_to_detect_batch():
+    from app.routers.grammar import grammar_batch_detect
+    from app.schemas import (
+        GrammarBatchDetectItem,
+        GrammarBatchDetectItemResult,
+        GrammarBatchDetectRequest,
+        GrammarBatchDetectResponse,
+    )
+
+    fake_resp = GrammarBatchDetectResponse(
+        items=[GrammarBatchDetectItemResult(case_id="c-1", status="ok", errors=[])],
+        failed_count=0,
+        total_count=1,
+    )
+    with patch(
+        "app.routers.grammar.grammar_service.detect_batch",
+        new_callable=AsyncMock,
+        return_value=fake_resp,
+    ) as mock_batch:
+        res = await grammar_batch_detect(
+            GrammarBatchDetectRequest(items=[GrammarBatchDetectItem(case_id="c-1", essay="Clean text.")])
+        )
+    assert res.total_count == 1
+    assert res.items[0].case_id == "c-1"
+    mock_batch.assert_awaited_once()

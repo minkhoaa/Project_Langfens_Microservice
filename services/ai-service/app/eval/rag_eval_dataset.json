@@ -1,0 +1,214 @@
+[
+  {
+    "id": "grammar-01",
+    "domain": "grammar",
+    "query": "Last April, the museum has opened a temporary exhibition.",
+    "context": "A visitor guide lists completed events. Last April, the museum has opened a temporary exhibition. It closed in September.",
+    "correct_form": "Last April, the museum opened a temporary exhibition.",
+    "expected_ids": ["gram-tense-01"]
+  },
+  {
+    "id": "writing-01",
+    "domain": "writing",
+    "task_type": "TASK_1",
+    "query": "Summarise the figures showing how the number of visits to a local archive changed over time. Highlight the main changes rather than listing every figure.",
+    "expected_ids": ["wrt-t1-01"]
+  },
+  {
+    "id": "oos-grammar-01",
+    "domain": "grammar",
+    "query": "Calculate the determinant of this three-by-three matrix.",
+    "context": "The rows are (1, 2, 3), (0, 4, 5), and (0, 0, 6).",
+    "correct_form": "",
+    "expected_ids": []
+  },
+  {
+    "id": "oos-writing-01",
+    "domain": "writing",
+    "task_type": "TASK_1",
+    "query": "Write an overview of a process diagram showing how bamboo fibres become acoustic panels, from soaking through hot pressing to trimming.",
+    "expected_ids": []
+  },
+  {
+    "id": "grammar-02",
+    "domain": "grammar",
+    "query": "The footbridge is closed since November, and it is still inaccessible.",
+    "context": "The footbridge is closed since November, and it is still inaccessible. No reopening date has been announced.",
+    "correct_form": "The footbridge has been closed since November, and it is still inaccessible.",
+    "expected_ids": ["gram-tense-02"]
+  },
+  {
+    "id": "writing-02",
+    "domain": "writing",
+    "task_type": "TASK_1",
+    "query": "Summarise and compare the amounts of electricity consumed by the kilns in a ceramics workshop, highlighting the largest differences.",
+    "expected_ids": ["wrt-t1-02"]
+  },
+  {
+    "id": "grammar-03",
+    "domain": "grammar",
+    "query": "If more staff would work in the evening, the library could stay open later.",
+    "context": "The library cannot afford another shift. If more staff would work in the evening, the library could stay open later.",
+    "correct_form": "If more staff worked in the evening, the library could stay open later.",
+    "expected_ids": ["gram-tense-06"]
+  },
+  {
+    "id": "writing-03",
+    "domain": "writing",
+    "task_type": "TASK_1",
+    "query": "Describe how a planetarium's budget is divided among spending categories. Identify the major allocations and compare the smaller ones.",
+    "expected_ids": ["wrt-t1-03"]
+  },
+  {
+    "id": "oos-grammar-02",
+    "domain": "grammar",
+    "query": "Why do soap bubbles show different colours under white light?",
+    "context": "This is a question about thin-film optics.",
+    "correct_form": "",
+    "expected_ids": []
+  },
+  {
+    "id": "oos-writing-02",
+    "domain": "writing",
+    "task_type": "TASK_2",
+    "query": "Some people think competition organisers should provide a standard instrument to every entrant in a violin contest. Discuss the arguments on both sides and give your view.",
+    "expected_ids": []
+  },
+  {
+    "id": "grammar-04",
+    "domain": "grammar",
+    "query": "The condition of the old slides have worsened during storage.",
+    "context": "The curator described the collection. The condition of the old slides have worsened during storage.",
+    "correct_form": "The condition of the old slides has worsened during storage.",
+    "expected_ids": ["gram-sv-01"]
+  },
+  {
+    "id": "writing-04",
+    "domain": "writing",
+    "task_type": "TASK_1",
+    "query": "Compare the recorded weather observations at the monitoring locations. Summarise the most noticeable differences in the data.",
+    "expected_ids": ["wrt-t1-06"]
+  },
+  {
+    "id": "grammar-05",
+    "domain": "grammar",
+    "query": "The committee wanted to know why were the lamps still on.",
+    "context": "The committee wanted to know why were the lamps still on. Its members were investigating energy use after closing time.",
+    "correct_form": "The committee wanted to know why the lamps were still on.",
+    "expected_ids": ["gram-wo-01"]
+  },
+  {
+    "id": "writing-05",
+    "domain": "writing",
+    "task_type": "TASK_2",
+    "query": "Should local councils offer a library where households can borrow tools instead of buying them? Discuss the benefits, possible drawbacks, and your position.",
+    "expected_ids": ["wrt-t2-01"]
+  },
+  {
+    "id": "oos-grammar-03",
+    "domain": "grammar",
+    "query": "Convert hexadecimal 7C to decimal.",
+    "context": "The exercise asks for the base-ten value of 7C.",
+    "correct_form": "",
+    "expected_ids": []
+  },
+  {
+    "id": "oos-writing-03",
+    "domain": "writing",
+    "task_type": "TASK_1",
+    "query": "Summarise the monthly migration counts for three salmon species at two hydroelectric fish ladders, highlighting seasonal peaks.",
+    "expected_ids": []
+  },
+  {
+    "id": "grammar-06",
+    "domain": "grammar",
+    "query": "The witness gave us a honest account of the incident.",
+    "context": "The witness gave us a honest account of the incident. The investigator included it in the file.",
+    "correct_form": "The witness gave us an honest account of the incident.",
+    "expected_ids": ["gram-art-01"]
+  },
+  {
+    "id": "writing-06",
+    "domain": "writing",
+    "task_type": "TASK_2",
+    "query": "Should a town spend public funds to repair its old clocks or use the money on newer amenities? Consider both views and state your own.",
+    "expected_ids": ["wrt-t2-02"]
+  },
+  {
+    "id": "grammar-07",
+    "domain": "grammar",
+    "query": "The share increased by 18% to 27%; the initial share was 18%.",
+    "context": "A chart shows the proportion at the start and at the end. The share increased by 18% to 27%; the initial share was 18%.",
+    "correct_form": "The share increased from 18% to 27%; the initial share was 18%.",
+    "expected_ids": ["gram-prep-03"]
+  },
+  {
+    "id": "writing-07",
+    "domain": "writing",
+    "task_type": "TASK_2",
+    "query": "Should public buildings be required to display Braille labels? Discuss how such a rule might help visitors and what it would take to implement it well.",
+    "expected_ids": ["wrt-t2-05"]
+  },
+  {
+    "id": "oos-grammar-04",
+    "domain": "grammar",
+    "query": "Identify the constellation with the brightest star named Sirius.",
+    "context": "This is an astronomy quiz on the night sky.",
+    "correct_form": "",
+    "expected_ids": []
+  },
+  {
+    "id": "oos-writing-04",
+    "domain": "writing",
+    "task_type": "TASK_2",
+    "query": "Should cities reserve a fixed share of shoreline for urban aquaculture, or should sites be approved individually? Consider environmental and economic arguments.",
+    "expected_ids": []
+  },
+  {
+    "id": "grammar-08",
+    "domain": "grammar",
+    "query": "The volunteers which catalogued the photos wrote short descriptions.",
+    "context": "The volunteers which catalogued the photos wrote short descriptions. A different group checked each caption.",
+    "correct_form": "The volunteers who catalogued the photos wrote short descriptions.",
+    "expected_ids": ["gram-pron-05"]
+  },
+  {
+    "id": "writing-08",
+    "domain": "writing",
+    "task_type": "TASK_2",
+    "query": "When a newspaper publishes an inaccurate obituary, should it add a formal correction that readers can see? Discuss accuracy, privacy and the newspaper's responsibility.",
+    "expected_ids": ["wrt-t2-10"]
+  },
+  {
+    "id": "grammar-09",
+    "domain": "grammar",
+    "query": "The club made research into the costs of digital preservation.",
+    "context": "The club made research into the costs of digital preservation. It presented the findings to the board.",
+    "correct_form": "The club conducted research into the costs of digital preservation.",
+    "expected_ids": ["gram-coll-01"]
+  },
+  {
+    "id": "grammar-10",
+    "domain": "grammar",
+    "query": "The damaged prints were wrap in acid-free paper before transport.",
+    "context": "The damaged prints were wrap in acid-free paper before transport. The report does not name the person who packed them.",
+    "correct_form": "The damaged prints were wrapped in acid-free paper before transport.",
+    "expected_ids": ["gram-other-01"]
+  },
+  {
+    "id": "grammar-11",
+    "domain": "grammar",
+    "query": "The project aims to label each specimen, recording its origin, and scan its certificate.",
+    "context": "The project aims to label each specimen, recording its origin, and scan its certificate. All three activities are part of the same workflow.",
+    "correct_form": "The project aims to label each specimen, record its origin, and scan its certificate.",
+    "expected_ids": ["gram-other-02"]
+  },
+  {
+    "id": "grammar-12",
+    "domain": "grammar",
+    "query": "The printer stopped during the trial, the operator switched it off.",
+    "context": "The printer stopped during the trial, the operator switched it off. The remaining tests were postponed.",
+    "correct_form": "The printer stopped during the trial; the operator switched it off.",
+    "expected_ids": ["gram-other-03"]
+  }
+]

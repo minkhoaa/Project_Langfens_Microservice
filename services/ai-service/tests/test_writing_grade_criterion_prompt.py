@@ -30,9 +30,8 @@ def test_prompt_includes_evidence_block_and_json_shape():
     )
     assert "<criterion_evidence>" in prompt
     assert "evidence_ids" in prompt
-    # The existing WRITING_GRADE_PROMPT_TASK2 body uses f-string-escaped
-    # braces ({{ / }}), so the literal JSON keys are prefixed with `{`.
-    # We assert on the key names to verify the JSON shape survived.
-    assert '"ta":' in prompt
-    assert '"b":' in prompt
+    # Rendered prompt must contain single JSON braces (never escaped {{ / }}).
+    assert "{{" not in prompt
+    assert "}}" not in prompt
+    assert '"ta": {"b": 6.0, "c": "...", "evidence_ids": []}' in prompt
     assert "## Task Response" in prompt

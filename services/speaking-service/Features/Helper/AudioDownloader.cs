@@ -1,45 +1,47 @@
-using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Threading.Tasks;
-using CloudinaryDotNet.Core;
-using MassTransit;
-using Microsoft.VisualBasic;
+using speaking_service.Features.Pronunciation;
 
-namespace speaking_service.Features.Helper
+namespace speaking_service.Features.Helper;
+
+public interface IAudioDownloader
 {
-    public interface IAudioDownloader
-    {
-        Task<(IFormFile File, MemoryStream Stream)> GetAudioStreamAsync(string url, CancellationToken token, string fileName = "audio/webm");
-    }
-    public class AudioDownloader : IAudioDownloader
-    {
-        private readonly HttpClient _client;
-        private readonly ILogger<AudioDownloader> _logger;
-        public AudioDownloader(HttpClient client, ILogger<AudioDownloader> logger)
-        {
-            _client = client;
-            _logger = logger;
-        }
+    Task<(IFormFile File, MemoryStream Stream)> GetAudioStreamAsync(
+        string url, CancellationToken token, string fileName = "audio/webm");
+}
 
-        public async Task<(IFormFile File, MemoryStream Stream)> GetAudioStreamAsync(string url, CancellationToken token, string fileName = "audio/webm")
+public class AudioDownloader(HttpClient client) : IAudioDownloader
+{
+    public async Task<(IFormFile File, MemoryStream Stream)> GetAudioStreamAsync(
+        string url, CancellationToken token, string fileName = "audio/webm")
+    {
+        using var response = await client.GetAsync(url, HttpCompletionOption.ResponseHeadersRead, token);
+        response.EnsureSuccessStatusCode();
+        if (response.Content.Headers.ContentLength > AudioNormalizer.MaxBytes)
+            throw SpeakingPipelineException.AudioTooLarge();
+
+        await using var source = await response.Content.ReadAsStreamAsync(token);
+        var audio = new MemoryStream();
+        try
         {
-            var audio = await _client.GetAsync(url, token);
-            _logger.LogInformation($"Downloading audio from {url}");
-            audio.EnsureSuccessStatusCode();
-            var memoryStream = new MemoryStream();
-            await audio.Content.CopyToAsync(memoryStream, token);
-            memoryStream.Position = 0;
-            // convert into FormFile
-            var contentType = audio.Content.Headers.ContentType?.ToString() ?? "audio/webm";
-            var formFile = new FormFile(memoryStream, 0, memoryStream.Length, "file", fileName)
+            var buffer = new byte[65536];
+            int read;
+            while ((read = await source.ReadAsync(buffer, token)) > 0)
+            {
+                if (audio.Length + read > AudioNormalizer.MaxBytes)
+                    throw SpeakingPipelineException.AudioTooLarge();
+                await audio.WriteAsync(buffer.AsMemory(0, read), token);
+            }
+            audio.Position = 0;
+            var file = new FormFile(audio, 0, audio.Length, "file", fileName)
             {
                 Headers = new HeaderDictionary(),
-                ContentType = contentType
+                ContentType = response.Content.Headers.ContentType?.ToString() ?? "audio/webm",
             };
-            _logger.LogInformation("Download done");
-
-            return (formFile, memoryStream);
+            return (file, audio);
+        }
+        catch
+        {
+            await audio.DisposeAsync();
+            throw;
         }
     }
 }

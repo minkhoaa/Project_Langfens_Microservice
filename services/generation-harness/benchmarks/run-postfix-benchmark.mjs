@@ -12,8 +12,6 @@ const benchmarksDir = resolve(harnessRoot, 'benchmarks');
 const runsDir = join(benchmarksDir, 'runs');
 const metricsDir = join(benchmarksDir, 'metrics');
 
-mkdirSync(metricsDir, { recursive: true });
-
 // Pricing for MiniMax-M2.7 per 1M tokens
 const PRICING = {
   inputPerMillion: 0.3,
@@ -24,18 +22,6 @@ const PRICING = {
 
 const PROMPT = 'Generate one complete 13-mark IELTS Academic Reading section with an authentic passage and 13 independently scored questions on the history and ecology of mangrove forests.';
 const TIMEOUT_MS = 15 * 60 * 1000; // 15 minutes = 900,000 ms
-
-// Source auth
-const sourceAuthPath = join(harnessRoot, '.runtime/reading/agent/auth.json');
-const sourceAuth = JSON.parse(readFileSync(sourceAuthPath, 'utf8'));
-
-// Initialize canonical context
-let canonicalContext;
-try {
-  canonicalContext = await initialize();
-} catch (err) {
-  console.error('Failed to initialize canonical context:', err);
-}
 
 export function killProcessTree(child, signal = 'SIGTERM') {
   if (!child || !child.pid) return;
@@ -133,6 +119,10 @@ function findJsonlFiles(dir) {
 }
 
 export async function executePostfixRun(runNumber) {
+  if (process.env.GENERATION_HARNESS_OFFLINE === '1') throw Error('The live benchmark is disabled offline.');
+  const sourceAuth = JSON.parse(readFileSync(join(harnessRoot, '.runtime/reading/agent/auth.json'), 'utf8'));
+  const canonicalContext = await initialize().catch(err => console.error('Failed to initialize canonical context:', err));
+  mkdirSync(metricsDir, { recursive: true });
   const runId = `postfix-minimal-run-${runNumber}`;
   const runDir = join(runsDir, runId);
   const runtimeDir = join(runDir, 'runtime');

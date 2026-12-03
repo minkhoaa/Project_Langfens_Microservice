@@ -1,27 +1,62 @@
 import { spawn } from "node:child_process";
-import { existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, readdirSync, realpathSync, statSync, writeFileSync } from "node:fs";
 import { dirname, join, resolve, basename } from "node:path";
 import { fileURLToPath } from "node:url";
 import readline from "node:readline";
 import { runtimeLaunch, harnessRoot } from "../../scripts/runtime.mjs";
 import { evaluateRuntimeCompletion } from "../../.generation/reading/provenance.ts";
+import { evaluateArtifactGates } from "../../benchmarks/evaluate-rq2-gates.mjs";
+import { getCanonicalContext } from "../../.generation/reading/evaluator.ts";
+import { validateExam } from "../../.generation/reading/hierarchy.ts";
+import { createReport } from "../../.generation/reading/support.ts";
+import { createValidGrammarExam } from "../../.generation/grammar/test/fixture.mjs";
+import { artifactDigest } from "../../benchmarks/midterm-evidence.mjs";
+
+export const domainProfiles = {
+  reading: { questionCount: 13, label: "Reading" },
+  grammar: { questionCount: 10, label: "Grammar" },
+};
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const RUNS_BASE = resolve(harnessRoot, ".runtime/reading/runs");
-const ARTIFACT_SAMPLE = resolve(harnessRoot, ".generation/artifacts/reading-section-1/exam.json");
+const ARTIFACT_SAMPLE = resolve(harnessRoot, ".generation/reading/test/fixtures/evaluator-13q.v1.json");
+
+function nativeArtifact(text, domain) {
+  const exam = JSON.parse(text);
+  if (domain === "grammar") {
+    if (evaluateArtifactGates(domain, "SUCCESS", text).contract.status !== "PASS"
+      || new Set(exam.items.map(item => item.type)).size !== 4) {
+      throw Error("Invalid 10-item Grammar artifact");
+    }
+    return exam;
+  }
+  const context = getCanonicalContext();
+  const shape = validateExam(context, createReport(context), exam, "/exam", true);
+  if (shape.pilot?.status !== "PASS" || shape.sectionCount !== 1 || shape.groupCount === 0) {
+    throw Error("Invalid 13-mark Reading artifact");
+  }
+  return exam;
+}
+
+function terminate(child) {
+  child.kill("SIGTERM");
+  const force = setTimeout(() => child.kill("SIGKILL"), 2000).unref();
+  child.once("exit", () => clearTimeout(force));
+}
 
 /**
  * Initial empty milestones for IELTS Reading generation.
  */
-export function createDefaultMilestones() {
+export function createDefaultMilestones(domain = "reading") {
+  const profile = domainProfiles[domain];
   return [
-    { id: "INITIALIZATION", name: "Agent & Reading tools initialization", status: "pending" },
-    { id: "PASSAGE_AUTHORING", name: "Academic passage generation", status: "pending" },
-    { id: "QUESTION_AUTHORING", name: "Authoring 13 canonical questions", status: "pending" },
+    { id: "INITIALIZATION", name: `Agent & ${profile.label} tools initialization`, status: "pending" },
+    { id: "PASSAGE_AUTHORING", name: domain === "reading" ? "Academic passage generation" : "Grammar exercise setup", status: "pending" },
+    { id: "QUESTION_AUTHORING", name: `Authoring ${profile.questionCount} canonical questions`, status: "pending" },
     { id: "STRUCTURAL_VALIDATION", name: "Contract & schema validation", status: "pending" },
     { id: "SEMANTIC_REVIEW", name: "Specialist semantic review", status: "pending" },
     { id: "EXAMINER_REVIEW", name: "IELTS examiner evaluation", status: "pending" },
-    { id: "COMPLETION_GATE", name: "6-axis completion gate verification", status: "pending" },
+    { id: "COMPLETION_GATE", name: domain === "reading" ? "6-axis completion gate verification" : "Grammar rules evaluation", status: "pending" },
   ];
 }
 
@@ -84,9 +119,9 @@ export function projectToStudentExam(exam) {
     id: exam.id || "generated-exam",
     title: exam.title || "IELTS Academic Reading Test",
     slug: exam.slug || "ielts-academic-reading-test",
-    category: "IELTS",
+    category: exam.category || "IELTS",
     level: exam.level || "B2_C1",
-    durationMin: 60,
+    durationMin: exam.durationMin ?? 60,
     sections,
   };
 }
@@ -134,13 +169,43 @@ export function extractAdminInspection(exam) {
   };
 }
 
+function grammarInspection(artifact) {
+  const questions = artifact.items.map((item, i) => {
+    const options = (item.options ?? []).map(option => option.trim());
+    const match = options.findIndex(option => option.toUpperCase() === item.key.toUpperCase());
+    const choice = match >= 0 || item.key.length !== 1 ? match : "ABCD".indexOf(item.key.toUpperCase());
+    return {
+      id: item.id,
+      idx: i + 1,
+      type: item.type === "MULTIPLE_CHOICE" ? "MULTIPLE_CHOICE_SINGLE"
+        : item.type === "GAP_FILL" ? "SENTENCE_COMPLETION" : "SHORT_ANSWER",
+      promptMd: item.type === "GAP_FILL" ? item.prompt.replace(/_{3,}|\[blank\]/gi, "[1]") : item.prompt,
+      explanationMd: `**Rule**\n\n${item.rule}\n\n${item.explanation}`,
+      options: options.map((option, j) => ({
+        id: `${item.id}-option-${j + 1}`, idx: j + 1, contentMd: option, isCorrect: j === choice,
+      })),
+      ...(item.type === "GAP_FILL"
+        ? { blankAcceptTexts: { 1: [item.key, ...(item.acceptableAlternatives ?? [])] } }
+        : item.type !== "MULTIPLE_CHOICE" ? { shortAnswerAcceptTexts: [item.key, ...(item.acceptableAlternatives ?? [])] } : {}),
+    };
+  });
+  return {
+    title: artifact.title, category: "GRAMMAR", level: artifact.targetCEFR.split("-")[0], durationMin: 15,
+    sections: [{
+      title: artifact.title, instructionsMd: artifact.instructions,
+      questionGroups: [{ startIdx: 1, endIdx: questions.length, questions }],
+    }],
+  };
+}
+
 /**
  * Generation Harness Adapter managing native subprocess runs and event translations.
  */
 export class GenerationAdapter {
   constructor(options = {}) {
     this.runsDir = options.runsDir || RUNS_BASE;
-    this.mockMode = Boolean(options.mockMode || process.env.MOCK_HARNESS === "1");
+    this.mockMode = options.mockMode === true;
+    this.launchNative = options.launchNative ?? runtimeLaunch;
     this.activeRuns = new Map();
     mkdirSync(this.runsDir, { recursive: true, mode: 0o700 });
   }
@@ -149,20 +214,25 @@ export class GenerationAdapter {
    * Starts a new generation job.
    */
   async startRun(req) {
+    const domain = req.domain ?? "reading";
+    const profile = Object.hasOwn(domainProfiles, domain) && domainProfiles[domain];
+    if (!profile || (req.questionCount != null && req.questionCount !== profile.questionCount)) {
+      throw Error("Unsupported generation profile");
+    }
     const runId = `gen-${Date.now()}-${Math.random().toString(36).substring(2, 9)}`;
     const workspaceDir = join(this.runsDir, runId);
     mkdirSync(workspaceDir, { recursive: true, mode: 0o700 });
 
     const runMeta = {
       id: runId,
-      domain: req.domain || "reading",
+      domain,
       status: "running",
       createdAt: new Date().toISOString(),
       startedAt: new Date().toISOString(),
       configuration: {
-        domain: req.domain || "reading",
+        domain,
         topic: req.topic,
-        questionCount: req.questionCount || 13,
+        questionCount: profile.questionCount,
         provider: req.provider || "default",
         model: req.model || "default",
       },
@@ -179,7 +249,7 @@ export class GenerationAdapter {
       workspaceDir,
       phase: "initializing",
       message: "Starting native IELTS generation harness...",
-      milestones: createDefaultMilestones(),
+      milestones: createDefaultMilestones(domain),
       childProcess: null,
       listeners: new Set(),
       tokens: { input: 0, output: 0, cacheRead: 0, cacheWrite: 0, total: 0 },
@@ -215,7 +285,8 @@ export class GenerationAdapter {
     const metaFile = join(this.runsDir, runId, "run-meta.json");
     if (existsSync(metaFile)) {
       try {
-        return JSON.parse(readFileSync(metaFile, "utf8"));
+        const meta = JSON.parse(readFileSync(metaFile, "utf8"));
+        return meta.status === "running" ? { ...meta, status: "interrupted" } : meta;
       } catch {
         return null;
       }
@@ -237,12 +308,8 @@ export class GenerationAdapter {
         const dirs = readdirSync(this.runsDir);
         for (const dir of dirs) {
           if (this.activeRuns.has(dir)) continue;
-          const metaPath = join(this.runsDir, dir, "run-meta.json");
-          if (existsSync(metaPath)) {
-            try {
-              results.push(JSON.parse(readFileSync(metaPath, "utf8")));
-            } catch {}
-          }
+          const meta = this.getRun(dir);
+          if (meta) results.push(meta);
         }
       } catch {}
     }
@@ -333,11 +400,10 @@ export class GenerationAdapter {
       try {
         run.childProcess.stdin?.write(JSON.stringify({ type: "abort" }) + "\n");
       } catch {}
+      const child = run.childProcess;
       setTimeout(() => {
-        try {
-          run.childProcess?.kill("SIGTERM");
-        } catch {}
-      }, 1000);
+        if (run.childProcess === child) terminate(child);
+      }, 1000).unref();
     }
 
     this.broadcast(run);
@@ -345,21 +411,27 @@ export class GenerationAdapter {
     return true;
   }
 
+  readArtifact(runId) {
+    const path = join(this.runsDir, runId, "exam.json");
+    if (realpathSync(path) !== join(realpathSync(this.runsDir), runId, "exam.json")) throw Error("Unexpected artifact path");
+    const stat = statSync(path);
+    if (!stat.isFile() || stat.size > 2_000_000) throw Error("Invalid artifact size or type");
+    return readFileSync(path, "utf8");
+  }
+
   /**
    * Retrieves the GenerationResult for a run.
    */
   getResult(runId) {
-    const run = this.activeRuns.get(runId);
-    const workspaceDir = run ? run.workspaceDir : join(this.runsDir, runId);
-    const examPath = join(workspaceDir, "exam.json");
-
-    if (!existsSync(examPath)) {
-      return null;
-    }
-
-    let examData;
+    const run = this.getRun(runId);
+    if (run?.status !== "completed") return null;
+    const domain = run.domain ?? "reading";
+    const workspaceDir = join(this.runsDir, runId);
+    let examData, text, ruleGates;
     try {
-      examData = JSON.parse(readFileSync(examPath, "utf8"));
+      text = this.readArtifact(runId);
+      examData = nativeArtifact(text, domain);
+      if (!this.mockMode || domain === "grammar") ruleGates = evaluateArtifactGates(domain, "SUCCESS", text);
     } catch {
       return null;
     }
@@ -367,7 +439,15 @@ export class GenerationAdapter {
     // Authoritative completion gate evaluation
     let gate;
     try {
-      gate = evaluateRuntimeCompletion(workspaceDir);
+      gate = domain === "reading" ? evaluateRuntimeCompletion(workspaceDir) : {
+        overallStatus: ruleGates.rules.status === "SKIPPED" ? "FAIL" : ruleGates.rules.status,
+        publicationReady: false,
+        axes: {
+          structure: ruleGates.contract.status, semantic: "UNVERIFIED", ieltsExamination: "UNVERIFIED",
+          backendFixtureParity: "UNVERIFIED", backendRuntimeEvidence: "UNVERIFIED", reviewProvenance: "UNVERIFIED",
+        },
+        diagnostics: (ruleGates.rules.codes ?? []).map(code => ({ code, status: "FAIL", message: code })),
+      };
     } catch {
       gate = {
         overallStatus: "UNVERIFIED",
@@ -386,8 +466,9 @@ export class GenerationAdapter {
       };
     }
 
-    const studentPreview = projectToStudentExam(examData);
-    const adminInspection = extractAdminInspection(examData);
+    const inspectionData = domain === "grammar" ? grammarInspection(examData) : examData;
+    const studentPreview = projectToStudentExam(inspectionData);
+    const adminInspection = extractAdminInspection(inspectionData);
 
     const questionCount = adminInspection.questions.length;
     let answerSlotCount = 0;
@@ -406,6 +487,8 @@ export class GenerationAdapter {
     return {
       runId,
       artifactRef: `/api-generation/jobs/${runId}/artifact`,
+      artifactSha256: artifactDigest(examData),
+      ...(ruleGates ? { ruleGates } : {}),
       overallStatus: gate.overallStatus,
       researchAcceptance: gate.researchAcceptance || (gate.overallStatus === "FAIL" ? "FAIL" : (gate.axes?.structure === "PASS" ? "PASS" : "UNVERIFIED")),
       publicationReady: gate.publicationReady ?? false,
@@ -441,15 +524,17 @@ export class GenerationAdapter {
     if (!run) return;
 
     this.setMilestone(run, "INITIALIZATION", "running");
-    this.addLog(run, "info", `Initializing Reading harness in workspace: ${runId}`, "runtime");
+    const { domain } = run.meta;
+    const profile = domainProfiles[domain];
+    this.addLog(run, "info", `Initializing ${profile.label} harness in workspace: ${runId}`, "runtime");
     this.broadcast(run);
 
-    const launchArgs = ["--reading", "--mode", "rpc", "--cwd", run.workspaceDir];
+    const launchArgs = [`--${domain}`, "--mode", "rpc", "--cwd", run.workspaceDir];
     if (req.provider && req.provider !== "default") {
       launchArgs.push("--provider", req.provider);
     }
     if (req.model && req.model !== "default") {
-      launchArgs.push("--model", req.model);
+      launchArgs.push("--model", `${req.provider}/${req.model}`);
     }
     if (process.env.GENERATION_HARNESS_OFFLINE === "1") {
       launchArgs.push("--offline");
@@ -457,10 +542,13 @@ export class GenerationAdapter {
 
     let launch;
     try {
-      launch = runtimeLaunch(launchArgs);
-    } catch (err) {
+      const env = { ...process.env };
+      delete env.JwtSettings__SignKey;
+      delete env.JWT_SIGN_KEY;
+      launch = this.launchNative(launchArgs, env);
+    } catch {
       run.meta.status = "failed";
-      run.meta.error = `Launcher error: ${err.message}`;
+      run.meta.error = "Native launcher failed. Check the server profile.";
       run.phase = "failed";
       this.broadcast(run);
       this.persistMeta(runId);
@@ -474,81 +562,60 @@ export class GenerationAdapter {
     });
 
     run.childProcess = child;
-
-    const rl = readline.createInterface({ input: child.stdout });
-
-    rl.on("line", (line) => {
-      let event;
-      try {
-        event = JSON.parse(line);
-      } catch {
-        return;
-      }
-
-      this.handleNativeEvent(run, event);
-    });
-
-    child.stderr.on("data", (data) => {
-      // Internal warnings/errors tracked
-      const text = data.toString();
-      if (text.includes("Error:") || text.includes("Exception:")) {
-        run.meta.error = text.trim().slice(0, 500);
-      }
-    });
-
-    child.on("error", (err) => {
+    const fail = (message) => {
+      if (run.meta.status !== "running") return;
       run.meta.status = "failed";
-      run.meta.error = err.message;
+      run.meta.error = run.message = message;
       run.phase = "failed";
-      this.addLog(run, "error", `Harness process error: ${err.message}`, "runtime");
+      run.meta.completedAt = new Date().toISOString();
+      run.meta.stats.durationMs = Date.now() - run.startTime;
+      this.addLog(run, "error", message, "runtime");
       this.broadcast(run);
       this.persistMeta(runId);
+    };
+    const deadline = setTimeout(() => {
+      fail("Generation exceeded its 10-minute limit.");
+      terminate(child);
+    }, 600_000);
+    let settlement;
+    child.stderr.resume(); // Do not relay provider stderr to the browser.
+    child.stdin.on("error", () => fail("Native generation connection closed unexpectedly."));
+    child.on("error", () => fail("Could not launch the native generation process."));
+    child.on("close", (code) => {
+      clearTimeout(deadline);
+      run.childProcess = null;
+      if (run.meta.status !== "running") return;
+      if (!settlement || code !== 0) return fail("Native generation exited before completing the job.");
+      if (!settlement.aborted) {
+        try { nativeArtifact(this.readArtifact(runId), domain); }
+        catch { return fail(`Native generation did not produce a valid ${profile.questionCount}-question ${profile.label} artifact.`); }
+      }
+      this.handleNativeEvent(run, settlement);
     });
 
-    child.on("exit", (code, signal) => {
-      this.reconcileSessionTelemetry(run);
-      if (run.meta.status === "running") {
-        if (code === 0) {
-          run.meta.status = "completed";
-          run.phase = "completed";
-          run.message = "Generation completed successfully.";
-          this.addLog(run, "info", "Native harness process exited with code 0", "runtime");
-          if (run.settleGate) {
-            this.setMilestone(run, "COMPLETION_GATE", "completed", run.settleGate.overallStatus || "Ready");
-          } else {
-            this.setMilestone(run, "COMPLETION_GATE", "failed", "NOT_EVALUATED");
-          }
-        } else {
-          run.meta.status = "failed";
-          run.meta.error = run.meta.error || `Process exited with code ${code ?? signal}`;
-          run.phase = "failed";
-          this.addLog(run, "error", run.meta.error, "runtime");
-        }
-        run.meta.completedAt = new Date().toISOString();
-        run.meta.stats.durationMs = Date.now() - run.startTime;
-        this.broadcast(run);
-        this.persistMeta(runId);
+    readline.createInterface({ input: child.stdout }).on("line", (line) => {
+      let event;
+      try { event = JSON.parse(line); } catch { return; }
+      if (event?.type === "response" && event.id === "prompt-1" && (!event.success || event.data?.disposition === "handled")) {
+        fail("Native generation refused the prompt. Check the approved model/profile.");
+        child.stdin.end();
+        return;
       }
+      if (event?.type === "agent_settled") {
+        settlement = event;
+        child.stdin.end();
+        return;
+      }
+      if (run.meta.status === "running") this.handleNativeEvent(run, event);
     });
 
-    // Send the prompt once process is listening
-    const sanitizedTopic = String(req.topic || "Academic Topic").replace(/["\r\n\\]/g, " ").trim();
-    const qCount = Number(req.questionCount) || 13;
-    const promptMessage = `Generate a new IELTS Academic Reading section about "${sanitizedTopic}" with one academic passage and exactly ${qCount} questions worth ${qCount} marks. Use your existing specialist agents, skills, tools, and verification workflow to create, review, validate, and improve the exam. Ensure answers are unambiguous, passage-grounded, and factually accurate. Deliver the completed exam and verification results.`;
-
-    // Wait briefly for init then send prompt
-    setTimeout(() => {
-      if (child.stdin?.writable) {
-        this.setMilestone(run, "INITIALIZATION", "completed");
-        this.setMilestone(run, "PASSAGE_AUTHORING", "running");
-        run.phase = "authoring_passage";
-        run.message = `Authoring academic passage on topic "${sanitizedTopic}"...`;
-        this.addLog(run, "agent", `Exam Designer activated: starting generation for "${sanitizedTopic}" (13 questions)`, "exam-designer");
-        this.broadcast(run);
-
-        child.stdin.write(JSON.stringify({ id: "prompt-1", type: "prompt", message: promptMessage }) + "\n");
-      }
-    }, 400);
+    const prompt = domain === "grammar"
+      ? `Generate an IELTS Academic Grammar exercise on ${JSON.stringify(req.topic)}. Use the Grammar workflow with grammar-author and grammar-verifier. Save exactly 10 items in exam.json and the verification in grammar-review.json. Do not publish.`
+      : `Generate an IELTS Academic Reading section on the academic topic ${JSON.stringify(req.topic)}. Save one passage and exactly 13 independently scored questions (13 marks) in exam.json. Use the existing specialists and validation workflow. Report remaining review issues; do not publish.`;
+    this.setMilestone(run, "INITIALIZATION", "completed");
+    this.setMilestone(run, "PASSAGE_AUTHORING", "running");
+    run.phase = "authoring_passage";
+    child.stdin.write(JSON.stringify({ id: "prompt-1", type: "prompt", message: prompt }) + "\n");
   }
 
   /**
@@ -634,7 +701,7 @@ export class GenerationAdapter {
     try {
       const runtimeDir = resolve(process.env.GENERATION_HARNESS_RUNTIME_DIR || join(harnessRoot, ".runtime"));
       const sessionDirs = [
-        join(runtimeDir, "reading/sessions"),
+        join(runtimeDir, `${run.meta.domain ?? "reading"}/sessions`),
         join(runtimeDir, "sessions"),
       ];
       let sessionFile = null;
@@ -751,7 +818,7 @@ export class GenerationAdapter {
         const typeName = toolName.replace("create_", "").replace(/_/g, " ").toUpperCase();
         run.message = `Authoring questions with canonical builder (${typeName})...`;
         this.addLog(run, "tool", `Question builder invoked: ${toolName}`, "question-author");
-      } else if (toolName === "validate_exam" || toolName === "validate_question" || toolName === "validate_group") {
+      } else if (toolName === "validate_exam" || toolName === "validate_question" || toolName === "validate_group" || toolName === "validate_grammar") {
         this.setMilestone(run, "QUESTION_AUTHORING", "completed");
         this.setMilestone(run, "STRUCTURAL_VALIDATION", "running");
         run.phase = "validating";
@@ -783,8 +850,11 @@ export class GenerationAdapter {
       } else {
         run.meta.status = "completed";
         run.phase = "completed";
-        run.message = "Generation run settled successfully.";
-        if (run.settleGate) {
+        run.message = "Draft saved for review. This does not approve publication.";
+        if (run.meta.domain === "grammar") {
+          const result = evaluateArtifactGates("grammar", "SUCCESS", this.readArtifact(run.meta.id)).rules.status;
+          this.setMilestone(run, "COMPLETION_GATE", result === "PASS" ? "completed" : "failed", result);
+        } else if (run.settleGate) {
           this.setMilestone(run, "COMPLETION_GATE", "completed", run.settleGate.overallStatus || "Ready");
         } else {
           this.setMilestone(run, "COMPLETION_GATE", "failed", "NOT_EVALUATED");
@@ -805,8 +875,12 @@ export class GenerationAdapter {
     if (!run) return;
 
     const topic = req.topic || "The Urban Heat Island";
-
-    const steps = [
+    const grammar = run.meta.domain === "grammar";
+    const steps = grammar ? [
+      { phase: "initializing", message: "Loading the Grammar fixture.", milestone: "INITIALIZATION", log: { level: "info", source: "runtime", msg: "Loaded the offline Grammar profile" } },
+      { phase: "authoring_questions", message: "Preparing 10 Grammar items.", milestone: "QUESTION_AUTHORING", log: { level: "info", source: "fixture", msg: "Prepared all four Grammar question types" } },
+      { phase: "validating", message: "Validating the Grammar artifact.", milestone: "STRUCTURAL_VALIDATION", log: { level: "tool", source: "validation", msg: "Validating the Grammar contract and rules" } },
+    ] : [
       { delay: 100, phase: "initializing", message: "Loading Reading domain extension and specialist agents...", milestone: "INITIALIZATION", log: { level: "info", source: "runtime", msg: "Initialized native Reading profile in workspace" } },
       { delay: 300, phase: "authoring_passage", message: `Authoring authentic passage: "${topic}"...`, milestone: "PASSAGE_AUTHORING", log: { level: "agent", source: "passage-author", msg: `Generating academic passage for topic: "${topic}"` } },
       { delay: 600, phase: "authoring_questions", message: "Loading the mock Reading questions across multiple types...", milestone: "QUESTION_AUTHORING", log: { level: "tool", source: "question-author", msg: "create_completion & create_single_choice canonical builders invoked" } },
@@ -844,11 +918,9 @@ export class GenerationAdapter {
         this.addLog(run, "info", "Run complete: exam.json and delivery projections ready for inspection", "runtime");
 
         // Copy sample exam artifact to workspace
-        if (existsSync(ARTIFACT_SAMPLE)) {
-          const sample = JSON.parse(readFileSync(ARTIFACT_SAMPLE, "utf8"));
-          sample.title = `IELTS Academic Reading: ${topic}`;
-          writeFileSync(join(run.workspaceDir, "exam.json"), JSON.stringify(sample, null, 2) + "\n");
-        }
+        const sample = grammar ? createValidGrammarExam() : JSON.parse(readFileSync(ARTIFACT_SAMPLE, "utf8"));
+        if (!grammar) sample.title = `IELTS Academic Reading: ${topic}`;
+        writeFileSync(join(run.workspaceDir, "exam.json"), JSON.stringify(sample, null, 2) + "\n");
 
         run.meta.status = "completed";
         run.phase = "completed";

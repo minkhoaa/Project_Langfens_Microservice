@@ -17,6 +17,7 @@ from typing import Literal
 
 from app.config import settings
 from app.schemas import ReassembledEssay, SearchResult
+from app.schemas.rag_feedback import Evidence
 from app.services import search_service
 
 logger = logging.getLogger(__name__)
@@ -39,6 +40,9 @@ GRAMMAR_RULES_QUERY = "IELTS writing common grammatical errors subject verb agre
 # budget on purpose: 1-2 rules is enough to anchor the LLM and avoids
 # diluting the per-criterion essay evidence with rule prose.
 GRAMMAR_RULES_TOP_K = 2
+ESSAY_EXCERPT_LIMIT = 600
+GRAMMAR_RULE_EXCERPT_LIMIT = 400
+BUILTIN_FALLBACK = "builtin_fallback"
 
 # Built-in fallback rule set. Used when the `grammar_knowledge` Qdrant
 # collection is empty (data file missing on disk, ingestion skipped, or
@@ -50,20 +54,20 @@ _FALLBACK_GRAMMAR_RULES: list[SearchResult] = [
     SearchResult(
         id="fallback-sv",
         text="Subject-verb agreement: a singular subject takes a singular verb, a plural subject takes a plural verb. 'The number of students has increased' (not 'have'). 'A number of students have increased'.",
-        score=1.0,
-        metadata={"category": "subject-verb"},
+        score=0.0,
+        metadata={"category": "subject-verb", "origin": BUILTIN_FALLBACK},
     ),
     SearchResult(
         id="fallback-article",
         text="Article use: count singular nouns need a/an (first mention) or the (subsequent or specific). 'Education is an important tool' (not 'a important' or no article on 'education' when used in a general sense). 'The government has announced' (specific referent).",
-        score=1.0,
-        metadata={"category": "article"},
+        score=0.0,
+        metadata={"category": "article", "origin": BUILTIN_FALLBACK},
     ),
     SearchResult(
         id="fallback-tense",
         text="Tense consistency: maintain the same tense within a paragraph unless a time shift is signaled. Academic writing typically uses present simple for facts and present perfect for recent actions with present relevance: 'Research has shown that exercise improves health.'",
-        score=1.0,
-        metadata={"category": "tense"},
+        score=0.0,
+        metadata={"category": "tense", "origin": BUILTIN_FALLBACK},
     ),
 ]
 
@@ -160,3 +164,51 @@ async def retrieve(task: str, task_type: str, essay: str = "", band_estimate: fl
         _retrieve_grammar_rules(task),
     )
     return {**dict(zip(criteria, essay_results)), "grammar_rules": grammar_rules}
+
+
+def build_writing_evidence(
+    retrieved: dict[str, list],
+) -> tuple[dict[str, list[Evidence]], list[Evidence]]:
+    """Share one excerpt and the best observed relevance per document ID."""
+    catalog: dict[str, Evidence] = {}
+
+    def collect(items: list[ReassembledEssay] | list[SearchResult]) -> list[str]:
+        group: dict[str, None] = {}
+        for item in items:
+            if isinstance(item, ReassembledEssay):
+                evidence_id, source, limit = item.parent_id, "writing_samples", ESSAY_EXCERPT_LIMIT
+            else:
+                source = (
+                    BUILTIN_FALLBACK
+                    if item.metadata.get("origin") == BUILTIN_FALLBACK
+                    else "grammar_knowledge"
+                )
+                evidence_id, limit = item.id, GRAMMAR_RULE_EXCERPT_LIMIT
+
+            text = item.text.strip()[:limit].rstrip()
+            if not evidence_id or not text:
+                continue
+            evidence = catalog.get(evidence_id)
+            relevance = min(1.0, max(0.0, item.score))
+            if evidence is not None and evidence.source != source:
+                continue
+            if evidence is None or relevance > evidence.relevance:
+                evidence = Evidence(
+                    id=evidence_id,
+                    text=text,
+                    source=source,
+                    relevance=relevance,
+                )
+                catalog[evidence_id] = evidence
+            group[evidence_id] = None
+        return list(group)
+
+    ids_by_criterion = {
+        key: collect(retrieved.get(key, []))
+        for key in (*CRITERION_QUERIES, "grammar_rules")
+    }
+    by_criterion = {
+        key: [catalog[evidence_id] for evidence_id in ids]
+        for key, ids in ids_by_criterion.items()
+    }
+    return by_criterion, list(catalog.values())

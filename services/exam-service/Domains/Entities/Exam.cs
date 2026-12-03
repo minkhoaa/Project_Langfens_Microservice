@@ -29,6 +29,10 @@ public class Exam
     
     public string? ImageUrl { get; set; }  // Thumbnail/cover image URL
 
+    [MaxLength(128)] public string? SourceRunId { get; set; }
+    [MaxLength(64)] public string? ArtifactSha256 { get; set; }
+    [MaxLength(64)] public string? ApprovedRevisionSha256 { get; set; }
+
     public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
     public DateTime? UpdatedAt { get; set; }
 

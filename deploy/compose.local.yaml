@@ -7,6 +7,8 @@ services:
     env_file:
       - path: ./envs/gateway.env
         required: true
+    environment:
+      Gateway__InternalAuthSecret: ${GATEWAY_INTERNAL_AUTH_SECRET:?Set the shared gateway-to-AI secret}
     ports:
       - 5000:8080
     networks:
@@ -124,6 +126,13 @@ services:
     env_file:
       - path: ./envs/speaking.env
         required: false
+    environment:
+      AI_SERVICE_URL: http://ai-service:8080
+      Pronunciation__WorkerUrl: http://ai-service:8080
+      Pronunciation__ApiKey: ${PRONUNCIATION_INTERNAL_KEY:-}
+      Pronunciation__StoragePath: /app/.pronunciation-data
+    volumes:
+      - speaking_pronunciation:/app/.pronunciation-data
     expose:
       - "8080"
     ports:
@@ -485,6 +494,13 @@ services:
     env_file:
       - path: ./envs/ai.env
         required: false
+    environment:
+      GATEWAY_INTERNAL_AUTH_SECRET: ${GATEWAY_INTERNAL_AUTH_SECRET:?Set the shared gateway-to-AI secret}
+      REQUIRE_GATEWAY_AUTH: "true"
+      PRONUNCIATION_INTERNAL_KEY: ${PRONUNCIATION_INTERNAL_KEY:-}
+      ENS3_MODEL_DIR: /app/models/koel-ens3
+      HF_HUB_OFFLINE: "1"
+      TRANSFORMERS_OFFLINE: "1"
     ports:
       - "8092:8080"
     networks:
@@ -496,7 +512,19 @@ services:
       - "host.docker.internal:host-gateway"
     volumes:
       - ../data:/app/data:ro
+      - type: bind
+        source: ../services/ai-service/data/rag
+        target: /app/data/rag
+        read_only: true
+        bind:
+          create_host_path: false
       - ../models:/app/models:ro
+      - type: bind
+        source: ${ENS3_MODEL_HOST_DIR:-../services/ai-service/models/koel-ens3}
+        target: /app/models/koel-ens3
+        read_only: true
+        bind:
+          create_host_path: false
 
 
 networks:
@@ -504,6 +532,7 @@ networks:
     driver: bridge
 
 volumes:
+  speaking_pronunciation:
   auth_pgdata:
   attempt_pgdata:
   exam_pgdata:

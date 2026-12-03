@@ -1,140 +1,121 @@
-"""
-tests/test_speech_eval.py
-=========================
-Unit tests for the three composable functions in speech_eval_service.
-Does NOT require actual audio; tests with synthetic data where possible.
+"""Offline speech boundaries: text edits are not phoneme diagnoses; failures have no score."""
 
-Run:
-    pytest tests/test_speech_eval.py -v
-"""
+from unittest.mock import Mock
+import sys
 
-import io
-import struct
-import wave
-
+from fastapi import FastAPI
+from fastapi.testclient import TestClient
 import pytest
 
-
-# ---------------------------------------------------------------------------
-# Helpers
-# ---------------------------------------------------------------------------
-
-def _make_silent_wav(duration_s: float = 1.0, sample_rate: int = 16_000) -> bytes:
-    """Generate a minimal PCM WAV in memory (silence)."""
-    n_samples = int(duration_s * sample_rate)
-    buf = io.BytesIO()
-    with wave.open(buf, "wb") as wf:
-        wf.setnchannels(1)
-        wf.setsampwidth(2)  # 16-bit
-        wf.setframerate(sample_rate)
-        wf.writeframes(b"\x00\x00" * n_samples)
-    return buf.getvalue()
+from app.services.speech_eval_service import compare_text, compute_score
+from app.routers import speech_eval
 
 
-# ---------------------------------------------------------------------------
-# compare_text
-# ---------------------------------------------------------------------------
-
-from app.services.speech_eval_service import compare_text, WordError
-
-
-class TestCompareText:
-    def test_perfect_match(self):
-        errors = compare_text("hello world", "hello world")
-        assert errors == []
-
-    def test_missing_word(self):
-        errors = compare_text("hello", "hello world")
-        assert len(errors) == 1
-        assert errors[0].type == "missing"
-        assert errors[0].word == "world"
-
-    def test_incorrect_word(self):
-        errors = compare_text("hello earth", "hello world")
-        assert any(e.type == "incorrect" for e in errors)
-
-    def test_empty_target(self):
-        errors = compare_text("anything", "")
-        assert errors is None
-
-    def test_case_and_punctuation_ignored(self):
-        errors = compare_text("Hello, World!", "hello world")
-        assert errors == []
-
-    def test_all_missing(self):
-        errors = compare_text("", "hello world")
-        words = {e.word for e in errors}
-        assert "hello" in words
-        assert "world" in words
-        assert all(e.type == "missing" for e in errors)
+@pytest.mark.parametrize(("heard", "target", "expected"), [
+    ("hello world", "hello world", []),
+    ("hello", "hello world", [("world", "missing")]),
+    ("hello earth", "hello world", [("earth", "incorrect")]),
+    ("Hello, World!", "hello world", []),
+    ("", "hello world", [("hello", "missing"), ("world", "missing")]),
+    ("hello world today", "hello world", [("today", "incorrect")]),
+    ("we read books now", "we read read books", [("read", "missing"), ("now", "incorrect")]),
+])
+def test_text_alignment(heard, target, expected):
+    assert [(e.word, e.type) for e in compare_text(heard, target)] == expected
 
 
-# ---------------------------------------------------------------------------
-# compute_score
-# ---------------------------------------------------------------------------
-
-from app.services.speech_eval_service import compute_score
+def test_no_target_has_no_text_errors():
+    assert compare_text("anything", "") is None
 
 
-class TestComputeScore:
-    def test_score_range(self):
-        wav = _make_silent_wav()
-        score = compute_score(wav, "hello world", "hello world", [])
-        assert 0.0 <= score <= 1.0
-
-    def test_no_target_gives_none(self):
-        wav = _make_silent_wav()
-        score = compute_score(wav, "hello world", "", [])
-        assert score is None
-
-    def test_all_errors_lowers_score(self):
-        wav = _make_silent_wav()
-        errors = [
-            WordError(word="hello", type="missing"),
-            WordError(word="world", type="missing"),
-        ]
-        score = compute_score(wav, "", "hello world", errors)
-        assert score < 0.8  # penalised significantly
+def scorer(monkeypatch, *, result=None, error=None):
+    module = Mock()
+    module.evaluate_acoustic_pronunciation = Mock(return_value=result, side_effect=error)
+    monkeypatch.setitem(sys.modules, "app.services.pronunciation_scorer", module)
+    return module.evaluate_acoustic_pronunciation
 
 
-# ---------------------------------------------------------------------------
-# FastAPI endpoint integration (httpx TestClient)
-# ---------------------------------------------------------------------------
-
-from fastapi.testclient import TestClient
-from app.main import app
-
-client = TestClient(app)
+def test_acoustic_failure_never_becomes_one_or_a_text_only_score(monkeypatch):
+    scorer(monkeypatch, error=RuntimeError("model missing"))
+    assert compute_score(b"wav", "hello world", "hello world", []) is None
+    assert compute_score(b"wav", "hello world", force_acoustic=True) is None
 
 
-class TestEvaluateEndpoint:
-    def test_empty_file_rejected(self):
-        resp = client.post(
-            "/api/v1/speech/evaluate",
-            files={"audio": ("test.wav", b"", "audio/wav")},
-        )
-        assert resp.status_code == 422
+def test_text_differences_do_not_change_the_global_acoustic_estimate(monkeypatch):
+    fn = scorer(monkeypatch, result={"overall": .62})
+    assert compute_score(b"wav", "hello", "hello world", compare_text("hello", "hello world")) == .62
+    fn.assert_called_once_with(b"wav")
 
-    def test_valid_wav_no_target(self):
-        wav = _make_silent_wav()
-        resp = client.post(
-            "/api/v1/speech/evaluate",
-            files={"audio": ("test.wav", wav, "audio/wav")},
-        )
-        assert resp.status_code == 200
-        body = resp.json()
-        assert "transcript" in body
-        assert body.get("errors") is None
-        assert body.get("score") is None
 
-    def test_valid_wav_with_target(self):
-        wav = _make_silent_wav()
-        resp = client.post(
-            "/api/v1/speech/evaluate",
-            files={"audio": ("test.wav", wav, "audio/wav")},
-            data={"target": "hello world"},
-        )
-        assert resp.status_code == 200
-        body = resp.json()
-        for err in body["errors"]:
-            assert err["type"] in ("missing", "incorrect")
+def test_free_speech_legacy_evaluator_does_not_invent_a_score(monkeypatch):
+    fn = scorer(monkeypatch, result={"overall": .62})
+    assert compute_score(b"wav", "hello") is None
+    fn.assert_not_called()
+
+
+def test_nonfinite_model_result_is_unavailable(monkeypatch):
+    scorer(monkeypatch, result={"overall": float("nan")})
+    assert compute_score(b"wav", "hello", "hello") is None
+
+
+@pytest.fixture
+def client(monkeypatch):
+    monkeypatch.setattr(speech_eval, "transcribe_audio", lambda _: "hello world today")
+    monkeypatch.setattr(speech_eval, "compute_score", lambda *_: None)
+    app = FastAPI()
+    app.include_router(speech_eval.router, prefix="/api")
+    return TestClient(app)
+
+
+def test_empty_file_is_rejected(client):
+    assert client.post("/api/v1/speech/evaluate", files={"audio": ("test.wav", b"", "audio/wav")}).status_code == 422
+
+
+def test_text_differences_are_explicitly_not_acoustic_errors(client):
+    response = client.post("/api/v1/speech/evaluate", files={"audio": ("test.wav", b"wav", "audio/wav")},
+                           data={"target": "hello world"})
+    assert response.status_code == 200
+    result = response.json()
+    assert result["score"] is None
+    assert result["error_source"] == "asr_text_alignment"
+    assert result["errors"] == [{"word": "today", "type": "incorrect", "source": "asr_text_alignment"}]
+
+
+def test_missing_audio_or_language_criteria_cannot_create_a_roleplay_band():
+    from app.routers.speaking import _compute_heuristics
+    from app.schemas import RoleplayLLMOutput
+    text_only = RoleplayLLMOutput(agent_reply="Hello", fluency_score=.8, grammar_score=.8, lexical_score=.8, content_score=.8)
+    pronunciation, mode, band, _ = _compute_heuristics(text_only)
+    assert (pronunciation, mode, band) == (None, "none", None)
+    _, mode, band, _ = _compute_heuristics(RoleplayLLMOutput(agent_reply="Fallback reply"), acoustic_score=.8)
+    assert mode == "acoustic" and band is None
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("model_result", [{}, {"ob": 6, "fc": {"b": 6, "c": "test"}}])
+async def test_missing_grading_criteria_cannot_fall_back_to_band_six(monkeypatch, model_result):
+    from fastapi import HTTPException
+    from app.schemas import SpeakingGradeRequest
+    from app.services import grade_service
+    from unittest.mock import AsyncMock
+    monkeypatch.setattr(grade_service.settings, "use_local_lora", True)
+    monkeypatch.setattr(grade_service.qwen_service, "qwen_generate", AsyncMock(return_value=model_result))
+    report = {
+        "schema_version": "pronunciation-v2", "status": "completed",
+        "coverage": {"phones": 1, "phones_analyzed": 1},
+        "words": [{"text": "read", "status": "analyzed", "phones": [
+            {"index": 0, "status": "analyzed", "call": "C", "ipa": "r"},
+        ]}], "gaps": [],
+    }
+    request = SpeakingGradeRequest(task="Describe a book.", transcript="I read a book about animals.",
+                                   word_count=7, pronunciation_analysis=report)
+    with pytest.raises(HTTPException) as exc:
+        await grade_service.grade_speaking(request)
+    assert exc.value.status_code == 502
+
+
+def test_no_target_has_no_missing_word_claims(client):
+    response = client.post("/api/v1/speech/evaluate", files={"audio": ("test.wav", b"wav", "audio/wav")})
+    assert response.status_code == 200
+    assert response.json()["errors"] is None
+    assert response.json()["score"] is None

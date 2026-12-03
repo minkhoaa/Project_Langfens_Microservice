@@ -1,3 +1,4 @@
+using exam_service.Features.Exams.AdminEndpoint.ExamEndpoint;
 using exam_service.Contracts.Exams;
 using exam_service.Domains.Entities;
 using exam_service.Infrastructure.Persistence;
@@ -17,94 +18,67 @@ public interface IAdminOptionService
 
 public class AdminOptionService(ExamDbContext db) : IAdminOptionService
 {
-    public async Task<IResult> AddAsync(DtoAdmin.AdminOptionUpsert dto, CancellationToken token)
-    {
-        await using var tx = await db.Database.BeginTransactionAsync(token);
-        try
+    public Task<IResult> AddAsync(DtoAdmin.AdminOptionUpsert dto, CancellationToken token) =>
+        ExamRevision.WriteAsync(db, async () =>
         {
-            var existedQuestion = await db.ExamQuestions.AsNoTracking()
-                .FirstOrDefaultAsync(x => x.Id == dto.QuestionId, token);
-            if (existedQuestion == null)
-                return Results.NotFound(new ApiResultDto(false, "Question not found", null!));
+            var examId = await Owner(dto.QuestionId, token);
+            if (examId == null) return Results.NotFound(new ApiResultDto(false, "Question not found", null!));
 
-            // maxIdx phải lấy từ ExamOptions theo QuestionId, chọn cột Idx
-            var maxIdx = await db.ExamOptions.AsNoTracking()
-                .Where(x => x.QuestionId == dto.QuestionId)
-                .Select(x => (int?)x.Idx)
-                .MaxAsync(token) ?? 0;
-
-            var desired = dto.Idx ?? maxIdx + 1;
-            if (desired < 1) desired = 1;
-            if (desired > maxIdx + 1) desired = maxIdx + 1;
-
-            // nếu chèn giữa, dịch các option phía sau
+            var maxIdx = await db.ExamOptions.AsNoTracking().Where(x => x.QuestionId == dto.QuestionId)
+                .Select(x => (int?)x.Idx).MaxAsync(token) ?? 0;
+            var desired = Math.Clamp(dto.Idx ?? maxIdx + 1, 1, maxIdx + 1);
             if (desired <= maxIdx)
             {
-                await db.ExamOptions
-                    .Where(x => x.QuestionId == dto.QuestionId && x.Idx >= desired)
-                    .ExecuteUpdateAsync(q => q.SetProperty(x => x.Idx, x => x.Idx + 1), token);
+                var shifted = await db.ExamOptions.Where(x => x.QuestionId == dto.QuestionId && x.Idx >= desired).ToListAsync(token);
+                foreach (var option in shifted) option.Idx++;
             }
 
             var newOption = new ExamOption
             {
-                QuestionId = dto.QuestionId,
-                Idx = desired,
-                IsCorrect = dto.IsCorrect,
-                ContentMd = dto.ContentMd,
-                ImageUrl = dto.ImageUrl,
-                AltText = dto.AltText
+                QuestionId = dto.QuestionId, Idx = desired, IsCorrect = dto.IsCorrect,
+                ContentMd = dto.ContentMd, ImageUrl = dto.ImageUrl, AltText = dto.AltText
             };
-
             db.ExamOptions.Add(newOption);
+            await ExamRevision.InvalidateAsync(db, token, examId.Value);
             await db.SaveChangesAsync(token);
-            await tx.CommitAsync(token);
-
             return Results.Ok(new ApiResultDto(true, "Added option successfully", newOption));
-        }
-        catch (Exception e)
-        {
-            await tx.RollbackAsync(token);
-            return Results.BadRequest(new ApiResultDto(false, e.Message, null!));
-        }
-    }
+        }, token);
 
-    public async Task<IResult> UpdateAsync(Guid id, DtoAdmin.AdminOptionUpdate dto, CancellationToken token)
-    {
-        try
+    public Task<IResult> UpdateAsync(Guid id, DtoAdmin.AdminOptionUpdate dto, CancellationToken token) =>
+        ExamRevision.WriteAsync(db, async () =>
         {
-            var effected = await db.ExamOptions
-                .Where(x => x.Id == id)
-                .ExecuteUpdateAsync(opt => opt
-                    .SetProperty(x => x.QuestionId, dto.QuestionId)
-                    .SetProperty(x => x.Idx, dto.Idx)
-                    .SetProperty(x => x.ContentMd, dto.ContentMd)
-                    .SetProperty(x => x.IsCorrect, dto.IsCorrect)
-                    .SetProperty(x => x.ImageUrl, dto.ImageUrl)
-                    .SetProperty(x => x.AltText, dto.AltText), token);
+            var option = await db.ExamOptions.SingleOrDefaultAsync(x => x.Id == id, token);
+            if (option == null) return Results.Ok(new ApiResultDto(true, "Updated 0 row", null!));
+            var previousExam = await Owner(option.QuestionId, token);
+            var examId = dto.QuestionId == option.QuestionId ? previousExam : await Owner(dto.QuestionId, token);
+            if (previousExam == null || examId == null)
+                return Results.BadRequest(new ApiResultDto(false, "Question not found", null!));
 
-            return Results.Ok(new ApiResultDto(true, $"Updated {effected} row", null!));
-        }
-        catch (Exception e)
-        {
-            return Results.BadRequest(new ApiResultDto(false, e.Message, null!));
-        }
-    }
+            option.QuestionId = dto.QuestionId;
+            option.Idx = dto.Idx ?? option.Idx;
+            option.ContentMd = dto.ContentMd;
+            option.IsCorrect = dto.IsCorrect;
+            option.ImageUrl = dto.ImageUrl;
+            option.AltText = dto.AltText;
+            await ExamRevision.InvalidateAsync(db, token, previousExam.Value, examId.Value);
+            await db.SaveChangesAsync(token);
+            return Results.Ok(new ApiResultDto(true, "Updated 1 row", null!));
+        }, token);
 
-    public async Task<IResult> DeleteAsync(Guid id, CancellationToken token)
-    {
-        try
+    public Task<IResult> DeleteAsync(Guid id, CancellationToken token) =>
+        ExamRevision.WriteAsync(db, async () =>
         {
-            var effected = await db.ExamOptions
-                .Where(x => x.Id == id)
-                .ExecuteDeleteAsync(token);
+            var option = await db.ExamOptions.SingleOrDefaultAsync(x => x.Id == id, token);
+            if (option == null) return Results.Ok(new ApiResultDto(true, "Deleted 0 row", null!));
+            var examId = await Owner(option.QuestionId, token);
+            db.ExamOptions.Remove(option);
+            if (examId.HasValue) await ExamRevision.InvalidateAsync(db, token, examId.Value);
+            await db.SaveChangesAsync(token);
+            return Results.Ok(new ApiResultDto(true, "Deleted 1 row", null!));
+        }, token);
 
-            return Results.Ok(new ApiResultDto(true, $"Deleted {effected} row", null!));
-        }
-        catch (Exception e)
-        {
-            return Results.BadRequest(new ApiResultDto(false, e.Message, null!));
-        }
-    }
+    private Task<Guid?> Owner(Guid questionId, CancellationToken token) =>
+        db.ExamQuestions.Where(q => q.Id == questionId).Select(q => (Guid?)q.Section.ExamId).SingleOrDefaultAsync(token);
 
     public async Task<IResult> GetByQuestionIdAsync(Guid questionId, CancellationToken token)
     {

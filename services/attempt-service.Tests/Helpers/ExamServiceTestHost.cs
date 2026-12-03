@@ -3,6 +3,11 @@ using System.Security.Claims;
 using System.Security.Cryptography;
 using System.Text;
 using exam_service.Domains.Entities;
+using exam_service.Features.Exams.AdminEndpoint;
+using exam_service.Features.Exams.AdminEndpoint.ExamEndpoint;
+using exam_service.Features.Exams.AdminEndpoint.OptionEndpoint;
+using exam_service.Features.Exams.AdminEndpoint.QuestionEndpoint;
+using exam_service.Features.Exams.AdminEndpoint.SectionEndpoint;
 using exam_service.Features.Exams.InternalEndpoint;
 using exam_service.Features.Exams.PublicEndpoint;
 using exam_service.Features.QuestionBank;
@@ -50,6 +55,10 @@ internal sealed class ExamServiceTestHost : IAsyncDisposable
         builder.Services.AddScoped<IInternalExamService, InternalExamService>();
         builder.Services.AddScoped<IExamService, exam_service.Features.Exams.PublicEndpoint.ExamService>();
         builder.Services.AddScoped<IQuestionBankService, QuestionBankService>();
+        builder.Services.AddScoped<IAdminExamService, AdminExamService>();
+        builder.Services.AddScoped<IAdminSectionService, AdminSectionService>();
+        builder.Services.AddScoped<IAdminQuestionService, AdminQuestionService>();
+        builder.Services.AddScoped<IAdminOptionService, AdminOptionService>();
         builder.Services.AddGrpc();
         var signingKey = Convert.ToBase64String(RandomNumberGenerator.GetBytes(64));
         builder.Services.AddLangfensAuth(key => key switch
@@ -67,6 +76,10 @@ internal sealed class ExamServiceTestHost : IAsyncDisposable
         app.MapPublicExamEndpoints();
         app.MapGrpcService<ExamInternalGrpcService>().RequireAuthorization(InternalExamAccess.Policy);
         app.MapQuestionBankEndpoints();
+        app.MapAdminExamEndpoint();
+        app.MapAdminSectionEndpoint();
+        app.MapAdminQuestionEndpoint();
+        app.MapAdminOptionEndpoint();
         var exam = Paper();
         if (!grouped)
         {

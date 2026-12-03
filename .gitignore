@@ -20,6 +20,7 @@ deploy/envs/**
 /.gsd/
 /.generation/
 /benchmarks/runs/
+/research/eval-reports/rq2-blind-pack/
 **/test-results/
 **/.pytest_cache/
 # ------------------------------
@@ -113,8 +114,9 @@ frontend/**
 .fake
 services/email-sender-nest/.prettierrc
 services/speaking-service/Helper/whisper/models/*.bin
-# All appsettings.Development.json across the project
+# Local settings may hold secrets; Gateway's tracked development overlay contains routes only.
 **/appsettings.Development.json
+!gateway/api-gateway/appsettings.Development.json
 # Python virtual environments
 **/.venv/
 **/venv/
@@ -140,13 +142,21 @@ services/speaking-service/Helper/whisper/models/*.bin
 # ------------------------------
 # Keep: deploy/seeds/*.sql (final output)
 # Keep: scripts/pipeline_v2/*.py (pipeline code)
-# Exclude: ALL data/ directories (can regenerate)
+# Exclude regenerable data directories; ship the authored AI knowledge base.
 
-# All data directories (regenerable)
 data/
 !services/ai-service/app/data/
 !services/ai-service/app/data/scenarios/
 !services/ai-service/app/data/scenarios/*.json
+!services/ai-service/data/
+services/ai-service/data/*
+!services/ai-service/data/rag/
+services/ai-service/data/rag/*
+!services/ai-service/data/rag/grammar_knowledge.jsonl
+!services/ai-service/data/rag/writing_samples.jsonl
+!services/ai-service/data/rag/reading_samples.jsonl
+!services/ai-service/data/rag/listening_samples.jsonl
+!services/ai-service/data/rag/MANIFEST.json
 
 # Cleaned text (can regenerate)
 data/cleaned/
@@ -196,5 +206,8 @@ models/**/*.pth
 !**/wwwroot/uploads/**/.gitkeep
 models/**/*.ckpt
 models/**/*.bin
+
+# Private pronunciation recordings and temporary decoder files.
+**/.pronunciation-data/
 
 

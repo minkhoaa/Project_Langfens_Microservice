@@ -2,6 +2,8 @@ from typing import TYPE_CHECKING, List, Literal, Optional
 
 from pydantic import BaseModel, Field
 
+from app.schemas.rag_feedback import Evidence
+
 if TYPE_CHECKING:
     from app.schemas.rag_feedback import RagFeedbackEnvelope
 else:
@@ -100,11 +102,12 @@ class RoleplayTurnResponse(BaseModel):
 # ---------------------------------------------------------------------------
 
 class WordErrorItem(BaseModel):
-    """Single pronunciation error from the speech evaluator."""
-    word: str = Field(..., description="The word that was mispronounced or missed")
+    """Legacy ASR/reference difference, not a verified acoustic error."""
+    word: str = Field(..., description="Word involved in an ASR/reference difference")
     type: Literal["missing", "incorrect"] = Field(
-        ..., description="'incorrect' = mispronounced, 'missing' = skipped"
+        ..., description="Legacy labels for text alignment; neither proves a pronunciation error"
     )
+    source: Literal["asr_text_alignment"] = "asr_text_alignment"
 
 
 class RoleplayTurnWithSpeechRequest(BaseModel):
@@ -151,15 +154,15 @@ class RoleplayTurnWithSpeechResponse(BaseModel):
     pronunciation_score: Optional[float] = Field(
         default=None, ge=0.0, le=1.0,
         description=(
-            "The pronunciation score. In target-based mode, this is a real WER-based acoustic score. "
-            "In free-form mode, this is a heuristic approximation derived from LLM signals."
+            "Optional global acoustic estimate from server-side audio scoring, not a phoneme diagnosis. "
+            "Null when no acoustic result is available; text quality is not substituted."
         )
     )
     pronunciation_mode: Optional[Literal["acoustic", "heuristic", "none"]] = Field(
         default=None,
         description=(
-            "'acoustic' = real WER-based score (target-based mode). "
-            "'heuristic' = proxy derived from LLM evaluation signals (free-form mode). "
+            "'acoustic' = global audio model estimate, not WER or an identified sound error. "
+            "'heuristic' is a legacy wire value, no longer emitted for missing audio evidence. "
             "'none' = no pronunciation data available."
         ),
     )
@@ -290,6 +293,10 @@ class GrammarExplainRequest(BaseModel):
     context: str = Field(..., description="Surrounding context for the error")
     correct_form: str = Field(..., description="What the correct form should be")
     language: Literal["en-GB", "en-US"] = "en-GB"
+    edit_id: str | None = None
+
+
+GrammarEvidenceStatus = Literal["grounded", "insufficient_evidence", "kb_unavailable"]
 
 
 class GrammarExplainResponse(BaseModel):
@@ -298,6 +305,8 @@ class GrammarExplainResponse(BaseModel):
     correct_form: str
     examples: list[str]
     category: Literal["tense", "subject-verb", "word-order", "article", "preposition", "pronoun", "collocation", "other"]
+    citations: list[Evidence] = Field(default_factory=list)
+    evidence_status: GrammarEvidenceStatus = "insufficient_evidence"
 
 
 class GrammarBatchExplainRequest(BaseModel):
@@ -305,10 +314,19 @@ class GrammarBatchExplainRequest(BaseModel):
     max_concurrent: int = Field(default=8, ge=1, le=10)
 
 
+class GrammarBatchItemResult(BaseModel):
+    edit_id: str
+    error_text: str
+    status: Literal["ok", "failed"]
+    result: GrammarExplainResponse | None = None
+    error: str | None = None
+
+
 class GrammarBatchExplainResponse(BaseModel):
     results: list[GrammarExplainResponse]
     failed_count: int
     total_count: int
+    items: list[GrammarBatchItemResult] = Field(default_factory=list)
 
 
 # Grammar Detect Schemas (extracts errors from raw essay)
@@ -316,6 +334,9 @@ class GrammarErrorItem(BaseModel):
     error_text: str = Field(..., description="The exact erroneous phrase, verbatim from the essay")
     context: str = Field(..., description="The full sentence containing the error")
     correct_form: str = Field(..., description="The corrected version of error_text")
+    edit_id: str = ""
+    span_start: int | None = Field(default=None, description="Zero-based character offset in the essay")
+    span_end: int | None = Field(default=None, description="Exclusive character end offset in the essay")
 
 
 class GrammarDetectRequest(BaseModel):
@@ -328,14 +349,41 @@ class GrammarDetectResponse(BaseModel):
     errors: list[GrammarErrorItem]
 
 
+class GrammarBatchDetectItem(BaseModel):
+    case_id: str | None = None
+    essay: str = Field(..., min_length=1, max_length=10000, description="Raw essay text to analyse")
+    task: Optional[str] = Field(default=None, description="Optional task prompt for context")
+    max_errors: int = Field(default=20, ge=1, le=50, description="Maximum number of errors to return")
+
+
+class GrammarBatchDetectRequest(BaseModel):
+    items: list[GrammarBatchDetectItem] = Field(..., min_length=1, max_length=50)
+    chunk_size: int = Field(default=6, ge=1, le=10)
+
+
+class GrammarBatchDetectItemResult(BaseModel):
+    case_id: str
+    status: Literal["ok", "failed"]
+    errors: list[GrammarErrorItem] = Field(default_factory=list)
+    error: str | None = None
+    http_status: int | None = None
+
+
+class GrammarBatchDetectResponse(BaseModel):
+    items: list[GrammarBatchDetectItemResult] = Field(default_factory=list)
+    failed_count: int
+    total_count: int
+
+
 # ---------------------------------------------------------------------------
 # Speaking Grading Schemas
 # ---------------------------------------------------------------------------
 
 class SpeakingGradeRequest(BaseModel):
     task: str = Field(..., min_length=5, max_length=2000, description="Question/prompt text")
-    transcript: str = Field(..., min_length=10, max_length=3000, description="Whisper-transcribed answer")
+    transcript: str = Field(..., min_length=1, max_length=6000, description="Whisper-transcribed answer")
     word_count: int = Field(..., ge=0, description="Pre-computed word count")
+    pronunciation_analysis: dict | None = None
 
 
 class SpeakingCriterionResult(BaseModel):
@@ -352,6 +400,8 @@ class SpeakingGradeResponse(BaseModel):
     s: list[str] = Field(default_factory=list, description="3-5 improvement suggestions")
     p: str = Field(default="", description="Improved answer example")
     raw_llm_json: str | None = Field(default=None, description="Raw LLM JSON for debugging")
+    model: str | None = None
+    model_provider: str | None = None
 # ---------------------------------------------------------------------------
 # Internal / Orchestration Schemas
 # ---------------------------------------------------------------------------

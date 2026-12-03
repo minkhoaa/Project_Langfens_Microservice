@@ -1,3 +1,4 @@
+using exam_service.Features.Exams.AdminEndpoint.ExamEndpoint;
 using exam_service.Contracts.Exams;
 using exam_service.Domains.Entities;
 using exam_service.Infrastructure.Persistence;
@@ -23,94 +24,67 @@ public interface IAdminSectionService
 
 public class AdminSectionService(ExamDbContext context) : IAdminSectionService
 {
-    public async Task<IResult> AddAsync(DtoAdmin.AdminSectionUpsert dto, CancellationToken token)
-    {
-        var existedExam = context.Exams.AsNoTracking().FirstOrDefault(exam => exam.Id == dto.ExamId);
-        if (existedExam == null) return Results.NotFound(new ApiResultDto(false, "Not found", null!));
-
-        await using var transaction = await context.Database.BeginTransactionAsync(token);
-        try
+    public Task<IResult> AddAsync(DtoAdmin.AdminSectionUpsert dto, CancellationToken token) =>
+        ExamRevision.WriteAsync(context, async () =>
         {
+            if (!await context.Exams.AnyAsync(exam => exam.Id == dto.ExamId, token))
+                return Results.NotFound(new ApiResultDto(false, "Not found", null!));
+
             var maxIdx = await context.ExamSections.AsNoTracking().Where(x => x.ExamId == dto.ExamId)
                 .Select(x => (int?)x.Idx).MaxAsync(token) ?? 0;
-            var desired = dto.Idx ?? maxIdx + 1;
-            if (desired < 1) desired = 1;
-            if (desired > maxIdx + 1) desired = maxIdx + 1;
+            var desired = Math.Clamp(dto.Idx ?? maxIdx + 1, 1, maxIdx + 1);
             if (desired <= maxIdx)
             {
-                await context.ExamSections.Where(x => x.ExamId == dto.ExamId && x.Idx >= desired)
-                    .ExecuteUpdateAsync(x => x.SetProperty(section => section.Idx, section => section.Idx + 1), token);
+                var shifted = await context.ExamSections.Where(x => x.ExamId == dto.ExamId && x.Idx >= desired).ToListAsync(token);
+                foreach (var section in shifted) section.Idx++;
             }
 
             var sec = new ExamSection
             {
-                ExamId = dto.ExamId,
-                Idx = desired,
-                InstructionsMd = dto.InstructionsMd,
-                PassageMd = dto.PassageMd,
-                Title = dto.Title,
-                AudioUrl = dto.AudioUrl,
-                TranscriptMd = dto.TranscriptMd
+                ExamId = dto.ExamId, Idx = desired, Title = dto.Title, InstructionsMd = dto.InstructionsMd,
+                PassageMd = dto.PassageMd, AudioUrl = dto.AudioUrl, TranscriptMd = dto.TranscriptMd
             };
             context.ExamSections.Add(sec);
-            var now = DateTime.UtcNow;
-            await context.Exams.Where(x => x.Id == dto.ExamId)
-                .ExecuteUpdateAsync(
-                    s => s.SetProperty(e => e.UpdatedAt, now),
-                    token);
+            await ExamRevision.InvalidateAsync(context, token, dto.ExamId);
+            sec.Exam.UpdatedAt = DateTime.UtcNow;
             await context.SaveChangesAsync(token);
-            await transaction.CommitAsync(token);
-            return Results.Ok(new ApiResultDto(true, "Added successfully", sec));
-        }
-        catch (Exception e)
-        {
-            await transaction.RollbackAsync(token);
-            return Results.BadRequest(new ApiResultDto(false, e.Message, null!));
-        }
-    }
+            return Results.Ok(new ApiResultDto(true, "Added successfully", new
+            {
+                sec.Id, sec.ExamId, sec.Idx, sec.Title, sec.InstructionsMd, sec.PassageMd, sec.AudioUrl, sec.TranscriptMd
+            }));
+        }, token);
 
-    public async Task<IResult> UpdateAync(DtoAdmin.AdminSectionUpdate dto, Guid id, CancellationToken token)
-    {
-        try
+    public Task<IResult> UpdateAync(DtoAdmin.AdminSectionUpdate dto, Guid id, CancellationToken token) =>
+        ExamRevision.WriteAsync(context, async () =>
         {
-            var targetExamId = dto.ExamId;
-            var targetIdx = dto.Idx;
-            var targetTitle = dto.Title;
-            var targetInstructions = dto.InstructionsMd;
+            var section = await context.ExamSections.SingleOrDefaultAsync(x => x.Id == id, token);
+            if (section == null) return Results.Ok(new ApiResultDto(true, "Update 0", null!));
+            var previousExam = section.ExamId;
+            if (previousExam != dto.ExamId && !await context.Exams.AnyAsync(e => e.Id == dto.ExamId, token))
+                return Results.BadRequest(new ApiResultDto(false, "Exam not found", null!));
 
-            var effectedRow = await context.ExamSections.Where(section => section.Id == id)
-                .ExecuteUpdateAsync(
-                    section => section
-                        .SetProperty(s => s.ExamId, dto.ExamId)
-                        .SetProperty(s => s.Idx, dto.Idx)
-                        .SetProperty(s => s.Title, dto.Title)
-                        .SetProperty(s => s.InstructionsMd, dto.InstructionsMd)
-                        .SetProperty(s => s.PassageMd, dto.PassageMd)
-                        .SetProperty(s => s.AudioUrl, dto.AudioUrl)
-                        .SetProperty(s => s.TranscriptMd, dto.TranscriptMd),
-                    token);
+            section.ExamId = dto.ExamId;
+            section.Idx = dto.Idx ?? section.Idx;
+            section.Title = dto.Title;
+            section.InstructionsMd = dto.InstructionsMd;
+            section.PassageMd = dto.PassageMd;
+            section.AudioUrl = dto.AudioUrl;
+            section.TranscriptMd = dto.TranscriptMd;
+            await ExamRevision.InvalidateAsync(context, token, previousExam, dto.ExamId);
+            await context.SaveChangesAsync(token);
+            return Results.Ok(new ApiResultDto(true, "Update 1", null!));
+        }, token);
 
-            return Results.Ok(new ApiResultDto(true, $"Update {effectedRow}", null!));
-        }
-        catch (Exception e)
+    public Task<IResult> DeleteAsync(Guid id, CancellationToken token) =>
+        ExamRevision.WriteAsync(context, async () =>
         {
-            return Results.BadRequest(new ApiResultDto(false, e.Message, null!));
-        }
-    }
-
-    public async Task<IResult> DeleteAsync(Guid id, CancellationToken token)
-    {
-        try
-        {
-            var deletedRow = await context.ExamSections.Where(x => x.Id == id)
-                .ExecuteDeleteAsync(token);
-            return Results.Ok(new ApiResultDto(true, $"Deleted {deletedRow}", null!));
-        }
-        catch (Exception e)
-        {
-            return Results.BadRequest(new ApiResultDto(false, e.Message, null!));
-        }
-    }
+            var section = await context.ExamSections.SingleOrDefaultAsync(x => x.Id == id, token);
+            if (section == null) return Results.Ok(new ApiResultDto(true, "Deleted 0", null!));
+            context.ExamSections.Remove(section);
+            await ExamRevision.InvalidateAsync(context, token, section.ExamId);
+            await context.SaveChangesAsync(token);
+            return Results.Ok(new ApiResultDto(true, "Deleted 1", null!));
+        }, token);
 
     public async Task<IResult> GetByExamIdAsync(Guid examId, CancellationToken token)
     {

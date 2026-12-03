@@ -1,9 +1,11 @@
 """Regression tests for the env_file resolution in app.config."""
 from __future__ import annotations
 
-import os
 from pathlib import Path
 
+import pytest
+
+from app import config
 from app.config import Settings
 
 
@@ -15,12 +17,17 @@ def test_env_file_path_is_relative_or_overridable():
     )
 
 
-def test_env_file_resolves_relative_to_repo():
-    """The resolved env_file should point at deploy/envs/ai.env in the repo."""
-    resolved = Settings.Config.env_file
-    assert resolved.endswith("deploy/envs/ai.env"), (
-        f"env_file should end with deploy/envs/ai.env, got {resolved}"
-    )
+@pytest.mark.parametrize("env_file_exists", (True, False))
+def test_env_file_resolves_relative_to_repo(monkeypatch, tmp_path, env_file_exists):
+    """Resolve the repo env file if present; clean worktrees omit the ignored file."""
+    repo = tmp_path / "repo"
+    env_file = repo / "deploy" / "envs" / "ai.env"
+    if env_file_exists:
+        env_file.parent.mkdir(parents=True)
+        env_file.write_text("ENVIRONMENT=test\n")
+    monkeypatch.setattr(config, "__file__", str(repo / "services" / "ai-service" / "app" / "config.py"))
+    monkeypatch.delenv("AI_SERVICE_ENV_FILE", raising=False)
+    assert Settings.Config._resolve_env_file() == (str(env_file) if env_file_exists else "")
 
 
 def test_env_file_can_be_overridden_via_env_var(monkeypatch, tmp_path):
@@ -32,11 +39,7 @@ def test_env_file_can_be_overridden_via_env_var(monkeypatch, tmp_path):
     fake = tmp_path / "fake.env"
     fake.write_text("OLLAMA_MODEL=test-override\n")
     monkeypatch.setenv("AI_SERVICE_ENV_FILE", str(fake))
-    # Re-evaluate the same expression that config.py uses for env_file:
-    resolved = os.getenv(
-        "AI_SERVICE_ENV_FILE",
-        str(Path("app/config.py").resolve().parents[3] / "deploy" / "envs" / "ai.env"),
-    )
+    resolved = Settings.Config._resolve_env_file()
     assert resolved == str(fake)
 
 

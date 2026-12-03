@@ -1,0 +1,27 @@
+{
+  "version": "1.0.0",
+  "provenance": "Original study material authored for Langfens: grammar rules and examples, IELTS-style prompts and sample responses, and reading and listening strategy guides. Task 1 source data are fictional. No official test material or golden evaluation essays were reproduced. Writing bands and reading band signals are editorial estimates, not official scores; lower-band writing samples intentionally retain learner errors.",
+  "license": "Original Langfens project content. No third-party material is included, and this manifest grants no separate redistribution license.",
+  "collections": {
+    "grammar_knowledge": {
+      "file": "grammar_knowledge.jsonl",
+      "record_count": 48,
+      "sha256": "d8d8b7ad3bc58f2b7307742c31732e7e3c79fda88287d3720a3f6fc62ea17fbe"
+    },
+    "writing_samples": {
+      "file": "writing_samples.jsonl",
+      "record_count": 64,
+      "sha256": "a7ddcd531de796cfa0167763e4c120807905473b6a95c137f9fe03c30c9dde6c"
+    },
+    "reading_samples": {
+      "file": "reading_samples.jsonl",
+      "record_count": 12,
+      "sha256": "487fa54db357a090befd67714d4fae0e3169a8453524bed9ee05479b38608a89"
+    },
+    "listening_samples": {
+      "file": "listening_samples.jsonl",
+      "record_count": 8,
+      "sha256": "2b2fc33ce4d50172dbbc4a84b4bc3473b4ab5bd1f0ab296c2c40b9c699ee150a"
+    }
+  }
+}

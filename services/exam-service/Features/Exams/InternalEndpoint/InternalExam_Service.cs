@@ -4,12 +4,13 @@ using Microsoft.EntityFrameworkCore;
 using Shared.ExamDto.Contracts;
 using exam_service.Application.Common;
 using exam_service.Domains.Entities;
+using Shared.ExamDto.Contracts.Exam.Enums;
 
 namespace exam_service.Features.Exams.InternalEndpoint;
 
 public interface IInternalExamService
 {
-    Task<IResult> GetByExamIdAsync(Guid examId, CancellationToken token, bool showAnswer);
+    Task<IResult> GetByExamIdAsync(Guid examId, CancellationToken token, bool showAnswer, bool allowDraft);
 }
 
 public class InternalExamService : IInternalExamService
@@ -17,14 +18,14 @@ public class InternalExamService : IInternalExamService
     private readonly ExamDbContext _context;
     public InternalExamService(ExamDbContext context) => _context = context;
 
-    public async Task<IResult> GetByExamIdAsync(Guid examId, CancellationToken token, bool showAnswer)
+    public async Task<IResult> GetByExamIdAsync(Guid examId, CancellationToken token, bool showAnswer, bool allowDraft)
     {
         try
         {
             var exam = await _context.Exams.AsNoTracking()
                 .Include(x => x.Sections).ThenInclude(s => s.Questions).ThenInclude(q => q.Options)
                 .Include(x => x.Sections).ThenInclude(s => s.QuestionGroups)
-                .FirstOrDefaultAsync(x => x.Id == examId, token);
+                .FirstOrDefaultAsync(x => x.Id == examId && (allowDraft || x.Status == ExamStatus.Published), token);
             if (exam == null)
                 return Results.NotFound(new ApiResultDto(false, "Not found", null!));
 

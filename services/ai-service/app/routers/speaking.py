@@ -1,8 +1,11 @@
 import asyncio
+import hmac
 import logging
+import os
 from typing import Optional
 
-from fastapi import APIRouter, File, Form, HTTPException, UploadFile, status
+from fastapi import APIRouter, File, Form, HTTPException, Request, UploadFile, status
+from pydantic import Field
 
 from app.schemas import (
     RoleplayLLMOutput,
@@ -29,8 +32,6 @@ from app.services.speaking_memory_service import (
     summarise_memory_for_prompt,
 )
 from app.services.heuristic_eval_service import (
-    PRONUNCIATION_MODE,
-    compute_heuristic_pronunciation,
     compute_overall_speaking_band,
     enforce_consistency,
 )
@@ -48,6 +49,41 @@ router = APIRouter(prefix="/v1/speaking/roleplay")
 _MAX_AUDIO_BYTES = 25 * 1024 * 1024  # 25 MB hard limit
 
 
+class _StartPayload(RoleplayStartRequest):
+    user_id: str | None = Field(default=None, max_length=128)
+
+
+class _TurnPayload(RoleplayTurnRequest):
+    user_id: str | None = Field(default=None, max_length=128)
+
+
+class _SpeechTurnPayload(RoleplayTurnWithSpeechRequest):
+    user_id: str | None = Field(default=None, max_length=128)
+
+
+def _resolve_authenticated_user_id(request: Request, claimed_user_id: str | None) -> str:
+    trusted_ids = request.headers.getlist("X-Authenticated-User-Id")
+    if trusted_ids:
+        secret = os.getenv("GATEWAY_INTERNAL_AUTH_SECRET")
+        supplied_secrets = request.headers.getlist("X-Gateway-Internal-Secret")
+        if secret and (len(supplied_secrets) != 1 or not hmac.compare_digest(
+            secret.encode(), supplied_secrets[0].encode()
+        )):
+            raise HTTPException(status_code=403, detail="Unverified gateway identity")
+        if len(trusted_ids) != 1 or not trusted_ids[0].strip() or "," in trusted_ids[0]:
+            raise HTTPException(status_code=403, detail="Invalid gateway identity")
+        if claimed_user_id is not None and claimed_user_id != trusted_ids[0]:
+            raise HTTPException(status_code=403, detail="User ID mismatch with authenticated identity")
+        return trusted_ids[0]
+
+    if (os.getenv("REQUIRE_GATEWAY_AUTH", "false").lower() == "true"
+            or os.getenv("ENVIRONMENT", "").lower() == "production"):
+        raise HTTPException(status_code=401, detail="Gateway authentication required")
+    if not claimed_user_id or not claimed_user_id.strip():
+        raise HTTPException(status_code=422, detail="User ID is required")
+    return claimed_user_id
+
+
 # ---------------------------------------------------------------------------
 # Heuristic scoring helper
 # ---------------------------------------------------------------------------
@@ -55,7 +91,7 @@ _MAX_AUDIO_BYTES = 25 * 1024 * 1024  # 25 MB hard limit
 def _compute_heuristics(
     llm: "RoleplayLLMOutput",
     acoustic_score: "Optional[float]" = None,
-) -> "tuple[Optional[float], str, Optional[float]]":
+) -> "tuple[Optional[float], str, Optional[float], Optional[float]]":
     """
     Compute heuristic pronunciation score, pronunciation_mode, and overall band.
 
@@ -82,25 +118,12 @@ def _compute_heuristics(
             fluency_score=llm.fluency_score,
             heuristic_pronunciation_score=acoustic_score,
             off_topic=llm.off_topic,
-        )
-        llm.feedback.pronunciation = f"Acoustic pronunciation score: {acoustic_score:.2f}."
+        ) if all(value is not None for value in (llm.content_score, llm.grammar_score, llm.lexical_score, llm.fluency_score)) else None
+        llm.feedback.pronunciation = f"Global acoustic estimate: {acoustic_score:.2f}. This does not identify a particular word or sound error."
     else:
-        # Free-form mode — derive heuristic pronunciation from LLM signals
-        pron_heuristic = compute_heuristic_pronunciation(
-            fluency_score=llm.fluency_score,
-            grammar_score=llm.grammar_score,
-            lexical_score=llm.lexical_score,
-        )
-        pron_mode = PRONUNCIATION_MODE  # "heuristic"
-        band = compute_overall_speaking_band(
-            content_score=enforced_content,
-            grammar_score=llm.grammar_score,
-            lexical_score=llm.lexical_score,
-            fluency_score=llm.fluency_score,
-            heuristic_pronunciation_score=pron_heuristic,
-            off_topic=llm.off_topic,
-        )
-        llm.feedback.pronunciation = f"(Heuristic / Approximate) Based on your fluency and accuracy, your pronunciation proxy score is {pron_heuristic:.2f}. For detailed word-level acoustic feedback, please try a target-based read-aloud task."
+        # Text quality cannot establish how a learner pronounced the recording.
+        pron_heuristic, pron_mode, band = None, "none", None
+        llm.feedback.pronunciation = "No audio-backed pronunciation result is available for this turn. Use the whole-recording analysis to inspect words and sounds; text differences alone are not pronunciation errors."
         
     return pron_heuristic, pron_mode, band, enforced_content
 
@@ -123,7 +146,8 @@ async def list_roleplay_scenarios():
 # ---------------------------------------------------------------------------
 
 @router.post("/start", response_model=RoleplayStartResponse)
-async def start_roleplay_session(req: RoleplayStartRequest):
+async def start_roleplay_session(req: _StartPayload, request: Request):
+    req.user_id = _resolve_authenticated_user_id(request, req.user_id)
     scenario = get_scenario_by_slug(req.scenario_slug)
     if scenario is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Scenario not found")
@@ -152,7 +176,8 @@ async def start_roleplay_session(req: RoleplayStartRequest):
 # ---------------------------------------------------------------------------
 
 @router.post("/turn", response_model=RoleplayTurnResponse)
-async def roleplay_turn(req: RoleplayTurnRequest):
+async def roleplay_turn(req: _TurnPayload, request: Request):
+    req.user_id = _resolve_authenticated_user_id(request, req.user_id)
     session = get_session(req.session_id)
     if session is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Session not found or expired")
@@ -197,7 +222,10 @@ async def roleplay_turn(req: RoleplayTurnRequest):
         "Past speaking mistakes are retrieved from Qdrant to personalise the reply."
     ),
 )
-async def roleplay_turn_with_speech(req: RoleplayTurnWithSpeechRequest):
+async def roleplay_turn_with_speech(req: _SpeechTurnPayload, request: Request):
+    req.user_id = _resolve_authenticated_user_id(request, req.user_id)
+    # Client-supplied scores are not server acoustic evidence.
+    req.score = None
     # --- session guard ---
     session = get_session(req.session_id)
     if session is None:
@@ -322,7 +350,10 @@ async def roleplay_turn_with_speech(req: RoleplayTurnWithSpeechRequest):
         "Returns HTTP 503 when the model has not been loaded."
     ),
 )
-async def roleplay_turn_local(req: RoleplayTurnWithSpeechRequest):
+async def roleplay_turn_local(req: _SpeechTurnPayload, request: Request):
+    req.user_id = _resolve_authenticated_user_id(request, req.user_id)
+    # Client-supplied scores are not server acoustic evidence.
+    req.score = None
     from app.config import settings
     from app.services import qwen_service
 
@@ -487,8 +518,9 @@ async def roleplay_turn_local(req: RoleplayTurnWithSpeechRequest):
     ),
 )
 async def roleplay_turn_audio(
+    request: Request,
     session_id: str = Form(..., description="Active session ID from POST /start"),
-    user_id: str = Form(..., description="User ID (must match the session)"),
+    user_id: str | None = Form(default=None, max_length=128, description="Legacy user ID (must match gateway identity)"),
     audio: UploadFile = File(..., description="Audio file — WAV preferred, any ffmpeg format accepted"),
     language: Optional[str] = Form(
         default="en",
@@ -499,22 +531,11 @@ async def roleplay_turn_audio(
         description=(
             "Optional target sentence for pronunciation scoring. "
             "When provided, word errors are computed against this exact text. "
-            "When omitted, free-form conversation mode: score=1.0, no word errors reported."
+            "When omitted, no intended-word omissions are inferred. Acoustic score is null if unavailable."
         ),
     ),
 ) -> RoleplayTurnAudioResponse:
-    # --- size guard ---
-    audio_bytes = await audio.read()
-    if not audio_bytes:
-        raise HTTPException(
-            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
-            detail="Audio file is empty.",
-        )
-    if len(audio_bytes) > _MAX_AUDIO_BYTES:
-        raise HTTPException(
-            status_code=status.HTTP_413_REQUEST_ENTITY_TOO_LARGE,
-            detail=f"Audio exceeds the 25 MB limit ({len(audio_bytes)} bytes).",
-        )
+    user_id = _resolve_authenticated_user_id(request, user_id)
 
     # --- session guard ---
     session = get_session(session_id)
@@ -527,6 +548,19 @@ async def roleplay_turn_audio(
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN,
             detail="Session does not belong to this user.",
+        )
+
+    # --- size guard ---
+    audio_bytes = await audio.read()
+    if not audio_bytes:
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+            detail="Audio file is empty.",
+        )
+    if len(audio_bytes) > _MAX_AUDIO_BYTES:
+        raise HTTPException(
+            status_code=status.HTTP_413_REQUEST_ENTITY_TOO_LARGE,
+            detail=f"Audio exceeds the 25 MB limit ({len(audio_bytes)} bytes).",
         )
 
     # --- scenario guard ---
@@ -562,7 +596,7 @@ async def roleplay_turn_audio(
     #   A) target provided explicitly (Form param) — compare transcript against it.
     #      Use this when the learner was asked to repeat/respond to a specific sentence.
     #   B) target = None (default, free-form conversation) — no word comparison.
-    #      Score defaults to 1.0 and word_errors is empty.
+    #      No word comparison; unavailable acoustic scoring remains None.
     #      The LLM still receives the transcript and will give gentle coaching
     #      based on vocabulary/grammar targets in the scenario.
     # ==========================================================================

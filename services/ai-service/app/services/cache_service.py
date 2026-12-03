@@ -15,7 +15,7 @@ def _get_redis() -> redis.Redis | None:
     global _redis_client
     if _redis_client is None:
         try:
-            _redis_client = redis.Redis(
+            client = redis.Redis(
                 host=settings.redis_host,
                 port=settings.redis_port,
                 password=settings.redis_password or None,
@@ -23,12 +23,41 @@ def _get_redis() -> redis.Redis | None:
                 ssl_cert_reqs="none" if settings.redis_ssl else None,
                 decode_responses=True,
                 socket_connect_timeout=2,
+                socket_timeout=2,
             )
-            _redis_client.ping()
+            client.ping()
         except Exception as e:
             logger.warning("Redis unavailable, caching disabled: %s", e)
-            _redis_client = None
+        else:
+            _redis_client = client
     return _redis_client
+
+
+def reassembly_prefix(collection: str) -> str:
+    return f"reassemble:{collection}"
+
+
+def versioned_prefix(prefix: str) -> str | None:
+    client = _get_redis()
+    if client is None:
+        return None
+    try:
+        generation = client.get(f"{prefix}:generation") or "0"
+    except redis.RedisError as exc:
+        logger.warning("Unable to read cache generation for %s: %s", prefix, exc)
+        return None
+    return f"{prefix}:{generation}"
+
+
+def invalidate_prefix(prefix: str) -> None:
+    client = _get_redis()
+    if client is None:
+        return
+    try:
+        # Old entries expire normally; subsequent lookups use a new namespace.
+        client.incr(f"{prefix}:generation")
+    except redis.RedisError as exc:
+        logger.warning("Unable to invalidate cache for %s: %s", prefix, exc)
 
 
 def _cache_key(prefix: str, query_vector: list[float], top_k: int, filters: dict) -> str:

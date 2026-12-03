@@ -21,6 +21,7 @@ from app.prompts.writing_grade import (
     WRITING_GRADE_PROMPT_TASK2,
 )
 from app.services.grammar_service import format_grammar_rules_for_gr_evidence
+from app.services.per_criterion_rag import ESSAY_EXCERPT_LIMIT, GRAMMAR_RULE_EXCERPT_LIMIT
 
 CRITERION_HEADERS = {
     "ta": "## Task Response",
@@ -42,17 +43,15 @@ def _render_ref(ref) -> str:
 
     band = _get("band")
     band_suffix = f" (Band {band})" if band else ""
-    text = (_get("text") or "").strip()[:600]
+    text = (_get("text") or "").strip()[:ESSAY_EXCERPT_LIMIT].rstrip()
     rid = _get("id") or _get("parent_id") or "?"
     return f"[{rid}]{band_suffix} {text}"
 
 def _render_gr_block(refs: list, grammar_rules) -> str:
     """Render the `gr` evidence block: essay refs + grammar rules subsection.
 
-    Essay refs are first-class evidence (the LLM cites them via
-    `evidence_ids`). Grammar rules are secondary context that the LLM
-    can use to make the `c` field more rule-specific (e.g. name the
-    rule being violated) without being required to cite them.
+    Both essay references and grammar rules can be cited in `evidence_ids`.
+    Grammar rules are only included in this criterion.
     """
     parts: list[str] = []
     if not refs:
@@ -62,7 +61,9 @@ def _render_gr_block(refs: list, grammar_rules) -> str:
 
     parts.append("")  # blank line before the rules subsection
     parts.append("### Grammar rules (ground the `c` field on these)")
-    parts.append(format_grammar_rules_for_gr_evidence(grammar_rules or []))
+    parts.append(format_grammar_rules_for_gr_evidence(
+        grammar_rules or [], max_chars_per_rule=GRAMMAR_RULE_EXCERPT_LIMIT,
+    ))
 
     return "\n".join(parts).rstrip()
 
@@ -106,13 +107,18 @@ def build_grade_prompt_criterion(
         flags=re.DOTALL,
     )
 
-    # Note: we intentionally REPLACE the <reference_context> block from
-    # the original prompt with our <criterion_evidence> block. The
-    # original body still asks for the JSON shape; we post-process by
-    # augmenting the `c` field requirement to demand evidence_ids.
-    augmented_body = body.replace(
-        "Output ONLY one JSON object with EXACTLY this structure",
-        "Output ONLY one JSON object with EXACTLY this structure (each criterion's object MUST include an `evidence_ids` array of reference ids that ground the score)",
+    augmented_body = (
+        body.replace(
+            "Output ONLY one JSON object with EXACTLY this structure",
+            "For each criterion, cite only bracketed IDs from its own section in `evidence_ids`. "
+            "Cite grammar rules only for GR. Use an empty array if your section has no reference IDs.\n\n"
+            "Output ONLY one JSON object with EXACTLY this structure",
+        )
+        .replace('"c": "..."}}', '"c": "...", "evidence_ids": []}}')
+        # Unescape PromptTemplate-style double braces because grade_service sends
+        # the rendered prompt via prompt_template="{prompt}" (no second .format()).
+        .replace("{{", "{")
+        .replace("}}", "}")
     )
 
     if task_type == "TASK_1":

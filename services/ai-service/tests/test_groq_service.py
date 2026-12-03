@@ -52,19 +52,149 @@ def test_settings_exposes_groq_base_url_and_model():
 
 
 def test_settings_drops_use_ollama_and_use_openai_like_flags():
-    """After cleanup, the LLM-judge routing flags must be removed from Settings.
-
-    Note: `gemini_api_key` and `gemini_chat_model` are NOT in this list. They
-    remain on Settings because out-of-scope speaking code
-    (roleplay_chat_service.py) reads them as an LLM fallback. They are slated
-    for removal in a separate "speaking provider cleanup" task. The narrow
-    regression guard for those fields lives in
-    tests/test_config_speaking_fields.py.
-    """
+    """After provider cleanup, legacy routing flags and Gemini settings are removed."""
     from app.config import Settings
 
     fields = Settings.model_fields
-    for legacy in ("use_ollama", "use_openai_like"):
+    for legacy in ("use_ollama", "use_openai_like", "gemini_api_key", "gemini_chat_model"):
         assert legacy not in fields, (
-            f"Settings must drop legacy routing flag '{legacy}' after provider cleanup"
+            f"Settings must drop legacy field '{legacy}' after Groq-only cleanup"
         )
+
+
+def test_extract_json_object_handles_direct_fenced_and_prose_wrapped():
+    from app.services.groq_service import _extract_json_object
+
+    assert _extract_json_object('{"band": 6.5}') == {"band": 6.5}
+    assert _extract_json_object('```json\n{"band": 7.0}\n```') == {"band": 7.0}
+    assert _extract_json_object('Note {not json} -> {"ok": true, "nested": {"a": 1}} trailing') == {
+        "ok": True,
+        "nested": {"a": 1},
+    }
+    assert _extract_json_object("no braces here") is None
+    assert _extract_json_object(None) is None
+
+
+def _make_fake_response(content: str | None):
+    from types import SimpleNamespace
+
+    return SimpleNamespace(choices=[SimpleNamespace(message=SimpleNamespace(content=content))])
+
+
+def _make_json_validate_error(failed_generation: str = ""):
+    import httpx
+    from openai import BadRequestError
+
+    req = httpx.Request("POST", "https://api.groq.com/openai/v1/chat/completions")
+    resp = httpx.Response(400, request=req)
+    body = {
+        "error": {
+            "message": "Failed to validate JSON.",
+            "type": "invalid_request_error",
+            "code": "json_validate_failed",
+            "failed_generation": failed_generation,
+        }
+    }
+    return BadRequestError("Error code: 400 - json_validate_failed", response=resp, body=body)
+
+
+@pytest.mark.asyncio
+async def test_reasoning_model_sends_low_effort_and_max_completion_tokens(monkeypatch):
+    from app.services.groq_service import GroqService, key_manager
+
+    calls = []
+
+    class FakeCompletions:
+        def create(self, **kwargs):
+            calls.append(kwargs)
+            return _make_fake_response('{"band": 6.5}')
+
+    class FakeClient:
+        chat = type("Chat", (), {"completions": FakeCompletions()})()
+
+    svc = GroqService()
+    monkeypatch.setattr(key_manager, "get_next_key", lambda _p: ("gsk_test_1", 0))
+    monkeypatch.setattr(svc, "_get_client", lambda _p, _k: FakeClient())
+
+    result = await svc.generate(
+        "{prompt}", {"prompt": "Grade this"}, model_size="xlarge", max_tokens=512, expect_json=True
+    )
+
+    assert result == {"band": 6.5}
+    assert len(calls) == 1
+    assert calls[0]["reasoning_effort"] == "low"
+    assert calls[0]["max_completion_tokens"] == 512
+    assert "max_tokens" not in calls[0]
+    assert calls[0]["response_format"] == {"type": "json_object"}
+
+
+@pytest.mark.asyncio
+async def test_json_validate_failed_recovers_failed_generation_without_retry(monkeypatch):
+    from app.services.groq_service import GroqService, key_manager
+
+    calls = []
+
+    class FakeCompletions:
+        def create(self, **kwargs):
+            calls.append(kwargs)
+            raise _make_json_validate_error('```json\n{"band": 6.0, "reason": "ok"}\n```')
+
+    class FakeClient:
+        chat = type("Chat", (), {"completions": FakeCompletions()})()
+
+    svc = GroqService()
+    monkeypatch.setattr(key_manager, "get_next_key", lambda _p: ("gsk_test_1", 0))
+    monkeypatch.setattr(svc, "_get_client", lambda _p, _k: FakeClient())
+
+    result = await svc.generate("{prompt}", {"prompt": "Grade this"}, expect_json=True)
+
+    assert result == {"band": 6.0, "reason": "ok"}
+    assert len(calls) == 1
+
+
+@pytest.mark.asyncio
+async def test_json_validate_failed_drops_json_mode_and_caps_retries(monkeypatch):
+    from app.services.groq_service import GroqService, key_manager
+
+    calls = []
+
+    class FakeCompletions:
+        def create(self, **kwargs):
+            calls.append(kwargs)
+            if len(calls) == 1:
+                raise _make_json_validate_error("")
+            return _make_fake_response('Here is your result:\n{"band": 7.0}')
+
+    class FakeClient:
+        chat = type("Chat", (), {"completions": FakeCompletions()})()
+
+    svc = GroqService()
+    monkeypatch.setattr(key_manager, "get_next_key", lambda _p: ("gsk_test_1", 0))
+    monkeypatch.setattr(svc, "_get_client", lambda _p, _k: FakeClient())
+
+    result = await svc.generate(
+        "{prompt}", {"prompt": "Grade this"}, max_tokens=512, expect_json=True
+    )
+
+    assert result == {"band": 7.0}
+    assert len(calls) == 2
+    assert calls[0].get("response_format") == {"type": "json_object"}
+    assert "response_format" not in calls[1]
+    assert calls[1]["max_completion_tokens"] >= 1024
+    assert calls[1]["messages"][0]["role"] == "system"
+
+    # Also confirm persistent json_validate_failed stops after max_json_failures (2 retries = 3 total calls, never 6)
+    calls.clear()
+
+    class AlwaysFailCompletions:
+        def create(self, **kwargs):
+            calls.append(kwargs)
+            raise _make_json_validate_error("")
+
+    class AlwaysFailClient:
+        chat = type("Chat", (), {"completions": AlwaysFailCompletions()})()
+
+    monkeypatch.setattr(svc, "_get_client", lambda _p, _k: AlwaysFailClient())
+    with pytest.raises(RuntimeError, match="json_validate_failed"):
+        await svc.generate("{prompt}", {"prompt": "Grade this"}, expect_json=True)
+    assert len(calls) == 3

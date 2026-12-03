@@ -57,7 +57,7 @@ class TestSummariseMemoryForPrompt:
             {"text": "b", "errors": [], "score": 0.45},
         ]
         result = summarise_memory_for_prompt(hits)
-        assert "unclear" in result or "short" in result
+        assert "does not establish any specific sound error" in result
 
     def test_deduplicates_error_words(self):
         hits = [
@@ -348,3 +348,6 @@ class TestTurnWithSpeechMemoryResilience:
         body = resp.json()
         assert body["agent_message"]["text"] == "Great choice!"
         assert "session_id" in body
+        assert body["pronunciation_score"] is None  # Client score is not audio evidence.
+        assert body["pronunciation_mode"] == "none"
+        assert body["overall_speaking_band"] is None

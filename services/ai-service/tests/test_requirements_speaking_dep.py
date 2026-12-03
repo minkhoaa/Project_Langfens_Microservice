@@ -1,24 +1,57 @@
-"""Regression guard for the langchain-google-genai requirement.
-
-Out-of-scope speaking code (app/services/roleplay_chat_service.py) imports
-`ChatGoogleGenerativeAI` from this package. If `langchain-google-genai` is
-removed from requirements.txt before that code is migrated to Groq, the first
-real call to a speaking endpoint will raise ImportError. This test asserts the
-dependency is present in requirements.txt until the speaking provider cleanup
-task removes both the import and the entry together.
-"""
+"""Regression guard ensuring Gemini packages stay removed after Groq migration."""
 from __future__ import annotations
 
 from pathlib import Path
 
 
-def test_requirements_lists_langchain_google_genai_for_speaking():
-    req_path = (
-        Path(__file__).resolve().parent.parent / "requirements.txt"
-    )
+def test_requirements_excludes_gemini_after_groq_migration():
+    req_path = Path(__file__).resolve().parent.parent / "requirements.txt"
     content = req_path.read_text()
-    assert "langchain-google-genai" in content, (
-        "langchain-google-genai is still imported by "
-        "app/services/roleplay_chat_service.py (out of scope). Remove it "
-        "only when the speaking provider cleanup task also removes the import."
+    assert "langchain-google-genai" not in content
+    assert "google-genai" not in content
+
+
+def test_roleplay_chat_uses_groq_and_falls_back_cleanly(monkeypatch):
+    import asyncio
+    from app.schemas import RoleplayScenario
+    from app.services import llm_service, roleplay_chat_service
+
+    scenario = RoleplayScenario(
+        id="sc-1",
+        slug="hotel-check-in",
+        title="Hotel Check-in",
+        difficulty="INTERMEDIATE",
+        ielts_part="PART_1",
+        context="Checking into a hotel",
+        user_role="Guest",
+        agent_role="Receptionist",
+        opening_prompt="Welcome to Grand Hotel.",
+        target_vocabulary=["reservation"],
+        target_grammar=["polite requests"],
+        suggested_topics=["room type"],
+        duration_min=5,
+        turn_count_target=4,
     )
+
+    async def fake_generate(**_kwargs):
+        return {
+            "agent_reply": "May I have your booking reference, please?",
+            "feedback": {"content": "On topic.", "grammar": "", "lexical": "", "fluency": ""},
+            "content_score": 0.75,
+            "grammar_score": 0.7,
+            "fluency_score": 0.72,
+            "lexical_score": 0.68,
+            "off_topic": False,
+        }
+
+    monkeypatch.setattr(llm_service, "generate", fake_generate)
+    out = asyncio.run(roleplay_chat_service.generate_agent_reply(scenario, [], "I have a reservation."))
+    assert out.agent_reply == "May I have your booking reference, please?"
+    assert out.content_score == 0.75
+
+    async def failing_generate(**_kwargs):
+        raise RuntimeError("Groq unavailable")
+
+    monkeypatch.setattr(llm_service, "generate", failing_generate)
+    fallback = asyncio.run(roleplay_chat_service.generate_agent_reply(scenario, [], "Hello"))
+    assert "room type" in fallback.agent_reply

@@ -22,6 +22,191 @@ namespace speaking_service.Migrations
 
             NpgsqlModelBuilderExtensions.UseIdentityByDefaultColumns(modelBuilder);
 
+            modelBuilder.Entity("speaking_service.Domains.Entities.PronunciationAnalysis", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("AudioSha256")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<DateTimeOffset>("Deadline")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("Error")
+                        .HasColumnType("text");
+
+                    b.Property<DateTimeOffset>("ExpiresAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("Mode")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)");
+
+                    b.Property<string>("OriginalSha256")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)");
+
+                    b.Property<string>("Reference")
+                        .IsRequired()
+                        .HasMaxLength(6000)
+                        .HasColumnType("character varying(6000)");
+
+                    b.Property<Guid>("RequestId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("ResultJson")
+                        .HasColumnType("text");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)");
+
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("Version")
+                        .IsConcurrencyToken()
+                        .HasColumnType("uuid");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ExpiresAt");
+
+                    b.HasIndex("Status", "Deadline");
+
+                    b.HasIndex("UserId", "RequestId")
+                        .IsUnique();
+
+                    b.ToTable("pronunciation_analyses", (string)null);
+                });
+
+            modelBuilder.Entity("speaking_service.Domains.Entities.RoleplaySession", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<double?>("AvgContentScore")
+                        .HasColumnType("double precision");
+
+                    b.Property<double?>("AvgFluencyScore")
+                        .HasColumnType("double precision");
+
+                    b.Property<double?>("AvgGrammarScore")
+                        .HasColumnType("double precision");
+
+                    b.Property<double?>("AvgLexicalScore")
+                        .HasColumnType("double precision");
+
+                    b.Property<DateTimeOffset?>("CompletedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("ExternalSessionId")
+                        .IsRequired()
+                        .HasMaxLength(128)
+                        .HasColumnType("character varying(128)");
+
+                    b.Property<string>("ScenarioSlug")
+                        .IsRequired()
+                        .HasMaxLength(128)
+                        .HasColumnType("character varying(128)");
+
+                    b.Property<string>("ScenarioTitle")
+                        .IsRequired()
+                        .HasMaxLength(256)
+                        .HasColumnType("character varying(256)");
+
+                    b.Property<DateTimeOffset>("StartedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("SummaryJson")
+                        .HasColumnType("jsonb");
+
+                    b.Property<int>("TurnCount")
+                        .HasColumnType("integer");
+
+                    b.Property<DateTimeOffset>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uuid");
+
+                    b.Property<uint>("Version")
+                        .IsConcurrencyToken()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("xid")
+                        .HasColumnName("xmin");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("UserId", "ExternalSessionId")
+                        .IsUnique();
+
+                    b.HasIndex("UserId", "UpdatedAt");
+
+                    b.ToTable("roleplay_sessions", (string)null);
+                });
+
+            modelBuilder.Entity("speaking_service.Domains.Entities.RoleplayTurn", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<double?>("ContentScore")
+                        .HasColumnType("double precision");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("FeedbackJson")
+                        .HasColumnType("jsonb");
+
+                    b.Property<double?>("FluencyScore")
+                        .HasColumnType("double precision");
+
+                    b.Property<double?>("GrammarScore")
+                        .HasColumnType("double precision");
+
+                    b.Property<double?>("LexicalScore")
+                        .HasColumnType("double precision");
+
+                    b.Property<bool?>("OffTopic")
+                        .HasColumnType("boolean");
+
+                    b.Property<Guid>("RoleplaySessionId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Speaker")
+                        .IsRequired()
+                        .HasMaxLength(16)
+                        .HasColumnType("character varying(16)");
+
+                    b.Property<string>("Text")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<int>("TurnIndex")
+                        .HasColumnType("integer");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("RoleplaySessionId", "TurnIndex")
+                        .IsUnique();
+
+                    b.ToTable("roleplay_turns", (string)null);
+                });
+
             modelBuilder.Entity("speaking_service.Domains.Entities.SpeakingEvaluation", b =>
                 {
                     b.Property<Guid>("Id")
@@ -149,6 +334,9 @@ namespace speaking_service.Migrations
                     b.Property<string>("Level")
                         .HasColumnType("text");
 
+                    b.Property<Guid?>("PronunciationAnalysisId")
+                        .HasColumnType("uuid");
+
                     b.Property<DateTime>("SubmittedAt")
                         .HasColumnType("timestamp with time zone");
 
@@ -180,6 +368,15 @@ namespace speaking_service.Migrations
                     b.ToTable("speaking_submissions", (string)null);
                 });
 
+            modelBuilder.Entity("speaking_service.Domains.Entities.RoleplayTurn", b =>
+                {
+                    b.HasOne("speaking_service.Domains.Entities.RoleplaySession", null)
+                        .WithMany("Turns")
+                        .HasForeignKey("RoleplaySessionId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
             modelBuilder.Entity("speaking_service.Domains.Entities.SpeakingEvaluation", b =>
                 {
                     b.HasOne("speaking_service.Domains.Entities.SpeakingSubmission", "SpeakingSubmission")
@@ -198,6 +395,11 @@ namespace speaking_service.Migrations
                         .HasForeignKey("ExamId");
 
                     b.Navigation("SpeakingExam");
+                });
+
+            modelBuilder.Entity("speaking_service.Domains.Entities.RoleplaySession", b =>
+                {
+                    b.Navigation("Turns");
                 });
 
             modelBuilder.Entity("speaking_service.Domains.Entities.SpeakingExam", b =>

@@ -11,6 +11,9 @@ public class SpeakingGradeResult
 
     [JsonPropertyName("compact")]
     public LlmSpeakingScoreCompact Compact { get; set; } = new();
+
+    public string? Model { get; init; }
+    public string? ModelProvider { get; init; }
 }
 
 public class SpeakingGradeResponseDto
@@ -49,19 +52,19 @@ public class SpeakingGradeResponseDto
 /// </summary>
 internal class AiSpeakingApiResponse
 {
-    [JsonPropertyName("ob")]
+    [JsonRequired, JsonPropertyName("ob")]
     public double ob { get; set; }
 
-    [JsonPropertyName("fc")]
+    [JsonRequired, JsonPropertyName("fc")]
     public AiCriterion fc { get; set; } = new();
 
-    [JsonPropertyName("lr")]
+    [JsonRequired, JsonPropertyName("lr")]
     public AiCriterion lr { get; set; } = new();
 
-    [JsonPropertyName("gr")]
+    [JsonRequired, JsonPropertyName("gr")]
     public AiCriterion gr { get; set; } = new();
 
-    [JsonPropertyName("pr")]
+    [JsonRequired, JsonPropertyName("pr")]
     public AiCriterion pr { get; set; } = new();
 
     [JsonPropertyName("s")]
@@ -72,13 +75,19 @@ internal class AiSpeakingApiResponse
 
     [JsonPropertyName("raw_llm_json")]
     public string? raw_llm_json { get; set; }
+
+    [JsonPropertyName("model")]
+    public string? Model { get; set; }
+
+    [JsonPropertyName("model_provider")]
+    public string? ModelProvider { get; set; }
 }
 
 internal class AiCriterion
 {
-    [JsonPropertyName("b")]
+    [JsonRequired, JsonPropertyName("b")]
     public double b { get; set; }
 
-    [JsonPropertyName("c")]
+    [JsonRequired, JsonPropertyName("c")]
     public string c { get; set; } = string.Empty;
 }

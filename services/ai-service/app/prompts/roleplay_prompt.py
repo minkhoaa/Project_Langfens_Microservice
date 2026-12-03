@@ -31,9 +31,6 @@ if TYPE_CHECKING:
 # Older turns are silently dropped to keep prompt length bounded.
 _MAX_HISTORY_TURNS: int = 12
 
-# Pronunciation score below which a correction tip is always suggested.
-_SCORE_CORRECTION_THRESHOLD: float = 0.75
-
 
 # ---------------------------------------------------------------------------
 # Internal helpers
@@ -127,25 +124,14 @@ def _build_system_prompt(
         "  - The Harvard phonetically balanced sentences are grammatically fine but contextually random — score them accordingly.",
     ]
 
-    # --- Pronunciation feedback block (only when errors / low score) ---
-    needs_correction = bool(errors) or (score is not None and score < _SCORE_CORRECTION_THRESHOLD)
-    if needs_correction:
-        lines += [
-            "",
-            "## Pronunciation guidance",
-            "The learner's speech evaluator detected some issues.",
-        ]
-        if errors:
-            error_words = [e.word for e in errors]
-            lines.append(f"Mispronounced or missed words: {', '.join(error_words)}")
-        if score is not None:
-            lines.append(f"Overall pronunciation score: {score:.0%}")
-        lines += [
-            "Weave ONE brief, friendly pronunciation tip into the `feedback` field of your JSON response.",
-            "Keep it natural and in-character — do not lecture.",
-            "Example pattern: 'By the way, that word is usually said as ...'",
-            "If pronunciation was acceptable, leave the `feedback` field empty.",
-        ]
+    lines += [
+        "", "## Evidence boundary",
+        "You have a transcript, not phoneme-level audio evidence. Do not diagnose pronunciation, accent, missing sounds or specific sound substitutions.",
+        "ASR/reference differences may be recognition mistakes. A global acoustic estimate cannot identify which word or sound was wrong.",
+        "Keep conversational coaching about content and wording separate from the dedicated whole-recording pronunciation analysis.",
+    ]
+    if errors:
+        lines.append("Unverified ASR/reference text differences: " + ", ".join(e.word for e in errors))
 
     # --- Persistent memory block ---
     if memory_context.strip():

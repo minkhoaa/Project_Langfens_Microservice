@@ -2,10 +2,8 @@ import json
 import logging
 import re
 
-from langchain_google_genai import ChatGoogleGenerativeAI
-
-from app.config import settings
 from app.schemas import RoleplayLLMOutput, RoleplayScenario
+from app.services import llm_service
 
 logger = logging.getLogger(__name__)
 
@@ -89,35 +87,32 @@ def _build_prompt(scenario: RoleplayScenario, turns: list[dict], user_utterance:
 
 
 async def generate_agent_reply(scenario: RoleplayScenario, turns: list[dict], user_utterance: str) -> RoleplayLLMOutput:
-    if not settings.gemini_api_key:
-        return _fallback_output(scenario, len(turns))
-
     prompt = _build_prompt(scenario, turns, user_utterance)
-    model = ChatGoogleGenerativeAI(
-        model=settings.gemini_chat_model,
-        google_api_key=settings.gemini_api_key,
-        temperature=settings.gemini_chat_temperature,
-        max_output_tokens=min(settings.gemini_chat_max_tokens, 512),
-        timeout=settings.gemini_chat_timeout,
-    )
-
     try:
-        result = await model.ainvoke(prompt)
-        raw = _normalize_llm_text(result.content)
+        data = await llm_service.generate(
+            prompt_template="{prompt}",
+            variables={"prompt": prompt},
+            expect_json=True,
+            max_tokens=1024,
+            temperature=0.3,
+        )
+        if isinstance(data, dict) and "agent_reply" in data:
+            return RoleplayLLMOutput.model_validate(data)
+
+        raw = _normalize_llm_text(data.get("text", "") if isinstance(data, dict) else data)
         if raw:
-            # Extract JSON block
             json_str = raw
-            match = re.search(r'\{.*\}', raw, re.DOTALL)
+            match = re.search(r"\{.*\}", raw, re.DOTALL)
             if match:
                 json_str = match.group(0)
             try:
-                data = json.loads(json_str)
-                return RoleplayLLMOutput.model_validate(data)
+                parsed = json.loads(json_str)
+                return RoleplayLLMOutput.model_validate(parsed)
             except Exception as parse_exc:
-                logger.warning("Gemini JSON parsing failed: %s. Raw: %r", parse_exc, raw[:200])
+                logger.warning("Groq roleplay JSON parsing failed: %s. Raw: %r", parse_exc, raw[:200])
                 return RoleplayLLMOutput(agent_reply=raw)
     except Exception as exc:
-        logger.warning("Gemini roleplay generation failed: %s", exc)
+        logger.warning("Groq roleplay generation failed: %s", exc)
 
     return _fallback_output(scenario, len(turns))
 

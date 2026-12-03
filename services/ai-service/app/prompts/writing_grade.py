@@ -34,7 +34,7 @@ Output ONLY one JSON object with EXACTLY this structure — no markdown, no code
 "errors": [
   {{"quote": "<exact erroneous phrase verbatim from the essay>",
     "fix": "<the corrected phrase>",
-    "reason": "<one short sentence explaining why it is wrong, e.g. 'Subject-verb agreement: collective noun "number" takes singular verb.'>"}}
+    "reason": "<one short sentence explaining why it is wrong, e.g. Subject-verb agreement: collective noun 'number' takes singular verb.>"}}
 ]
 }}
 
