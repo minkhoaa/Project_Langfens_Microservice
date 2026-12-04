@@ -1,8 +1,5 @@
-using System.Security.Claims;
-using System.Text;
 using System.Text.Json;
 using System.Text.Json.Serialization;
-using Microsoft.EntityFrameworkCore.Storage.ValueConversion.Internal;
 
 namespace attempt_service.Contracts.Attempt;
 
@@ -81,8 +78,6 @@ public record AutosaveRequest(List<AnswerItem> Answers, long? ClientRevision);
 
 public record SubmitRequest(List<AnswerItem>? Answers);
 
-public record SubmitResponse(Guid AttemptId, string Status, decimal ScoreRaw, decimal ScorePct, int Correct, int Total);
-
 public record AttemptResultResponse(
     Guid AttemptId,
     string Status,
@@ -115,12 +110,6 @@ public record AttemptListItem(
     string? Title
 );
 
-public record AttemptListResponse(
-    int Total,
-    int Page,
-    int PageSize,
-    List<AttemptListItem> Items
-);
 public record PlacementCompletionResponse(
     bool Completed,
     Guid? AttemptId,

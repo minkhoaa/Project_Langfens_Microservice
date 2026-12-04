@@ -16,7 +16,13 @@ public interface IInternalExamService
 public class InternalExamService : IInternalExamService
 {
     private readonly ExamDbContext _context;
-    public InternalExamService(ExamDbContext context) => _context = context;
+    private readonly ILogger<InternalExamService> _logger;
+
+    public InternalExamService(ExamDbContext context, ILogger<InternalExamService> logger)
+    {
+        _context = context;
+        _logger = logger;
+    }
 
     public async Task<IResult> GetByExamIdAsync(Guid examId, CancellationToken token, bool showAnswer, bool allowDraft)
     {
@@ -32,7 +38,7 @@ public class InternalExamService : IInternalExamService
             var sections = exam.Sections.Where(s => s.ExamId == exam.Id).OrderBy(s => s.Idx)
                 .Select(section => new InternalExamDto.InternalDeliverySection(
                     section.Idx, section.Title, section.InstructionsMd, section.PassageMd,
-                    section.AudioUrl, section.TranscriptMd, [],
+                    section.AudioUrl, showAnswer ? section.TranscriptMd : null, [],
                     ExamDeliveryLayout.Groups(section).Select(group => new InternalExamDto.InternalDeliveryQuestionGroup(
                         group.Id, group.Idx, group.StartIdx, group.EndIdx, group.InstructionMd,
                         group.Questions.Select(q => MapQuestion(q, showAnswer)).ToList()
@@ -45,7 +51,10 @@ public class InternalExamService : IInternalExamService
         }
         catch (Exception e)
         {
-            return Results.BadRequest(new ApiResultDto(false, e.Message, null!));
+            _logger.LogError(e, "Failed to load internal exam {ExamId}", examId);
+            return Results.Json(
+                new ApiResultDto(false, "An unexpected error occurred.", null!),
+                statusCode: StatusCodes.Status500InternalServerError);
         }
     }
 

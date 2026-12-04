@@ -23,7 +23,7 @@ RUN dotnet publish -c Release -o /out \
     /p:EnableCompressionInSingleFile=true \
     /p:DebugType=none
 
-# Runtime siêu gọn
+# Minimal runtime image
 FROM mcr.microsoft.com/dotnet/runtime-deps:10.0-alpine
 WORKDIR /app
 ENV ASPNETCORE_URLS=http://0.0.0.0:8080 \

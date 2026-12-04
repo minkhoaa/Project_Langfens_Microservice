@@ -17,12 +17,10 @@ public static class ProtoHelper
             Level = exam.Level,
             Slug = exam.Slug,
             Title = exam.Title,
-            // Nếu proto có DurationMin/DurationSec, nhớ map luôn:
-            DurationMin = exam.DurationMin, // ví dụ, tùy schema của bạn
-            ImageUrl = exam.ImageUrl ?? string.Empty  // Thumbnail/cover image
+            DurationMin = exam.DurationMin,
+            ImageUrl = exam.ImageUrl ?? string.Empty
         };
 
-        // Duyệt TỪ domain -> TỚI proto
         foreach (var sec in exam.Sections.OrderBy(s => s.Idx))
         {
             var pSec = new InternalDeliverySection
@@ -31,7 +29,7 @@ public static class ProtoHelper
                 InstructionsMd = sec.InstructionsMd ?? string.Empty,
                 PassageMd = sec.PassageMd ?? string.Empty,
                 AudioUrl = sec.AudioUrl ?? string.Empty,
-                TranscriptMd = sec.TranscriptMd ?? string.Empty,
+                TranscriptMd = showAnswers ? sec.TranscriptMd ?? string.Empty : string.Empty,
                 Idx = sec.Idx,
                 Title = sec.Title ?? string.Empty
             };
@@ -63,7 +61,7 @@ public static class ProtoHelper
                 }
             }
 
-            proto.Sections.Add(pSec); // ✅ add vào proto-exam
+            proto.Sections.Add(pSec);
         }
         PaperWideNormalizer.NormalizeInPlace(proto);
 

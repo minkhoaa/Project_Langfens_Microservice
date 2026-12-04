@@ -10,7 +10,7 @@ namespace course_service.Features.PublicEndpoint
             IPublicEndpointService service,
             int page = 1,
             int pageSize = 20
-            ) => service.GetPublicCourseService(category, level, status, token);
+            ) => service.GetPublicCourseService(category, level, status, token, page, pageSize);
 
         public static Task<IResult> GetCourseBySlugHandler(
             string slug,

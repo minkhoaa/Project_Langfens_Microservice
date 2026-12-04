@@ -1,5 +1,7 @@
 using Microsoft.EntityFrameworkCore;
+using Shared.ExamDto.Contracts.Deck;
 using Shared.ExamDto.Contracts.FlashCard;
+using Shared.Security.Roles;
 using vocabulary_service.Contracts;
 using vocabulary_service.Domains.Entities;
 using vocabulary_service.Infrastructure.Persistence;
@@ -14,15 +16,24 @@ public interface IPublicService
     Task<IResult> GetCardsByDeckId(Guid deckId, CancellationToken token);
 
 }
-public class PublicService(VocabularyDbContext context) : IPublicService
+public class PublicService(VocabularyDbContext context, IHttpContextAccessor? httpContextAccessor = null) : IPublicService
 {
+    private bool IsAdmin => httpContextAccessor?.HttpContext?.User.IsInRole(Roles.Admin) == true;
+    private Guid? CurrentUserId => httpContextAccessor?.HttpContext?.User.GetUserId();
+
     public async Task<IResult> GetAllPublished(string? status, string? category, CancellationToken token, int page, int? pageSize)
     {
-        int size = pageSize ?? 20;
+        page = Math.Max(1, page);
+        int size = Math.Clamp(pageSize ?? 20, 1, 100);
         IQueryable<Deck> q = context.Decks.AsNoTracking();
-        if (!string.IsNullOrWhiteSpace(status)) q = q.Where(x => x.Status == status);
+
+        var effectiveStatus = IsAdmin && !string.IsNullOrWhiteSpace(status) && DeckStatus.IsValid(status)
+            ? status
+            : FlashCardStatus.Published;
+        q = q.Where(x => x.Status == effectiveStatus);
+
         if (!string.IsNullOrWhiteSpace(category)) q = q.Where(x => x.Category == category);
-        
+
         var items = await q.OrderBy(x => x.Title)
             .Skip((page - 1) * size)
             .Take(size)
@@ -33,8 +44,10 @@ public class PublicService(VocabularyDbContext context) : IPublicService
 
     public async Task<IResult> GetBySlug(string slug, CancellationToken token)
     {
+        var isAdmin = IsAdmin;
+        var currentUserId = CurrentUserId;
         var deck = await context.Decks.AsNoTracking()
-            .Where(d => d.Slug == slug)
+            .Where(d => d.Slug == slug && (d.Status == FlashCardStatus.Published || isAdmin || (currentUserId.HasValue && d.UserId == currentUserId.Value)))
             .Select(d => new DeckDetailDto(d.Id, d.Slug, d.Title, d.DescriptionMd, d.Category, d.Status))
             .FirstOrDefaultAsync(token);
         return deck is null ? Results.NotFound() : Results.Ok(deck);
@@ -42,11 +55,13 @@ public class PublicService(VocabularyDbContext context) : IPublicService
 
     public async Task<IResult> GetCardsBySlug(string slug, CancellationToken token)
     {
+        var isAdmin = IsAdmin;
+        var currentUserId = CurrentUserId;
         var deckId = await context.Decks.AsNoTracking()
-            .Where(d => d.Slug == slug)
+            .Where(d => d.Slug == slug && (d.Status == FlashCardStatus.Published || isAdmin || (currentUserId.HasValue && d.UserId == currentUserId.Value)))
             .Select(d => d.Id)
             .FirstOrDefaultAsync(token);
-        if (deckId == Guid.Empty) return Results.NotFound("Not found deck slug");
+        if (deckId == Guid.Empty) return Results.NotFound("Deck not found");
         var cards = await context.Cards.AsNoTracking()
             .Where(c => c.DeckId == deckId)
             .OrderBy(c => c.Idx)
@@ -57,11 +72,13 @@ public class PublicService(VocabularyDbContext context) : IPublicService
 
     public async Task<IResult> GetCardsByDeckId(Guid id, CancellationToken token)
     {
+        var isAdmin = IsAdmin;
+        var currentUserId = CurrentUserId;
         var deckId = await context.Decks.AsNoTracking()
-            .Where(d => d.Id == id)
+            .Where(d => d.Id == id && (d.Status == FlashCardStatus.Published || isAdmin || (currentUserId.HasValue && d.UserId == currentUserId.Value)))
             .Select(d => d.Id)
             .FirstOrDefaultAsync(token);
-        if (deckId == Guid.Empty) return Results.NotFound("Not found deck slug");
+        if (deckId == Guid.Empty) return Results.NotFound("Deck not found");
         var cards = await context.Cards.AsNoTracking()
             .Where(c => c.DeckId == deckId)
             .OrderBy(c => c.Idx)

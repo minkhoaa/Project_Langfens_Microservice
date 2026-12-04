@@ -129,3 +129,92 @@ async def test_memory_retrieval_uses_new_strategy_error_words(monkeypatch):
     
     # Ensure memory search used the error word ("apple"), not the full text
     assert captured_query.get("text") == "apple"
+
+
+@pytest.mark.asyncio
+async def test_ollama_roleplay_non_json_fallback_returns_feedback_details(monkeypatch):
+    from app.schemas import FeedbackDetails
+    from app.services import ollama_service
+
+    scenario = RoleplayScenario(
+        id="123", slug="test", title="Test", difficulty="BEGINNER",
+        ielts_part="SITUATIONAL", context="ctx", user_role="user", agent_role="agent",
+        opening_prompt="hello", target_vocabulary=[], target_grammar=[], suggested_topics=[],
+        duration_min=1, turn_count_target=2,
+    )
+    monkeypatch.setattr(
+        ollama_service,
+        "_call_ollama_chat",
+        AsyncMock(return_value="Great answer! By the way, try saying 'comfortable' with three syllables."),
+    )
+
+    out = await ollama_service.generate_roleplay_reply(
+        utterance="I am comfortable",
+        errors=None,
+        score=None,
+        scenario=scenario,
+        history=[],
+    )
+    assert isinstance(out, RoleplayLLMOutput)
+    assert isinstance(out.feedback, FeedbackDetails)
+    assert "comfortable" in out.feedback.content
+
+
+def test_speaking_and_speech_eval_do_not_leak_raw_exception_messages(monkeypatch):
+    client = TestClient(app)
+
+    monkeypatch.setattr("app.routers.speaking.get_scenario_by_slug", lambda _slug: RoleplayScenario(
+        id="123", slug="test", title="Test", difficulty="BEGINNER",
+        ielts_part="SITUATIONAL", context="ctx", user_role="user", agent_role="agent",
+        opening_prompt="hello", target_vocabulary=[], target_grammar=[], suggested_topics=[],
+        duration_min=1, turn_count_target=2,
+    ))
+    monkeypatch.setattr(
+        "app.routers.speaking.ensure_speaking_memory_collection",
+        lambda: (_ for _ in ()).throw(RuntimeError("SECRET_QDRANT_TOKEN_123")),
+    )
+    resp = client.post("/api/v1/speaking/roleplay/start", json={"scenario_slug": "test", "user_id": "u1"})
+    assert resp.status_code == 503
+    assert "SECRET_QDRANT_TOKEN_123" not in resp.text
+
+    monkeypatch.setattr(
+        "app.routers.speech_eval.transcribe_audio",
+        lambda *_args, **_kwargs: (_ for _ in ()).throw(RuntimeError("SECRET_INTERNAL_PATH_456")),
+    )
+    resp2 = client.post(
+        "/api/v1/speech/evaluate",
+        files={"audio": ("a.wav", b"RIFF0000WAVE", "audio/wav")},
+    )
+    assert resp2.status_code == 500
+    assert "SECRET_INTERNAL_PATH_456" not in resp2.text
+
+
+def test_turn_with_speech_runtime_error_returns_sanitized_503(monkeypatch):
+    client = TestClient(app)
+    scenario = RoleplayScenario(
+        id="123", slug="test", title="Test", difficulty="BEGINNER",
+        ielts_part="SITUATIONAL", context="ctx", user_role="user", agent_role="agent",
+        opening_prompt="hello", target_vocabulary=[], target_grammar=[], suggested_topics=[],
+        duration_min=1, turn_count_target=2,
+    )
+    monkeypatch.setattr("app.routers.speaking.get_scenario_by_slug", lambda _slug: scenario)
+
+    async def fail_ollama(*_args, **_kwargs):
+        raise RuntimeError("OLLAMA_SECRET_URL_789")
+
+    monkeypatch.setattr("app.routers.speaking.generate_roleplay_reply", fail_ollama)
+
+    import app.services.roleplay_session_service as rss
+    rss._redis_disabled = True
+    rss._redis_client = None
+    session = rss.create_session("user-1", scenario)
+
+    resp = client.post("/api/v1/speaking/roleplay/turn-with-speech", json={
+        "session_id": session["session_id"],
+        "user_id": "user-1",
+        "text": "Hello there",
+        "errors": [],
+    })
+    assert resp.status_code == 503
+    assert resp.json()["detail"] == "Roleplay service is temporarily unavailable."
+    assert "OLLAMA_SECRET_URL_789" not in resp.text

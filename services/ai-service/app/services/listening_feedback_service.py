@@ -1,4 +1,3 @@
-import json
 import logging
 import time
 
@@ -69,7 +68,6 @@ async def explain_item(req: ListeningExplainRequest) -> RagFeedbackEnvelope:
     t_llm = time.time()
     logger.info("listening.explain: llm took %.1fms", (t_llm - t0) * 1000)
 
-    band = float(result.get("criterion_band", 0.0)) or 0.0
     explanation = str(result.get("explanation", "")).strip()
     quote = str(result.get("transcript_quote", "")).strip()
     suggestions_raw = result.get("suggestions", [])
@@ -79,27 +77,23 @@ async def explain_item(req: ListeningExplainRequest) -> RagFeedbackEnvelope:
     evidence: list[Evidence] = []
     if quote:
         evidence.append(Evidence(
-            id=f"transcript:{req.item_id}:quote",
+            id="transcript-quote",
             text=quote[:2000],
             source="transcript:inline",
             relevance=1.0,
         ))
-    if corpus_hints:
-        evidence.append(Evidence(
-            id=f"listening_corpus:{req.item_id}",
-            text=corpus_hints[:2000],
-            source=settings.qdrant_collection_listening,
-            relevance=0.6,
-        ))
+
+    if not explanation:
+        raise HTTPException(status_code=502, detail="Failed to generate answer explanation.")
 
     return RagFeedbackEnvelope(
         item_id=req.item_id,
         domain="listening",
-        overall_band=band,
+        overall_band=None,
         criteria=[CriterionScore(
             name="comprehension",
-            band=band,
-            comment=explanation or "(no explanation)",
+            band=0.0,
+            comment=explanation,
             evidence_ids=[e.id for e in evidence],
         )],
         evidence=evidence,
@@ -108,5 +102,5 @@ async def explain_item(req: ListeningExplainRequest) -> RagFeedbackEnvelope:
             for s in suggestions_raw
             if isinstance(s, str) and s.strip()
         ],
-        raw_llm_json=json.dumps(result),
+        raw_llm_json="",
     )

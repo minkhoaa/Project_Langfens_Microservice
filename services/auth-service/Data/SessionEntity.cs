@@ -11,7 +11,7 @@ public class SessionEntity
     public DateTime LastSeen { get; set; } = DateTime.UtcNow;
     public string? Ua { get; set; }
     public string? Ip { get; set; }
-    public string? PrevJti { get; set; } // optional: chống replay chuỗi cũ
+    public string? PrevJti { get; set; } // Optional: prevents replay of previous token chain
     public DateTime? RevokedAt { get; set; }
 
     public User? user { get; set; }

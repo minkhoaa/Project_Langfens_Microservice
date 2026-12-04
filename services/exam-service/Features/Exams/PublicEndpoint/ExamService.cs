@@ -20,10 +20,12 @@ public interface IExamService
 public class ExamService : IExamService
 {
     private readonly ExamDbContext _context;
+    private readonly ILogger<ExamService> _logger;
 
-    public ExamService(ExamDbContext context)
+    public ExamService(ExamDbContext context, ILogger<ExamService> logger)
     {
         _context = context;
+        _logger = logger;
     }
 
     public async Task<IResult> ListPublishedAsync(
@@ -36,6 +38,9 @@ public class ExamService : IExamService
     {
         try
         {
+            page = Math.Max(1, page);
+            pageSize = Math.Clamp(pageSize, 1, 100);
+
             var exams = _context.Exams.AsNoTracking()
                 .Where(x => x.Status == ExamStatus.Published);
             
@@ -71,13 +76,14 @@ public class ExamService : IExamService
                     ))
                 .ToListAsync(cancellationToken: cancellationToken);
 
-            return items != null
-                ? Results.Ok(new ApiResultDto(true, "Success", items))
-                : Results.NotFound(new ApiResultDto(false, "Not found", null!));
+            return Results.Ok(new ApiResultDto(true, "Success", items));
         }
         catch (Exception e)
         {
-            return Results.BadRequest(new ApiResultDto(false, e.Message, null!));
+            _logger.LogError(e, "Failed to list published exams");
+            return Results.Json(
+                new ApiResultDto(false, "An unexpected error occurred.", null!),
+                statusCode: StatusCodes.Status500InternalServerError);
         }
     }
 
@@ -95,7 +101,7 @@ public class ExamService : IExamService
                 exam.DurationMin, exam.ImageUrl!,
                 exam.Sections.OrderBy(s => s.Idx).Select(section => new Dto_Public.PublicSectionRecord(
                     section.Idx, section.Title, section.InstructionsMd, section.PassageMd,
-                    section.AudioUrl, section.TranscriptMd, [],
+                    section.AudioUrl, null, [],
                     ExamDeliveryLayout.Groups(section).Select(group => new Dto_Public.PublicQuestionGroupRecord(
                         group.Id, group.Idx, group.StartIdx, group.EndIdx, group.InstructionMd,
                         group.Questions.Select(MapQuestion).ToList())).ToList())).ToList());
@@ -103,7 +109,10 @@ public class ExamService : IExamService
         }
         catch (Exception e)
         {
-            return Results.BadRequest(new ApiResultDto(false, e.Message, null!));
+            _logger.LogError(e, "Failed to load exam {Slug}", slug);
+            return Results.Json(
+                new ApiResultDto(false, "An unexpected error occurred.", null!),
+                statusCode: StatusCodes.Status500InternalServerError);
         }
     }
 

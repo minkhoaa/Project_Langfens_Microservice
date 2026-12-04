@@ -25,7 +25,7 @@ public class AiWritingGrader : IWritingGrader
             throw new InvalidOperationException("AI service circuit breaker is open");
         }
 
-        var wordCount = submission.Answer?.Split(' ', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries).Length ?? 0;
+        var wordCount = submission.Answer?.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries).Length ?? 0;
 
         var request = new
         {

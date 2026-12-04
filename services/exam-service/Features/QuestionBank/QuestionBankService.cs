@@ -66,10 +66,12 @@ public class QuestionBankService(ExamDbContext context) : IQuestionBankService
     }
     public async Task<IResult> GetExamByQuestionTypes(string? type, int page, int pageSize, CancellationToken token)
     {
+        page = Math.Max(1, page);
+        pageSize = Math.Clamp(pageSize, 1, 100);
         var exams = await context.Exams.AsNoTracking()
             .Where(e => e.Status == ExamStatus.Published)
             .Where(e => context.ExamQuestions.Any(q => q.Section.ExamId == e.Id && q.Type == type))
-            .Skip((page -1) * pageSize)
+            .Skip((page - 1) * pageSize)
             .Take(pageSize)
             .Select(k => new Dto_Public.PublicExamRecord(
                 k.Id, k.Slug, k.Title, k.Category, k.Level, k.DurationMin,

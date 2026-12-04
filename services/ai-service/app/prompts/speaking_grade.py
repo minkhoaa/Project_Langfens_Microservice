@@ -19,11 +19,11 @@ Output ONLY one valid JSON object parseable by json.loads(). Use double quotes o
 
 EXPECTED JSON FORMAT:
 {
-  "ob": 6.5,
-  "fc": {"b": 6.0, "c": "Detailed comment quoting specific phrases..."},
-  "lr": {"b": 7.0, "c": "Detailed comment quoting specific phrases..."},
-  "gr": {"b": 6.0, "c": "Detailed comment quoting specific phrases..."},
-  "pr": {"b": 6.0, "c": "Feedback grounded in the supplied ENS3 evidence and coverage..."},
+  "ob": <float 0.0-9.0 in 0.5 steps>,
+  "fc": {"b": <float 0.0-9.0 in 0.5 steps>, "c": "Detailed comment quoting specific phrases..."},
+  "lr": {"b": <float 0.0-9.0 in 0.5 steps>, "c": "Detailed comment quoting specific phrases..."},
+  "gr": {"b": <float 0.0-9.0 in 0.5 steps>, "c": "Detailed comment quoting specific phrases..."},
+  "pr": {"b": <float 0.0-9.0 in 0.5 steps>, "c": "Feedback grounded in the supplied ENS3 evidence and coverage..."},
   "s": [
     "Instead of saying 'X', say 'Y' to sound more natural.",
     "Actionable tip 2.",

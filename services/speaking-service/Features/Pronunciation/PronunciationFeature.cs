@@ -34,7 +34,11 @@ public sealed class PronunciationService(SpeakingDbContext db, IPronunciationAud
             CreatedAt = clock.GetUtcNow(), Deadline = clock.GetUtcNow().AddMinutes(10), ExpiresAt = clock.GetUtcNow().AddHours(24) };
         StoredPronunciationAudio stored;
         try { stored = await audioStore.SaveAsync(row.Id, audio, ct); }
-        catch (InvalidDataException exc) { return Results.Problem(exc.Message, statusCode: 422); }
+        catch (InvalidDataException exc)
+        {
+            logger.LogWarning(exc, "Invalid pronunciation audio upload for user {UserId}", userId);
+            return Results.Problem("Invalid or unsupported audio recording.", statusCode: 422);
+        }
         catch (OperationCanceledException) when (!ct.IsCancellationRequested)
         { return Results.Problem("Audio decoding exceeded its time limit.", statusCode: 422); }
         row.OriginalSha256 = stored.OriginalSha256;

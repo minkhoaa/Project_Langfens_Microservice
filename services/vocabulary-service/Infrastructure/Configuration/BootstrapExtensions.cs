@@ -4,11 +4,11 @@ using Shared.Security.Scopes;
 
 namespace Microsoft.Extensions.DependencyInjection;
 
-// u2500u2500u2500 Bootstrap extensions (vocabulary-service specific) u2500u2500u2500u2500u2500u2500u2500u2500u2500u2500u2500u2500u2500u2500u2500u2500u2500u2500u2500u2500u2500u2500u2500u2500
+// ── Bootstrap extensions (vocabulary-service specific) ──────────────────────
 
 public static class VocabularyBootstrapExtensions
 {
-    // u2500u2500 Authorization policies (vocabulary-service specific) u2500u2500u2500u2500u2500u2500u2500u2500u2500u2500u2500u2500u2500u2500u2500u2500
+    // ── Authorization policies (vocabulary-service specific) ────────────────────
 
     public static IServiceCollection AddVocabularyAuthorization(this IServiceCollection services)
     {

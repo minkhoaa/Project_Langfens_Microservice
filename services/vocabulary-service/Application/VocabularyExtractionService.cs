@@ -34,6 +34,8 @@ public class VocabularyExtractionService : IVocabularyExtractionService
         if (string.IsNullOrWhiteSpace(passageText))
             return new List<ExtractedWordDto>();
 
+        maxWords = Math.Clamp(maxWords, 1, 30);
+
         if (_chatClient is null)
         {
             _logger.LogWarning("ChatClient not available for vocabulary extraction");
@@ -59,7 +61,7 @@ Return a valid JSON array:
   {{
     ""word"": ""example"",
     ""definition"": ""English definition"",
-    ""definitionVi"": ""Nghĩa tiếng Việt"",
+    ""definitionVi"": ""Vietnamese meaning"",
     ""ipa"": ""/ɪɡˈzæmpəl/"",
     ""level"": ""B2"",
     ""example"": ""sentence from passage""

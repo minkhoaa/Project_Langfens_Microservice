@@ -155,9 +155,10 @@ async def start_roleplay_session(req: _StartPayload, request: Request):
     try:
         ensure_speaking_memory_collection()
     except Exception as exc:
+        logger.exception("start_roleplay_session: speaking memory unavailable")
         raise HTTPException(
             status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
-            detail=f"Speaking memory unavailable: {exc}",
+            detail="Speaking memory is temporarily unavailable.",
         ) from exc
 
     session = create_session(req.user_id, scenario)
@@ -172,7 +173,7 @@ async def start_roleplay_session(req: _StartPayload, request: Request):
 
 
 # ---------------------------------------------------------------------------
-# POST /turn  —  Gemini-powered, text-only (UNCHANGED — backward compatible)
+# POST /turn  —  text-only roleplay turn
 # ---------------------------------------------------------------------------
 
 @router.post("/turn", response_model=RoleplayTurnResponse)
@@ -277,14 +278,21 @@ async def roleplay_turn_with_speech(req: _SpeechTurnPayload, request: Request):
             logger.warning("Failed to retrieve speaking memory: %s", exc)
 
     # --- call Qwen via Ollama (memory_context is "" if retrieval failed) ---
-    llm_output: RoleplayLLMOutput = await generate_roleplay_reply(
-        utterance=req.text,
-        errors=req.errors,
-        score=req.score,
-        scenario=scenario,
-        history=session["turns"],
-        memory_context=memory_context,
-    )
+    try:
+        llm_output: RoleplayLLMOutput = await generate_roleplay_reply(
+            utterance=req.text,
+            errors=req.errors,
+            score=req.score,
+            scenario=scenario,
+            history=session["turns"],
+            memory_context=memory_context,
+        )
+    except RuntimeError as exc:
+        logger.error("turn-with-speech: roleplay generation failed: %s", exc)
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail="Roleplay service is temporarily unavailable.",
+        ) from exc
 
     # --- persist agent turn ---
     session, agent_turn = append_turn(req.session_id, "agent", llm_output.agent_reply)
@@ -491,8 +499,8 @@ async def roleplay_turn_local(req: _SpeechTurnPayload, request: Request):
 # This is the single-shot endpoint that accepts raw audio and runs the entire
 # pipeline server-side:
 #   1. Whisper ASR  →  transcript
-#   2. Word-error alignment against last agent turn  →  errors list
-#   3. WER-based score  →  pronunciation_score
+#   2. Optional word-error alignment against target text  →  errors list
+#   3. Acoustic pronunciation estimate (null when unavailable)  →  pronunciation_score
 #   4. Qdrant memory retrieval (personalisation)
 #   5. Qwen2.5-LoRA (preferred) or Ollama fallback  →  agent reply
 #   6. Fire-and-forget: save this turn to Qdrant
@@ -509,8 +517,8 @@ async def roleplay_turn_local(req: _SpeechTurnPayload, request: Request):
         "Accepts raw audio (WAV/MP3/OGG/etc.) and runs the complete speaking "
         "roleplay pipeline server-side in a single request:\n"
         "1. Whisper ASR transcribes the audio.\n"
-        "2. Word errors are detected against the last agent turn (target).\n"
-        "3. A WER-based pronunciation score is computed.\n"
+        "2. Optional word differences are aligned against a provided target sentence.\n"
+        "3. An acoustic pronunciation estimate is computed when available.\n"
         "4. Past speaking mistakes are retrieved from Qdrant for personalisation.\n"
         "5. The local Qwen2.5-LoRA model (or Ollama fallback) generates a reply.\n"
         "6. Response includes transcript, per-word errors, score, agent reply, and feedback.\n"
@@ -580,7 +588,7 @@ async def roleplay_turn_audio(
         logger.exception("turn-audio: transcription failed")
         raise HTTPException(
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
-            detail=f"Transcription failed: {exc}",
+            detail="Audio transcription failed. Please try again.",
         ) from exc
 
     if not transcript:

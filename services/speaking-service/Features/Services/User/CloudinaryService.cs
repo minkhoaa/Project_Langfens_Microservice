@@ -18,9 +18,11 @@ namespace speaking_service.Features.Services.User
     public class CloudinaryService : ICloudinaryService
     {
         private readonly Cloudinary _cloudinary;
-        public CloudinaryService(Cloudinary cloudinary)
+        private readonly ILogger<CloudinaryService> _logger;
+        public CloudinaryService(Cloudinary cloudinary, ILogger<CloudinaryService> logger)
         {
             _cloudinary = cloudinary;
+            _logger = logger;
         }
 
         public async Task<IResult> Upload(IFormFile file)
@@ -43,9 +45,15 @@ namespace speaking_service.Features.Services.User
             };
             var uploadResult = await _cloudinary.UploadAsync(uploadParams);
             if (uploadResult.Error != null)
-                return Results.Problem(uploadResult.Error.Message);
+            {
+                _logger.LogError("Cloudinary audio upload failed: {Error}", uploadResult.Error.Message);
+                return Results.Problem("Audio upload failed. Please try again.", statusCode: StatusCodes.Status502BadGateway);
+            }
             if (uploadResult.SecureUrl is null)
-                throw new Exception("Cannot get audio url");
+            {
+                _logger.LogError("Cloudinary upload returned no secure URL for {PublicId}", uploadResult.PublicId);
+                return Results.Problem("Audio upload failed. Please try again.", statusCode: StatusCodes.Status502BadGateway);
+            }
             var res = new SpeakingAudioMeta
             {
                 PublicId = uploadResult.PublicId,

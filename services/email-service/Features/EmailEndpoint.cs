@@ -6,7 +6,7 @@ public static class EmailEndpoint
 {
     public static void MapEmailEndpoint(this IEndpointRouteBuilder app)
     {
-        app.MapGroup("/api/mail");
-        app.MapGet("/verify-email", EmailSenderHandler.VerifyEmailHandler);
+        var group = app.MapGroup("/api/mail");
+        group.MapGet("/verify-email", EmailSenderHandler.VerifyEmailHandler);
     }
 }

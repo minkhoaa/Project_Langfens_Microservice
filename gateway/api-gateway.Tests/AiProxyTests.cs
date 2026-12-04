@@ -63,6 +63,36 @@ public sealed class AiProxyTests
             await response.Content.ReadFromJsonAsync<ProxyResult>());
     }
 
+    [Fact]
+    public void RejectsUnexpandedJwtSignKeyPlaceholder()
+    {
+        var builder = WebApplication.CreateBuilder();
+        builder.Configuration.Sources.Clear();
+        builder.Configuration.SetBasePath(AppContext.BaseDirectory).AddJsonFile("gateway-appsettings.json");
+        Assert.Throws<InvalidOperationException>(() => Program.BuildApp(builder));
+    }
+
+    [Fact]
+    public async Task DoesNotExposeInternalExamRoute()
+    {
+        var builder = WebApplication.CreateBuilder();
+        builder.WebHost.UseTestServer();
+        builder.Configuration.Sources.Clear();
+        builder.Configuration.SetBasePath(AppContext.BaseDirectory).AddJsonFile("gateway-appsettings.json")
+            .AddInMemoryCollection(new Dictionary<string, string?>
+            {
+                ["JwtSettings:Issuer"] = "test-issuer",
+                ["JwtSettings:Audience"] = "test-audience",
+                ["JwtSettings:SignKey"] = Key,
+            });
+        await using var gateway = Program.BuildApp(builder);
+        await gateway.StartAsync();
+        using var client = gateway.GetTestClient();
+
+        var response = await client.GetAsync("/api/internal/exams/00000000-0000-0000-0000-000000000001/delivery?showAnswers=true");
+        Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
+    }
+
     private static string Jwt(string role) => new JwtSecurityTokenHandler().WriteToken(new JwtSecurityToken(
         "test-issuer", "test-audience", [new Claim("sub", "jwt-user"), new Claim("roles", role)],
         expires: DateTime.UtcNow.AddMinutes(5), signingCredentials: new SigningCredentials(

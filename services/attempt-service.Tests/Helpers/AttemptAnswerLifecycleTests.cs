@@ -401,7 +401,7 @@ internal sealed class AttemptAnswerFixture : IAsyncDisposable
         ]);
         Rag.Setup(explainer => explainer.ExplainAsync(It.IsAny<string>(), It.IsAny<Guid>(), It.IsAny<Guid>(),
             It.IsAny<string>(), It.IsAny<string>(), It.IsAny<IReadOnlyList<string>>(), It.IsAny<string>(),
-            It.IsAny<string>(), It.IsAny<int>(), It.IsAny<CancellationToken>())).ReturnsAsync((RagFeedbackEnvelopeDto?)null);
+            It.IsAny<string>(), It.IsAny<int>(), It.IsAny<CancellationToken>(), It.IsAny<string?>())).ReturnsAsync((RagFeedbackEnvelopeDto?)null);
         var publisher = new Mock<MassTransit.IPublishEndpoint>();
         return new AttemptService(Db, null!, user.Object, new AnswerKeyBuilder(new AnswerValidator()),
             new IndexBuilder(), new AnswerValidator(), null!, publisher.Object, graderFactory,

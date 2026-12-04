@@ -1,37 +1,19 @@
 """
 heuristic_eval_service.py
 =========================
-Computes demo-quality IELTS speaking metrics when true acoustic
-pronunciation scoring is not available.
-
-All scores produced here are clearly labelled as HEURISTIC / APPROXIMATE.
-They are NOT based on a real phoneme-level acoustic model.
+Computes roleplay speaking band estimates and off-topic consistency caps.
 
 Public API
 ----------
-compute_heuristic_pronunciation(transcript, fluency_score, grammar_score, lexical_score) -> float
-    Returns a heuristic pronunciation score in [0.0, 1.0] derived from
-    practical language-quality proxies.
+enforce_consistency(content_score, off_topic) -> float | None
+    Caps content_score at OFF_TOPIC_CONTENT_MAX when off_topic=True.
 
 compute_overall_speaking_band(content, grammar, lexical, fluency, pronunciation, off_topic) -> float
     Returns an estimated IELTS-style speaking band on the 0.0–9.0 scale
     using a documented weighted formula.
 
-PRONUNCIATION_MODE
-    A constant string that should be included in every API response to signal
-    to callers that the pronunciation score is approximate.
-
 Design notes
 ------------
-* The heuristic pronunciation score correlates with how clearly and
-  fluently a speaker *appears* to speak, as judged by the LLM:
-  - Fluency is the primary proxy (60 % weight)  — halting, disfluent speech
-    usually correlates with pronunciation difficulties.
-  - Grammar accuracy (20 %) — speakers with strong grammar command tend
-    to articulate more clearly.
-  - Lexical resource (20 %) — wider vocabulary usually accompanies clearer
-    articulation.
-
 * The overall speaking band uses IELTS-aligned criteria weights:
   - Fluency & Coherence   25 %
   - Lexical Resource       25 %
@@ -44,17 +26,7 @@ Design notes
 
 from __future__ import annotations
 
-# -----------------------------------------------------------------------
-# Public constant — embed in every API response that uses heuristic scoring
-# -----------------------------------------------------------------------
-PRONUNCIATION_MODE: str = "heuristic"
-
-# -----------------------------------------------------------------------
-# Weights for the heuristic pronunciation proxy
-# -----------------------------------------------------------------------
-_PRON_W_FLUENCY = 0.60
-_PRON_W_GRAMMAR = 0.20
-_PRON_W_LEXICAL = 0.20
+from app.services.pronunciation_band import round_half_band
 
 # -----------------------------------------------------------------------
 # Weights for the overall speaking band (maps onto IELTS criteria)
@@ -62,7 +34,7 @@ _PRON_W_LEXICAL = 0.20
 _BAND_W_FLUENCY      = 0.25   # Fluency & Coherence
 _BAND_W_LEXICAL      = 0.25   # Lexical Resource
 _BAND_W_GRAMMAR      = 0.25   # Grammatical Range & Accuracy
-_BAND_W_PRON         = 0.25   # Pronunciation (heuristic)
+_BAND_W_PRON         = 0.25   # Pronunciation
 
 # IELTS full-band range
 _BAND_MAX = 9.0
@@ -94,33 +66,6 @@ def enforce_consistency(
     return content_score
 
 
-
-def compute_heuristic_pronunciation(
-    *,
-    fluency_score: float | None,
-    grammar_score: float | None,
-    lexical_score: float | None,
-) -> float:
-    """
-    Return a heuristic pronunciation score in [0.0, 1.0].
-
-    Formula
-    -------
-    heuristic_pron = 0.60 * fluency + 0.20 * grammar + 0.20 * lexical
-
-    Rationale: fluency is the strongest surface-level cue for pronunciation
-    clarity; grammar and lexical precision add secondary signal.
-
-    Any None input is replaced by a conservative default of 0.5.
-    """
-    f = fluency_score if fluency_score is not None else 0.5
-    g = grammar_score if grammar_score is not None else 0.5
-    l = lexical_score if lexical_score is not None else 0.5  # noqa: E741
-
-    raw = _PRON_W_FLUENCY * f + _PRON_W_GRAMMAR * g + _PRON_W_LEXICAL * l
-    return round(min(max(raw, 0.0), 1.0), 3)
-
-
 def compute_overall_speaking_band(
     *,
     content_score: float | None,
@@ -137,11 +82,11 @@ def compute_overall_speaking_band(
     -------
     weighted_avg = 0.25*fluency + 0.25*lexical + 0.25*grammar + 0.25*pron
     band_raw     = weighted_avg * 9.0
-    band         = round(band_raw * 2) / 2            (nearest 0.5)
+    band         = round_half_band(band_raw)          (IELTS half-up rounding)
 
     Content relevance is applied as an additional cap:
-    - If off_topic=True, content is treated as at most 0.35,
-      which reduces the final band by up to 0.5 points.
+    - If off_topic=True, content is treated as at most 0.25,
+      which reduces the final band accordingly.
     - More precisely: if effective_content < content_score,
       a proportional penalty is subtracted from the final band.
 
@@ -173,6 +118,6 @@ def compute_overall_speaking_band(
     if off_topic:
         band_clamped = min(band_clamped, 5.0)
 
-    # Round to nearest 0.5
-    return round(band_clamped * 2) / 2
+    # Round to nearest 0.5 using IELTS half-up rounding
+    return round_half_band(band_clamped)
 

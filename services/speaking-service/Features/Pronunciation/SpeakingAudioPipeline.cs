@@ -55,7 +55,11 @@ public sealed class SpeakingAudioPipeline(SpeakingDbContext db, IPronunciationAu
             row.AudioSha256 = stored.AudioSha256;
             row.OriginalSha256 = stored.OriginalSha256;
         }
-        catch (InvalidDataException ex) { throw SpeakingPipelineException.InvalidAudio(ex.Message, ex); }
+        catch (InvalidDataException ex)
+        {
+            logger.LogWarning(ex, "Invalid audio recording rejected during normalization");
+            throw SpeakingPipelineException.InvalidAudio("Invalid or unsupported audio recording.", ex);
+        }
         catch (OperationCanceledException ex) when (!ct.IsCancellationRequested)
         { throw SpeakingPipelineException.InvalidAudio("Audio decoding exceeded its time limit.", ex); }
         catch (Exception ex) when (!ct.IsCancellationRequested)
@@ -75,7 +79,11 @@ public sealed class SpeakingAudioPipeline(SpeakingDbContext db, IPronunciationAu
                 await using (var recording = store.Open(row.Id))
                 {
                     try { timed = await transcriber.TranscribeAsync(recording, deadline.Token); }
-                    catch (InvalidDataException ex) { throw SpeakingPipelineException.InvalidAudio(ex.Message, ex); }
+                    catch (InvalidDataException ex)
+                    {
+                        logger.LogWarning(ex, "Invalid audio recording rejected during transcription");
+                        throw SpeakingPipelineException.InvalidAudio("Speech could not be transcribed from the recording.", ex);
+                    }
                 }
                 transcript = timed.Text;
 

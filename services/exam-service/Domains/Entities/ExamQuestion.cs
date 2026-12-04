@@ -20,7 +20,7 @@ public class ExamQuestion
 
     public int Idx { get; set; }
 
-    // ví dụ: MULTIPLE_CHOICE_SINGLE, TRUE_FALSE_NOT_GIVEN...
+    // e.g. MULTIPLE_CHOICE_SINGLE, TRUE_FALSE_NOT_GIVEN...
     [Required] public string Type { get; set; } = default!;
 
     // READING/LISTENING/WRITING/SPEAKING

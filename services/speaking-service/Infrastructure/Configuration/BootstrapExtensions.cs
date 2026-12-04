@@ -4,11 +4,11 @@ using Shared.Security.Scopes;
 
 namespace Microsoft.Extensions.DependencyInjection;
 
-// u2500u2500u2500 Bootstrap extensions (speaking-service specific) u2500u2500u2500u2500u2500u2500u2500u2500u2500u2500u2500u2500u2500u2500u2500u2500u2500u2500u2500u2500u2500u2500u2500u2500u2500u2500
+// Bootstrap extensions (speaking-service specific)
 
 public static class SpeakingBootstrapExtensions
 {
-    // u2500u2500 Authorization policies (speaking-service specific) u2500u2500u2500u2500u2500u2500u2500u2500u2500u2500u2500u2500u2500u2500u2500u2500u2500u2500u2500u2500
+    // Authorization policies (speaking-service specific)
 
     public static IServiceCollection AddSpeakingAuthorization(this IServiceCollection services)
     {

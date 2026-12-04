@@ -35,8 +35,10 @@ public static class AdminUploadEndpoint
     private static async Task<IResult> UploadImageHandler(
         HttpRequest request,
         IWebHostEnvironment env,
+        ILoggerFactory loggerFactory,
         CancellationToken token)
     {
+        var logger = loggerFactory.CreateLogger("exam_service.AdminUploadEndpoint");
         if (!request.HasFormContentType)
             return Results.BadRequest(new ApiResultDto(false, "Expected multipart/form-data", null!));
 
@@ -84,7 +86,10 @@ public static class AdminUploadEndpoint
         }
         catch (Exception ex)
         {
-            return Results.BadRequest(new ApiResultDto(false, $"Failed to create upload directory: {ex.Message}", null!));
+            logger.LogError(ex, "Failed to create upload directory {Folder}", folder);
+            return Results.Json(
+                new ApiResultDto(false, "Failed to store uploaded file.", null!),
+                statusCode: StatusCodes.Status500InternalServerError);
         }
 
         var fileName = $"{Guid.NewGuid():N}{ext.ToLowerInvariant()}";
@@ -97,7 +102,10 @@ public static class AdminUploadEndpoint
         }
         catch (Exception ex)
         {
-            return Results.BadRequest(new ApiResultDto(false, $"Failed to write file: {ex.Message}", null!));
+            logger.LogError(ex, "Failed to write uploaded file {Path}", fullPath);
+            return Results.Json(
+                new ApiResultDto(false, "Failed to store uploaded file.", null!),
+                statusCode: StatusCodes.Status500InternalServerError);
         }
 
         var url = $"/uploads/images/{now:yyyy}/{now:MM}/{fileName}";

@@ -64,6 +64,7 @@ public class InternalExamDto
         {
             Sections = exam.Sections.Select(x => x with
             {
+                TranscriptMd = null,
                 Questions = x.Questions.Select(SanitizeQuestion).ToList(),
                 QuestionGroups = x.QuestionGroups?.Select(g => g with
                 {

@@ -61,7 +61,6 @@ Your job:
 - Use {branch}
 - Produce a JSON object with these fields:
   {{
-    "criterion_band": 6.5,
     "explanation": "2-4 sentence explanation of why the correct answer is correct.",
     "passage_quote": "The exact passage sentence(s) that support the answer.",
     "distractor_analysis": "For MCQ: 1 sentence per distractor explaining why it fails. For other types, empty string.",
@@ -69,7 +68,6 @@ Your job:
   }}
 
 Rules:
-- `criterion_band` is a float 0.0-9.0 in 0.5 increments reflecting comprehension quality for this item.
 - `passage_quote` MUST be a verbatim substring of PASSAGE.
 - `suggestions` MUST be 1-3 items.
 - Return ONLY valid JSON.

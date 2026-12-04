@@ -19,7 +19,6 @@ public class ExamGateway : IExamGateway
     public async Task<InternalDeliveryExam> GetExamSnapshotAsync(Guid examId, CancellationToken ct)
     {
         var req = new GetInternalExamRequest { ExamId = examId.ToString(), ShowAnswers = true };
-        // có thể set deadline nếu muốn:
         var callOptions = new CallOptions(deadline: DateTime.UtcNow.AddSeconds(5), cancellationToken: ct);
         return await _client.GetInternalExamAsync(req, callOptions)!;
     }
@@ -48,7 +47,7 @@ public static class GrpcSnapshotSanitizer
 {
     public static InternalDeliveryExam Sanitize(InternalDeliveryExam exam)
     {
-        var clone = exam.Clone(); // protobuf có IDeepCloneable
+        var clone = exam.Clone(); // protobuf implements IDeepCloneable
         foreach (var sec in clone.Sections)
         foreach (var grp in sec.QuestionGroups)
         foreach (var q in grp.Questions)

@@ -121,7 +121,6 @@ def _build_system_prompt(
         "  - Typical IELTS B2 learners score in the 0.55–0.75 range across all criteria.",
         "  - Even fluent, clear speech from a non-native speaker rarely exceeds 0.85 in any one criterion.",
         "  - Do NOT give 1.0 just because the sentences are grammatically correct in isolation.",
-        "  - The Harvard phonetically balanced sentences are grammatically fine but contextually random — score them accordingly.",
     ]
 
     lines += [
@@ -147,13 +146,10 @@ def _build_system_prompt(
 
 def _history_to_messages(history: list[dict]) -> list[dict]:
     """
-    Convert the session's ``turns`` list into ChatML message dicts.
+    Convert the recent session ``turns`` list into ChatML message dicts.
 
     The session stores turns as::
         {"speaker": "user"|"agent", "text": "...", "turn_index": n, ...}
-
-    The opening agent turn (turn_index == 1, speaker == "agent") is
-    already captured in the system context, so we skip it.
     """
     messages: list[dict] = []
     # Take the last N turns (oldest first)

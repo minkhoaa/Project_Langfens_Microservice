@@ -1,6 +1,4 @@
-using System.Net;
 using attempt_service.Domain.Entities;
-using Microsoft.AspNetCore.Mvc.ApiExplorer;
 using Microsoft.EntityFrameworkCore;
 
 namespace attempt_service.Infrastructure.Persistence;
@@ -31,7 +29,6 @@ public class AttemptDbContext : DbContext
                 .HasColumnName("status")
                 .HasMaxLength(16)
                 .IsRequired();
-            a.Property(x => x.Status).HasMaxLength(16);
             a.Property(x => x.PaperJson).HasColumnType("jsonb");
 
             a.Property(x => x.RawScore).HasPrecision(6, 2);

@@ -1,8 +1,4 @@
-"""Groq LLM service with multi-key rotation.
-
-Replaces the previous openai_like_service.py that supported Groq + MiniMax.
-Only Groq is supported going forward. Embeddings remain on Ollama BGE-M3.
-"""
+"""Groq LLM service with multi-key rotation and JSON recovery."""
 
 import asyncio
 import json
@@ -147,13 +143,13 @@ class KeyManager:
                 keys[key_index]["exhausted"] = True
                 keys[key_index]["exhausted_at"] = time.time()
                 keys[key_index]["cooldown_seconds"] = cooldown_seconds
-                logger.warning(f"🚫 {provider.upper()}: Key {keys[key_index]['key'][:8]}... EXHAUSTED ({cooldown_seconds}s) - {error_msg}")
+                logger.warning(f"🚫 {provider.upper()}: Key #{key_index + 1} EXHAUSTED ({cooldown_seconds}s) - {error_msg}")
 
     def mark_error(self, provider: str, key_index: int, error_msg: str = ""):
         with self._lock:
             keys = self._keys.get(provider, [])
             if 0 <= key_index < len(keys):
-                logger.warning(f"⚠️ {provider.upper()}: Key {keys[key_index]['key'][:8]}... error - {error_msg}")
+                logger.warning(f"⚠️ {provider.upper()}: Key #{key_index + 1} error - {error_msg}")
 
     def get_status(self, provider: str = None) -> dict:
         with self._lock:
@@ -167,7 +163,7 @@ class KeyManager:
                     "exhausted": sum(1 for k in keys if k["exhausted"]),
                     "current_index": self._current_indices.get(p, 0),
                     "keys": [
-                        {"index": k["index"], "preview": k["key"][:8] + "...", "exhausted": k["exhausted"], "exhausted_at": k["exhausted_at"]}
+                        {"index": k["index"], "configured": bool(k["key"]), "exhausted": k["exhausted"], "exhausted_at": k["exhausted_at"]}
                         for k in keys
                     ],
                 }
@@ -177,12 +173,7 @@ class KeyManager:
 key_manager = KeyManager()
 
 def _build_groq_config() -> dict:
-    """Build the groq provider config from current env vars at import time.
-
-    `groq_base_url` and `groq_model` are added to Pydantic Settings in Task 4
-    but we read os.environ here so the service works whether or not the new
-    config fields are wired in yet.
-    """
+    """Build the Groq provider configuration from settings and environment variables."""
     from app.config import settings  # local import to avoid circulars
 
     base_url = getattr(settings, "groq_base_url", None) or os.environ.get("GROQ_BASE_URL", "https://api.groq.com/openai/v1")
@@ -208,8 +199,6 @@ PROVIDERS = {
     "groq": _build_groq_config(),
 }
 
-# Single-provider mode: only one entry. The loop is kept for code symmetry with
-# the historical multi-provider path, but it never iterates more than once.
 DEFAULT_PROVIDER_ORDER = ["groq"]
 
 class GroqService:
@@ -287,7 +276,7 @@ class GroqService:
             use_json_mode = expect_json
             effective_max_tokens = max_tokens
             json_failures = 0
-            max_json_failures = 2  # ponytail: bounded fallback cap to avoid 6x retry storms
+            max_json_failures = 2  # Bound JSON fallback retries to avoid retry storms.
             max_attempts = 6
             attempts = 0
             while attempts < max_attempts:

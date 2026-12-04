@@ -105,6 +105,7 @@ async def test_groq_default_locks_pronunciation_and_recomputes_overall(monkeypat
     assert response.pr.b == 4
     assert response.ob == 6.5
     assert response.pr.c == model_result["pr"]["c"]
+    assert response.raw_llm_json == ""
     evidence = groq.await_args.args[1]["prompt"]
     assert '"pronunciation_band": 4.0' in evidence
     assert '"word": "think"' in evidence

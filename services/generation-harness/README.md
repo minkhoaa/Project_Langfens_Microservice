@@ -93,7 +93,7 @@ In the TUI, `/model` opens model selection; `/model <provider/model-id>` selects
 
 ## Limitations
 
-- `npm run start:server` is a loopback-only HTTP prototype using the checked-in Reading fixture (10 questions, 13 answer slots). It requires development Admin authentication for jobs and is not wired into AppHost, the gateway or production. It does not run live generation.
+- `npm run start:server` serves the Langfens Admin integration on loopback. Default `evidence` revalidates pinned historical runs; `mock` uses fixtures; `native` requires an explicitly approved server model and offline-mode override. Development Gateway enforces Admin access; no mode can publish or import generated content. Native tests use offline faux providers.
 - The default Core tool set is exactly `read`, `bash`, `edit`, `write`. Native Subagents registers its own delegation/supervision tools separately.
 - Static model catalogs may remain available while startup network access is disabled.
 - Clipboard support uses operating-system utilities or terminal OSC 52 fallbacks; native `.node` clipboard loading is disabled.

@@ -44,7 +44,8 @@ public class AttemptService(
     IPublishEndpoint publishEndpoint,
     IQuestionGraderFactory questionGraderFactory,
     ISkillRagExplainer ragExplainer,
-    ISectionContextLookup sectionContext
+    ISectionContextLookup sectionContext,
+    ILogger<AttemptService>? logger = null
 ) : IAttemptService
 {
     public async Task<IResult> StartAttempt(
@@ -146,7 +147,7 @@ public class AttemptService(
             return Results.NotFound(new ApiResultDto(false, "Not found snapshot", null!));
         try
         {
-            // Parse snapshot đã lưu -> sanitize -> serialize lại thành JsonDocument
+            // Parse stored snapshot, sanitize, and re-serialize
             var parsed = AttemptSnapshotReader.Read(attempts.PaperJson.RootElement);
             using var doc = parsed.Proto is not null
                 ? JsonDocument.Parse(JsonFormatter.Default!.Format(GrpcSnapshotSanitizer.Sanitize(parsed.Proto))!)
@@ -202,7 +203,7 @@ public class AttemptService(
         if (attempt.PaperJson is null)
             return Results.Problem("Snapshot missing", statusCode: StatusCodes.Status500InternalServerError);
 
-        //parse ra dto tiện cho việc autosave 
+        // Parse snapshot to build question index for autosave
         Dictionary<Guid, QMeta> index;
         try
         {
@@ -216,12 +217,10 @@ public class AttemptService(
             return Results.Problem("Bad snapshot scheme", statusCode: StatusCodes.Status500InternalServerError);
         }
 
-        // lay incoming answer
         var incoming = req.Answers ?? new List<AnswerItem>();
         if (incoming.Count == 0)
             return Results.Ok(new ApiResultDto(true, "No changes", null!));
         var rejected = new List<string>();
-        // validate incoming answer, check loi
         if (index.Count == 0)
             return Results.Problem("Snapshot index is empty", statusCode: StatusCodes.Status500InternalServerError);
         foreach (var ans in incoming)
@@ -233,9 +232,7 @@ public class AttemptService(
         if (rejected.Count > 0)
             return Results.UnprocessableEntity(new ApiResultDto(false, "Invalid payload", rejected));
 
-        // lay list question id cua incoming answer
         var incomingQuestionIds = incoming.Select(x => x.QuestionId).Distinct().ToHashSet();
-        // lay thong tin nhung answer da co trong db
         var existedAnswer = await context.AttemptAnswers
             .Where(x => x.AttemptId == attemptId && incomingQuestionIds.Contains(x.QuestionId))
             .ToDictionaryAsync(x => x.QuestionId, token);
@@ -243,7 +240,6 @@ public class AttemptService(
         var skipped = 0;
         foreach (var eachIncomingAnswer in incoming)
         {
-            // neu chua co trong db, them moi
             var meta = index[eachIncomingAnswer.QuestionId];
             if (!existedAnswer.TryGetValue(eachIncomingAnswer.QuestionId,
                     out var eachExistedAnswer))
@@ -320,14 +316,93 @@ public class AttemptService(
         if (ans.SelectedOptionIds is { Count: > 0 })
         {
             var texts = ans.SelectedOptionIds
-                .Select(id => meta.OptionIds.FirstOrDefault(o => o.id == id).content ?? id.ToString())
-                .Where(t => !string.IsNullOrEmpty(t))
+                .Select(id => meta.OptionIds.FirstOrDefault(o => o.id == id).content)
+                .Where(t => !string.IsNullOrWhiteSpace(t))
                 .ToList();
             if (texts.Count > 0) return string.Join(", ", texts);
+        }
+        // Resolve legacy GUID TextAnswer back to its option text so raw option UUIDs are never leaked.
+        if (!string.IsNullOrWhiteSpace(ans.TextAnswer)
+            && Guid.TryParse(ans.TextAnswer.Trim(), out var textGuid))
+        {
+            var matched = meta.OptionIds.FirstOrDefault(o => o.id == textGuid).content;
+            if (!string.IsNullOrWhiteSpace(matched)) return matched;
         }
         // For text-based items (completion, short answer), TextAnswer holds
         // the raw user text (or JSON for multi-blank).
         return ans.TextAnswer ?? string.Empty;
+    }
+
+    private static bool IsNotBlank(string? s) => !string.IsNullOrWhiteSpace(s);
+
+    private static string? BuildCorrectText(QuestionKey key)
+    {
+        if (key.CorrectOptionIds is { Count: > 0 })
+        {
+            var texts = key.CorrectOptionIds.Select(t => t.content)
+                .Where(IsNotBlank)
+                .ToList();
+            if (texts.Count > 0) return string.Join(", ", texts);
+        }
+
+        if (key.BlankAcceptTexts is { Count: > 0 } || key.BlankAcceptRegex is { Count: > 0 })
+        {
+            var blanks = new List<string>();
+            var blankIds = (key.BlankAcceptTexts?.Keys ?? Enumerable.Empty<string>())
+                .Union(key.BlankAcceptRegex?.Keys ?? Enumerable.Empty<string>(), StringComparer.OrdinalIgnoreCase);
+            foreach (var blankId in blankIds)
+            {
+                string[]? acceptTexts = null;
+                string[]? acceptRegex = null;
+                if (key.BlankAcceptTexts != null)
+                    key.BlankAcceptTexts.TryGetValue(blankId, out acceptTexts);
+                if (key.BlankAcceptRegex != null)
+                    key.BlankAcceptRegex.TryGetValue(blankId, out acceptRegex);
+                var parts = new List<string>();
+                if (acceptTexts is { Length: > 0 }) parts.AddRange(acceptTexts.Where(IsNotBlank));
+                if (acceptRegex is { Length: > 0 })
+                    parts.AddRange(acceptRegex.Where(IsNotBlank).Select(r => $"/{r}/"));
+                if (parts.Count > 0) blanks.Add($"{blankId}: {string.Join(" | ", parts)}");
+            }
+
+            if (blanks.Count > 0) return string.Join("; ", blanks);
+        }
+
+        // Matching: render the display label (MatchPairs value[1]) rather than
+        // slash-joining the entire ["letter", "label"] array. Fall back to
+        // value[0] (the accepted letter) when no display label is stored.
+        if (key.MatchPairs is { Count: > 0 })
+        {
+            var pairs = key.MatchPairs
+                .Where(p => p.Value is { Length: > 0 })
+                .Select(p => $"{p.Key}: " +
+                    (p.Value!.Length >= 2 && !string.IsNullOrWhiteSpace(p.Value[1])
+                        ? p.Value[1]
+                        : p.Value![0]))
+                .Where(IsNotBlank)
+                .ToList();
+            if (pairs.Count > 0) return string.Join("; ", pairs);
+        }
+
+        if (key.OrderCorrects is { Count: > 0 })
+        {
+            var seq = key.OrderCorrects.Where(IsNotBlank).ToList();
+            if (seq.Count > 0) return string.Join(" -> ", seq);
+        }
+
+        if (key.ShortAnswerAcceptTexts is { Count: > 0 })
+        {
+            var texts = key.ShortAnswerAcceptTexts.Where(IsNotBlank).ToList();
+            if (texts.Count > 0) return string.Join(" / ", texts);
+        }
+
+        if (key.ShortAnswerAcceptRegex is { Count: > 0 })
+        {
+            var texts = key.ShortAnswerAcceptRegex.Where(IsNotBlank).Select(r => $"/{r}/").ToList();
+            if (texts.Count > 0) return string.Join(" / ", texts);
+        }
+
+        return null;
     }
 
     public Task<IResult> Submit(Guid attemptId, CancellationToken token)
@@ -415,10 +490,11 @@ public class AttemptService(
                     return value;
                 }
 
-                // Pre-build a per-skill question map from the snapshot so we
-                // can read the prompt text and the section's transcript.
+                // Pre-build per-question maps from the snapshot for skill, prompt, and section lookup.
                 var questionSkillByQid = new Dictionary<Guid, string>();
+                var questionPromptByQid = new Dictionary<Guid, string>();
                 var sectionByQid = new Dictionary<Guid, Guid>();
+                var sectionIdxByQid = new Dictionary<Guid, int>();
                 foreach (var sec in (proto?.Sections ?? new Google.Protobuf.Collections.RepeatedField<Shared.Grpc.ExamInternal.InternalDeliverySection>()))
                 {
                     foreach (var grp in sec.QuestionGroups)
@@ -426,7 +502,9 @@ public class AttemptService(
                     {
                         var qid = Guid.Parse(q.Id);
                         questionSkillByQid[qid] = q.Skill ?? "";
+                        questionPromptByQid[qid] = q.PromptMd ?? "";
                         sectionByQid[qid] = Guid.Parse(sec.Id);
+                        sectionIdxByQid[qid] = sec.Idx;
                     }
                 }
                 foreach (var sec in (dto?.Sections ?? Enumerable.Empty<InternalExamDto.InternalDeliverySection>()))
@@ -435,7 +513,9 @@ public class AttemptService(
                     foreach (var q in grp.Questions)
                     {
                         questionSkillByQid[q.Id] = q.Skill ?? "";
+                        questionPromptByQid[q.Id] = q.PromptMd ?? "";
                         sectionByQid[q.Id] = sec.Id;
+                        sectionIdxByQid[q.Id] = sec.Idx;
                     }
                 }
 
@@ -477,15 +557,7 @@ public class AttemptService(
                         context.AttemptAnswers.Add(ans);
                         answerByQid[qid] = ans;
                     }
-                    IQuestionGrader grader;
-                    try
-                    {
-                        grader = questionGraderFactory.Resolve(meta.Type);
-                    }
-                    catch (Exception e)
-                    {
-                        throw new Exception(e.Message);
-                    }
+                    var grader = questionGraderFactory.Resolve(meta.Type);
                     var result = grader.Grade(ans, key);
                     ans.AwardedPoints = result.AwardedPoints;
                     ans.IsCorrect = result.IsCorrect;
@@ -493,45 +565,52 @@ public class AttemptService(
                     awardedTotal += result.AwardedPoints;
                     if (result.IsCorrect ?? false) correctCount++;
 
-                    // ── RAG feedback (reading + listening only) ─────────────
+                    // ── RAG feedback (reading + listening only, answered items only) ──
                     questionSkillByQid.TryGetValue(qid, out var ansSkill);
                     if (string.Equals(ansSkill, "READING", StringComparison.OrdinalIgnoreCase)
                         || string.Equals(ansSkill, "LISTENING", StringComparison.OrdinalIgnoreCase))
                     {
-                        sectionByQid.TryGetValue(qid, out var secId);
-                        if (secId == Guid.Empty) secId = meta.SectionId;
-                        var contextText = GetSectionContext(secId, ansSkill);
-
-                        var optionTexts = meta.OptionIds.Select(o => o.content).ToList();
                         var userAnswerText = MapUserAnswerToText(ans, meta);
-                        var correctAnswerText = key.CorrectOptionIds is { Count: > 0 }
-                            ? string.Join(", ", key.CorrectOptionIds.Select(c => c.content))
-                            : "";
+                        if (!string.IsNullOrWhiteSpace(userAnswerText))
+                        {
+                            sectionByQid.TryGetValue(qid, out var secId);
+                            if (secId == Guid.Empty) secId = meta.SectionId;
+                            var contextText = GetSectionContext(secId, ansSkill);
 
-                        // 3-second overall timeout, then we move on with null.
-                        using var cts = CancellationTokenSource.CreateLinkedTokenSource(token);
-                        cts.CancelAfter(TimeSpan.FromSeconds(3));
-                        try
-                        {
-                            var envelope = await ragExplainer.ExplainAsync(
-                                skill: ansSkill,
-                                sectionId: secId,
-                                questionId: qid,
-                                questionType: meta.Type,
-                                passageOrTranscript: contextText,
-                                options: optionTexts,
-                                userAnswerText: userAnswerText,
-                                correctAnswerText: correctAnswerText,
-                                section: 0,
-                                ct: cts.Token);
-                            if (envelope is not null)
+                            var optionTexts = meta.OptionIds.Select(o => o.content).ToList();
+                            var correctAnswerText = BuildCorrectText(key) ?? string.Empty;
+                            var sectionNum = sectionIdxByQid.TryGetValue(qid, out var rawSectionIdx)
+                                ? Math.Clamp(rawSectionIdx, 1, 4)
+                                : 1;
+                            questionPromptByQid.TryGetValue(qid, out var promptMd);
+
+                            // 3-second overall timeout, then we move on with null.
+                            using var cts = CancellationTokenSource.CreateLinkedTokenSource(token);
+                            cts.CancelAfter(TimeSpan.FromSeconds(3));
+                            try
                             {
-                                ans.RagFeedbackJson = JsonSerializer.SerializeToDocument(envelope);
+                                var envelope = await ragExplainer.ExplainAsync(
+                                    skill: ansSkill,
+                                    sectionId: secId,
+                                    questionId: qid,
+                                    questionType: meta.Type,
+                                    passageOrTranscript: contextText,
+                                    options: optionTexts,
+                                    userAnswerText: userAnswerText,
+                                    correctAnswerText: correctAnswerText,
+                                    section: sectionNum,
+                                    ct: cts.Token,
+                                    questionPrompt: promptMd);
+                                if (envelope is not null)
+                                {
+                                    envelope.RawLlmJson = "";
+                                    ans.RagFeedbackJson = JsonSerializer.SerializeToDocument(envelope);
+                                }
                             }
-                        }
-                        catch (OperationCanceledException) when (cts.IsCancellationRequested && !token.IsCancellationRequested)
-                        {
-                            // 3s timeout — envelope stays null, grading continues
+                            catch (OperationCanceledException) when (cts.IsCancellationRequested && !token.IsCancellationRequested)
+                            {
+                                // 3s timeout — envelope stays null, grading continues
+                            }
                         }
                     }
                 }
@@ -647,11 +726,23 @@ public class AttemptService(
 
                 var message = isExpired ? "Auto-submitted (time expired)" : "Submitted";
                 
+                var dominantSkill = isPlacement
+                    ? ExamCategory.PLACEMENT
+                    : skillByQuestion.Values
+                        .Where(s => !string.IsNullOrWhiteSpace(s))
+                        .GroupBy(s => s.Trim().ToUpperInvariant())
+                        .OrderByDescending(g => g.Count())
+                        .Select(g => g.Key)
+                        .FirstOrDefault()
+                        ?? (string.IsNullOrWhiteSpace(examCategory)
+                            ? QuestionSkill.Reading
+                            : examCategory.Trim().ToUpperInvariant());
+
                 // Publish gamification event
                 await publishEndpoint.Publish(new AttemptCompletedEvent(
                     userId,
                     existedAttempt.Id,
-                    "READING", // Default skill for now
+                    dominantSkill,
                     correctCount
                 ), token);
                 
@@ -672,8 +763,9 @@ public class AttemptService(
             }
             catch (Exception e)
             {
+                logger?.LogError(e, "Error while grading attempt {AttemptId}", attemptId);
                 await transaction.RollbackAsync(token);
-                return Results.Problem($"Errors while grading: {e.Message}", statusCode: 500);
+                return Results.Problem("An error occurred while grading this attempt.", statusCode: 500);
             }
         });
     }
@@ -716,7 +808,7 @@ public class AttemptService(
         var proto = parsedSnapshot.Proto;
         var dto = parsedSnapshot.Dto;
 
-        // build lại theo question id và thông tin trong snapshot 
+        // Compile answer keys from snapshot
         var compiled = proto is not null
             ? answerKeyBuilder.FromProto(proto)
             : answerKeyBuilder.FromDto(dto!);
@@ -726,7 +818,7 @@ public class AttemptService(
             ? indexBuilder.BuildIndexFromProto(proto)
             : indexBuilder.BuildIndexFromDto(dto!);
 
-        // Build skill map cho từng câu hỏi (READING/LISTENING/WRITING/...)
+        // Build per-question skill map (READING/LISTENING/WRITING/SPEAKING)
         var skillByQuestion = new Dictionary<Guid, string>();
         // Build Idx map for ordering answers
         var questionIdxMap = new Dictionary<Guid, int>();
@@ -791,11 +883,8 @@ public class AttemptService(
         int correctCount = existedAttempt.Answers.Count(x => x.IsCorrect == true);
         var totalScore = compiled.TotalPoints;
 
-        // Re-grade all answers in-memory so the result page reflects the
-        // current grader logic. This fixes legacy rows where the FE routed
-        // the option UUID into TextAnswer (pre-forice_single rename) and
-        // the stored IsCorrect/AwardedPoints are stale. DB rows are not
-        // mutated; only the response values are recomputed.
+        // Re-grade all answers in-memory so the result page reflects current
+        // grader logic without mutating stored DB rows.
         var regradeMap = new Dictionary<Guid, (bool? IsCorrect, decimal? AwardedPoints)>();
         foreach (var ans in existedAttempt.Answers)
         {
@@ -823,7 +912,7 @@ public class AttemptService(
         int totalQuestion = compiled.Keys.Count;
         var totalTime = existedAttempt.SubmittedAt - existedAttempt.StartedAt;
 
-        // sẽ set sau tuỳ loại đề (placement / non-placement)
+        // Set below according to exam category (placement vs single-skill)
         decimal? ieltsBand = null;
 
         string examCategory = proto?.Category ?? dto?.Category ?? "";
@@ -883,9 +972,14 @@ public class AttemptService(
         }
         else
         {
-            // Non-placement: tính band theo READING-only hoặc LISTENING-only
+            // Non-placement: compute band for Reading-only or Listening-only attempts using regraded answers
+            bool IsRegradedCorrect(AttemptAnswer a) =>
+                regradeMap.TryGetValue(a.QuestionId, out var rg)
+                    ? rg.IsCorrect == true
+                    : a.IsCorrect == true;
+
             int readingCorrectOnly = existedAttempt.Answers.Count(a =>
-                a.IsCorrect == true &&
+                IsRegradedCorrect(a) &&
                 skillByQuestion.TryGetValue(a.QuestionId, out var sk) &&
                 string.Equals(sk, QuestionSkill.Reading, StringComparison.OrdinalIgnoreCase));
 
@@ -893,7 +987,7 @@ public class AttemptService(
                 string.Equals(k.Value, QuestionSkill.Reading, StringComparison.OrdinalIgnoreCase));
 
             int listeningCorrectOnly = existedAttempt.Answers.Count(a =>
-                a.IsCorrect == true &&
+                IsRegradedCorrect(a) &&
                 skillByQuestion.TryGetValue(a.QuestionId, out var sk) &&
                 string.Equals(sk, QuestionSkill.Listening, StringComparison.OrdinalIgnoreCase));
 
@@ -914,83 +1008,12 @@ public class AttemptService(
             }
         }
 
-
-
-        // Use stored ScaledScore if available; otherwise compute percentage (0..100)
-        var scorePct = existedAttempt.ScaledScore ??
-                       (totalScore <= 0 ? 0m : Math.Round((awardedPoints / totalScore) * 100m, 2));
-
-        static bool IsNotBlank(string? s) => !string.IsNullOrWhiteSpace(s);
-        string? BuildCorrectText(Guid questionId)
-        {
-            if (!compiled.Keys.TryGetValue(questionId, out var key)) return null;
-            if (key.CorrectOptionIds is { Count: > 0 })
-            {
-                var texts = key.CorrectOptionIds.Select(t => t.content)
-                    .Where(IsNotBlank)
-                    .ToList();
-                if (texts.Count > 0) return string.Join(", ", texts);
-            }
-
-            if (key.BlankAcceptTexts is { Count: > 0 } || key.BlankAcceptRegex is { Count: > 0 })
-            {
-                var blanks = new List<string>();
-                var blankIds = (key.BlankAcceptTexts?.Keys ?? Enumerable.Empty<string>())
-                    .Union(key.BlankAcceptRegex?.Keys ?? Enumerable.Empty<string>(), StringComparer.OrdinalIgnoreCase);
-                foreach (var blankId in blankIds)
-                {
-                    string[]? acceptTexts = null;
-                    string[]? acceptRegex = null;
-                    if (key.BlankAcceptTexts != null)
-                        key.BlankAcceptTexts.TryGetValue(blankId, out acceptTexts);
-                    if (key.BlankAcceptRegex != null)
-                        key.BlankAcceptRegex.TryGetValue(blankId, out acceptRegex);
-                    var parts = new List<string>();
-                    if (acceptTexts is { Length: > 0 }) parts.AddRange(acceptTexts.Where(IsNotBlank));
-                    if (acceptRegex is { Length: > 0 })
-                        parts.AddRange(acceptRegex.Where(IsNotBlank).Select(r => $"/{r}/"));
-                    if (parts.Count > 0) blanks.Add($"{blankId}: {string.Join(" | ", parts)}");
-                }
-
-                if (blanks.Count > 0) return string.Join("; ", blanks);
-            }
-
-            // Matching: render the display label (MatchPairs value[1]) rather than
-            // slash-joining the entire ["letter", "label"] array. Fall back to
-            // value[0] (the accepted letter) when no display label is stored.
-            if (key.MatchPairs is { Count: > 0 })
-            {
-                var pairs = key.MatchPairs
-                    .Where(p => p.Value is { Length: > 0 })
-                    .Select(p => $"{p.Key}: " +
-                        (p.Value!.Length >= 2 && !string.IsNullOrWhiteSpace(p.Value[1])
-                            ? p.Value[1]
-                            : p.Value![0]))
-                    .Where(IsNotBlank)
-                    .ToList();
-                if (pairs.Count > 0) return string.Join("; ", pairs);
-            }
-
-            if (key.OrderCorrects is { Count: > 0 })
-            {
-                var seq = key.OrderCorrects.Where(IsNotBlank).ToList();
-                if (seq.Count > 0) return string.Join(" -> ", seq);
-            }
-
-            if (key.ShortAnswerAcceptTexts is { Count: > 0 })
-            {
-                var texts = key.ShortAnswerAcceptTexts.Where(IsNotBlank).ToList();
-                if (texts.Count > 0) return string.Join(" / ", texts);
-            }
-
-            if (key.ShortAnswerAcceptRegex is { Count: > 0 })
-            {
-                var texts = key.ShortAnswerAcceptRegex.Where(IsNotBlank).Select(r => $"/{r}/").ToList();
-                if (texts.Count > 0) return string.Join(" / ", texts);
-            }
-
-            return null;
-        }
+        // Derive raw/scaled score from regradeMap when answers exist so totals stay consistent with regraded items
+        var hasRegraded = regradeMap.Count > 0;
+        var scoreRaw = hasRegraded ? awardedPoints : (existedAttempt.RawScore ?? 0m);
+        var scorePct = hasRegraded
+            ? (totalScore <= 0 ? 0m : Math.Round((awardedPoints / totalScore) * 100m, 2))
+            : (existedAttempt.ScaledScore ?? 0m);
 
         return Results.Ok(new ApiResultDto(true, "Success",
                 new AttemptResultResponse(
@@ -999,7 +1022,7 @@ public class AttemptService(
                     existedAttempt.SubmittedAt,
                     totalTime,
                     existedAttempt.GradedAt,
-                    existedAttempt.RawScore ?? 0m,
+                    scoreRaw,
                     scorePct,
                     correctCount,
                     totalQuestion,
@@ -1007,7 +1030,9 @@ public class AttemptService(
                     existedAttempt.Answers.Select(x =>
                     {
                         string? selectedText;
-                        var correctText = BuildCorrectText(x.QuestionId);
+                        var correctText = compiled.Keys.TryGetValue(x.QuestionId, out var ck)
+                            ? BuildCorrectText(ck)
+                            : null;
 
                         if (x.SelectedOptionIds is { Count: > 0 } && index.TryGetValue(x.QuestionId, out var meta))
                         {
@@ -1021,17 +1046,25 @@ public class AttemptService(
                         }
                         else if (IsNotBlank(x.TextAnswer) && index.TryGetValue(x.QuestionId, out var questionMeta))
                         {
-                            // For MATCHING_HEADING: TextAnswer is value like "i", "ii"
-                            // Try to find matching option content (e.g., "i. The beginning...")
                             var textAnswer = x.TextAnswer!.Trim();
-                            var matchedOption = questionMeta.OptionIds
-                                .Select(opt => opt.content)
-                                .FirstOrDefault(content => 
-                                    !string.IsNullOrEmpty(content) &&
-                                    (content.StartsWith(textAnswer + ".", StringComparison.OrdinalIgnoreCase) ||
-                                     content.StartsWith(textAnswer + " ", StringComparison.OrdinalIgnoreCase) ||
-                                     content.Equals(textAnswer, StringComparison.OrdinalIgnoreCase)));
-                            selectedText = matchedOption ?? textAnswer;
+                            if (Guid.TryParse(textAnswer, out var textGuid))
+                            {
+                                var matchedById = questionMeta.OptionIds.FirstOrDefault(opt => opt.id == textGuid).content;
+                                selectedText = IsNotBlank(matchedById) ? matchedById : textAnswer;
+                            }
+                            else
+                            {
+                                // For MATCHING_HEADING: TextAnswer is a value like "i", "ii"
+                                // Try to find matching option content (e.g., "i. The beginning...")
+                                var matchedOption = questionMeta.OptionIds
+                                    .Select(opt => opt.content)
+                                    .FirstOrDefault(content =>
+                                        !string.IsNullOrEmpty(content) &&
+                                        (content.StartsWith(textAnswer + ".", StringComparison.OrdinalIgnoreCase) ||
+                                         content.StartsWith(textAnswer + " ", StringComparison.OrdinalIgnoreCase) ||
+                                         content.Equals(textAnswer, StringComparison.OrdinalIgnoreCase)));
+                                selectedText = matchedOption ?? textAnswer;
+                            }
                         }
                         else
                         {
@@ -1149,16 +1182,9 @@ public class AttemptService(
                 x.PaperJson
             })
             .ToListAsync(token);
-        var now = DateTime.UtcNow;
 
         var items = rows.Select(x =>
         {
-            int? timeLeft = null;
-            if (x.Status is AttemptStatus.Started or AttemptStatus.InProgress)
-            {
-                var deadline = x.StartedAt.AddSeconds(x.DurationSec);
-                timeLeft = (int)Math.Max(0, (deadline - now).TotalSeconds);
-            }
             string? title = null;
             try
             {

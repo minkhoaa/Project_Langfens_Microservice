@@ -22,14 +22,32 @@ public interface IUserService
     Task<IResult> GetFlashcardProgress(Guid userId, CancellationToken token);
 }
 
-public class UserService(VocabularyDbContext context, IPublishEndpoint publishEndpoint) : IUserService
+public class UserService(
+    VocabularyDbContext context,
+    IPublishEndpoint publishEndpoint,
+    ILogger<UserService> logger,
+    IHttpContextAccessor? httpContextAccessor = null) : IUserService
 {
-    
+    private bool IsAuthorizedForUser(Guid targetUserId)
+    {
+        var principal = httpContextAccessor?.HttpContext?.User;
+        if (principal?.Identity?.IsAuthenticated != true)
+            return true;
+
+        return principal.IsOwnerOrAdmin(targetUserId);
+    }
+
     public async Task<IResult> SubscribeDecks(Guid deckId, Guid userId, CancellationToken token)
     {
+        if (!IsAuthorizedForUser(userId))
+            return Results.StatusCode(StatusCodes.Status403Forbidden);
+
         var exists = await context.Decks.AsNoTracking().Where(a => a.Id == deckId)
-            .Select(x => new { x.Id, x.Title, x.DescriptionMd }).FirstOrDefaultAsync(token);
+            .Select(x => new { x.Id, x.Title, x.DescriptionMd, x.Status, x.UserId }).FirstOrDefaultAsync(token);
         if (exists == null) return Results.NotFound();
+        if (exists.Status != FlashCardStatus.Published && exists.UserId != userId)
+            return Results.StatusCode(StatusCodes.Status403Forbidden);
+
         var sub = await context.UserDecks.FirstOrDefaultAsync(x => x.UserId == userId && x.DeckId == deckId, token);
         if (sub is null)
         {
@@ -53,6 +71,9 @@ public class UserService(VocabularyDbContext context, IPublishEndpoint publishEn
 
     public async Task<IResult> GetSubscribedDeck(Guid userId, CancellationToken token)
     {
+        if (!IsAuthorizedForUser(userId))
+            return Results.StatusCode(StatusCodes.Status403Forbidden);
+
         try
         {
             var subscribedDeck = await context.UserDecks.AsNoTracking().Where(x => x.UserId == userId)
@@ -70,12 +91,16 @@ public class UserService(VocabularyDbContext context, IPublishEndpoint publishEn
         }
         catch (Exception e)
         {
+            logger.LogError(e, "Failed to get subscribed decks for user {UserId}", userId);
             return Results.BadRequest(new ApiResultDto(false, "An error occurred", null!));
         }
     }
 
     public async Task<IResult> GetUserDeck(Guid userId, CancellationToken token)
     {
+        if (!IsAuthorizedForUser(userId))
+            return Results.StatusCode(StatusCodes.Status403Forbidden);
+
         try
         {
             var userDecks = await context.Decks.AsNoTracking()
@@ -96,6 +121,7 @@ public class UserService(VocabularyDbContext context, IPublishEndpoint publishEn
         }
         catch (Exception e)
         {
+            logger.LogError(e, "Failed to get owned decks for user {UserId}", userId);
             return Results.BadRequest(new ApiResultDto(false, "An error occurred", null!));
         }
     }
@@ -103,6 +129,9 @@ public class UserService(VocabularyDbContext context, IPublishEndpoint publishEn
 
     public async Task<IResult> GetDueFlashcard(Guid userId, CancellationToken token, int limit = 20)
     {
+        if (!IsAuthorizedForUser(userId))
+            return Results.StatusCode(StatusCodes.Status403Forbidden);
+
         limit = Math.Clamp(limit, 1, 20);
         var today = DateTime.UtcNow.Date;
         var deckIds = await context.UserDecks.AsNoTracking()
@@ -116,32 +145,47 @@ public class UserService(VocabularyDbContext context, IPublishEndpoint publishEn
             .Where(d => deckIds.Contains(d.Id))
             .Select(d => new { d.Id, d.Slug })
             .ToDictionaryAsync(a => a.Id, a => a.Slug, token);
-        var due = await context.UserCardReviews.AsNoTracking()
-            .Join(context.Cards.AsNoTracking(),
-                s => s.CardId,
-                c => c.Id,
-                (s, c) => new { s, c }
-            )
-            .Where(x => deckIds.Contains(x.c.DeckId) && x.s.UserId == userId && x.s.DueAt <= today)
-            .OrderBy(x => x.s.DueAt)
-            .ThenBy(x=>x.c.Idx)
+
+        var dueRows = await (
+            from c in context.Cards.AsNoTracking()
+            where deckIds.Contains(c.DeckId)
+            join review in context.UserCardReviews.AsNoTracking().Where(r => r.UserId == userId)
+                on c.Id equals review.CardId into reviews
+            from s in reviews.DefaultIfEmpty()
+            where s == null || s.DueAt <= today
+            orderby (s != null ? s.DueAt : today), c.Idx
+            select new
+            {
+                c.Id,
+                c.DeckId,
+                c.Idx,
+                c.FrontMd,
+                c.BackMd,
+                c.HintMd,
+                DueAt = s != null ? s.DueAt : today
+            })
             .Take(limit)
-            .Select(x => new DueCardDto(
-                x.c.Id,
-                x.c.DeckId,
-                deckSlugs[x.c.DeckId],
-                x.c.Idx,
-                x.c.FrontMd,
-                x.c.BackMd,
-                x.c.HintMd,
-                x.s.DueAt
-            ))
             .ToListAsync(token);
+
+        var due = dueRows.Select(x => new DueCardDto(
+            x.Id,
+            x.DeckId,
+            deckSlugs[x.DeckId],
+            x.Idx,
+            x.FrontMd,
+            x.BackMd,
+            x.HintMd,
+            x.DueAt
+        )).ToList();
+
         return Results.Ok(new ApiResultDto(true, "List of due flashcard", due));
     }
 
     public async Task<IResult> ReviewFlashcard(Guid userId, Guid cardId, ReviewRequest request, CancellationToken token)
     {
+        if (!IsAuthorizedForUser(userId))
+            return Results.StatusCode(StatusCodes.Status403Forbidden);
+
         var now = DateTime.UtcNow;
         var grade = Math.Clamp(request.Grade, 0, 5);
         var card = await context.Cards.AsNoTracking().Where(c => c.Id == cardId)
@@ -203,6 +247,9 @@ public class UserService(VocabularyDbContext context, IPublishEndpoint publishEn
 
     public async Task<IResult> GetFlashcardProgress(Guid userId, CancellationToken token)
     {
+        if (!IsAuthorizedForUser(userId))
+            return Results.StatusCode(StatusCodes.Status403Forbidden);
+
         var today = DateTime.UtcNow.Date;
         var deckIds = await context.UserDecks.AsNoTracking()
             .Where(x => x.UserId == userId && x.Status == UserDeckStatus.Active)

@@ -10,7 +10,6 @@ using MassTransit.Initializers;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc.Infrastructure;
 using Microsoft.EntityFrameworkCore;
-using Microsoft.Extensions.Options;
 using Shared.ExamDto.Contracts;
 using Shared.ExamDto.Contracts.Auth_Email;
 using Shared.PublicContracts.Events;
@@ -54,26 +53,20 @@ public class AuthService(
     IPublishEndpoint publish,
     ILogger<string> logger,
     IOtpGenerator otpGenerator,
-    IOptions<Application.Common.JwtSettings> jwtSetttings,
     AuthDbContext dbContext)
     : IAuthService
 {
-    private Application.Common.JwtSettings _jwtSettings = jwtSetttings.Value;
-
     private const int MaxSessionsPerUser = 5;
     private static readonly TimeSpan SessionLifetime = TimeSpan.FromDays(30);
     private static readonly TimeSpan RotationThreshold = TimeSpan.FromDays(3);
-    private static readonly TimeSpan TtlSeconds = TimeSpan.FromSeconds(180);
     private static readonly TimeSpan BlockSeconds = TimeSpan.FromSeconds(300);
     private static readonly TimeSpan TouchCooldowns = TimeSpan.FromSeconds(30);
     private static readonly int MaxAttempts = 5;
-    private static readonly TimeSpan OtpTtl = TimeSpan.FromMinutes(3);
+    private static readonly TimeSpan OtpTtl = TimeSpan.FromSeconds(180);
     private static readonly TimeSpan ResendCooldown = TimeSpan.FromSeconds(30);
 
     private static readonly TimeSpan PwResetTtl = TimeSpan.FromMinutes(10);
     private static readonly TimeSpan PwResetCooldown = TimeSpan.FromSeconds(30);
-    private const int PwResetMaxAttempts = 5;
-    private static readonly TimeSpan PwResetBlock = TimeSpan.FromMinutes(5);
 
     private static string PwResetKey(string email) => $"pwreset::{email}";
 
@@ -129,9 +122,9 @@ public class AuthService(
         try
         {
             var otp = otpGenerator.Generate();
-            await redisOtpStore.PutOtp(email, otp, TtlSeconds);
+            await redisOtpStore.PutOtp(email, otp, OtpTtl);
             await redisOtpStore.TouchResendCooldown(email, TouchCooldowns);
-            await publish.Publish(new UserRegisteredSendOtp(email, otp, 60), ct);
+            await publish.Publish(new UserRegisteredSendOtp(email, otp, (long)OtpTtl.TotalSeconds), ct);
             var payload = new { id = user.Id, email = user.Email };
             return AuthOperationResult.Success(new ApiResultDto(true,
                 "User is created successfully, check your email for verification", payload));
@@ -265,7 +258,6 @@ public class AuthService(
         var update = await userManager.UpdateAsync(existedUser);
         if (!update.Succeeded)
         {
-            var msg = update.Errors.Select(x => x.Description).FirstOrDefault() ?? "Unable to update user";
             var errorMsg = string.Join("; ", update.Errors.Select(x => x.Description));
             return Results.BadRequest(new ApiResultDto(false, errorMsg, null!));
         }
@@ -292,7 +284,7 @@ public class AuthService(
         var user = await userManager.FindByEmailAsync(email);
         if (user is null)
         {
-            return AuthOperationResult.Failure(new ApiResultDto(false, "User is not existed", null!),
+            return AuthOperationResult.Failure(new ApiResultDto(false, "Invalid email or password", null!),
                 StatusCodes.Status400BadRequest);
         }
 
@@ -311,7 +303,7 @@ public class AuthService(
                     StatusCodes.Status400BadRequest);
             }
 
-            return AuthOperationResult.Failure(new ApiResultDto(false, "Password is incorrect", null!),
+            return AuthOperationResult.Failure(new ApiResultDto(false, "Invalid email or password", null!),
                 StatusCodes.Status400BadRequest);
         }
 
@@ -346,7 +338,7 @@ public class AuthService(
         catch (Exception ex)
         {
             logger.LogWarning(ex, "Failed to verify Google idToken");
-            return AuthOperationResult.Failure(new ApiResultDto(false, ex.Message, null!),
+            return AuthOperationResult.Failure(new ApiResultDto(false, "Google sign-in failed. Please try again.", null!),
                 StatusCodes.Status400BadRequest);
         }
 

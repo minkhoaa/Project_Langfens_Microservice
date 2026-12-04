@@ -19,7 +19,7 @@ public record FocusAreaDto(
 );
 
 /// <summary>
-/// Internal DTO for Gemini JSON response
+/// Internal DTO for LLM JSON response
 /// </summary>
 public class LlmInsightsResponse
 {

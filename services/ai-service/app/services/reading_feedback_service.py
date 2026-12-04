@@ -1,4 +1,3 @@
-import json
 import logging
 import time
 
@@ -43,7 +42,6 @@ async def explain_item(req: ReadingExplainRequest) -> RagFeedbackEnvelope:
     t_llm = time.time()
     logger.info("reading.explain: llm took %.1fms", (t_llm - t0) * 1000)
 
-    band = float(result.get("criterion_band", 0.0)) or 0.0
     explanation = str(result.get("explanation", "")).strip()
     quote = str(result.get("passage_quote", "")).strip()
     distractor = str(result.get("distractor_analysis", "")).strip()
@@ -51,29 +49,32 @@ async def explain_item(req: ReadingExplainRequest) -> RagFeedbackEnvelope:
     if not isinstance(suggestions_raw, list):
         suggestions_raw = []
 
-    # Build evidence: at minimum the passage quote. The distractor analysis is
-    # preserved in the criterion comment rather than as a separate evidence item,
-    # so the envelope carries exactly one passage-anchored evidence per item.
+    # Passage quote is the sole evidence item; distractor analysis is folded
+    # into the comprehension comment so learners see it directly.
     evidence: list[Evidence] = []
     if quote:
         evidence.append(Evidence(
-            id=f"passage:{req.item_id}:quote",
+            id="passage-quote",
             text=quote[:2000],
             source="passage:inline",
             relevance=1.0,
         ))
-    if distractor:
-        # Inline distractor commentary stays in the LLM raw JSON for transparency.
-        pass
+
+    comment = explanation
+    if distractor and distractor.lower() not in comment.lower():
+        comment = f"{comment}\n\n{distractor}" if comment else distractor
+
+    if not comment:
+        raise HTTPException(status_code=502, detail="Failed to generate answer explanation.")
 
     return RagFeedbackEnvelope(
         item_id=req.item_id,
         domain="reading",
-        overall_band=band,
+        overall_band=None,
         criteria=[CriterionScore(
             name="comprehension",
-            band=band,
-            comment=explanation or "(no explanation)",
+            band=0.0,
+            comment=comment,
             evidence_ids=[e.id for e in evidence],
         )],
         evidence=evidence,
@@ -82,5 +83,5 @@ async def explain_item(req: ReadingExplainRequest) -> RagFeedbackEnvelope:
             for s in suggestions_raw
             if isinstance(s, str) and s.strip()
         ],
-        raw_llm_json=json.dumps(result),
+        raw_llm_json="",
     )

@@ -123,8 +123,18 @@ public class LegacySnapshotLifecycleTests
         Assert.Equal(1, result.Answers[0].Idx);
         Assert.Contains("PRIVATE_EXPLANATION", result.PaperWithAnswers.GetRawText());
         Assert.Equal(raw, (await fixture.Db.Attempts.AsNoTracking().SingleAsync()).PaperJson!.RootElement.GetRawText());
-        Assert.Contains(fixture.Rag.Invocations, call => call.Method.Name == "ExplainAsync"
-            && Equals(call.Arguments[1], fixture.SectionId) && Equals(call.Arguments[4], "Public passage"));
+        if (state is "empty" or "clear")
+        {
+            Assert.DoesNotContain(fixture.Rag.Invocations, call => call.Method.Name == "ExplainAsync");
+        }
+        else
+        {
+            Assert.Contains(fixture.Rag.Invocations, call => call.Method.Name == "ExplainAsync"
+                && Equals(call.Arguments[1], fixture.SectionId)
+                && Equals(call.Arguments[4], "Public passage")
+                && Equals(call.Arguments[8], 1)
+                && !string.IsNullOrWhiteSpace(call.Arguments[7] as string));
+        }
     }
 
     public static IEnumerable<object[]> MalformedCases()

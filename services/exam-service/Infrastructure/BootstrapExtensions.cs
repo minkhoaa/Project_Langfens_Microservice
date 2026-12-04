@@ -7,11 +7,11 @@ using Shared.Security.Scopes;
 
 namespace Microsoft.Extensions.DependencyInjection;
 
-// u2500u2500u2500 Bootstrap extensions (exam-service specific) u2500u2500u2500u2500u2500u2500u2500u2500u2500u2500u2500u2500u2500u2500u2500u2500u2500u2500u2500u2500u2500u2500u2500u2500u2500u2500u2500u2500u2500u2500u2500
+// Bootstrap extensions (exam-service specific)
 
 public static class ExamBootstrapExtensions
 {
-    // u2500u2500 Authorization policies (exam-service specific) u2500u2500u2500u2500u2500u2500u2500u2500u2500u2500u2500u2500u2500u2500u2500u2500u2500u2500u2500u2500u2500u2500u2500
+    // Authorization policies (exam-service specific)
 
     public static IServiceCollection AddExamAuthorization(this IServiceCollection services)
     {
@@ -35,7 +35,7 @@ public static class ExamBootstrapExtensions
         return services;
     }
 
-    // u2500u2500 Kestrel HTTP + gRPC ports u2500u2500u2500u2500u2500u2500u2500u2500u2500u2500u2500u2500u2500u2500u2500u2500u2500u2500u2500u2500u2500u2500u2500u2500u2500u2500u2500u2500u2500u2500u2500u2500u2500u2500u2500u2500u2500u2500u2500
+    // Kestrel HTTP + gRPC ports
 
     public static void ConfigureLangfensKestrel(this WebApplicationBuilder builder, int httpPort = 8080, int grpcPort = 8081)
     {

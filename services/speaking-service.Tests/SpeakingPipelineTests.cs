@@ -60,6 +60,7 @@ public sealed class SpeakingPipelineTests
         Assert.Equal(analysisId, history.GetProperty("pronunciationAnalysisId").GetGuid());
         Assert.Equal(status, history.GetProperty("pronunciationStatus").GetString());
         Assert.Equal(5.5, history.GetProperty("pronunciation").GetProperty("band").GetDouble());
+        Assert.Equal(JsonValueKind.Null, history.GetProperty("rawLlmJson").ValueKind);
         dependencies.VerifyAnalysis(Times.Once());
 
         await using var scope = app.Services.CreateAsyncScope();
@@ -232,9 +233,29 @@ public sealed class SpeakingPipelineTests
         dependencies.VerifyGrade(Times.Never());
     }
 
+    [Fact]
+    public async Task TranscriptAndAudioUploadEndpointsRequireUserAuth()
+    {
+        var dependencies = new Dependencies("completed");
+        await using var app = await StartAsync(services =>
+        {
+            dependencies.Add(services);
+            services.AddSingleton(new Mock<ICloudinaryService>().Object);
+        }, mapUpload: true);
+        using var http = app.GetTestClient();
+
+        using var transcriptForm = new MultipartFormDataContent();
+        transcriptForm.Add(new ByteArrayContent(Wave()), "request", "recording.wav");
+        Assert.Equal(HttpStatusCode.Unauthorized, (await http.PostAsync("/api/speaking/transcript", transcriptForm)).StatusCode);
+
+        using var uploadForm = new MultipartFormDataContent();
+        uploadForm.Add(new ByteArrayContent(Wave()), "file", "recording.wav");
+        Assert.Equal(HttpStatusCode.Unauthorized, (await http.PostAsync("/api/upload/audio", uploadForm)).StatusCode);
+    }
+
     internal static readonly Guid ExamId = Guid.NewGuid();
 
-    internal static async Task<WebApplication> StartAsync(Action<IServiceCollection> add)
+    internal static async Task<WebApplication> StartAsync(Action<IServiceCollection> add, bool mapUpload = false)
     {
         var builder = WebApplication.CreateBuilder();
         builder.WebHost.UseTestServer();
@@ -256,6 +277,7 @@ public sealed class SpeakingPipelineTests
         app.UseAuthorization();
         app.MapSpeakingEndpoint();
         app.MapWebsocketSpeaking();
+        if (mapUpload) app.MapUploadEndpoint();
         await app.StartAsync();
         await using var scope = app.Services.CreateAsyncScope();
         var db = scope.ServiceProvider.GetRequiredService<SpeakingDbContext>();

@@ -7,11 +7,11 @@ using Shared.Security.Claims;
 
 namespace Microsoft.Extensions.DependencyInjection;
 
-// u2500u2500u2500 Bootstrap extensions (auth-service specific) u2500u2500u2500u2500u2500u2500u2500u2500u2500u2500u2500u2500u2500u2500u2500u2500u2500u2500u2500u2500u2500u2500u2500u2500u2500u2500u2500u2500u2500u2500u2500
+// Bootstrap extensions (auth-service specific)
 
 public static class AuthBootstrapExtensions
 {
-    // u2500u2500u2500 Env-driven auth (non-auth services pattern) u2500u2500u2500u2500u2500u2500u2500u2500u2500u2500u2500u2500u2500u2500u2500u2500u2500u2500u2500u2500u2500u2500u2500u2500u2500u2500u2500
+    // Env-driven auth (non-auth services pattern)
 
     public static IServiceCollection AddLangfensAuthEnv(
         this IServiceCollection services,

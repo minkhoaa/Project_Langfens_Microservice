@@ -4,6 +4,7 @@ using course_service.Infrastructure;
 using Microsoft.EntityFrameworkCore;
 using Shared.ExamDto.Contracts;
 using Shared.ExamDto.Contracts.Course.Enums;
+using Shared.Security.Roles;
 
 namespace course_service.Features.PublicEndpoint
 {
@@ -31,12 +32,15 @@ namespace course_service.Features.PublicEndpoint
         );
 
     }
-    public class PublicEndpointService(CourseDbContext context) : IPublicEndpointService
+    public class PublicEndpointService(CourseDbContext context, IHttpContextAccessor? httpContextAccessor = null) : IPublicEndpointService
     {
+        private bool IsAdmin => httpContextAccessor?.HttpContext?.User.IsInRole(Roles.Admin) == true;
+
         public async Task<IResult> GetCourseBySlug(string slug, CancellationToken token)
         {
+            var isAdmin = IsAdmin;
             var course = await context.Courses.AsNoTracking()
-                                .Where(a => a.Slug == slug)
+                                .Where(a => a.Slug == slug && (isAdmin || a.Status == CourseStatus.Published))
                                 .Select(a => new CourseDetailDto(
                                     a.Id,
                                     a.Slug,
@@ -54,30 +58,30 @@ namespace course_service.Features.PublicEndpoint
                                             x.QuizExamId
                                         )).ToList()
                                 )).ToListAsync(token);
-            return course != null ? Results.Ok(new ApiResultDto(true, "Success", course))
-                                    : Results.NotFound(new ApiResultDto(false, "Not found", null!));
+            return Results.Ok(new ApiResultDto(true, "Success", course));
         }
 
         public async Task<IResult> GetLessonBySlug(string slug, CancellationToken token)
         {
+            var isAdmin = IsAdmin;
             var courseId = await context.Courses.AsNoTracking()
-                                    .Where(x => x.Slug == slug)
+                                    .Where(x => x.Slug == slug && (isAdmin || x.Status == CourseStatus.Published))
                                     .Select(x => x.Id)
                                     .FirstOrDefaultAsync(token);
             if (courseId == Guid.Empty)
-                return Results.NotFound(new ApiResultDto(false, "Not found course", null!));
+                return Results.NotFound(new ApiResultDto(false, "Course not found", null!));
             var lesson = await context.Lessons.AsNoTracking()
                                 .Where(x => x.CourseId == courseId)
                                 .Select(x => new LessonItemDto(x.Id, x.Idx, x.Title, x.DurationMin, x.QuizExamId))
                                 .ToListAsync(token);
-            return lesson != null ? Results.Ok(new ApiResultDto(true, "Success", lesson))
-                                    : Results.BadRequest(new ApiResultDto(false, "Not found lesson", null!));
+            return Results.Ok(new ApiResultDto(true, "Success", lesson));
         }
 
         public async Task<IResult> GetLessonById(Guid lessonId, CancellationToken token)
         {
+            var isAdmin = IsAdmin;
             var lesson = await context.Lessons.AsNoTracking()
-                .Where(x => x.Id == lessonId)
+                .Where(x => x.Id == lessonId && (isAdmin || x.Course.Status == CourseStatus.Published))
                 .Select(x => new LessonDetailDto(
                     x.Id, x.Idx, x.Title, x.ContentMd, x.DurationMin, x.QuizExamId, x.CourseId
                 ))
@@ -98,17 +102,18 @@ namespace course_service.Features.PublicEndpoint
         {
             IQueryable<Course> courseList = context.Courses.AsNoTracking();
 
-            // lọc theo trường tồn tại
             if (!string.IsNullOrEmpty(category) && CourseCategories.IsValid(category))
                 courseList = courseList.Where(x => x.Category == category);
             if (!string.IsNullOrEmpty(level) && CourseLevel.IsValid(level))
                 courseList = courseList.Where(x => x.Level == level);
-            if (!string.IsNullOrEmpty(status) && CourseStatus.IsValid(status) )
-                courseList = courseList.Where(a => a.Status == status);
+
+            var effectiveStatus = IsAdmin && !string.IsNullOrEmpty(status) && CourseStatus.IsValid(status)
+                ? status
+                : CourseStatus.Published;
+            courseList = courseList.Where(a => a.Status == effectiveStatus);
 
             page = Math.Max(1, page);
             pageSize = Math.Clamp(pageSize, 1, 100);
-            var total = await courseList.CountAsync(token);
             var items = await courseList
                     .OrderBy(x => x.Title)
                     .Skip((page - 1) * pageSize)

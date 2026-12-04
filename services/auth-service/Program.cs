@@ -3,9 +3,7 @@ using System.Text;
 using Aspire.Npgsql.EntityFrameworkCore.PostgreSQL;
 using auth_service.Application.Auth;
 using auth_service.Application.Common;
-using auth_service.Contracts;
 using auth_service.Features.Auth;
-using auth_service.Features.RabbitMq;
 using auth_service.Infrastructure.Persistence;
 using auth_service.Infrastructure.Redis;
 using DotNetEnv;
@@ -72,17 +70,6 @@ var rabbitPass = Environment.GetEnvironmentVariable("RABBITMQ__PASSWORD")
 var rabbitVhost = EnvOrDefault("RABBITMQ__VHOST", "/");
 var rabbitPort = ushort.TryParse(Environment.GetEnvironmentVariable("RABBITMQ__PORT"), out var port) ? port : (ushort)5672;
 var rabbitUseSsl = bool.TryParse(Environment.GetEnvironmentVariable("RABBITMQ__USESSL"), out var ssl) && ssl;
-
-var rabbitConfig = new RabbitMqConfig
-{
-    Host       = rabbitHost,
-    Port       = rabbitPort,
-    VirtualHost= rabbitVhost,
-    Username   = rabbitUser,
-    Password   = rabbitPass,
-    UseSsl     = rabbitUseSsl,
-};
-builder.Services.AddSingleton(rabbitConfig);
 
 // ── Database (Aspire) ──────────────────────────────────────────────────────────
 builder.AddNpgsqlDbContext<AuthDbContext>("auth-db", configureDbContextOptions: opts =>

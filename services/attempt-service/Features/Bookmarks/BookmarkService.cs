@@ -1,5 +1,4 @@
 using attempt_service.Domain.Entities;
-using attempt_service.Features.Helpers;
 using attempt_service.Infrastructure.Persistence;
 using Microsoft.EntityFrameworkCore;
 using Shared.ExamDto.Contracts;
@@ -55,10 +54,25 @@ public class BookmarkService(AttemptDbContext db)
         int pageSize = 20,
         CancellationToken ct = default)
     {
+        page = Math.Max(1, page);
+        pageSize = Math.Clamp(pageSize, 1, 100);
+
         var query = db.QuestionBookmarks
             .Where(b => b.UserId == userId)
             .OrderByDescending(b => b.CreatedAt)
             .AsQueryable();
+
+        if (!string.IsNullOrWhiteSpace(skill))
+        {
+            var normalizedSkill = skill.Trim().ToUpperInvariant();
+            query = query.Where(b => b.Skill != null && b.Skill.ToUpper() == normalizedSkill);
+        }
+
+        if (!string.IsNullOrWhiteSpace(questionType))
+        {
+            var normalizedType = questionType.Trim().ToUpperInvariant();
+            query = query.Where(b => b.QuestionType != null && b.QuestionType.ToUpper() == normalizedType);
+        }
 
         if (hasNote == true)
         {

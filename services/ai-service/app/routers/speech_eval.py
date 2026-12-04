@@ -95,7 +95,7 @@ async def evaluate_speech(
         logger.exception("Transcription failed")
         raise HTTPException(
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
-            detail=f"Transcription error: {exc}",
+            detail="Audio transcription failed. Please try again.",
         ) from exc
 
     # --- step 2: compare text ---
@@ -107,7 +107,7 @@ async def evaluate_speech(
             logger.exception("Text comparison failed")
             raise HTTPException(
                 status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
-                detail=f"Text comparison error: {exc}",
+                detail="Text comparison failed. Please try again.",
             ) from exc
 
     # --- step 3: score ---
@@ -118,7 +118,7 @@ async def evaluate_speech(
         logger.exception("Scoring failed")
         raise HTTPException(
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
-            detail=f"Scoring error: {exc}",
+            detail="Pronunciation scoring failed. Please try again.",
         ) from exc
 
     errors_out = None

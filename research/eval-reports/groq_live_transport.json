@@ -1,0 +1,59 @@
+{
+  "single_preflight_key": true,
+  "sdk_retries": 0,
+  "minimum_429_cooldown_seconds": 60,
+  "max_429_responses_per_suite": 2,
+  "suites": {
+    "writing": {
+      "cap": 80,
+      "http_requests_sent": 9,
+      "suppressed": 0,
+      "status_counts": {
+        "400": 8,
+        "429": 1
+      },
+      "evaluator_exit_code": 1
+    },
+    "grammar": {
+      "cap": 110,
+      "http_requests_sent": 0,
+      "suppressed": 0,
+      "status_counts": {},
+      "evaluator_exit_code": 0
+    },
+    "rag": {
+      "cap": 56,
+      "http_requests_sent": 0,
+      "suppressed": 0,
+      "status_counts": {},
+      "evaluator_exit_code": 0
+    }
+  },
+  "followup": {
+    "after_writing_cooldown": true,
+    "stop_all_on_401_403_or_429": true,
+    "suites": {
+      "grammar": {
+        "cap": 100,
+        "http_requests_sent": 9,
+        "suppressed": 0,
+        "status_counts": {
+          "200": 8,
+          "429": 1
+        },
+        "error_codes": {
+          "rate_limit_exceeded": 1
+        },
+        "evaluator_exit_code": 0
+      },
+      "rag": {
+        "cap": 45,
+        "http_requests_sent": 0,
+        "suppressed": 0,
+        "status_counts": {},
+        "error_codes": {},
+        "evaluator_exit_code": 0
+      }
+    }
+  }
+}

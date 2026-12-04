@@ -48,13 +48,13 @@ public class EmailSender(IOptions<SmtpOptions> options, IHttpClientFactory httpC
             if (!string.IsNullOrEmpty(_smtpOptions.User))
                 await client.AuthenticateAsync(_smtpOptions.User, _smtpOptions.Pass, token)!;
             await client.SendAsync(msg, token)!;
-            Console.WriteLine($"Sent to {toEmail}");
+            logger.LogInformation("Sent email to {Email}", toEmail);
             await client.DisconnectAsync(true, token)!;
         }
         catch (Exception e)
         {
-            Console.WriteLine($"Failed while sending email to {toEmail}: {e.Message}");
             logger.LogError(e, "Failed while sending email to {Email}", toEmail);
+            throw;
         }
     }
 
@@ -79,7 +79,7 @@ public class EmailSender(IOptions<SmtpOptions> options, IHttpClientFactory httpC
         using var resp = await http.GetAsync(uri, token);
         var body = await resp.Content.ReadAsStringAsync(token);
 
-        logger.LogInformation("Confirm call => {Url} | {Status} | {Body}", uri, (int)resp.StatusCode, body);
+        logger.LogInformation("Email verification upstream call completed with status {Status}", (int)resp.StatusCode);
 
         try
         {
@@ -105,37 +105,42 @@ public class EmailSender(IOptions<SmtpOptions> options, IHttpClientFactory httpC
     private static string BuildOtpHtml(string email, string otp, long ttl, SmtpOptions o)
     {
         var minutes = Math.Max(1, ttl / 60);
+        var encodedEmail = WebUtility.HtmlEncode(email);
+        var encodedOtp = WebUtility.HtmlEncode(otp);
+        var encodedBrand = WebUtility.HtmlEncode(o.Brand);
+        var encodedSupport = WebUtility.HtmlEncode(o.Support);
         var link = RenderUrl(email, otp, o);
         var button = string.IsNullOrWhiteSpace(link) ? "" :
-            $@"<a href=""{link}"" style=""display:inline-block;padding:12px 20px;border-radius:8px;
-            background:#4F46E5;color:#fff;text-decoration:none;font-weight:600"">Verify Account</a>";
+            $@"<div style=""margin:0 0 16px 0""><a href=""{WebUtility.HtmlEncode(link)}"" style=""display:inline-block;padding:12px 20px;border-radius:8px;
+            background:#4F46E5;color:#fff;text-decoration:none;font-weight:600"">Verify Account</a></div>";
         return $"""
                 <!doctype html>
                 <html lang="en">
                 <head>
                   <meta charset="utf-8" />
                   <meta name="viewport" content="width=device-width, initial-scale=1" />
-                  <title>{o.Brand} - Verification Code</title>
+                  <title>{encodedBrand} - Verification Code</title>
                 </head>
                 <body style="background:#f6f7fb;margin:0;padding:24px;font-family:system-ui,Arial">
                   <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="max-width:600px;margin:auto;background:#ffffff;border-radius:12px;overflow:hidden">
                     <tr>
                       <td style="padding:24px 24px 8px">
-                        <h2 style="margin:0 0 8px 0;font-size:20px;color:#111827">{o.Brand}</h2>
+                        <h2 style="margin:0 0 8px 0;font-size:20px;color:#111827">{encodedBrand}</h2>
                         <p style="margin:0;color:#6B7280;font-size:14px">Email verification code</p>
                       </td>
                     </tr>
                     <tr>
                       <td style="padding:8px 24px 24px">
-                        <p style="margin:0 0 12px 0;color:#111827">Hello <b>{email}</b>,</p>
+                        <p style="margin:0 0 12px 0;color:#111827">Hello <b>{encodedEmail}</b>,</p>
                         <p style="margin:0 0 16px 0;color:#111827">Your verification code is:</p>
-                        <div style="font-size:32px;letter-spacing:6px;font-weight:800;color:#111827;margin:8px 0 16px 0">{otp}</div>
+                        <div style="font-size:32px;letter-spacing:6px;font-weight:800;color:#111827;margin:8px 0 16px 0">{encodedOtp}</div>
                         <p style="margin:0 0 16px 0;color:#374151">
                           This code will expire in <b>{minutes} minute(s)</b>.
                         </p>
+                        {button}
                         <hr style="border:none;border-top:1px solid #e5e7eb;margin:20px 0" />
                         <p style="margin:0;color:#6B7280;font-size:12px">
-                          If you didn’t request this, please ignore this email or contact us at {o.Support}.
+                          If you didn’t request this, please ignore this email or contact us at {encodedSupport}.
                         </p>
                       </td>
                     </tr>

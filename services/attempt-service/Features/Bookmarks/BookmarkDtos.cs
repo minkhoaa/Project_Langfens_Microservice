@@ -21,10 +21,6 @@ public record CreateBookmarkRequest(
     string? Note
 );
 
-public record UpdateBookmarkRequest(
-    string? Note
-);
-
 public record BookmarkListResponse(
     List<BookmarkDto> Items,
     int Total,

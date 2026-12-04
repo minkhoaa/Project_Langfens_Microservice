@@ -21,6 +21,7 @@ builder.Services.AddLangfensAuth(key => Environment.GetEnvironmentVariable(key))
 builder.Services.AddVocabularyAuthorization();
 builder.Services.AddLangfensCors();
 builder.Services.AddLangfensSwagger("Vocabulary Service");
+builder.Services.AddHttpContextAccessor();
 
 // ── Database ─────────────────────────────────────────────────────────────
 builder.AddNpgsqlDbContext<VocabularyDbContext>("vocabulary-db", configureDbContextOptions: opts =>

@@ -100,7 +100,7 @@ public static class AnalyticsEndpoint
                 return Results.Ok(new
                 {
                     isSuccess = false,
-                    message = "AI insights not available - GEMINI API key not configured",
+                    message = "AI insights are currently unavailable.",
                     data = (object?)null
                 });
             }

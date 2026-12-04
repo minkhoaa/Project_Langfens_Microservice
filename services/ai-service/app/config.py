@@ -75,16 +75,6 @@ class Settings(BaseSettings):
     pronunciation_device: str = "cpu"
     ens3_model_dir: Path = Path("/app/models/koel-ens3")
 
-    @property
-    def ollama_url(self) -> str:
-        """Full URL for POST /api/generate (chat)."""
-        return f"{self.ollama_base_url.rstrip('/')}/api/generate"
-
-    @property
-    def ollama_embed_url(self) -> str:
-        """Full URL for POST /api/embed (embeddings)."""
-        return f"{self.ollama_base_url.rstrip('/')}/api/embed"
-
     class Config:
         # Resolve env_file in this order:
         # 1. AI_SERVICE_ENV_FILE env var (explicit override)

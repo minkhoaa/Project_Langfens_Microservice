@@ -1,7 +1,25 @@
 #!/usr/bin/env node
-import { join } from "node:path";
-import { createServer } from "../src/server/server.mjs";
-import { harnessRoot } from "./runtime.mjs";
+import { execFileSync } from "node:child_process";
+import { existsSync, readdirSync } from "node:fs";
+import { delimiter, dirname, join } from "node:path";
+import { cliPath, harnessRoot } from "./runtime.mjs";
+
+// ponytail: auto-build workspace dist once when missing so Aspire/CLI starts cleanly after clean
+const missingDist = !existsSync(cliPath) || readdirSync(join(harnessRoot, "packages"), { withFileTypes: true })
+  .filter((d) => d.isDirectory())
+  .some((d) => !existsSync(join(harnessRoot, "packages", d.name, "dist/index.js")));
+if (missingDist) {
+  const nodeDir = dirname(process.execPath);
+  const npmName = process.platform === "win32" ? "npm.cmd" : "npm";
+  const npmBin = existsSync(join(nodeDir, npmName)) ? join(nodeDir, npmName) : npmName;
+  execFileSync(npmBin, ["run", "build"], {
+    cwd: harnessRoot,
+    stdio: "inherit",
+    env: { ...process.env, PATH: `${nodeDir}${delimiter}${process.env.PATH ?? ""}` },
+  });
+}
+
+const { createServer } = await import("../src/server/server.mjs");
 
 const port = Number(process.env.PORT || process.env.GENERATION_SERVICE_PORT || 5050);
 const runtimeDir = process.env.GENERATION_HARNESS_RUNTIME_DIR || join(harnessRoot, ".runtime");

@@ -1,11 +1,37 @@
+using System.Security.Claims;
+using Shared.ExamDto.Contracts;
+using Shared.Security.Claims;
 using Shared.Security.Roles;
-using Shared.Security.Scopes;
 using vocabulary_service.Application;
 using vocabulary_service.Features.Admin;
 using vocabulary_service.Features.Public;
 using vocabulary_service.Features.User;
 
 namespace vocabulary_service.Features;
+
+internal static class VocabularyClaimsExtensions
+{
+    public static Guid? GetUserId(this ClaimsPrincipal? principal)
+    {
+        if (principal?.Identity?.IsAuthenticated != true)
+            return null;
+
+        var sub = principal.FindFirstValue(CustomClaims.Sub)
+            ?? principal.FindFirstValue(ClaimTypes.NameIdentifier);
+        return Guid.TryParse(sub, out var id) ? id : null;
+    }
+
+    public static bool IsOwnerOrAdmin(this ClaimsPrincipal? principal, Guid ownerUserId)
+    {
+        if (principal?.Identity?.IsAuthenticated != true)
+            return false;
+
+        if (principal.IsInRole(Roles.Admin))
+            return true;
+
+        return principal.GetUserId() is { } currentUserId && currentUserId == ownerUserId;
+    }
+}
 
 public static class VocabularyEndpoint
 {
@@ -18,23 +44,32 @@ public static class VocabularyEndpoint
         decks.MapGet("/slug:{slug}/cards", PublicHandler.GetCardsBySlugHandler);
         decks.MapGet("/deck:{deckId}/cards", PublicHandler.GetCardsByDeckIdHandler);
         
-        // AI enrichment endpoint (public for now)
-        var ai = app.MapGroup("/api/vocabulary").AllowAnonymous();
+        var ai = app.MapGroup("/api/vocabulary").RequireAuthorization(Roles.User);
         ai.MapGet("/enrich", async (string word, IAiEnrichmentService service, CancellationToken token) =>
         {
             if (string.IsNullOrWhiteSpace(word))
-                return Results.BadRequest("word is required");
-            
+                return Results.BadRequest(new ApiResultDto(false, "word is required", null!));
+
             var result = await service.EnrichWord(word, token);
-            return Results.Ok(result);
+            if (!result.IsSuccess)
+            {
+                var statusCode = result.IsUnavailable
+                    ? StatusCodes.Status503ServiceUnavailable
+                    : StatusCodes.Status502BadGateway;
+                return Results.Json(
+                    new ApiResultDto(false, result.ErrorMessage ?? "AI enrichment service is unavailable", null!),
+                    statusCode: statusCode);
+            }
+
+            return Results.Ok(result.Data);
         });
         
         ai.MapPost("/extract", async (ExtractRequest request, IVocabularyExtractionService service, CancellationToken token) =>
         {
             if (string.IsNullOrWhiteSpace(request.PassageText))
-                return Results.BadRequest("passageText is required");
-            
-            var maxWords = request.MaxWords > 0 ? request.MaxWords : 10;
+                return Results.BadRequest(new ApiResultDto(false, "passageText is required", null!));
+
+            var maxWords = request.MaxWords > 0 ? Math.Clamp(request.MaxWords, 1, 30) : 10;
             var result = await service.ExtractFromPassage(request.PassageText, maxWords, token);
             return Results.Ok(result);
         });
@@ -57,7 +92,7 @@ public static class VocabularyEndpoint
         users.MapPut("/deck/{deckId}", AdminHandler.UpdateDeckHandler);
         users.MapDelete("/deck/{deckId}", AdminHandler.DeleteDeckHandler);
         users.MapPost("/deck/{deckId}/card", AdminHandler.CreateCardHandler);
-        users.MapPost("/deck/{deckId}/cards", AdminHandler.CreateBulkCardsHandler);  // Bulk create
+        users.MapPost("/deck/{deckId}/cards", AdminHandler.CreateBulkCardsHandler);
         users.MapPut("/deck/card/{cardId}", AdminHandler.UpdateCardHandler);
         users.MapDelete("/deck/card/{cardId}", AdminHandler.DeleteCardHandler);
         users.MapDelete("/deck/{deckId}/publish", AdminHandler.PublishDeckHandler);

@@ -1,6 +1,7 @@
 using Aspire.Npgsql.EntityFrameworkCore.PostgreSQL;
 using Microsoft.AspNetCore.Http.Features;
 using Microsoft.EntityFrameworkCore;
+using Shared.Security.Roles;
 using dictionary_service.Features;
 using dictionary_service.Features.Helper;
 using dictionary_service.Features.Service;
@@ -11,11 +12,12 @@ var builder = WebApplication.CreateBuilder(args);
 // ── ServiceDefaults ──────────────────────────────────────────────────────
 builder.AddServiceDefaults();
 
-// ── Helpers ─────────────────────────────────────────────────────────────────
-static string EnvOrDefault(string key, string fallback) =>
-    Environment.GetEnvironmentVariable(key) ?? fallback;
-
 // ── Shared bootstrap ────────────────────────────────────────────────────
+builder.Services.AddLangfensAuth(key => Environment.GetEnvironmentVariable(key));
+builder.Services.AddAuthorization(options =>
+{
+    options.AddPolicy(Roles.Admin, p => p.RequireRole(Roles.Admin));
+});
 builder.Services.AddLangfensSwagger("Dictionary Service");
 
 // ── Kestrel: allow large uploads ────────────────────────────────────────
@@ -69,6 +71,8 @@ app.MapDefaultEndpoints();
 
 app.UseSwagger();
 app.UseSwaggerUI();
+app.UseAuthentication();
+app.UseAuthorization();
 app.MapDictionaryEndpoint();
 app.Run();
 

@@ -12,7 +12,7 @@ from starlette.middleware.base import BaseHTTPMiddleware
 
 from app.config import settings
 from app import read_aloud
-from app.routers import health, embed, writing, grammar, kb, speaking, practice, speech_eval, speaking_grade
+from app.routers import health, embed, writing, grammar, kb, speaking, speech_eval, speaking_grade
 
 logging.basicConfig(level=logging.INFO, format="%(levelname)s:%(name)s: %(message)s")
 logger = logging.getLogger(__name__)
@@ -79,7 +79,6 @@ app.include_router(writing.router, prefix="/api")
 app.include_router(grammar.router, prefix="/api")
 app.include_router(kb.router, prefix="/api")
 app.include_router(speaking.router, prefix="/api")
-app.include_router(practice.router, prefix="/api")
 app.include_router(speech_eval.router, prefix="/api")
 app.include_router(speaking_grade.router, prefix="/api")  # endpoint: /api/v1/speaking/grade
 app.include_router(read_aloud.router)

@@ -2,11 +2,11 @@ using Shared.Security.Roles;
 
 namespace Microsoft.Extensions.DependencyInjection;
 
-// u2500u2500u2500 Bootstrap extensions (gamification-service specific) u2500u2500u2500u2500u2500u2500u2500u2500u2500u2500u2500u2500u2500u2500u2500u2500u2500u2500u2500u2500u2500u2500u2500u2500
+// ── Bootstrap extensions (gamification-service specific) ────────────────────
 
 public static class GamificationBootstrapExtensions
 {
-    // u2500u2500 Authorization (gamification-service specific) u2500u2500u2500u2500u2500u2500u2500u2500u2500u2500u2500u2500u2500u2500u2500u2500u2500u2500u2500u2500u2500u2500u2500
+    // ── Authorization (gamification-service specific) ─────────────────────────
 
     public static IServiceCollection AddGamificationAuthorization(this IServiceCollection services)
     {

@@ -33,7 +33,6 @@ async def test_explain_item_mcq_builds_envelope():
         correct_answer="B) 9am",
     )
     llm_result = {
-        "criterion_band": 6.0,
         "explanation": "The passage says the library opens at nine.",
         "passage_quote": "The library opens at nine.",
         "distractor_analysis": "A) 7am is wrong: the passage says nine.",
@@ -49,9 +48,15 @@ async def test_explain_item_mcq_builds_envelope():
 
     assert env.domain == "reading"
     assert env.item_id == "r1"
+    assert env.overall_band is None
+    assert env.raw_llm_json == ""
     assert env.criteria[0].name == "comprehension"
-    assert env.criteria[0].band == 6.0
+    assert env.criteria[0].band == 0.0
+    assert "The passage says the library opens at nine." in env.criteria[0].comment
+    assert "A) 7am is wrong: the passage says nine." in env.criteria[0].comment
+    assert env.criteria[0].evidence_ids == ["passage-quote"]
     assert len(env.evidence) == 1
+    assert env.evidence[0].id == "passage-quote"
     assert env.evidence[0].source == "passage:inline"
     assert "library opens at nine" in env.evidence[0].text
     assert len(env.suggestions) == 1
@@ -68,7 +73,6 @@ async def test_explain_item_short_answer_handles_no_options():
         correct_answer="2010",
     )
     llm_result = {
-        "criterion_band": 5.0,
         "explanation": "The user misread the year.",
         "passage_quote": "Membership was launched in 2010.",
         "distractor_analysis": "",
@@ -83,4 +87,29 @@ async def test_explain_item_short_answer_handles_no_options():
         env = await explain_item(req)
 
     assert env.domain == "reading"
-    assert env.criteria[0].band == 5.0
+    assert env.overall_band is None
+    assert env.criteria[0].band == 0.0
+    assert env.raw_llm_json == ""
+
+
+@pytest.mark.asyncio
+async def test_explain_item_empty_explanation_raises_502():
+    from fastapi import HTTPException
+    from app.services.reading_feedback_service import explain_item
+
+    req = ReadingExplainRequest(
+        item_id="r3",
+        passage_text="Membership was launched in 2010 for all local residents.",
+        question="When was membership launched?",
+        question_type="SHORT_ANSWER",
+        options=[],
+        user_answer="2020",
+        correct_answer="2010",
+    )
+    with patch(
+        "app.services.reading_feedback_service.llm_service.generate",
+        new=AsyncMock(return_value={"explanation": "", "distractor_analysis": ""}),
+    ):
+        with pytest.raises(HTTPException) as exc:
+            await explain_item(req)
+    assert exc.value.status_code == 502

@@ -13,8 +13,6 @@ public interface IGamificationService
     Task<List<LeaderboardEntry>> GetLeaderboard(int limit, CancellationToken token);
     Task<List<XpHistoryItem>> GetXpHistory(Guid userId, int limit, CancellationToken token);
     Task<DailyCheckinResponse> DailyCheckin(Guid userId, CancellationToken token);
-    Task AddXp(Guid userId, int amount, string source, string? sourceId, CancellationToken token);
-    Task RecordActivity(Guid userId, CancellationToken token);
     Task<ProgressRingResponse> GetProgressRing(Guid userId, CancellationToken token);
 }
 
@@ -84,7 +82,7 @@ public class GamificationService : IGamificationService
             .ToListAsync(token);
 
         return topUsers.Select((u, index) => new LeaderboardEntry(
-            index + 1, u.UserId, u.DisplayName, u.TotalXp, u.Level, u.CurrentStreak
+            index + 1, u.UserId, UserStats.SanitizeDisplayName(u.DisplayName), u.TotalXp, u.Level, u.CurrentStreak
         )).ToList();
     }
 
@@ -117,10 +115,10 @@ public class GamificationService : IGamificationService
         }
 
         // Add daily XP
-        await AddXpInternal(stats, XpRewards.DailyLogin, XpSource.DailyLogin, null, token);
+        AddXpInternal(stats, XpRewards.DailyLogin, XpSource.DailyLogin, null);
 
         // Update streak
-        await RecordActivityInternal(stats, token);
+        RecordActivityInternal(stats);
 
         // Check for streak-based achievements
         var newAchievements = await CheckAndUnlockAchievements(userId, stats, token);
@@ -135,8 +133,8 @@ public class GamificationService : IGamificationService
             await _notificationService.CreateNotification(
                 userId,
                 Notification.Types.LevelUp,
-                $"Chúc mừng! Bạn đã lên Level {stats.Level} ⬆️",
-                $"Bạn đã tích lũy đủ XP để đạt Level {stats.Level}. Hãy tiếp tục học tập để chinh phục những đỉnh cao mới!",
+                $"Level {stats.Level} Reached!",
+                $"Congratulations! You earned enough XP to reach Level {stats.Level}. Keep studying to unlock new milestones!",
                 $"{{\"level\":{stats.Level},\"totalXp\":{stats.TotalXp}}}"
             );
         }
@@ -148,8 +146,8 @@ public class GamificationService : IGamificationService
             await _notificationService.CreateNotification(
                 userId,
                 Notification.Types.Streak,
-                $"Chuỗi {stats.CurrentStreak} ngày! 🔥",
-                $"Tuyệt vời! Bạn đã học liên tục {stats.CurrentStreak} ngày. Hãy duy trì phong độ này nhé!",
+                $"{stats.CurrentStreak}-Day Streak!",
+                $"Awesome work! You have studied for {stats.CurrentStreak} consecutive days. Keep your momentum going!",
                 $"{{\"streak\":{stats.CurrentStreak}}}"
             );
         }
@@ -162,8 +160,8 @@ public class GamificationService : IGamificationService
                 await _notificationService.CreateNotification(
                     userId,
                     Notification.Types.Achievement,
-                    $"Thành tựu mới: {achievement.Title} 🏆",
-                    $"Bạn đã đạt được thành tựu \"{achievement.Title}\"!",
+                    $"Achievement Unlocked: {achievement.Title}",
+                    $"You unlocked the \"{achievement.Title}\" achievement!",
                     $"{{\"achievementId\":\"{achievement.Id}\",\"slug\":\"{achievement.Slug}\",\"xpReward\":{achievement.XpReward}}}"
                 );
             }
@@ -179,20 +177,6 @@ public class GamificationService : IGamificationService
         );
     }
 
-    public async Task AddXp(Guid userId, int amount, string source, string? sourceId, CancellationToken token)
-    {
-        var stats = await GetOrCreateUserStats(userId, token);
-        await AddXpInternal(stats, amount, source, sourceId, token);
-        await _context.SaveChangesAsync(token);
-    }
-
-    public async Task RecordActivity(Guid userId, CancellationToken token)
-    {
-        var stats = await GetOrCreateUserStats(userId, token);
-        await RecordActivityInternal(stats, token);
-        await _context.SaveChangesAsync(token);
-    }
-
     public async Task<ProgressRingResponse> GetProgressRing(Guid userId, CancellationToken token)
     {
         var stats = await GetOrCreateUserStats(userId, token);
@@ -202,8 +186,9 @@ public class GamificationService : IGamificationService
             .Where(x => x.UserId == userId && x.CreatedAt.Date == today)
             .SumAsync(x => x.Amount, token);
 
+        const int dailyGoalXp = 50;
         var targetXp = UserStats.GetXpForNextLevel(stats.Level);
-        var dailyGoalPercent = targetXp > 0 ? Math.Min(100, (todayXp * 100) / targetXp) : 0;
+        var dailyGoalPercent = Math.Clamp((todayXp * 100) / dailyGoalXp, 0, 100);
 
         return new ProgressRingResponse(
             stats.TotalXp,
@@ -226,7 +211,7 @@ public class GamificationService : IGamificationService
         return stats;
     }
 
-    private async Task AddXpInternal(UserStats stats, int amount, string source, string? sourceId, CancellationToken token)
+    private void AddXpInternal(UserStats stats, int amount, string source, string? sourceId)
     {
         stats.TotalXp += amount;
         stats.Level = UserStats.CalculateLevel(stats.TotalXp);
@@ -243,7 +228,7 @@ public class GamificationService : IGamificationService
         });
     }
 
-    private async Task RecordActivityInternal(UserStats stats, CancellationToken token)
+    private void RecordActivityInternal(UserStats stats)
     {
         var today = DateTime.UtcNow.Date;
         var lastActivity = stats.LastActivityDate?.Date;
@@ -266,11 +251,11 @@ public class GamificationService : IGamificationService
             // Streak bonuses
             if (stats.CurrentStreak == 7)
             {
-                await AddXpInternal(stats, XpRewards.Streak7Days, XpSource.StreakBonus, "streak-7", token);
+                AddXpInternal(stats, XpRewards.Streak7Days, XpSource.StreakBonus, "streak-7");
             }
             else if (stats.CurrentStreak == 30)
             {
-                await AddXpInternal(stats, XpRewards.Streak30Days, XpSource.StreakBonus, "streak-30", token);
+                AddXpInternal(stats, XpRewards.Streak30Days, XpSource.StreakBonus, "streak-30");
             }
         }
         else
@@ -314,7 +299,7 @@ public class GamificationService : IGamificationService
                     UnlockedAt = DateTime.UtcNow
                 };
                 _context.UserAchievements.Add(userAchievement);
-                await AddXpInternal(stats, achievement.XpReward, XpSource.AchievementUnlocked, achievement.Slug, token);
+                AddXpInternal(stats, achievement.XpReward, XpSource.AchievementUnlocked, achievement.Slug);
 
                 newlyUnlocked.Add(new AchievementResponse(
                     achievement.Id, achievement.Slug, achievement.Title, achievement.Description,

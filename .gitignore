@@ -210,4 +210,11 @@ models/**/*.bin
 # Private pronunciation recordings and temporary decoder files.
 **/.pronunciation-data/
 
+# Tool caches, local agent scratch, and intermediate LoRA training checkpoints
+/.superpowers/
+**/.ruff_cache/
+**/*.lscache
+models/qwen25-lora/checkpoint-*/
 
+
+**/.generation/

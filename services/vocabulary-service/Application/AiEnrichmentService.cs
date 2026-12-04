@@ -5,8 +5,15 @@ namespace vocabulary_service.Application;
 
 public interface IAiEnrichmentService
 {
-    Task<EnrichedWordDto> EnrichWord(string word, CancellationToken token);
+    Task<AiEnrichmentResult> EnrichWord(string word, CancellationToken token);
 }
+
+public record AiEnrichmentResult(
+    bool IsSuccess,
+    bool IsUnavailable,
+    EnrichedWordDto? Data,
+    string? ErrorMessage
+);
 
 public class EnrichedWordDto
 {
@@ -31,20 +38,14 @@ public class AiEnrichmentService : IAiEnrichmentService
         _logger = logger;
     }
 
-    public async Task<EnrichedWordDto> EnrichWord(string word, CancellationToken token)
+    public async Task<AiEnrichmentResult> EnrichWord(string word, CancellationToken token)
     {
         var normalizedWord = word.Trim().ToLowerInvariant();
 
-        // If no ChatClient, return basic info
         if (_chatClient is null)
         {
-            _logger.LogWarning("ChatClient not available, returning basic word info");
-            return new EnrichedWordDto
-            {
-                Word = normalizedWord,
-                Definition = "AI not available",
-                DefinitionVi = "AI không khả dụng"
-            };
+            _logger.LogWarning("ChatClient not configured; AI enrichment unavailable for word: {Word}", normalizedWord);
+            return new AiEnrichmentResult(false, true, null, "AI enrichment service is currently unavailable");
         }
 
         var prompt = $@"
@@ -90,7 +91,7 @@ Return ONLY the JSON object, no markdown or explanation.
             if (string.IsNullOrWhiteSpace(content))
             {
                 _logger.LogWarning("Azure OpenAI returned empty content for word: {Word}", normalizedWord);
-                return new EnrichedWordDto { Word = normalizedWord, Definition = "Could not enrich" };
+                return new AiEnrichmentResult(false, false, null, "Could not enrich the requested word");
             }
 
             // Clean JSON response
@@ -108,12 +109,18 @@ Return ONLY the JSON object, no markdown or explanation.
                 PropertyNameCaseInsensitive = true
             });
 
-            return enriched ?? new EnrichedWordDto { Word = normalizedWord, Definition = "Parse error" };
+            if (enriched is null)
+            {
+                _logger.LogWarning("Failed to deserialize AI enrichment response for word: {Word}", normalizedWord);
+                return new AiEnrichmentResult(false, false, null, "Failed to parse AI enrichment response");
+            }
+
+            return new AiEnrichmentResult(true, false, enriched, null);
         }
         catch (Exception ex)
         {
             _logger.LogError(ex, "Error enriching word: {Word}", normalizedWord);
-            return new EnrichedWordDto { Word = normalizedWord, Definition = "Error occurred" };
+            return new AiEnrichmentResult(false, false, null, "AI enrichment failed");
         }
     }
 }

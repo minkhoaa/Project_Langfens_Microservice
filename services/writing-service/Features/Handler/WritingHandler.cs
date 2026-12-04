@@ -1,5 +1,6 @@
 using System.Text.Json;
 using Microsoft.EntityFrameworkCore;
+using Shared.Security.Roles;
 using writing_service.Contracts;
 using writing_service.Features.Service.Admin;
 using writing_service.Features.Service.User;
@@ -61,7 +62,7 @@ public static class WritingHandler
         if (submission is null)
             return Results.NotFound();
 
-        if (submission.UserId != user.UserId)
+        if (submission.UserId != user.UserId && !user.User.IsInRole(Roles.Admin))
             return Results.Forbid();
 
         var evaluation = await db.WritingEvaluations

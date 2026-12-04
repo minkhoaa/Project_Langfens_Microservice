@@ -13,7 +13,6 @@ from pathlib import Path
 from typing import Literal, NamedTuple, Self, TypedDict, get_args
 from unittest.mock import patch
 
-from fastapi import HTTPException
 from pydantic import BaseModel, ConfigDict, Field, TypeAdapter, model_validator
 
 if not __package__:

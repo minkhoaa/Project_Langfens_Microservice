@@ -29,7 +29,9 @@ public static class SpeakingEndpoint
     public static void MapSpeakingEndpoint(this IEndpointRouteBuilder route)
     {
         var app = route.MapGroup("/api/speaking");
-        app.MapPost("/transcript", WhisperHandler.TranscriptHandler).DisableAntiforgery();
+        app.MapPost("/transcript", WhisperHandler.TranscriptHandler)
+            .DisableAntiforgery()
+            .RequireAuthorization(Roles.User);
         app.MapPost("/grade", SpeakingHandler.SubmitHandler)
             .Accepts<SpeakingSubmitForm>("multipart/form-data")
             .DisableAntiforgery()
@@ -62,6 +64,8 @@ public static class SpeakingEndpoint
     public static void MapUploadEndpoint(this IEndpointRouteBuilder route)
     {
         var app = route.MapGroup("/api/upload");
-        app.MapPost("/audio", UploadHandler.UploadAudioHandler).DisableAntiforgery();
+        app.MapPost("/audio", UploadHandler.UploadAudioHandler)
+            .DisableAntiforgery()
+            .RequireAuthorization(Roles.User);
     }
 }

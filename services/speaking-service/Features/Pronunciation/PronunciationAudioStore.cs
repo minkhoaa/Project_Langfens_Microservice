@@ -16,7 +16,7 @@ public interface IPronunciationAudioStore
 public sealed class PronunciationAudioStore : IPronunciationAudioStore
 {
     public const int MaxBytes = AudioNormalizer.MaxBytes;
-    // shortcut: private local audio requires one speaking-service instance; use private shared storage before scaling.
+    // Private local audio storage assumes a single speaking-service instance; use private shared storage before scaling horizontally.
     private readonly string _root;
 
     public PronunciationAudioStore(IConfiguration config, IWebHostEnvironment environment)

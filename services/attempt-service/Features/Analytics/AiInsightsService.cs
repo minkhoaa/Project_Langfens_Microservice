@@ -1,8 +1,9 @@
 using System.Text.Json;
-using OpenAI.Chat;
 using attempt_service.Domain.Enums;
+using attempt_service.Features.Helpers;
 using attempt_service.Infrastructure.Persistence;
 using Microsoft.EntityFrameworkCore;
+using OpenAI.Chat;
 
 namespace attempt_service.Features.Analytics;
 
@@ -29,7 +30,6 @@ public class AiInsightsService : IAiInsightsService
 
     public async Task<IResult> GetAiInsights(Guid userId, CancellationToken token)
     {
-        // Get predicted band data
         var placementResults = await _context.PlacementResults
             .AsNoTracking()
             .Where(pr => pr.UserId == userId && pr.Band > 0)
@@ -37,37 +37,78 @@ public class AiInsightsService : IAiInsightsService
             .Take(20)
             .ToListAsync(token);
 
-        if (placementResults.Count < 1)
+        var placementAttemptIds = placementResults.Select(pr => pr.AttemptId).ToHashSet();
+
+        var gradedAttempts = await _context.Attempts
+            .AsNoTracking()
+            .Where(a => a.UserId == userId
+                && a.Status == AttemptStatus.Graded
+                && a.ScaledScore.HasValue
+                && !placementAttemptIds.Contains(a.Id))
+            .OrderByDescending(a => a.SubmittedAt ?? a.CreatedAt)
+            .Take(20)
+            .ToListAsync(token);
+
+        var overallBands = new List<decimal>();
+        var readingBands = new List<decimal>();
+        var listeningBands = new List<decimal>();
+        var writingBands = new List<decimal>();
+        var speakingBands = new List<decimal>();
+
+        foreach (var pr in placementResults)
+        {
+            overallBands.Add(pr.Band);
+            if (pr.ReadingTotal > 0)
+                readingBands.Add(IeltsBandConverter.FromScaledPercent((decimal)pr.ReadingCorrect / pr.ReadingTotal * 100m));
+            if (pr.ListeningTotal > 0)
+                listeningBands.Add(IeltsBandConverter.FromScaledPercent((decimal)pr.ListeningCorrect / pr.ListeningTotal * 100m, isListening: true));
+            if (pr.WritingBand is > 0)
+                writingBands.Add(pr.WritingBand.Value);
+            if (pr.SpeakingBand is > 0)
+                speakingBands.Add(pr.SpeakingBand.Value);
+        }
+
+        foreach (var attempt in gradedAttempts)
+        {
+            var skill = AnalyticsService.ExtractAttemptSkill(attempt.PaperJson);
+            var isReading = string.Equals(skill, "READING", StringComparison.OrdinalIgnoreCase);
+            var isListening = string.Equals(skill, "LISTENING", StringComparison.OrdinalIgnoreCase);
+            if (!isReading && !isListening) continue;
+
+            var band = IeltsBandConverter.FromScaledPercent(attempt.ScaledScore!.Value, isListening: isListening);
+            overallBands.Add(band);
+            if (isReading) readingBands.Add(band);
+            else listeningBands.Add(band);
+        }
+
+        if (overallBands.Count < 1)
         {
             return Results.Ok(new
             {
                 isSuccess = false,
-                message = "Need at least 1 placement test for AI insights",
+                message = "Need at least 1 completed test for AI insights",
                 data = (object?)null
             });
         }
 
-        // Calculate bands (simplified - reusing logic from BandPredictorService)
-        var overallBand = placementResults.Average(p => p.Band);
-        var readingBand = CalculateSkillBand(placementResults, p => p.ReadingCorrect, p => p.ReadingTotal);
-        var listeningBand = CalculateSkillBand(placementResults, p => p.ListeningCorrect, p => p.ListeningTotal);
-        var writingBand = placementResults.Where(p => p.WritingBand > 0).Select(p => p.WritingBand).DefaultIfEmpty(0).Average();
-        var speakingBand = placementResults.Where(p => p.SpeakingBand > 0).Select(p => p.SpeakingBand).DefaultIfEmpty(0).Average();
-        
-        // Get strengths/weaknesses from analytics
-        var strengthsWeaknesses = await GetStrengthsWeaknesses(userId, token);
+        var overallBand = IeltsBandConverter.RoundHalfBand(overallBands.Average());
+        decimal? readingBand = readingBands.Count > 0 ? IeltsBandConverter.RoundHalfBand(readingBands.Average()) : null;
+        decimal? listeningBand = listeningBands.Count > 0 ? IeltsBandConverter.RoundHalfBand(listeningBands.Average()) : null;
+        decimal? writingBand = writingBands.Count > 0 ? IeltsBandConverter.RoundHalfBand(writingBands.Average()) : null;
+        decimal? speakingBand = speakingBands.Count > 0 ? IeltsBandConverter.RoundHalfBand(speakingBands.Average()) : null;
 
-        // Build prompt
+        var (strengths, weaknesses) = await GetStrengthsWeaknesses(userId, token);
+
         var userPrompt = AiInsightsPrompt.BuildUserPrompt(
-            (decimal)overallBand,
-            readingBand > 0 ? (decimal?)readingBand : null,
-            listeningBand > 0 ? (decimal?)listeningBand : null,
-            writingBand > 0 ? (decimal?)writingBand : null,
-            speakingBand > 0 ? (decimal?)speakingBand : null,
-            placementResults.Count >= 5 ? "High" : placementResults.Count >= 3 ? "Medium" : "Low",
-            placementResults.Count,
-            strengthsWeaknesses.strengths,
-            strengthsWeaknesses.weaknesses
+            overallBand,
+            readingBand,
+            listeningBand,
+            writingBand,
+            speakingBand,
+            overallBands.Count >= 5 ? "High" : overallBands.Count >= 3 ? "Medium" : "Low",
+            overallBands.Count,
+            strengths,
+            weaknesses
         );
 
         try
@@ -100,7 +141,6 @@ public class AiInsightsService : IAiInsightsService
             }
 
             var trimmed = content.Trim();
-            // Remove markdown code blocks if present
             if (trimmed.StartsWith("```"))
             {
                 var lines = trimmed.Split('\n');
@@ -149,20 +189,15 @@ public class AiInsightsService : IAiInsightsService
         }
     }
 
-    private decimal CalculateSkillBand<T>(List<T> results, Func<T, int> getCorrect, Func<T, int> getTotal)
-    {
-        var validResults = results.Where(r => getTotal(r) > 0).ToList();
-        if (!validResults.Any()) return 0;
-        
-        var avgAccuracy = validResults.Average(r => (decimal)getCorrect(r) / getTotal(r));
-        return Math.Round(1.0m + (avgAccuracy * 8.0m), 1);
-    }
-
-    private Task<(List<(string type, decimal accuracy)>? strengths, List<(string type, decimal accuracy)>? weaknesses)> 
+    private async Task<(List<(string type, decimal accuracy)>? strengths, List<(string type, decimal accuracy)>? weaknesses)>
         GetStrengthsWeaknesses(Guid userId, CancellationToken token)
     {
-        // Note: AttemptAnswer doesn't have QuestionType field
-        // This data is optional for AI insights - can be enhanced later
-        return Task.FromResult<(List<(string type, decimal accuracy)>? strengths, List<(string type, decimal accuracy)>? weaknesses)>((null, null));
+        var (strengthDtos, weaknessDtos) = await AnalyticsService.ComputeStrengthsWeaknessesAsync(_context, userId, token);
+        var strengths = strengthDtos.Select(s => (s.Type, (decimal)s.Accuracy)).ToList();
+        var weaknesses = weaknessDtos.Select(w => (w.Type, (decimal)w.Accuracy)).ToList();
+        return (
+            strengths.Count > 0 ? strengths : null,
+            weaknesses.Count > 0 ? weaknesses : null
+        );
     }
 }

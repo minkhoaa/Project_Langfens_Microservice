@@ -29,18 +29,21 @@ public class AnalyticsService(AttemptDbContext context) : IAnalyticsService
         }
 
         var totalStudyTimeMin = attempts.Sum(a => a.DurationSec) / 60;
-        var avgScore = attempts.Where(a => a.ScaledScore.HasValue).Average(a => a.ScaledScore!.Value);
+        var scoredAttempts = attempts.Where(a => a.ScaledScore.HasValue).ToList();
+        var avgScore = scoredAttempts.Count > 0 ? scoredAttempts.Average(a => a.ScaledScore!.Value) : 0m;
 
         // Calculate streak based on consecutive days with graded attempts
         var streak = CalculateStreak(attempts);
 
-        // Group by exam to determine skill (using PaperJson or ExamId)
-        // For simplicity, assume all are mixed - can enhance later
-        var testsBySkill = new Dictionary<string, int>
+        var testsBySkill = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
+        foreach (var attempt in attempts)
         {
-            ["READING"] = attempts.Count / 2,
-            ["LISTENING"] = attempts.Count - attempts.Count / 2
-        };
+            var skill = ExtractAttemptSkill(attempt.PaperJson);
+            if (!string.IsNullOrEmpty(skill))
+            {
+                testsBySkill[skill] = testsBySkill.GetValueOrDefault(skill) + 1;
+            }
+        }
 
         var summary = new AnalyticsSummaryDto(
             attempts.Count,
@@ -81,29 +84,38 @@ public class AnalyticsService(AttemptDbContext context) : IAnalyticsService
 
     public async Task<IResult> GetStrengthsWeaknesses(Guid userId, CancellationToken token)
     {
-        // Get all answers for user's graded attempts with PaperJson for question types
-        var attempts = await context.Attempts
-            .AsNoTracking()
-            .Include(a => a.Answers)
-            .Where(a => a.UserId == userId 
-                && a.Status == AttemptStatus.Graded)
-            .ToListAsync(token);
-
-        var allAnswers = attempts.SelectMany(a => a.Answers).Where(a => a.IsCorrect.HasValue).ToList();
-
-        if (allAnswers.Count == 0)
+        var (strengths, weaknesses) = await ComputeStrengthsWeaknessesAsync(context, userId, token);
+        if (strengths.Count == 0 && weaknesses.Count == 0)
         {
             return Results.Ok(new ApiResultDto(true, "No data", new StrengthsWeaknessesDto(new(), new())));
         }
 
-        // Build question type lookup from all PaperJson
+        return Results.Ok(new ApiResultDto(true, "Strengths/weaknesses fetched",
+            new StrengthsWeaknessesDto(strengths, weaknesses)));
+    }
+
+    internal static async Task<(List<QuestionTypeAccuracyDto> Strengths, List<QuestionTypeAccuracyDto> Weaknesses)>
+        ComputeStrengthsWeaknessesAsync(AttemptDbContext context, Guid userId, CancellationToken token)
+    {
+        var attempts = await context.Attempts
+            .AsNoTracking()
+            .Include(a => a.Answers)
+            .Where(a => a.UserId == userId
+                && a.Status == AttemptStatus.Graded)
+            .ToListAsync(token);
+
+        var allAnswers = attempts.SelectMany(a => a.Answers).Where(a => a.IsCorrect.HasValue).ToList();
+        if (allAnswers.Count == 0)
+        {
+            return (new(), new());
+        }
+
         var questionTypes = new Dictionary<Guid, string>();
         foreach (var attempt in attempts)
         {
             ExtractQuestionTypes(attempt.PaperJson, questionTypes);
         }
 
-        // Group by question type
         var byQuestionType = allAnswers
             .GroupBy(a => questionTypes.TryGetValue(a.QuestionId, out var type) ? type : "UNKNOWN")
             .Where(g => g.Key != "UNKNOWN")
@@ -118,9 +130,7 @@ public class AnalyticsService(AttemptDbContext context) : IAnalyticsService
 
         var strengths = byQuestionType.Where(x => x.Accuracy >= 70).Take(3).ToList();
         var weaknesses = byQuestionType.Where(x => x.Accuracy < 60).OrderBy(x => x.Accuracy).Take(3).ToList();
-
-        return Results.Ok(new ApiResultDto(true, "Strengths/weaknesses fetched", 
-            new StrengthsWeaknessesDto(strengths, weaknesses)));
+        return (strengths, weaknesses);
     }
 
     private static void ExtractQuestionTypes(System.Text.Json.JsonDocument? paperJson, Dictionary<Guid, string> questionTypes)
@@ -130,28 +140,37 @@ public class AnalyticsService(AttemptDbContext context) : IAnalyticsService
         {
             if (paperJson.RootElement.TryGetProperty("sections", out var sections) && sections.ValueKind == System.Text.Json.JsonValueKind.Array)
             {
+                void CollectQuestions(System.Text.Json.JsonElement questionsEl)
+                {
+                    foreach (var q in questionsEl.EnumerateArray())
+                    {
+                        if (q.TryGetProperty("id", out var idEl) && Guid.TryParse(idEl.GetString(), out var qId))
+                        {
+                            var type = q.TryGetProperty("type", out var typeEl) ? typeEl.GetString() : null;
+                            if (!string.IsNullOrEmpty(type) && !questionTypes.ContainsKey(qId))
+                            {
+                                questionTypes[qId] = type;
+                            }
+                        }
+                    }
+                }
+
                 foreach (var section in sections.EnumerateArray())
                 {
-                    // Extract from questionGroups
                     if (section.TryGetProperty("questionGroups", out var groupsEl) && groupsEl.ValueKind == System.Text.Json.JsonValueKind.Array)
                     {
                         foreach (var grp in groupsEl.EnumerateArray())
                         {
                             if (grp.TryGetProperty("questions", out var questionsEl) && questionsEl.ValueKind == System.Text.Json.JsonValueKind.Array)
                             {
-                                foreach (var q in questionsEl.EnumerateArray())
-                                {
-                                    if (q.TryGetProperty("id", out var idEl) && Guid.TryParse(idEl.GetString(), out var qId))
-                                    {
-                                        var type = q.TryGetProperty("type", out var typeEl) ? typeEl.GetString() : null;
-                                        if (!string.IsNullOrEmpty(type) && !questionTypes.ContainsKey(qId))
-                                        {
-                                            questionTypes[qId] = type;
-                                        }
-                                    }
-                                }
+                                CollectQuestions(questionsEl);
                             }
                         }
+                    }
+
+                    if (section.TryGetProperty("questions", out var directQuestionsEl) && directQuestionsEl.ValueKind == System.Text.Json.JsonValueKind.Array)
+                    {
+                        CollectQuestions(directQuestionsEl);
                     }
                 }
             }
@@ -159,9 +178,87 @@ public class AnalyticsService(AttemptDbContext context) : IAnalyticsService
         catch { }
     }
 
+    internal static string? ExtractAttemptSkill(System.Text.Json.JsonDocument? paperJson)
+    {
+        if (paperJson == null) return null;
+        try
+        {
+            var skillCounts = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
+            void CountSkill(string? raw)
+            {
+                if (string.IsNullOrWhiteSpace(raw)) return;
+                var normalized = raw.Trim().ToUpperInvariant();
+                skillCounts[normalized] = skillCounts.GetValueOrDefault(normalized) + 1;
+            }
+
+            if (paperJson.RootElement.TryGetProperty("sections", out var sections)
+                && sections.ValueKind == System.Text.Json.JsonValueKind.Array)
+            {
+                foreach (var section in sections.EnumerateArray())
+                {
+                    var foundInQuestions = false;
+                    if (section.TryGetProperty("questionGroups", out var groupsEl)
+                        && groupsEl.ValueKind == System.Text.Json.JsonValueKind.Array)
+                    {
+                        foreach (var grp in groupsEl.EnumerateArray())
+                        {
+                            if (grp.TryGetProperty("questions", out var questionsEl)
+                                && questionsEl.ValueKind == System.Text.Json.JsonValueKind.Array)
+                            {
+                                foreach (var q in questionsEl.EnumerateArray())
+                                {
+                                    var qSkill = TryGetString(q, "skill", "Skill");
+                                    if (!string.IsNullOrWhiteSpace(qSkill))
+                                    {
+                                        CountSkill(qSkill);
+                                        foundInQuestions = true;
+                                    }
+                                }
+                            }
+                        }
+                    }
+
+                    if (section.TryGetProperty("questions", out var directQuestionsEl)
+                        && directQuestionsEl.ValueKind == System.Text.Json.JsonValueKind.Array)
+                    {
+                        foreach (var q in directQuestionsEl.EnumerateArray())
+                        {
+                            var qSkill = TryGetString(q, "skill", "Skill");
+                            if (!string.IsNullOrWhiteSpace(qSkill))
+                            {
+                                CountSkill(qSkill);
+                                foundInQuestions = true;
+                            }
+                        }
+                    }
+
+                    if (!foundInQuestions)
+                    {
+                        CountSkill(TryGetString(section, "skill", "Skill"));
+                    }
+                }
+            }
+
+            if (skillCounts.Count > 0)
+            {
+                return skillCounts.OrderByDescending(kv => kv.Value).First().Key;
+            }
+
+            var category = TryGetString(paperJson.RootElement, "category", "Category");
+            if (!string.IsNullOrWhiteSpace(category))
+            {
+                var catUpper = category.Trim().ToUpperInvariant();
+                if (catUpper is "READING" or "LISTENING" or "WRITING" or "SPEAKING" or "PLACEMENT")
+                    return catUpper;
+            }
+        }
+        catch { }
+        return null;
+    }
+
     private static string FormatQuestionType(string type)
     {
-        return type.Replace("_", " ") switch
+        return type.Replace("_", " ").ToUpperInvariant() switch
         {
             "TRUE FALSE NOT GIVEN" => "True/False/Not Given",
             "YES NO NOT GIVEN" => "Yes/No/Not Given",
@@ -170,43 +267,17 @@ public class AnalyticsService(AttemptDbContext context) : IAnalyticsService
             "MATCHING INFORMATION" => "Matching Information",
             "SUMMARY COMPLETION" => "Summary Completion",
             "SENTENCE COMPLETION" => "Sentence Completion",
-            "MCQ SINGLE" => "Multiple Choice",
-            "MCQ MULTIPLE" => "Multiple Selection",
+            "MCQ SINGLE" or "MULTIPLE CHOICE SINGLE" or "MULTIPLE CHOICE SINGLE IMAGE" => "Multiple Choice",
+            "MCQ MULTIPLE" or "MULTIPLE CHOICE MULTIPLE" => "Multiple Selection",
             "SHORT ANSWER" => "Short Answer",
             "TABLE COMPLETION" => "Table Completion",
             "MAP LABEL" => "Map Labelling",
             "DIAGRAM LABEL" => "Diagram Labelling",
-            "AUDIO RESPONSE" => "Speaking (Ghi âm)",
+            "AUDIO RESPONSE" => "Speaking",
             "WRITING TASK" => "Writing Task",
-            "LONG TEXT" => "Writing (Viết)",
+            "LONG TEXT" => "Writing",
             var x => x
         };
-    }
-
-    private static void ExtractSectionNames(System.Text.Json.JsonDocument? paperJson, Dictionary<Guid, string> sectionNames)
-    {
-        if (paperJson == null) return;
-        try
-        {
-            if (paperJson.RootElement.TryGetProperty("sections", out var sections) && sections.ValueKind == System.Text.Json.JsonValueKind.Array)
-            {
-                foreach (var section in sections.EnumerateArray())
-                {
-                    if (section.TryGetProperty("id", out var idEl) && section.TryGetProperty("title", out var titleEl))
-                    {
-                        if (Guid.TryParse(idEl.GetString(), out var sectionId))
-                        {
-                            var title = titleEl.GetString();
-                            if (!string.IsNullOrEmpty(title) && !sectionNames.ContainsKey(sectionId))
-                            {
-                                sectionNames[sectionId] = title;
-                            }
-                        }
-                    }
-                }
-            }
-        }
-        catch { }
     }
 
     public async Task<IResult> GetRecentActivity(Guid userId, int limit, CancellationToken token)
@@ -304,23 +375,26 @@ public class AnalyticsService(AttemptDbContext context) : IAnalyticsService
             {
                 var questionInfo = paperInfo.Questions.GetValueOrDefault(answer.QuestionId);
                 var sectionInfo = paperInfo.Sections.GetValueOrDefault(answer.SectionId);
+                var resolvedSkill = questionInfo?.Skill ?? sectionInfo?.Skill;
                 
                 // Filter by skill if specified
-                if (!string.IsNullOrEmpty(skill) && sectionInfo?.Skill?.ToUpper() != skill.ToUpper())
+                if (!string.IsNullOrEmpty(skill) && !string.Equals(resolvedSkill, skill, StringComparison.OrdinalIgnoreCase))
                     continue;
                 
                 // Filter by question type if specified
-                if (!string.IsNullOrEmpty(questionType) && questionInfo?.Type?.ToUpper() != questionType.ToUpper())
+                if (!string.IsNullOrEmpty(questionType) && !string.Equals(questionInfo?.Type, questionType, StringComparison.OrdinalIgnoreCase))
                     continue;
+
+                var userAnswerText = ResolveUserAnswerText(answer, questionInfo);
 
                 wrongAnswers.Add(new WrongAnswerDto(
                     answer.Id,
                     answer.QuestionId,
                     questionInfo?.Content ?? "Unknown question",
                     questionInfo?.Type ?? "UNKNOWN",
-                    sectionInfo?.Skill ?? "READING",
+                    resolvedSkill ?? "READING",
                     sectionInfo?.Title ?? "Unknown section",
-                    answer.TextAnswer ?? string.Join(", ", answer.SelectedOptionIds ?? new List<Guid>()),
+                    userAnswerText,
                     questionInfo?.CorrectAnswer ?? "",
                     questionInfo?.Explanation,
                     attempt.SubmittedAt ?? attempt.CreatedAt,
@@ -358,7 +432,41 @@ public class AnalyticsService(AttemptDbContext context) : IAnalyticsService
     );
     
     private record SectionInfo(string? Title, string? Skill);
-    private record QuestionInfo(string? Content, string? Type, string? CorrectAnswer, string? Explanation);
+    private record QuestionInfo(
+        string? Content,
+        string? Type,
+        string? CorrectAnswer,
+        string? Explanation,
+        Dictionary<Guid, string> Options,
+        string? Skill = null);
+
+    private static string ResolveUserAnswerText(Domain.Entities.AttemptAnswer answer, QuestionInfo? questionInfo)
+    {
+        if (!string.IsNullOrWhiteSpace(answer.TextAnswer))
+        {
+            var trimmed = answer.TextAnswer.Trim();
+            if (Guid.TryParse(trimmed, out var textGuid)
+                && questionInfo?.Options is { Count: > 0 }
+                && questionInfo.Options.TryGetValue(textGuid, out var optionText)
+                && !string.IsNullOrWhiteSpace(optionText))
+            {
+                return optionText;
+            }
+            return answer.TextAnswer;
+        }
+
+        if (answer.SelectedOptionIds is { Count: > 0 } && questionInfo?.Options is { Count: > 0 })
+        {
+            var resolved = answer.SelectedOptionIds
+                .Select(id => questionInfo.Options.TryGetValue(id, out var text) ? text : null)
+                .Where(text => !string.IsNullOrWhiteSpace(text))
+                .ToList();
+            if (resolved.Count > 0)
+                return string.Join(", ", resolved);
+        }
+
+        return "";
+    }
 
     private static PaperInfo ExtractPaperInfo(System.Text.Json.JsonDocument? paperJson)
     {
@@ -444,6 +552,22 @@ public class AnalyticsService(AttemptDbContext context) : IAnalyticsService
                     correctAnswer = TryGetMatchPairs(q);
                 }
                 
+                var optionsMap = new Dictionary<Guid, string>();
+                if (q.TryGetProperty("options", out var allOpts) && allOpts.ValueKind == System.Text.Json.JsonValueKind.Array)
+                {
+                    foreach (var opt in allOpts.EnumerateArray())
+                    {
+                        if (opt.TryGetProperty("id", out var optIdEl) && Guid.TryParse(optIdEl.GetString(), out var optId))
+                        {
+                            var optText = TryGetString(opt, "contentMd", "ContentMd", "label", "Label", "text", "Text");
+                            if (!string.IsNullOrWhiteSpace(optText))
+                            {
+                                optionsMap[optId] = optText;
+                            }
+                        }
+                    }
+                }
+
                 // If no direct correct answer, try to find from options (MCQ)
                 if (string.IsNullOrEmpty(correctAnswer))
                 {
@@ -474,8 +598,9 @@ public class AnalyticsService(AttemptDbContext context) : IAnalyticsService
                 }
                 
                 var explanation = TryGetString(q, "explanation", "Explanation", "explanationMd", "ExplanationMd");
+                var qSkill = TryGetString(q, "skill", "Skill");
                 
-                questions[qId] = new QuestionInfo(content, type, correctAnswer, explanation);
+                questions[qId] = new QuestionInfo(content, type, correctAnswer, explanation, optionsMap, qSkill);
             }
         }
     }

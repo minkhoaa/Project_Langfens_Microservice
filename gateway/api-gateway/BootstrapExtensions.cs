@@ -7,11 +7,11 @@ using Shared.Security.Claims;
 
 namespace Microsoft.Extensions.DependencyInjection;
 
-// u2500u2500u2500 Bootstrap extensions (api-gateway specific) u2500u2500u2500u2500u2500u2500u2500u2500u2500u2500u2500u2500u2500u2500u2500u2500u2500u2500u2500u2500u2500u2500u2500u2500u2500u2500u2500u2500u2500u2500u2500u2500
+// Bootstrap extensions (api-gateway specific)
 
 public static class GatewayBootstrapExtensions
 {
-    // u2500u2500u2500 Config-driven auth (gateway pattern) u2500u2500u2500u2500u2500u2500u2500u2500u2500u2500u2500u2500u2500u2500u2500u2500u2500u2500u2500u2500u2500u2500u2500u2500u2500u2500u2500u2500u2500u2500u2500u2500
+    // Config-driven auth (gateway pattern)
 
     public static IServiceCollection AddLangfensAuth(
         this IServiceCollection services,
@@ -20,7 +20,7 @@ public static class GatewayBootstrapExtensions
         var section = configuration.GetSection("JwtSettings");
         var jwt = section.Get<JwtSettings>();
 
-        if (jwt is null || string.IsNullOrWhiteSpace(jwt.SignKey))
+        if (jwt is null || string.IsNullOrWhiteSpace(jwt.SignKey) || jwt.SignKey.StartsWith("${", StringComparison.Ordinal))
             throw new InvalidOperationException("JwtSettings__SignKey is required");
 
         services.Configure<JwtSettings>(section);

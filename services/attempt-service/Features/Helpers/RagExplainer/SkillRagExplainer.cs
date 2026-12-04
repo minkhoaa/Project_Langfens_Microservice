@@ -22,7 +22,8 @@ public interface ISkillRagExplainer
         string userAnswerText,
         string correctAnswerText,
         int section,
-        CancellationToken ct);
+        CancellationToken ct,
+        string? questionPrompt = null);
 }
 
 public sealed class SkillRagExplainer : ISkillRagExplainer
@@ -53,7 +54,8 @@ public sealed class SkillRagExplainer : ISkillRagExplainer
         string userAnswerText,
         string correctAnswerText,
         int section,
-        CancellationToken ct)
+        CancellationToken ct,
+        string? questionPrompt = null)
     {
         if (string.IsNullOrWhiteSpace(passageOrTranscript))
         {
@@ -62,13 +64,16 @@ public sealed class SkillRagExplainer : ISkillRagExplainer
         }
 
         var skillUpper = (skill ?? string.Empty).Trim().ToUpperInvariant();
+        var questionText = !string.IsNullOrWhiteSpace(questionPrompt)
+            ? questionPrompt
+            : $"{userAnswerText} | {correctAnswerText}";
         string? envelopeJson = skillUpper switch
         {
             "READING" => await SafeCallAsync(() => _reading.ExplainAsync(
                 itemId: questionId.ToString(),
                 passageText: passageOrTranscript,
-                question: userAnswerText + " | " + correctAnswerText, // best-effort: user-facing prompt includes both
-                questionType: questionType,
+                question: questionText,
+                questionType: MapReadingQuestionType(questionType),
                 options: options,
                 userAnswer: userAnswerText,
                 correctAnswer: correctAnswerText,
@@ -76,12 +81,12 @@ public sealed class SkillRagExplainer : ISkillRagExplainer
             "LISTENING" => await SafeCallAsync(() => _listening.ExplainAsync(
                 itemId: questionId.ToString(),
                 transcript: passageOrTranscript,
-                question: userAnswerText + " | " + correctAnswerText,
-                questionType: questionType,
+                question: questionText,
+                questionType: MapListeningQuestionType(questionType),
                 options: options,
                 userAnswer: userAnswerText,
                 correctAnswer: correctAnswerText,
-                section: section,
+                section: Math.Clamp(section, 1, 4),
                 ct: ct), questionId),
             _ => null,
         };
@@ -97,6 +102,39 @@ public sealed class SkillRagExplainer : ISkillRagExplainer
             return null;
         }
     }
+
+    internal static string MapReadingQuestionType(string? questionType) =>
+        (questionType ?? string.Empty).Trim().ToUpperInvariant() switch
+        {
+            "MULTIPLE_CHOICE_SINGLE" or "MULTIPLE_CHOICE_MULTIPLE" or "MULTIPLE_CHOICE_SINGLE_IMAGE"
+                or "MCQ_SINGLE" or "MCQ_MULTIPLE" or "MCQ" => "MCQ",
+            "MATCHING_HEADING" or "MATCHING_INFORMATION" or "MATCHING_FEATURES"
+                or "MATCHING_ENDINGS" or "CLASSIFICATION" or "MATCHING" => "MATCHING",
+            "TRUE_FALSE_NOT_GIVEN" or "YES_NO_NOT_GIVEN" => "TRUE_FALSE_NOT_GIVEN",
+            "SUMMARY_COMPLETION" or "SUMMARY_COMPLETE"
+                or "SENTENCE_COMPLETION" or "SENTENCE_COMPLETE"
+                or "NOTE_COMPLETION" or "NOTE_COMPLETE"
+                or "TABLE_COMPLETION" or "FORM_COMPLETION" or "FORM_COMPLETE"
+                or "MAP_LABEL" or "DIAGRAM_LABEL" or "FLOW_CHART" => "SUMMARY_COMPLETE",
+            "SHORT_ANSWER" => "SHORT_ANSWER",
+            _ => "MCQ",
+        };
+
+    internal static string MapListeningQuestionType(string? questionType) =>
+        (questionType ?? string.Empty).Trim().ToUpperInvariant() switch
+        {
+            "MULTIPLE_CHOICE_SINGLE" or "MULTIPLE_CHOICE_MULTIPLE" or "MULTIPLE_CHOICE_SINGLE_IMAGE"
+                or "MCQ_SINGLE" or "MCQ_MULTIPLE" or "MCQ" => "MCQ",
+            "MATCHING_HEADING" or "MATCHING_INFORMATION" or "MATCHING_FEATURES"
+                or "MATCHING_ENDINGS" or "CLASSIFICATION" or "MATCHING" => "MATCHING",
+            "MAP_LABEL" or "DIAGRAM_LABEL" or "FLOW_CHART" or "MAP_PLAN_DIAGRAM" => "MAP_PLAN_DIAGRAM",
+            "FORM_COMPLETION" or "FORM_COMPLETE" => "FORM_COMPLETE",
+            "NOTE_COMPLETION" or "TABLE_COMPLETION" or "SUMMARY_COMPLETION"
+                or "NOTE_COMPLETE" or "SUMMARY_COMPLETE" => "NOTE_COMPLETE",
+            "SENTENCE_COMPLETION" or "SENTENCE_COMPLETE" => "SENTENCE_COMPLETE",
+            "SHORT_ANSWER" => "SHORT_ANSWER",
+            _ => "MCQ",
+        };
 
     private async Task<string?> SafeCallAsync(Func<Task<string?>> call, Guid questionId)
     {

@@ -29,7 +29,7 @@ GUIDELINES:
 - Be encouraging but honest
 - Give specific, actionable recommendations (not generic advice)
 - Focus on 2-4 priority areas maximum
-- Use Vietnamese for summary and recommendations
+- Write the summary, trend analysis, recommendations, and focus area reasons in clear English
 - Keep responses concise and practical
 """;
 

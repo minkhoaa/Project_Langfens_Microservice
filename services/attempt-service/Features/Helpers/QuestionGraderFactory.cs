@@ -1,6 +1,4 @@
-using System.Security.AccessControl;
 using attempt_service.Features.Helpers;
-using Shared.ExamDto.Contracts.Exam.Enums;
 
 namespace attempt_service.Features.Helpers
 {

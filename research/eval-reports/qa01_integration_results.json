@@ -1,0 +1,930 @@
+{
+  "scenarios": {
+    "reading": {
+      "passed": true,
+      "failure": null,
+      "observed": {
+        "job_id": "READ-MAIN-02-arm-c",
+        "questions": 13,
+        "expected_correct": 10,
+        "correct": 10,
+        "score_raw": 10.0,
+        "answer_coverage": {
+          "TRUE_FALSE_NOT_GIVEN": {
+            "correct": 4,
+            "alternative": 0,
+            "incorrect": 1
+          },
+          "SUMMARY_COMPLETION": {
+            "correct": 3,
+            "alternative": 0,
+            "incorrect": 1
+          },
+          "MULTIPLE_CHOICE_SINGLE": {
+            "correct": 3,
+            "alternative": 0,
+            "incorrect": 1
+          }
+        }
+      },
+      "checks": [
+        {
+          "check": "generation denies anonymous",
+          "target": "gateway",
+          "method": "GET",
+          "status": 401,
+          "expected_status": [
+            401
+          ],
+          "latency_ms": 11.0,
+          "passed": true
+        },
+        {
+          "check": "import denies anonymous",
+          "target": "gateway",
+          "method": "POST",
+          "status": 401,
+          "expected_status": [
+            401
+          ],
+          "latency_ms": 35.38,
+          "passed": true
+        },
+        {
+          "check": "generation denies a",
+          "target": "gateway",
+          "method": "GET",
+          "status": 403,
+          "expected_status": [
+            403
+          ],
+          "latency_ms": 28.66,
+          "passed": true
+        },
+        {
+          "check": "import denies a",
+          "target": "gateway",
+          "method": "POST",
+          "status": 403,
+          "expected_status": [
+            403
+          ],
+          "latency_ms": 32.36,
+          "passed": true
+        },
+        {
+          "check": "fetch pinned artifact",
+          "target": "gateway",
+          "method": "GET",
+          "status": 200,
+          "expected_status": [
+            200
+          ],
+          "latency_ms": 31.09,
+          "passed": true
+        },
+        {
+          "check": "artifact matches pinned receipt",
+          "passed": true
+        },
+        {
+          "check": "import draft",
+          "target": "gateway",
+          "method": "POST",
+          "status": 200,
+          "expected_status": [
+            200,
+            201
+          ],
+          "latency_ms": 507.03,
+          "passed": true
+        },
+        {
+          "check": "new draft created",
+          "passed": true
+        },
+        {
+          "check": "public list before publish",
+          "target": "gateway",
+          "method": "GET",
+          "status": 200,
+          "expected_status": [
+            200
+          ],
+          "latency_ms": 88.98,
+          "passed": true
+        },
+        {
+          "check": "draft absent from redacted list",
+          "passed": true
+        },
+        {
+          "check": "public detail hides draft",
+          "target": "gateway",
+          "method": "GET",
+          "status": 404,
+          "expected_status": [
+            404
+          ],
+          "latency_ms": 64.7,
+          "passed": true
+        },
+        {
+          "check": "repeat same import",
+          "target": "gateway",
+          "method": "POST",
+          "status": 200,
+          "expected_status": [
+            200
+          ],
+          "latency_ms": 11.78,
+          "passed": true
+        },
+        {
+          "check": "import is idempotent",
+          "passed": true
+        },
+        {
+          "check": "unapproved publish blocked",
+          "target": "gateway",
+          "method": "PUT",
+          "status": 409,
+          "expected_status": [
+            409
+          ],
+          "latency_ms": 23.41,
+          "passed": true
+        },
+        {
+          "check": "approve draft",
+          "target": "gateway",
+          "method": "POST",
+          "status": 200,
+          "expected_status": [
+            200
+          ],
+          "latency_ms": 102.22,
+          "passed": true
+        },
+        {
+          "check": "approval matches current revision",
+          "passed": true
+        },
+        {
+          "check": "get admin section",
+          "target": "gateway",
+          "method": "GET",
+          "status": 200,
+          "expected_status": [
+            200
+          ],
+          "latency_ms": 20.95,
+          "passed": true
+        },
+        {
+          "check": "edit section",
+          "target": "gateway",
+          "method": "PUT",
+          "status": 200,
+          "expected_status": [
+            200
+          ],
+          "latency_ms": 89.52,
+          "passed": true
+        },
+        {
+          "check": "review status after edit",
+          "target": "gateway",
+          "method": "GET",
+          "status": 200,
+          "expected_status": [
+            200
+          ],
+          "latency_ms": 34.43,
+          "passed": true
+        },
+        {
+          "check": "edit invalidates approval",
+          "passed": true
+        },
+        {
+          "check": "stale approval blocks publish",
+          "target": "gateway",
+          "method": "PUT",
+          "status": 409,
+          "expected_status": [
+            409
+          ],
+          "latency_ms": 3.9,
+          "passed": true
+        },
+        {
+          "check": "approve edited revision",
+          "target": "gateway",
+          "method": "POST",
+          "status": 200,
+          "expected_status": [
+            200
+          ],
+          "latency_ms": 49.74,
+          "passed": true
+        },
+        {
+          "check": "edited revision approved",
+          "passed": true
+        },
+        {
+          "check": "publish approved revision",
+          "target": "gateway",
+          "method": "PUT",
+          "status": 200,
+          "expected_status": [
+            200
+          ],
+          "latency_ms": 25.67,
+          "passed": true
+        },
+        {
+          "check": "published public detail",
+          "target": "gateway",
+          "method": "GET",
+          "status": 200,
+          "expected_status": [
+            200
+          ],
+          "latency_ms": 29.45,
+          "passed": true
+        },
+        {
+          "check": "published public paper is redacted",
+          "passed": true
+        },
+        {
+          "check": "public list after publish",
+          "target": "gateway",
+          "method": "GET",
+          "status": 200,
+          "expected_status": [
+            200
+          ],
+          "latency_ms": 10.43,
+          "passed": true
+        },
+        {
+          "check": "published exam is in redacted list",
+          "passed": true
+        },
+        {
+          "check": "start attempt (gRPC delivery)",
+          "target": "gateway",
+          "method": "POST",
+          "status": 200,
+          "expected_status": [
+            200
+          ],
+          "latency_ms": 731.4,
+          "passed": true
+        },
+        {
+          "check": "attempt paper has consecutive indices and no keys",
+          "passed": true
+        },
+        {
+          "check": "exercise correct and wrong answers in each source type",
+          "passed": true
+        },
+        {
+          "check": "save answers",
+          "target": "gateway",
+          "method": "POST",
+          "status": 200,
+          "expected_status": [
+            200
+          ],
+          "latency_ms": 157.66,
+          "passed": true
+        },
+        {
+          "check": "read saved attempt",
+          "target": "gateway",
+          "method": "GET",
+          "status": 200,
+          "expected_status": [
+            200
+          ],
+          "latency_ms": 42.32,
+          "passed": true
+        },
+        {
+          "check": "all answers saved; resumed paper is redacted",
+          "passed": true
+        },
+        {
+          "check": "submit saved answers",
+          "target": "gateway",
+          "method": "POST",
+          "status": 200,
+          "expected_status": [
+            200
+          ],
+          "latency_ms": 218.95,
+          "passed": true
+        },
+        {
+          "check": "get scored attempt",
+          "target": "gateway",
+          "method": "GET",
+          "status": 200,
+          "expected_status": [
+            200
+          ],
+          "latency_ms": 52.96,
+          "passed": true
+        },
+        {
+          "check": "exact .NET score and each question outcome match",
+          "passed": true
+        }
+      ]
+    },
+    "grammar": {
+      "passed": true,
+      "failure": null,
+      "observed": {
+        "job_id": "GRAM-MAIN-01-arm-c",
+        "questions": 10,
+        "expected_correct": 6,
+        "correct": 6,
+        "score_raw": 6.0,
+        "answer_coverage": {
+          "MULTIPLE_CHOICE": {
+            "correct": 3,
+            "alternative": 0,
+            "incorrect": 1
+          },
+          "SENTENCE_TRANSFORMATION": {
+            "correct": 0,
+            "alternative": 1,
+            "incorrect": 1
+          },
+          "ERROR_CORRECTION": {
+            "correct": 0,
+            "alternative": 1,
+            "incorrect": 1
+          },
+          "GAP_FILL": {
+            "correct": 0,
+            "alternative": 1,
+            "incorrect": 1
+          }
+        },
+        "rule_explanations_matched": 10
+      },
+      "checks": [
+        {
+          "check": "fetch pinned artifact",
+          "target": "gateway",
+          "method": "GET",
+          "status": 200,
+          "expected_status": [
+            200
+          ],
+          "latency_ms": 7.22,
+          "passed": true
+        },
+        {
+          "check": "artifact matches pinned receipt",
+          "passed": true
+        },
+        {
+          "check": "import draft",
+          "target": "gateway",
+          "method": "POST",
+          "status": 200,
+          "expected_status": [
+            200,
+            201
+          ],
+          "latency_ms": 53.55,
+          "passed": true
+        },
+        {
+          "check": "new draft created",
+          "passed": true
+        },
+        {
+          "check": "approve draft",
+          "target": "gateway",
+          "method": "POST",
+          "status": 200,
+          "expected_status": [
+            200
+          ],
+          "latency_ms": 32.23,
+          "passed": true
+        },
+        {
+          "check": "approval matches current revision",
+          "passed": true
+        },
+        {
+          "check": "publish approved revision",
+          "target": "gateway",
+          "method": "PUT",
+          "status": 200,
+          "expected_status": [
+            200
+          ],
+          "latency_ms": 7.21,
+          "passed": true
+        },
+        {
+          "check": "published public detail",
+          "target": "gateway",
+          "method": "GET",
+          "status": 200,
+          "expected_status": [
+            200
+          ],
+          "latency_ms": 5.22,
+          "passed": true
+        },
+        {
+          "check": "published public paper is redacted",
+          "passed": true
+        },
+        {
+          "check": "public list after publish",
+          "target": "gateway",
+          "method": "GET",
+          "status": 200,
+          "expected_status": [
+            200
+          ],
+          "latency_ms": 2.48,
+          "passed": true
+        },
+        {
+          "check": "published exam is in redacted list",
+          "passed": true
+        },
+        {
+          "check": "start attempt (gRPC delivery)",
+          "target": "gateway",
+          "method": "POST",
+          "status": 200,
+          "expected_status": [
+            200
+          ],
+          "latency_ms": 25.52,
+          "passed": true
+        },
+        {
+          "check": "attempt paper has consecutive indices and no keys",
+          "passed": true
+        },
+        {
+          "check": "exercise correct and wrong answers in each source type",
+          "passed": true
+        },
+        {
+          "check": "save answers",
+          "target": "gateway",
+          "method": "POST",
+          "status": 200,
+          "expected_status": [
+            200
+          ],
+          "latency_ms": 7.62,
+          "passed": true
+        },
+        {
+          "check": "read saved attempt",
+          "target": "gateway",
+          "method": "GET",
+          "status": 200,
+          "expected_status": [
+            200
+          ],
+          "latency_ms": 5.78,
+          "passed": true
+        },
+        {
+          "check": "all answers saved; resumed paper is redacted",
+          "passed": true
+        },
+        {
+          "check": "submit saved answers",
+          "target": "gateway",
+          "method": "POST",
+          "status": 200,
+          "expected_status": [
+            200
+          ],
+          "latency_ms": 11.06,
+          "passed": true
+        },
+        {
+          "check": "get scored attempt",
+          "target": "gateway",
+          "method": "GET",
+          "status": 200,
+          "expected_status": [
+            200
+          ],
+          "latency_ms": 6.83,
+          "passed": true
+        },
+        {
+          "check": "exact .NET score and each question outcome match",
+          "passed": true
+        },
+        {
+          "check": "all grammar rules/explanations available after submit",
+          "passed": true
+        }
+      ]
+    },
+    "roleplay": {
+      "passed": true,
+      "failure": null,
+      "observed": {
+        "mode": "local_text_fallback",
+        "exchanges_completed": 3,
+        "user_turns": 3,
+        "agent_turns": 4,
+        "stored_messages": 7,
+        "coaching_input": "fixed QA fixture"
+      },
+      "checks": [
+        {
+          "check": "anonymous roleplay start blocked",
+          "target": "gateway",
+          "method": "POST",
+          "status": 401,
+          "expected_status": [
+            401
+          ],
+          "latency_ms": 1.82,
+          "passed": true
+        },
+        {
+          "check": "anonymous AI health",
+          "target": "gateway",
+          "method": "GET",
+          "status": 200,
+          "expected_status": [
+            200
+          ],
+          "latency_ms": 1.55,
+          "passed": true
+        },
+        {
+          "check": "client-supplied identity cannot override JWT",
+          "target": "gateway",
+          "method": "POST",
+          "status": 403,
+          "expected_status": [
+            403
+          ],
+          "latency_ms": 2.25,
+          "passed": true
+        },
+        {
+          "check": "start roleplay as owner",
+          "target": "gateway",
+          "method": "POST",
+          "status": 200,
+          "expected_status": [
+            200
+          ],
+          "latency_ms": 2.16,
+          "passed": true
+        },
+        {
+          "check": "AI session uses authenticated identity",
+          "passed": true
+        },
+        {
+          "check": "text roleplay exchange 1 (local_text_fallback)",
+          "target": "gateway",
+          "method": "POST",
+          "status": 200,
+          "expected_status": [
+            200
+          ],
+          "latency_ms": 2.36,
+          "passed": true
+        },
+        {
+          "check": "exchange 1 returns expected reply mode",
+          "passed": true
+        },
+        {
+          "check": "text roleplay exchange 2 (local_text_fallback)",
+          "target": "gateway",
+          "method": "POST",
+          "status": 200,
+          "expected_status": [
+            200
+          ],
+          "latency_ms": 2.39,
+          "passed": true
+        },
+        {
+          "check": "exchange 2 returns expected reply mode",
+          "passed": true
+        },
+        {
+          "check": "text roleplay exchange 3 (local_text_fallback)",
+          "target": "gateway",
+          "method": "POST",
+          "status": 200,
+          "expected_status": [
+            200
+          ],
+          "latency_ms": 2.54,
+          "passed": true
+        },
+        {
+          "check": "exchange 3 returns expected reply mode",
+          "passed": true
+        },
+        {
+          "check": "three exchanges plus opening",
+          "passed": true
+        },
+        {
+          "check": "sync session to speaking DB",
+          "target": "gateway",
+          "method": "POST",
+          "status": 200,
+          "expected_status": [
+            200
+          ],
+          "latency_ms": 9.73,
+          "passed": true
+        },
+        {
+          "check": "repeat session sync",
+          "target": "gateway",
+          "method": "POST",
+          "status": 200,
+          "expected_status": [
+            200
+          ],
+          "latency_ms": 6.18,
+          "passed": true
+        },
+        {
+          "check": "repeat sync keeps the same ID",
+          "passed": true
+        },
+        {
+          "check": "complete session",
+          "target": "gateway",
+          "method": "POST",
+          "status": 200,
+          "expected_status": [
+            200
+          ],
+          "latency_ms": 5.01,
+          "passed": true
+        },
+        {
+          "check": "list persisted sessions",
+          "target": "gateway",
+          "method": "GET",
+          "status": 200,
+          "expected_status": [
+            200
+          ],
+          "latency_ms": 2.75,
+          "passed": true
+        },
+        {
+          "check": "read persisted session",
+          "target": "gateway",
+          "method": "GET",
+          "status": 200,
+          "expected_status": [
+            200
+          ],
+          "latency_ms": 2.72,
+          "passed": true
+        },
+        {
+          "check": "persisted history is complete with no duplicate turns and correct coaching summary",
+          "passed": true
+        },
+        {
+          "check": "non-owner GET hides session",
+          "target": "gateway",
+          "method": "GET",
+          "status": 404,
+          "expected_status": [
+            404
+          ],
+          "latency_ms": 2.33,
+          "passed": true
+        },
+        {
+          "check": "non-owner POST hides session",
+          "target": "gateway",
+          "method": "POST",
+          "status": 404,
+          "expected_status": [
+            404
+          ],
+          "latency_ms": 2.29,
+          "passed": true
+        },
+        {
+          "check": "non-owner DELETE hides session",
+          "target": "gateway",
+          "method": "DELETE",
+          "status": 404,
+          "expected_status": [
+            404
+          ],
+          "latency_ms": 2.23,
+          "passed": true
+        },
+        {
+          "check": "owner deletes session",
+          "target": "gateway",
+          "method": "DELETE",
+          "status": 204,
+          "expected_status": [
+            204
+          ],
+          "latency_ms": 6.65,
+          "passed": true
+        },
+        {
+          "check": "deleted session no longer readable",
+          "target": "gateway",
+          "method": "GET",
+          "status": 404,
+          "expected_status": [
+            404
+          ],
+          "latency_ms": 2.13,
+          "passed": true
+        }
+      ]
+    },
+    "kb": {
+      "passed": true,
+      "failure": null,
+      "observed": {
+        "live_counts": {
+          "writing_samples": 64,
+          "grammar_knowledge": 48,
+          "reading_samples": 12,
+          "listening_samples": 8
+        },
+        "expected_counts": {
+          "grammar_knowledge": 48,
+          "writing_samples": 64,
+          "reading_samples": 12,
+          "listening_samples": 8
+        }
+      },
+      "checks": [
+        {
+          "check": "missing KB admin key rejected",
+          "target": "ai-service",
+          "method": "POST",
+          "status": 403,
+          "expected_status": [
+            403
+          ],
+          "latency_ms": 2.62,
+          "passed": true
+        },
+        {
+          "check": "wrong KB admin key rejected",
+          "target": "ai-service",
+          "method": "POST",
+          "status": 403,
+          "expected_status": [
+            403
+          ],
+          "latency_ms": 1.04,
+          "passed": true
+        },
+        {
+          "check": "reingest curated KB",
+          "target": "ai-service",
+          "method": "POST",
+          "status": 200,
+          "expected_status": [
+            200
+          ],
+          "latency_ms": 37579.69,
+          "passed": true
+        },
+        {
+          "check": "read live KB status",
+          "target": "gateway",
+          "method": "GET",
+          "status": 200,
+          "expected_status": [
+            200
+          ],
+          "latency_ms": 9.35,
+          "passed": true
+        },
+        {
+          "check": "all four live point counts match the manifest",
+          "passed": true
+        }
+      ]
+    },
+    "outage": {
+      "passed": true,
+      "failure": null,
+      "observed": {
+        "qdrant_available": false,
+        "http_generation_status": 502,
+        "http_citations": 0
+      },
+      "checks": [
+        {
+          "check": "read KB status during Qdrant outage",
+          "target": "gateway",
+          "method": "GET",
+          "status": 200,
+          "expected_status": [
+            200
+          ],
+          "latency_ms": 4.46,
+          "passed": true
+        },
+        {
+          "check": "outage is explicit and not reported as an empty healthy index",
+          "passed": true
+        },
+        {
+          "check": "grammar explanation fails closed without KB or cloud provider",
+          "target": "gateway",
+          "method": "POST",
+          "status": 502,
+          "expected_status": [
+            502
+          ],
+          "latency_ms": 35.12,
+          "passed": true
+        },
+        {
+          "check": "error has no grounded citations",
+          "passed": true
+        }
+      ]
+    }
+  },
+  "real_rag_outage": {
+    "real_qdrant_stopped": true,
+    "real_local_embedder": "bge-m3",
+    "completion": "local grammar fixture; writing generation short-circuited",
+    "passed": true,
+    "outcomes": {
+      "grammar": {
+        "case_id": "grammar-01",
+        "retrieval_status": "kb_unavailable",
+        "transport_error_type": "ResponseHandlingException",
+        "generation_status": "kb_unavailable",
+        "retrieval_hit_count": 0,
+        "reference_count": 0,
+        "citation_count": 0
+      },
+      "writing": {
+        "case_id": "writing-01",
+        "retrieval_status": "kb_unavailable",
+        "transport_error_type": "ResponseHandlingException",
+        "generation_status": "kb_unavailable",
+        "retrieval_hit_count": 0,
+        "reference_count": 0,
+        "citation_count": 0
+      }
+    }
+  },
+  "isolation": {
+    "containers_remaining": 0,
+    "local_services_remaining": 0,
+    "existing_container_ids_states_unchanged": true,
+    "ollama_model_mount_read_only": true
+  },
+  "migration_counts": {
+    "exam_qa": 5,
+    "attempt_qa": 11,
+    "speaking_qa": 6
+  },
+  "blind_pack": {
+    "sampled_slots": 108,
+    "renderable_slots": 99,
+    "unrenderable_slots": 9,
+    "regenerated_byte_for_byte": true
+  }
+}

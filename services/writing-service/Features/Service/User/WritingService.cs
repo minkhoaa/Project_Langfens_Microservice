@@ -4,6 +4,7 @@ using Microsoft.EntityFrameworkCore;
 using Shared.ExamDto.Contracts;
 using Shared.ExamDto.Contracts.Exam.Enums;
 using Shared.ExamDto.Contracts.Writing;
+using Shared.Security.Roles;
 using writing_service.Contracts;
 using writing_service.Domains.Entities;
 using writing_service.Features.Helper;
@@ -62,7 +63,12 @@ public class WritingService : IWritingService
         if (exam is null)
             return Results.NotFound(new ApiResultDto(false, "Exam not found", new { examId = request.ExamId }));
 
-        var taskType = exam.ExamType == WritingCategory.WRITING_TASK1 ? "TASK_1" : "TASK_2";
+        var taskType = exam.ExamType switch
+        {
+            WritingCategory.WRITING_TASK1 => "TASK_1",
+            WritingCategory.WRITING_TASK2 => "TASK_2",
+            _ => exam.TaskText is not null && exam.TaskText.Length > 300 ? "TASK_2" : "TASK_1"
+        };
         var gradeResult = await _grader.GradeAsync(new ContentSubmission
         {
             Answer = request.Answer,
@@ -81,7 +87,7 @@ public class WritingService : IWritingService
             EssayRaw = request.Answer,
             EssayNormalized = request.Answer,
             ExamType = exam.ExamType,
-            WordCount = request.Answer.Split(' ', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries).Length,
+            WordCount = request.Answer.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries).Length,
             Level = exam.Level,
             TimeSpentSeconds = request.TimeSpentSeconds,
             SubmittedAt = DateTime.UtcNow,
@@ -89,6 +95,10 @@ public class WritingService : IWritingService
         await _context.WritingSubmissions.AddAsync(submission, token);
 
         res.SubmissionId = submission.Id;
+        res.EssayRaw = submission.EssayRaw;
+        res.EssayNormalized = submission.EssayNormalized;
+        res.WordCount = submission.WordCount;
+        res.TaskText = submission.TaskTextSnapshot;
         var evaluation = WritingEvaluationMapper.MapToEvaluation(res, raw);
         _context.WritingEvaluations.Add(evaluation);
         await _context.SaveChangesAsync(token);
@@ -97,9 +107,6 @@ public class WritingService : IWritingService
         // grading response; the user already has band scores. Comparison is augmentation.
         try
         {
-            var inferredTaskType = exam.TaskText is not null && exam.TaskText.Length > 300
-                ? "TASK_2"
-                : "TASK_1";
             var compareRequest = new WritingGradeRequestMessage(
                 AttemptId: Guid.Empty,            // Flow A has no parent attempt
                 UserId: userId,
@@ -107,7 +114,7 @@ public class WritingService : IWritingService
                 Type: QuestionSkill.Writing,
                 TaskText: exam.TaskText,
                 AnswerText: request.Answer,
-                TaskType: inferredTaskType,
+                TaskType: taskType,
                 SubmissionId: submission.Id        // KEY: tells consumer "row already exists, just add comparison"
             );
             await _bus.Publish(compareRequest, token);
@@ -119,6 +126,7 @@ public class WritingService : IWritingService
                 submission.Id);
         }
 
+        res.RawLlmJson = null;
         return Results.Ok(new ApiResultDto(true, "Submitted", res));
     }
 
@@ -126,13 +134,15 @@ public class WritingService : IWritingService
     {
         var userId = _user.UserId;
         var response = await _context.WritingExams.AsNoTracking()
-                              .Where(x => x.Id == examId)
-                              .Select(x =>
-                                  new StartWritingExamResponse(x.Id, x.Title, x.Slug,x.TaskText, x.Tags, x.ModelAnswers, x.ImageUrl ,x.CreatedAt,
-                                      x.CreatedBy, userId))
-                              .FirstOrDefaultAsync(token)
-                          ?? throw new Exception("Exam id is not existed");
-        return Results.Ok(new ApiResultDto(true, "Start successfully", response));
+            .Where(x => x.Id == examId)
+            .Select(x => new StartWritingExamResponse(
+                x.Id, x.Title, x.Slug, x.TaskText, x.Tags, null, x.ImageUrl,
+                x.CreatedAt, x.CreatedBy, userId))
+            .FirstOrDefaultAsync(token);
+
+        return response is null
+            ? Results.NotFound(new ApiResultDto(false, "Exam not found", new { examId }))
+            : Results.Ok(new ApiResultDto(true, "Start successfully", response));
     }
 
     public async Task<IResult> GetExam(Guid examId, CancellationToken token)
@@ -140,7 +150,7 @@ public class WritingService : IWritingService
         var exam = await _context.WritingExams.AsNoTracking()
             .Where(x => x.Id == examId)
             .Select(x => new WritingExamResponse(x.Id, x.Title, x.Slug, x.TaskText, x.ExamType, x.Level, x.Tags,
-                x.ModelAnswers, x.ImageUrl, x.CreatedAt, x.CreatedBy, x.SourceExamId, x.SourceSectionId))
+                null, x.ImageUrl, x.CreatedAt, x.CreatedBy, x.SourceExamId, x.SourceSectionId))
             .FirstOrDefaultAsync(token);
 
         return exam is null
@@ -201,6 +211,9 @@ public class WritingService : IWritingService
         if (evaluation is null)
             return Results.NotFound(new ApiResultDto(false, "Evaluation not found", new { submissionId, evaluationId }));
 
+        if (evaluation.WritingSubmission.UserId != _user.UserId && !_user.User.IsInRole(Roles.Admin))
+            return Results.Forbid();
+
         var suggestions = new List<string>();
         if (!string.IsNullOrWhiteSpace(evaluation.SuggestionsJson))
         {
@@ -259,7 +272,7 @@ public class WritingService : IWritingService
             Model = evaluation.Model,
             ModelProvider = evaluation.Provider,
             GradedAt = evaluation.CreatedAt,
-            RawLlmJson = evaluation.RawLlmJson,
+            RawLlmJson = null,
             GrammarRules = grammarRules,
             GrammarErrors = grammarErrors
         };

@@ -4,11 +4,11 @@ using Shared.Security.Scopes;
 
 namespace Microsoft.Extensions.DependencyInjection;
 
-// u2500u2500u2500 Bootstrap extensions (course-service specific) u2500u2500u2500u2500u2500u2500u2500u2500u2500u2500u2500u2500u2500u2500u2500u2500u2500u2500u2500u2500u2500u2500u2500u2500u2500u2500u2500u2500u2500
+// ── Bootstrap extensions (course-service specific) ──────────────────────────
 
 public static class CourseBootstrapExtensions
 {
-    // u2500u2500 Authorization policies (course-service specific) u2500u2500u2500u2500u2500u2500u2500u2500u2500u2500u2500u2500u2500u2500u2500u2500u2500u2500u2500u2500u2500u2500
+    // ── Authorization policies (course-service specific) ────────────────────────
 
     public static IServiceCollection AddCourseAuthorization(this IServiceCollection services)
     {

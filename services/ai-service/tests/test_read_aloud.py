@@ -268,3 +268,10 @@ def test_worker_busy_is_not_reported_as_completed(client, monkeypatch):
         assert post(client).status_code == 429
     finally:
         read_aloud._scoring.release()
+
+
+def test_output_validation_error_returns_sanitized_422(client, monkeypatch):
+    monkeypatch.setattr(read_aloud, "analyze", lambda *_args: {"schema_version": "wrong"})
+    response = post(client)
+    assert response.status_code == 422
+    assert "schema_version" not in response.json()["detail"]

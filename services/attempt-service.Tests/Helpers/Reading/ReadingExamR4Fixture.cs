@@ -86,7 +86,7 @@ public sealed class ReadingExamR4Fixture : IAsyncDisposable
         RagMock.Setup(r => r.ExplainAsync(
             It.IsAny<string>(), It.IsAny<Guid>(), It.IsAny<Guid>(), It.IsAny<string>(),
             It.IsAny<string>(), It.IsAny<IReadOnlyList<string>>(), It.IsAny<string>(),
-            It.IsAny<string>(), It.IsAny<int>(), It.IsAny<CancellationToken>()))
+            It.IsAny<string>(), It.IsAny<int>(), It.IsAny<CancellationToken>(), It.IsAny<string?>()))
             .ReturnsAsync((RagFeedbackEnvelopeDto?)null);
 
         var publisher = new Mock<MassTransit.IPublishEndpoint>();

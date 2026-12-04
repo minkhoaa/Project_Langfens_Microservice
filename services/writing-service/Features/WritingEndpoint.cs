@@ -10,8 +10,8 @@ public static class WritingEndpoint
         var app = route.MapGroup("/api/writing");
         app.MapPost("/grade", WritingHandler.SubmitHandler).RequireAuthorization(Roles.User);
         app.MapGet("/exams", WritingHandler.GetExamListHandler);
-        app.MapPost("/start/{examId}", WritingHandler.StartWritingExamHandler);
-        app.MapGet("/exams/{examId:guid}", WritingHandler.GetExamHandler);
+        app.MapPost("/start/{examId}", WritingHandler.StartWritingExamHandler).RequireAuthorization(Roles.User);
+        app.MapGet("/exams/{examId:guid}", WritingHandler.GetExamHandler).RequireAuthorization(Roles.User);
         app.MapGet("/history", WritingHandler.GetHistoryHandler).RequireAuthorization(Roles.User);
         app.MapGet("/history/{submissionId:guid}", WritingHandler.GetHistoryDetailHandler)
             .RequireAuthorization(Roles.User);

@@ -1,5 +1,6 @@
 using attempt_service.Domain.Entities;
 using attempt_service.Domain.Enums;
+using attempt_service.Features.Helpers;
 using attempt_service.Infrastructure.Persistence;
 using Microsoft.EntityFrameworkCore;
 using Shared.ExamDto.Contracts;
@@ -52,7 +53,7 @@ public class StudyPlanService(AttemptDbContext context) : IStudyPlanService
 
         // Calculate weekly targets
         var daysRemaining = (int)(request.TargetDate - DateTime.UtcNow).TotalDays;
-        var weeklyTargets = CalculateWeeklyTargets(goal, daysRemaining);
+        var weeklyTargets = CalculateWeeklyTargets(goal);
 
         return Results.Ok(new ApiResultDto(true, "Goal created", new CreateGoalResponseDto(
             goal.Id,
@@ -101,8 +102,11 @@ public class StudyPlanService(AttemptDbContext context) : IStudyPlanService
             .ToListAsync(token);
         
 
+        var avgBand = attempts.Count > 0
+            ? Math.Round(attempts.Average(a => IeltsBandConverter.FromScaledPercent(a.ScaledScore!.Value)), 1)
+            : 0m;
         var currentProgress = new CurrentProgressDto(
-            attempts.Count > 0 ? Math.Round(attempts.Average(a => a.ScaledScore!.Value), 1) : 0,
+            avgBand,
             attempts.Count,
             attempts.Sum(a => a.DurationSec) / 3600
         );
@@ -110,10 +114,10 @@ public class StudyPlanService(AttemptDbContext context) : IStudyPlanService
         // Calculate progress metrics
         var totalDays = (goal.TargetDate - goal.CreatedAt).TotalDays;
         var daysElapsed = (DateTime.UtcNow - goal.CreatedAt).TotalDays;
-        var timeProgress = (int)Math.Min(100, daysElapsed / totalDays * 100);
+        var timeProgress = totalDays > 0 ? (int)Math.Clamp(daysElapsed / totalDays * 100, 0, 100) : 100;
 
-        var scoreProgress = currentProgress.AvgScore > 0 
-            ? (int)Math.Min(100, currentProgress.AvgScore / goal.TargetBandScore * 100)
+        var scoreProgress = avgBand > 0
+            ? (int)Math.Min(100, avgBand / goal.TargetBandScore * 100)
             : 0;
 
         // Determine status
@@ -152,10 +156,8 @@ public class StudyPlanService(AttemptDbContext context) : IStudyPlanService
         return Results.Ok(new ApiResultDto(true, "Goal deleted", null));
     }
 
-    private static WeeklyTargetsDto CalculateWeeklyTargets(StudyGoal goal, int daysRemaining)
+    private static WeeklyTargetsDto CalculateWeeklyTargets(StudyGoal goal)
     {
-        var weeksRemaining = Math.Max(1, daysRemaining / 7);
-        
         // Recommend 2-4 tests per week based on study hours
         var testsPerWeek = goal.StudyHoursPerDay switch
         {

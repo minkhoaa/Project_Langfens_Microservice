@@ -43,7 +43,7 @@ public class AdminService : IAdminService
             CreatedAt = DateTime.UtcNow,
             Tags = request.Tag,
             ImageUrl = request.ImageUrl ?? string.Empty,
-            CreatedBy = request.CreatedBy,
+            CreatedBy = _user.UserId,
         };
         _context.SpeakingExams.Add(newExam);
         await _context.SaveChangesAsync(token);

@@ -31,12 +31,12 @@ public class WritingEvaluation
     public string GrammarRulesJson { get; set; } = "[]"; // List<{id,text,category}> grounded on the gr criterion
     public string GrammarErrorsJson { get; set; } = "[]"; // List<{quote,fix,reason,category}> LLM-detected user-essay issues
 
-    // Info model
-    public string Model { get; set; } = string.Empty;       // "deepseek/deepseek-chat-v3-0324:free"
-    public string Provider { get; set; } = "openrouter";    // hoặc "ollama", "local"
-    public string PromptSchemaVersion { get; set; } = "v1"; // phòng sau này đổi schema
+    // Model metadata
+    public string Model { get; set; } = string.Empty;
+    public string Provider { get; set; } = "openrouter";    // or "ollama", "local"
+    public string PromptSchemaVersion { get; set; } = "v1"; // schema version for future migrations
 
-    public string RawLlmJson { get; set; } = string.Empty;  // dump nguyên JSON từ model
+    public string RawLlmJson { get; set; } = string.Empty;  // raw JSON returned by the model
 
     public string? ComparativeAnalysisJson { get; set; }  // Progressive band comparison result (nullable, populated async)
 

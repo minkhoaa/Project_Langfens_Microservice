@@ -71,7 +71,6 @@ namespace attempt_service.Features.Helpers
             decimal? listeningBand = null;
             if (listeningTotal > 0)
             {
-                // nếu có hàm riêng cho listening thì dùng, không thì tự viết
                 listeningBand = IeltsBandConverter.FromAcademicListeningScaled(
                     listeningCorrect, listeningTotal);
             }
@@ -81,7 +80,7 @@ namespace attempt_service.Features.Helpers
             placement.ListeningTotal = listeningTotal;
             placement.TotalCorrect = listeningCorrect + readingCorrect;
 
-            // Lúc submit lần đầu, chưa có Writing/Speaking
+            // Writing and Speaking grades arrive asynchronously after submission
             placement.WritingBand = null;
             placement.SpeakingBand = null;
             placement.UpdatedAt = DateTime.UtcNow;
@@ -109,10 +108,11 @@ namespace attempt_service.Features.Helpers
             {
                 var writingRequest = new WritingGradeRequestMessage
                 (attemptId, attempt.UserId, writingQuestionId, QuestionSkill.Writing, writingTask, writingAnswer);
-                _logger.LogInformation(JsonSerializer.Serialize(writingRequest), token);
+                _logger.LogInformation("Publishing writing grade request for attempt {AttemptId}", attemptId);
 
                 await _bus.Publish(writingRequest, token);
             }
+            var speakingPublished = false;
             var hasSpeaking =
                 speakingQuestionId.HasValue &&
                 !string.IsNullOrWhiteSpace(speakingAnswerJson);
@@ -138,15 +138,16 @@ namespace attempt_service.Features.Helpers
                         Prompt: speakingTask,
                         AudioUrl: audioMeta.AudioUrl,
                         Format: audioMeta.Format,
-                        Duration: (int)audioMeta.DurationSec!,
+                        Duration: (int)(audioMeta.DurationSec ?? 0),
                         Bytes: audioMeta.Bytes,
                         PublicId: audioMeta.PublicId
                     );
-                    _logger.LogInformation(JsonSerializer.Serialize(speakingRequest), token);
+                    _logger.LogInformation("Publishing speaking grade request for attempt {AttemptId}", attemptId);
                     await _bus.Publish(speakingRequest, token);
+                    speakingPublished = true;
                 }
             }
-            if (hasWriting || hasSpeaking)
+            if (hasWriting || speakingPublished)
             {
                 if (attempt.Status is AttemptStatus.Started or AttemptStatus.InProgress or AttemptStatus.Graded)
                     attempt.Status = AttemptStatus.Submitted;
@@ -167,7 +168,7 @@ namespace attempt_service.Features.Helpers
             }
 
             placement.WritingBand = (decimal)response.OverallBand;
-        placement.WritingGradeJson = JsonSerializer.Serialize(response);
+            placement.WritingGradeJson = JsonSerializer.Serialize(response);
             decimal? readingBand = null;
             if (placement.ReadingTotal > 0)
             {
@@ -188,7 +189,7 @@ namespace attempt_service.Features.Helpers
                     readingBand,
                     listeningBand,
                     placement.WritingBand,
-                    placement.SpeakingBand // có thể null nếu chưa chấm Speaking
+                    placement.SpeakingBand
                 ));
             placement.Level = mapped.Level;
             placement.Band = mapped.Band;
@@ -196,16 +197,16 @@ namespace attempt_service.Features.Helpers
 
             _context.PlacementResults.Update(placement);
 
-            // Set GRADED when: both writing AND speaking are done,
-            // OR writing is done and speaking was never submitted (SpeakingGradeJson stays null).
-            if (placement.WritingBand.HasValue && (placement.SpeakingBand.HasValue || placement.SpeakingGradeJson == null))
+            // Mark GRADED only once every submitted async skill has been graded.
+            var attempt = await _context.Attempts
+                .Include(a => a.Answers)
+                .FirstOrDefaultAsync(a => a.Id == response.AttemptId, token);
+            var speakingPending = !placement.SpeakingBand.HasValue
+                && HasSubmittedSkill(attempt, QuestionSkill.Speaking);
+            if (attempt != null && placement.WritingBand.HasValue && !speakingPending)
             {
-                await _context.Attempts
-                        .Where(a => a.Id == response.AttemptId)
-                        .ExecuteUpdateAsync(p => p
-                            .SetProperty(a => a.Status, AttemptStatus.Graded)
-                            .SetProperty(a => a.GradedAt, DateTime.UtcNow),
-                            token);
+                attempt.Status = AttemptStatus.Graded;
+                attempt.GradedAt = DateTime.UtcNow;
             }
 
             await _context.SaveChangesAsync(token);
@@ -222,9 +223,8 @@ namespace attempt_service.Features.Helpers
                 throw new InvalidOperationException($"PlacementResult not found for attempt {response.AttemptId}");
             }
 
-            // 1. Cập nhật band speaking
             placement.SpeakingBand = (decimal)response.OverallBand;
-        placement.SpeakingGradeJson = JsonSerializer.Serialize(response);
+            placement.SpeakingGradeJson = JsonSerializer.Serialize(response);
 
             decimal? readingBand = null;
             if (placement.ReadingTotal > 0)
@@ -241,7 +241,6 @@ namespace attempt_service.Features.Helpers
                     placement.ListeningCorrect,
                     placement.ListeningTotal);
             }
-            // 3. Map lại level/band với đủ info hiện có
             var mapped = PlacementLevelMapper.Map(
                 new PlacementLevelMapper.PlacementScore(
                     readingBand,
@@ -255,20 +254,110 @@ namespace attempt_service.Features.Helpers
 
             _context.PlacementResults.Update(placement);
 
-            // 4. Option: đánh dấu attempt là Graded
-            // Set GRADED when: both speaking AND writing are done,
-            // OR speaking is done and writing was never submitted (WritingGradeJson stays null).
-            if (placement.SpeakingBand.HasValue && (placement.WritingBand.HasValue || placement.WritingGradeJson == null))
+            // Mark GRADED only once every submitted async skill has been graded.
+            var attempt = await _context.Attempts
+                .Include(a => a.Answers)
+                .FirstOrDefaultAsync(a => a.Id == response.AttemptId, token);
+            var writingPending = !placement.WritingBand.HasValue
+                && HasSubmittedSkill(attempt, QuestionSkill.Writing);
+            if (attempt != null && placement.SpeakingBand.HasValue && !writingPending)
             {
-                await _context.Attempts
-                    .Where(a => a.Id == response.AttemptId)
-                    .ExecuteUpdateAsync(p => p
-                        .SetProperty(a => a.Status, AttemptStatus.Graded)
-                        .SetProperty(a => a.GradedAt, DateTime.UtcNow),
-                        token);
+                attempt.Status = AttemptStatus.Graded;
+                attempt.GradedAt = DateTime.UtcNow;
             }
 
             await _context.SaveChangesAsync(token);
+        }
+
+        private static bool HasSubmittedSkill(Domain.Entities.Attempt? attempt, string skill)
+        {
+            if (attempt?.PaperJson == null || attempt.Answers.Count == 0)
+                return false;
+
+            var skillQuestionIds = ExtractSkillQuestionIds(attempt.PaperJson, skill);
+            if (skillQuestionIds.Count == 0)
+                return false;
+
+            foreach (var answer in attempt.Answers)
+            {
+                if (!skillQuestionIds.Contains(answer.QuestionId) || string.IsNullOrWhiteSpace(answer.TextAnswer))
+                    continue;
+
+                if (string.Equals(skill, QuestionSkill.Speaking, StringComparison.OrdinalIgnoreCase))
+                {
+                    try
+                    {
+                        var meta = JsonSerializer.Deserialize<SpeakingAudioMeta>(answer.TextAnswer);
+                        if (meta != null && !string.IsNullOrWhiteSpace(meta.AudioUrl))
+                            return true;
+                    }
+                    catch
+                    {
+                        // Ignore invalid speaking payload; no speaking grading request was published.
+                    }
+                }
+                else
+                {
+                    return true;
+                }
+            }
+
+            return false;
+        }
+
+        private static HashSet<Guid> ExtractSkillQuestionIds(JsonDocument paperJson, string skill)
+        {
+            var ids = new HashSet<Guid>();
+            try
+            {
+                if (!paperJson.RootElement.TryGetProperty("sections", out var sections)
+                    || sections.ValueKind != JsonValueKind.Array)
+                {
+                    return ids;
+                }
+
+                void ScanQuestions(JsonElement questionsEl)
+                {
+                    foreach (var q in questionsEl.EnumerateArray())
+                    {
+                        if (!q.TryGetProperty("id", out var idEl) || !Guid.TryParse(idEl.GetString(), out var qid))
+                            continue;
+                        if (q.TryGetProperty("skill", out var skillEl)
+                            && string.Equals(skillEl.GetString(), skill, StringComparison.OrdinalIgnoreCase))
+                        {
+                            ids.Add(qid);
+                        }
+                    }
+                }
+
+                foreach (var section in sections.EnumerateArray())
+                {
+                    if (section.TryGetProperty("questionGroups", out var groupsEl)
+                        && groupsEl.ValueKind == JsonValueKind.Array)
+                    {
+                        foreach (var grp in groupsEl.EnumerateArray())
+                        {
+                            if (grp.TryGetProperty("questions", out var questionsEl)
+                                && questionsEl.ValueKind == JsonValueKind.Array)
+                            {
+                                ScanQuestions(questionsEl);
+                            }
+                        }
+                    }
+
+                    if (section.TryGetProperty("questions", out var directQuestionsEl)
+                        && directQuestionsEl.ValueKind == JsonValueKind.Array)
+                    {
+                        ScanQuestions(directQuestionsEl);
+                    }
+                }
+            }
+            catch
+            {
+                // Ignore malformed snapshot JSON.
+            }
+
+            return ids;
         }
 
     }

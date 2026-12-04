@@ -17,6 +17,7 @@ builder.Services.AddLangfensAuth(key => Environment.GetEnvironmentVariable(key))
 builder.Services.AddCourseAuthorization();
 builder.Services.AddLangfensCors();
 builder.Services.AddLangfensSwagger("Course Service");
+builder.Services.AddHttpContextAccessor();
 
 // ── RabbitMQ ─────────────────────────────────────────────────────────────
 var rabbitHost = Environment.GetEnvironmentVariable("RABBITMQ__HOST") ?? "localhost";

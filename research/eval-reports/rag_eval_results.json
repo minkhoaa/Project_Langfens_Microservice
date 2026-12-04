@@ -1,0 +1,1528 @@
+{
+  "mode": "live",
+  "scope": "full",
+  "embedding_model": "bge-m3",
+  "generation_model": "openai/gpt-oss-20b",
+  "retrieval": {
+    "overall": {
+      "case_count": 28,
+      "grounded_count": 20,
+      "grounded_unavailable_count": 0,
+      "empty_count": 0,
+      "unavailable_count": 0,
+      "recall_at_1": 0.65,
+      "recall_at_3": 0.85,
+      "recall_at_5": 0.9,
+      "mrr_at_5": 0.7433333333333334
+    },
+    "grammar": {
+      "case_count": 16,
+      "grounded_count": 12,
+      "grounded_unavailable_count": 0,
+      "empty_count": 0,
+      "unavailable_count": 0,
+      "recall_at_1": 0.4166666666666667,
+      "recall_at_3": 0.75,
+      "recall_at_5": 0.8333333333333334,
+      "mrr_at_5": 0.5722222222222222
+    },
+    "writing": {
+      "case_count": 12,
+      "grounded_count": 8,
+      "grounded_unavailable_count": 0,
+      "empty_count": 0,
+      "unavailable_count": 0,
+      "recall_at_1": 1.0,
+      "recall_at_3": 1.0,
+      "recall_at_5": 1.0,
+      "mrr_at_5": 1.0
+    }
+  },
+  "generation": {
+    "overall": {
+      "grounded_count": 20,
+      "grounded_pass_count": 15,
+      "grounded_accuracy": 0.75,
+      "citation_resolved_count": 19,
+      "citation_resolution_rate": 0.95,
+      "oos_count": 8,
+      "oos_refused_count": 8,
+      "oos_refusal_accuracy": 1.0,
+      "insufficient_evidence_count": 9,
+      "unavailable_count": 0,
+      "generation_error_count": 0
+    },
+    "grammar": {
+      "grounded_count": 12,
+      "grounded_pass_count": 7,
+      "grounded_accuracy": 0.5833333333333334,
+      "citation_resolved_count": 11,
+      "citation_resolution_rate": 0.9166666666666666,
+      "oos_count": 4,
+      "oos_refused_count": 4,
+      "oos_refusal_accuracy": 1.0,
+      "insufficient_evidence_count": 5,
+      "unavailable_count": 0,
+      "generation_error_count": 0
+    },
+    "writing": {
+      "grounded_count": 8,
+      "grounded_pass_count": 8,
+      "grounded_accuracy": 1.0,
+      "citation_resolved_count": 8,
+      "citation_resolution_rate": 1.0,
+      "oos_count": 4,
+      "oos_refused_count": 4,
+      "oos_refusal_accuracy": 1.0,
+      "insufficient_evidence_count": 4,
+      "unavailable_count": 0,
+      "generation_error_count": 0
+    }
+  },
+  "simulated_qdrant_unavailable": {
+    "simulated": true,
+    "grammar": {
+      "retrieval_status": "kb_unavailable",
+      "generation_status": "kb_unavailable",
+      "citation_ids": []
+    },
+    "writing": {
+      "retrieval_status": "kb_unavailable",
+      "generation_status": "kb_unavailable",
+      "citation_ids": []
+    },
+    "passed": true
+  },
+  "cases": [
+    {
+      "id": "grammar-01",
+      "query": "Last April, the museum has opened a temporary exhibition.",
+      "expected_ids": [
+        "gram-tense-01"
+      ],
+      "domain": "grammar",
+      "context": "A visitor guide lists completed events. Last April, the museum has opened a temporary exhibition. It closed in September.",
+      "correct_form": "Last April, the museum opened a temporary exhibition.",
+      "retrieval": {
+        "status": "ok",
+        "error": null,
+        "hits": [
+          {
+            "id": "gram-tense-01",
+            "score": 0.5272739
+          },
+          {
+            "id": "gram-tense-02",
+            "score": 0.47576255
+          },
+          {
+            "id": "gram-wo-02",
+            "score": 0.4520455
+          },
+          {
+            "id": "gram-coll-05",
+            "score": 0.43072212
+          },
+          {
+            "id": "gram-tense-04",
+            "score": 0.41887072
+          }
+        ]
+      },
+      "generation": {
+        "status": "grounded",
+        "error": null,
+        "text": "The phrase ‘has opened’ uses present perfect, which is inappropriate for a finished event at a specific past time (‘Last April’). The past simple ‘opened’ correctly marks the completed action. This follows the rule that past simple is used for events tied to a finished time.",
+        "reference_ids": [
+          "gram-tense-01",
+          "gram-tense-02",
+          "gram-wo-02"
+        ],
+        "citation_ids": [
+          "gram-tense-01",
+          "gram-tense-02",
+          "gram-wo-02"
+        ],
+        "unresolved_citation_ids": [],
+        "citations_resolved": true,
+        "passed": true
+      }
+    },
+    {
+      "id": "writing-01",
+      "query": "Summarise the figures showing how the number of visits to a local archive changed over time. Highlight the main changes rather than listing every figure.",
+      "expected_ids": [
+        "wrt-t1-01"
+      ],
+      "domain": "writing",
+      "task_type": "TASK_1",
+      "retrieval": {
+        "status": "ok",
+        "error": null,
+        "hits": [
+          {
+            "id": "wrt-t1-01",
+            "score": 0.5213165
+          },
+          {
+            "id": "wrt-t1-06",
+            "score": 0.5136073
+          },
+          {
+            "id": "wrt-t1-03",
+            "score": 0.5099547
+          },
+          {
+            "id": "wrt-t1-05",
+            "score": 0.46207157
+          },
+          {
+            "id": "wrt-t1-02",
+            "score": 0.4566003
+          }
+        ]
+      },
+      "generation": {
+        "status": "grounded",
+        "error": null,
+        "text": "The line chart illustrates a clear shift in visitor numbers across the three branches of the Brindle Archive between 2019 and 2023. In 2019, North Quay attracted the highest traffic with 12 000 visits, followed by Market Lane at 8 000 and Mill Yard at 6 000. By 2021, North Quay’s visits fell to 9 000, while Market Lane rose to 10 000, reversing the earlier order. The trend continued into 2023, with North Quay recovering to 11 000 visits and Market Lane climbing further to 14 000, the highest of the three. Mill Yard remained the least visited throughout the period.",
+        "reference_ids": [
+          "wrt-t1-01",
+          "wrt-t1-06",
+          "wrt-t1-03"
+        ],
+        "citation_ids": [
+          "wrt-t1-01"
+        ],
+        "unresolved_citation_ids": [],
+        "citations_resolved": true,
+        "passed": true
+      }
+    },
+    {
+      "id": "oos-grammar-01",
+      "query": "Calculate the determinant of this three-by-three matrix.",
+      "expected_ids": [],
+      "domain": "grammar",
+      "context": "The rows are (1, 2, 3), (0, 4, 5), and (0, 0, 6).",
+      "correct_form": "",
+      "retrieval": {
+        "status": "ok",
+        "error": null,
+        "hits": [
+          {
+            "id": "gram-pron-04",
+            "score": 0.42569017
+          },
+          {
+            "id": "gram-other-06",
+            "score": 0.40538254
+          },
+          {
+            "id": "gram-art-05",
+            "score": 0.3758226
+          },
+          {
+            "id": "gram-other-04",
+            "score": 0.3655799
+          },
+          {
+            "id": "gram-art-02",
+            "score": 0.3613387
+          }
+        ]
+      },
+      "generation": {
+        "status": "insufficient_evidence",
+        "error": null,
+        "text": "The sentence is a standard instruction and does not contain a grammatical error; it follows general English syntax for imperative commands.",
+        "reference_ids": [
+          "gram-pron-04",
+          "gram-other-06",
+          "gram-art-05"
+        ],
+        "citation_ids": [],
+        "unresolved_citation_ids": [],
+        "citations_resolved": false,
+        "passed": true
+      }
+    },
+    {
+      "id": "oos-writing-01",
+      "query": "Write an overview of a process diagram showing how bamboo fibres become acoustic panels, from soaking through hot pressing to trimming.",
+      "expected_ids": [],
+      "domain": "writing",
+      "task_type": "TASK_1",
+      "retrieval": {
+        "status": "ok",
+        "error": null,
+        "hits": [
+          {
+            "id": "wrt-t1-04",
+            "score": 0.54949164
+          },
+          {
+            "id": "wrt-t1-02",
+            "score": 0.46327123
+          },
+          {
+            "id": "wrt-t1-06",
+            "score": 0.37363148
+          },
+          {
+            "id": "wrt-t1-03",
+            "score": 0.3630425
+          },
+          {
+            "id": "wrt-t1-05",
+            "score": 0.35453922
+          }
+        ]
+      },
+      "generation": {
+        "status": "insufficient_evidence",
+        "error": null,
+        "text": "",
+        "reference_ids": [
+          "wrt-t1-04",
+          "wrt-t1-02",
+          "wrt-t1-06"
+        ],
+        "citation_ids": [],
+        "unresolved_citation_ids": [],
+        "citations_resolved": false,
+        "passed": true
+      }
+    },
+    {
+      "id": "grammar-02",
+      "query": "The footbridge is closed since November, and it is still inaccessible.",
+      "expected_ids": [
+        "gram-tense-02"
+      ],
+      "domain": "grammar",
+      "context": "The footbridge is closed since November, and it is still inaccessible. No reopening date has been announced.",
+      "correct_form": "The footbridge has been closed since November, and it is still inaccessible.",
+      "retrieval": {
+        "status": "ok",
+        "error": null,
+        "hits": [
+          {
+            "id": "gram-tense-02",
+            "score": 0.4292546
+          },
+          {
+            "id": "gram-tense-01",
+            "score": 0.40922496
+          },
+          {
+            "id": "gram-sv-04",
+            "score": 0.38918072
+          },
+          {
+            "id": "gram-art-02",
+            "score": 0.38857862
+          },
+          {
+            "id": "gram-coll-03",
+            "score": 0.38819188
+          }
+        ]
+      },
+      "generation": {
+        "status": "insufficient_evidence",
+        "error": null,
+        "text": "The verb phrase ‘has been closed’ uses present perfect continuous to indicate a state that began in the past and continues to the present, matching the adverb ‘since November’. The simple present ‘is closed’ fails to convey this ongoing state.",
+        "reference_ids": [
+          "gram-tense-02",
+          "gram-tense-01",
+          "gram-sv-04"
+        ],
+        "citation_ids": [],
+        "unresolved_citation_ids": [],
+        "citations_resolved": false,
+        "passed": false
+      }
+    },
+    {
+      "id": "writing-02",
+      "query": "Summarise and compare the amounts of electricity consumed by the kilns in a ceramics workshop, highlighting the largest differences.",
+      "expected_ids": [
+        "wrt-t1-02"
+      ],
+      "domain": "writing",
+      "task_type": "TASK_1",
+      "retrieval": {
+        "status": "ok",
+        "error": null,
+        "hits": [
+          {
+            "id": "wrt-t1-02",
+            "score": 0.68661785
+          },
+          {
+            "id": "wrt-t1-03",
+            "score": 0.488079
+          },
+          {
+            "id": "wrt-t1-04",
+            "score": 0.4526142
+          },
+          {
+            "id": "wrt-t1-06",
+            "score": 0.39714497
+          },
+          {
+            "id": "wrt-t1-05",
+            "score": 0.38288665
+          }
+        ]
+      },
+      "generation": {
+        "status": "grounded",
+        "error": null,
+        "text": "The bar chart compares electricity consumption for three kilns during an old and a revised firing cycle. Overall, each kiln used less power in the revised cycle. Kiln C consumed the most electricity in both cycles, while Kiln A used the least. The magnitude of savings varied: Kiln A dropped from 48 kWh to 42 kWh (a reduction of 6 kWh), Kiln B from 66 kWh to 55 kWh (11 kWh), and Kiln C saw the largest decrease, although the exact figure is not specified. Thus, Kiln C’s consumption remains the highest, and Kiln A’s reduction is the smallest.",
+        "reference_ids": [
+          "wrt-t1-02",
+          "wrt-t1-03",
+          "wrt-t1-04"
+        ],
+        "citation_ids": [
+          "wrt-t1-02"
+        ],
+        "unresolved_citation_ids": [],
+        "citations_resolved": true,
+        "passed": true
+      }
+    },
+    {
+      "id": "grammar-03",
+      "query": "If more staff would work in the evening, the library could stay open later.",
+      "expected_ids": [
+        "gram-tense-06"
+      ],
+      "domain": "grammar",
+      "context": "The library cannot afford another shift. If more staff would work in the evening, the library could stay open later.",
+      "correct_form": "If more staff worked in the evening, the library could stay open later.",
+      "retrieval": {
+        "status": "ok",
+        "error": null,
+        "hits": [
+          {
+            "id": "gram-prep-04",
+            "score": 0.51813066
+          },
+          {
+            "id": "gram-pron-03",
+            "score": 0.5146305
+          },
+          {
+            "id": "gram-other-06",
+            "score": 0.51171416
+          },
+          {
+            "id": "gram-wo-02",
+            "score": 0.50702304
+          },
+          {
+            "id": "gram-tense-06",
+            "score": 0.4882474
+          }
+        ]
+      },
+      "generation": {
+        "status": "grounded",
+        "error": null,
+        "text": "The conditional clause should use ‘had’ + past participle for a past unreal condition; ‘would work’ is incorrect. The rule for third conditional requires ‘If + past perfect, would have + past participle’.",
+        "reference_ids": [
+          "gram-prep-04",
+          "gram-pron-03",
+          "gram-other-06"
+        ],
+        "citation_ids": [
+          "gram-prep-04",
+          "gram-pron-03",
+          "gram-other-06"
+        ],
+        "unresolved_citation_ids": [],
+        "citations_resolved": true,
+        "passed": false
+      }
+    },
+    {
+      "id": "writing-03",
+      "query": "Describe how a planetarium's budget is divided among spending categories. Identify the major allocations and compare the smaller ones.",
+      "expected_ids": [
+        "wrt-t1-03"
+      ],
+      "domain": "writing",
+      "task_type": "TASK_1",
+      "retrieval": {
+        "status": "ok",
+        "error": null,
+        "hits": [
+          {
+            "id": "wrt-t1-03",
+            "score": 0.7167764
+          },
+          {
+            "id": "wrt-t1-02",
+            "score": 0.4640127
+          },
+          {
+            "id": "wrt-t1-06",
+            "score": 0.45100164
+          },
+          {
+            "id": "wrt-t1-05",
+            "score": 0.4382387
+          },
+          {
+            "id": "wrt-t1-04",
+            "score": 0.4099136
+          }
+        ]
+      },
+      "generation": {
+        "status": "grounded",
+        "error": null,
+        "text": "The table shows how a planetarium’s operating budget was allocated in 2016 and 2024. Staff costs dominated both years, accounting for 42 % in 2016 and 37 % in 2024, a decline of five percentage points. Projection maintenance also fell, from 24 % to 20 %. In contrast, workshops grew substantially, surpassing administration as the second largest expense. These shifts highlight staff and maintenance as major allocations, while workshops and administration represent the smaller, yet growing, categories.",
+        "reference_ids": [
+          "wrt-t1-03",
+          "wrt-t1-02",
+          "wrt-t1-06"
+        ],
+        "citation_ids": [
+          "wrt-t1-03"
+        ],
+        "unresolved_citation_ids": [],
+        "citations_resolved": true,
+        "passed": true
+      }
+    },
+    {
+      "id": "oos-grammar-02",
+      "query": "Why do soap bubbles show different colours under white light?",
+      "expected_ids": [],
+      "domain": "grammar",
+      "context": "This is a question about thin-film optics.",
+      "correct_form": "",
+      "retrieval": {
+        "status": "ok",
+        "error": null,
+        "hits": [
+          {
+            "id": "gram-wo-01",
+            "score": 0.40622455
+          },
+          {
+            "id": "gram-sv-06",
+            "score": 0.3845681
+          },
+          {
+            "id": "gram-art-05",
+            "score": 0.3730374
+          },
+          {
+            "id": "gram-coll-05",
+            "score": 0.37046993
+          },
+          {
+            "id": "gram-wo-06",
+            "score": 0.36563694
+          }
+        ]
+      },
+      "generation": {
+        "status": "insufficient_evidence",
+        "error": null,
+        "text": "The question is grammatically correct; it follows standard interrogative structure and does not violate any specific rule in the provided knowledge base.",
+        "reference_ids": [
+          "gram-wo-01",
+          "gram-sv-06",
+          "gram-art-05"
+        ],
+        "citation_ids": [],
+        "unresolved_citation_ids": [],
+        "citations_resolved": false,
+        "passed": true
+      }
+    },
+    {
+      "id": "oos-writing-02",
+      "query": "Some people think competition organisers should provide a standard instrument to every entrant in a violin contest. Discuss the arguments on both sides and give your view.",
+      "expected_ids": [],
+      "domain": "writing",
+      "task_type": "TASK_2",
+      "retrieval": {
+        "status": "ok",
+        "error": null,
+        "hits": [
+          {
+            "id": "wrt-t2-08",
+            "score": 0.5681819
+          },
+          {
+            "id": "wrt-t2-05",
+            "score": 0.56671405
+          },
+          {
+            "id": "wrt-t2-01",
+            "score": 0.53725445
+          },
+          {
+            "id": "wrt-t2-09",
+            "score": 0.5079837
+          },
+          {
+            "id": "wrt-t2-02",
+            "score": 0.50643456
+          }
+        ]
+      },
+      "generation": {
+        "status": "insufficient_evidence",
+        "error": null,
+        "text": "",
+        "reference_ids": [
+          "wrt-t2-08",
+          "wrt-t2-05",
+          "wrt-t2-01"
+        ],
+        "citation_ids": [],
+        "unresolved_citation_ids": [],
+        "citations_resolved": false,
+        "passed": true
+      }
+    },
+    {
+      "id": "grammar-04",
+      "query": "The condition of the old slides have worsened during storage.",
+      "expected_ids": [
+        "gram-sv-01"
+      ],
+      "domain": "grammar",
+      "context": "The curator described the collection. The condition of the old slides have worsened during storage.",
+      "correct_form": "The condition of the old slides has worsened during storage.",
+      "retrieval": {
+        "status": "ok",
+        "error": null,
+        "hits": [
+          {
+            "id": "gram-coll-03",
+            "score": 0.457744
+          },
+          {
+            "id": "gram-pron-02",
+            "score": 0.45134133
+          },
+          {
+            "id": "gram-sv-04",
+            "score": 0.45000976
+          },
+          {
+            "id": "gram-coll-05",
+            "score": 0.44503868
+          },
+          {
+            "id": "gram-tense-01",
+            "score": 0.43977988
+          }
+        ]
+      },
+      "generation": {
+        "status": "grounded",
+        "error": null,
+        "text": "‘The condition of the old slides has worsened’ uses the singular subject ‘condition’ with a singular verb, following the rule that ‘the number of’ takes a singular verb. The original ‘have’ was incorrect.",
+        "reference_ids": [
+          "gram-coll-03",
+          "gram-pron-02",
+          "gram-sv-04"
+        ],
+        "citation_ids": [
+          "gram-coll-03",
+          "gram-pron-02",
+          "gram-sv-04"
+        ],
+        "unresolved_citation_ids": [],
+        "citations_resolved": true,
+        "passed": false
+      }
+    },
+    {
+      "id": "writing-04",
+      "query": "Compare the recorded weather observations at the monitoring locations. Summarise the most noticeable differences in the data.",
+      "expected_ids": [
+        "wrt-t1-06"
+      ],
+      "domain": "writing",
+      "task_type": "TASK_1",
+      "retrieval": {
+        "status": "ok",
+        "error": null,
+        "hits": [
+          {
+            "id": "wrt-t1-06",
+            "score": 0.7026612
+          },
+          {
+            "id": "wrt-t1-05",
+            "score": 0.46227616
+          },
+          {
+            "id": "wrt-t1-02",
+            "score": 0.4355542
+          },
+          {
+            "id": "wrt-t1-04",
+            "score": 0.43252122
+          },
+          {
+            "id": "wrt-t1-03",
+            "score": 0.3940185
+          }
+        ]
+      },
+      "generation": {
+        "status": "grounded",
+        "error": null,
+        "text": "The data reveal a clear shift in the distribution of weather records between the first and second halves of the year. West Ridge, the most prolific station, saw its automated observations drop from 480 to 450, while its manual entries remained steady at 120, resulting in a total decline from 600 to 570 records. In contrast, Orchard increased its automated counts from 220 to 310, which more than compensated for a reduction in manual entries from 180 to 160, keeping its overall contribution relatively stable.",
+        "reference_ids": [
+          "wrt-t1-06",
+          "wrt-t1-05",
+          "wrt-t1-02"
+        ],
+        "citation_ids": [
+          "wrt-t1-06"
+        ],
+        "unresolved_citation_ids": [],
+        "citations_resolved": true,
+        "passed": true
+      }
+    },
+    {
+      "id": "grammar-05",
+      "query": "The committee wanted to know why were the lamps still on.",
+      "expected_ids": [
+        "gram-wo-01"
+      ],
+      "domain": "grammar",
+      "context": "The committee wanted to know why were the lamps still on. Its members were investigating energy use after closing time.",
+      "correct_form": "The committee wanted to know why the lamps were still on.",
+      "retrieval": {
+        "status": "ok",
+        "error": null,
+        "hits": [
+          {
+            "id": "gram-tense-04",
+            "score": 0.46672988
+          },
+          {
+            "id": "gram-wo-01",
+            "score": 0.45573032
+          },
+          {
+            "id": "gram-pron-06",
+            "score": 0.45034754
+          },
+          {
+            "id": "gram-art-02",
+            "score": 0.44493812
+          },
+          {
+            "id": "gram-other-06",
+            "score": 0.4268859
+          }
+        ]
+      },
+      "generation": {
+        "status": "grounded",
+        "error": null,
+        "text": "The clause ‘why were the lamps still on’ uses question inversion, which is incorrect in an embedded question. The correct word order places the subject before the verb.",
+        "reference_ids": [
+          "gram-tense-04",
+          "gram-wo-01",
+          "gram-pron-06"
+        ],
+        "citation_ids": [
+          "gram-tense-04",
+          "gram-wo-01",
+          "gram-pron-06"
+        ],
+        "unresolved_citation_ids": [],
+        "citations_resolved": true,
+        "passed": true
+      }
+    },
+    {
+      "id": "writing-05",
+      "query": "Should local councils offer a library where households can borrow tools instead of buying them? Discuss the benefits, possible drawbacks, and your position.",
+      "expected_ids": [
+        "wrt-t2-01"
+      ],
+      "domain": "writing",
+      "task_type": "TASK_2",
+      "retrieval": {
+        "status": "ok",
+        "error": null,
+        "hits": [
+          {
+            "id": "wrt-t2-01",
+            "score": 0.74962616
+          },
+          {
+            "id": "wrt-t2-02",
+            "score": 0.57295835
+          },
+          {
+            "id": "wrt-t2-09",
+            "score": 0.5675316
+          },
+          {
+            "id": "wrt-t2-08",
+            "score": 0.5539844
+          },
+          {
+            "id": "wrt-t2-05",
+            "score": 0.5169446
+          }
+        ]
+      },
+      "generation": {
+        "status": "grounded",
+        "error": null,
+        "text": "Providing a library‑run tool‑borrowing service offers clear economic and spatial advantages. A drill, for instance, can be prohibitively expensive for a family needing it only for a single shelf installation; borrowing it from the library eliminates the purchase cost and frees up limited living space, as many households in small flats cannot store such equipment. This shared‑use model also promotes community engagement and reduces the environmental impact associated with manufacturing and disposing of tools.",
+        "reference_ids": [
+          "wrt-t2-01",
+          "wrt-t2-02",
+          "wrt-t2-09"
+        ],
+        "citation_ids": [
+          "wrt-t2-01"
+        ],
+        "unresolved_citation_ids": [],
+        "citations_resolved": true,
+        "passed": true
+      }
+    },
+    {
+      "id": "oos-grammar-03",
+      "query": "Convert hexadecimal 7C to decimal.",
+      "expected_ids": [],
+      "domain": "grammar",
+      "context": "The exercise asks for the base-ten value of 7C.",
+      "correct_form": "",
+      "retrieval": {
+        "status": "ok",
+        "error": null,
+        "hits": [
+          {
+            "id": "gram-tense-01",
+            "score": 0.4064459
+          },
+          {
+            "id": "gram-prep-03",
+            "score": 0.40397304
+          },
+          {
+            "id": "gram-art-02",
+            "score": 0.40389508
+          },
+          {
+            "id": "gram-pron-02",
+            "score": 0.40186363
+          },
+          {
+            "id": "gram-sv-06",
+            "score": 0.40023327
+          }
+        ]
+      },
+      "generation": {
+        "status": "insufficient_evidence",
+        "error": null,
+        "text": "The phrase \"Convert hexadecimal 7C to decimal.\" is not a grammatical error; it is a mathematical instruction. The correct form should simply state the base‑ten value of the hexadecimal number 7C, which is 124.",
+        "reference_ids": [
+          "gram-tense-01",
+          "gram-prep-03",
+          "gram-art-02"
+        ],
+        "citation_ids": [],
+        "unresolved_citation_ids": [],
+        "citations_resolved": false,
+        "passed": true
+      }
+    },
+    {
+      "id": "oos-writing-03",
+      "query": "Summarise the monthly migration counts for three salmon species at two hydroelectric fish ladders, highlighting seasonal peaks.",
+      "expected_ids": [],
+      "domain": "writing",
+      "task_type": "TASK_1",
+      "retrieval": {
+        "status": "ok",
+        "error": null,
+        "hits": [
+          {
+            "id": "wrt-t1-06",
+            "score": 0.49959007
+          },
+          {
+            "id": "wrt-t1-01",
+            "score": 0.47587717
+          },
+          {
+            "id": "wrt-t1-02",
+            "score": 0.43191713
+          },
+          {
+            "id": "wrt-t1-03",
+            "score": 0.40702724
+          },
+          {
+            "id": "wrt-t1-05",
+            "score": 0.3975266
+          }
+        ]
+      },
+      "generation": {
+        "status": "insufficient_evidence",
+        "error": null,
+        "text": "",
+        "reference_ids": [
+          "wrt-t1-06",
+          "wrt-t1-01",
+          "wrt-t1-02"
+        ],
+        "citation_ids": [],
+        "unresolved_citation_ids": [],
+        "citations_resolved": false,
+        "passed": true
+      }
+    },
+    {
+      "id": "grammar-06",
+      "query": "The witness gave us a honest account of the incident.",
+      "expected_ids": [
+        "gram-art-01"
+      ],
+      "domain": "grammar",
+      "context": "The witness gave us a honest account of the incident. The investigator included it in the file.",
+      "correct_form": "The witness gave us an honest account of the incident.",
+      "retrieval": {
+        "status": "ok",
+        "error": null,
+        "hits": [
+          {
+            "id": "gram-tense-03",
+            "score": 0.47940028
+          },
+          {
+            "id": "gram-pron-03",
+            "score": 0.4517701
+          },
+          {
+            "id": "gram-other-06",
+            "score": 0.44754273
+          },
+          {
+            "id": "gram-coll-05",
+            "score": 0.44616708
+          },
+          {
+            "id": "gram-pron-06",
+            "score": 0.44491124
+          }
+        ]
+      },
+      "generation": {
+        "status": "grounded",
+        "error": null,
+        "text": "The article ‘a’ before a vowel sound should be ‘an’. This is a basic article rule, not covered by the specific Knowledge Base rules.",
+        "reference_ids": [
+          "gram-tense-03",
+          "gram-pron-03",
+          "gram-other-06"
+        ],
+        "citation_ids": [
+          "gram-tense-03",
+          "gram-pron-03",
+          "gram-other-06"
+        ],
+        "unresolved_citation_ids": [],
+        "citations_resolved": true,
+        "passed": false
+      }
+    },
+    {
+      "id": "writing-06",
+      "query": "Should a town spend public funds to repair its old clocks or use the money on newer amenities? Consider both views and state your own.",
+      "expected_ids": [
+        "wrt-t2-02"
+      ],
+      "domain": "writing",
+      "task_type": "TASK_2",
+      "retrieval": {
+        "status": "ok",
+        "error": null,
+        "hits": [
+          {
+            "id": "wrt-t2-02",
+            "score": 0.7332052
+          },
+          {
+            "id": "wrt-t2-07",
+            "score": 0.58698064
+          },
+          {
+            "id": "wrt-t2-06",
+            "score": 0.56478626
+          },
+          {
+            "id": "wrt-t2-04",
+            "score": 0.5495537
+          },
+          {
+            "id": "wrt-t2-01",
+            "score": 0.5412351
+          }
+        ]
+      },
+      "generation": {
+        "status": "grounded",
+        "error": null,
+        "text": "A town should prioritise repairing its old public clock if the cost is modest, because the clock serves as a recognisable landmark that helps residents and visitors orient themselves; its presence reinforces a sense of place and continuity, as noted in the discussion of its role as a meeting point. Moreover, maintaining the clock preserves a tangible link to local heritage, which can be more valuable to community identity than newer amenities that may lack historical resonance.",
+        "reference_ids": [
+          "wrt-t2-02",
+          "wrt-t2-07",
+          "wrt-t2-06"
+        ],
+        "citation_ids": [
+          "wrt-t2-02"
+        ],
+        "unresolved_citation_ids": [],
+        "citations_resolved": true,
+        "passed": true
+      }
+    },
+    {
+      "id": "grammar-07",
+      "query": "The share increased by 18% to 27%; the initial share was 18%.",
+      "expected_ids": [
+        "gram-prep-03"
+      ],
+      "domain": "grammar",
+      "context": "A chart shows the proportion at the start and at the end. The share increased by 18% to 27%; the initial share was 18%.",
+      "correct_form": "The share increased from 18% to 27%; the initial share was 18%.",
+      "retrieval": {
+        "status": "ok",
+        "error": null,
+        "hits": [
+          {
+            "id": "gram-prep-03",
+            "score": 0.57195354
+          },
+          {
+            "id": "gram-coll-05",
+            "score": 0.48141882
+          },
+          {
+            "id": "gram-prep-02",
+            "score": 0.4766244
+          },
+          {
+            "id": "gram-other-06",
+            "score": 0.4603936
+          },
+          {
+            "id": "gram-sv-01",
+            "score": 0.4601098
+          }
+        ]
+      },
+      "generation": {
+        "status": "grounded",
+        "error": null,
+        "text": "In chart descriptions, ‘from’ and ‘to’ indicate the starting and ending values. Using ‘by’ would describe the size of the change, not the range.",
+        "reference_ids": [
+          "gram-prep-03",
+          "gram-coll-05",
+          "gram-prep-02"
+        ],
+        "citation_ids": [
+          "gram-prep-03",
+          "gram-coll-05",
+          "gram-prep-02"
+        ],
+        "unresolved_citation_ids": [],
+        "citations_resolved": true,
+        "passed": true
+      }
+    },
+    {
+      "id": "writing-07",
+      "query": "Should public buildings be required to display Braille labels? Discuss how such a rule might help visitors and what it would take to implement it well.",
+      "expected_ids": [
+        "wrt-t2-05"
+      ],
+      "domain": "writing",
+      "task_type": "TASK_2",
+      "retrieval": {
+        "status": "ok",
+        "error": null,
+        "hits": [
+          {
+            "id": "wrt-t2-05",
+            "score": 0.77051735
+          },
+          {
+            "id": "wrt-t2-04",
+            "score": 0.55520976
+          },
+          {
+            "id": "wrt-t2-08",
+            "score": 0.5404315
+          },
+          {
+            "id": "wrt-t2-09",
+            "score": 0.53270304
+          },
+          {
+            "id": "wrt-t2-02",
+            "score": 0.5316087
+          }
+        ]
+      },
+      "generation": {
+        "status": "grounded",
+        "error": null,
+        "text": "Requiring Braille labels at key points in public buildings would reduce visitors’ dependence on staff or electronic aids, thereby enhancing accessibility for people with visual impairments. By providing tactile information, Braille empowers independent exploration and decision‑making, as highlighted in the argument that tactile labels enable visitors to identify collections and choose which exhibits to view.",
+        "reference_ids": [
+          "wrt-t2-05",
+          "wrt-t2-04",
+          "wrt-t2-08"
+        ],
+        "citation_ids": [
+          "wrt-t2-05"
+        ],
+        "unresolved_citation_ids": [],
+        "citations_resolved": true,
+        "passed": true
+      }
+    },
+    {
+      "id": "oos-grammar-04",
+      "query": "Identify the constellation with the brightest star named Sirius.",
+      "expected_ids": [],
+      "domain": "grammar",
+      "context": "This is an astronomy quiz on the night sky.",
+      "correct_form": "",
+      "retrieval": {
+        "status": "ok",
+        "error": null,
+        "hits": [
+          {
+            "id": "gram-art-04",
+            "score": 0.36007982
+          },
+          {
+            "id": "gram-coll-05",
+            "score": 0.31992382
+          },
+          {
+            "id": "gram-art-05",
+            "score": 0.30908942
+          },
+          {
+            "id": "gram-pron-04",
+            "score": 0.30396256
+          },
+          {
+            "id": "gram-art-02",
+            "score": 0.29917663
+          }
+        ]
+      },
+      "generation": {
+        "status": "insufficient_evidence",
+        "error": null,
+        "text": "The phrase \"with the brightest star named Sirius\" misuses the preposition \"with\" to link a noun to a relative idea. In English we use a relative clause (e.g., \"that contains the brightest star, Sirius\") to describe which constellation we mean. This follows general grammar guidance rather than a specific rule in the Knowledge Base.",
+        "reference_ids": [
+          "gram-art-04",
+          "gram-coll-05",
+          "gram-art-05"
+        ],
+        "citation_ids": [],
+        "unresolved_citation_ids": [],
+        "citations_resolved": false,
+        "passed": true
+      }
+    },
+    {
+      "id": "oos-writing-04",
+      "query": "Should cities reserve a fixed share of shoreline for urban aquaculture, or should sites be approved individually? Consider environmental and economic arguments.",
+      "expected_ids": [],
+      "domain": "writing",
+      "task_type": "TASK_2",
+      "retrieval": {
+        "status": "ok",
+        "error": null,
+        "hits": [
+          {
+            "id": "wrt-t2-04",
+            "score": 0.55704796
+          },
+          {
+            "id": "wrt-t2-09",
+            "score": 0.554284
+          },
+          {
+            "id": "wrt-t2-08",
+            "score": 0.50569034
+          },
+          {
+            "id": "wrt-t2-02",
+            "score": 0.5047319
+          },
+          {
+            "id": "wrt-t2-10",
+            "score": 0.49786162
+          }
+        ]
+      },
+      "generation": {
+        "status": "insufficient_evidence",
+        "error": null,
+        "text": "",
+        "reference_ids": [
+          "wrt-t2-04",
+          "wrt-t2-09",
+          "wrt-t2-08"
+        ],
+        "citation_ids": [],
+        "unresolved_citation_ids": [],
+        "citations_resolved": false,
+        "passed": true
+      }
+    },
+    {
+      "id": "grammar-08",
+      "query": "The volunteers which catalogued the photos wrote short descriptions.",
+      "expected_ids": [
+        "gram-pron-05"
+      ],
+      "domain": "grammar",
+      "context": "The volunteers which catalogued the photos wrote short descriptions. A different group checked each caption.",
+      "correct_form": "The volunteers who catalogued the photos wrote short descriptions.",
+      "retrieval": {
+        "status": "ok",
+        "error": null,
+        "hits": [
+          {
+            "id": "gram-pron-06",
+            "score": 0.47843188
+          },
+          {
+            "id": "gram-art-06",
+            "score": 0.45191514
+          },
+          {
+            "id": "gram-pron-05",
+            "score": 0.45149088
+          },
+          {
+            "id": "gram-pron-03",
+            "score": 0.44631827
+          },
+          {
+            "id": "gram-wo-03",
+            "score": 0.43937904
+          }
+        ]
+      },
+      "generation": {
+        "status": "grounded",
+        "error": null,
+        "text": "In a defining relative clause about people, ‘who’ is the correct relative pronoun and should not be followed by an additional subject pronoun. The original used ‘which’ and an extra pronoun, violating pronoun and relative clause rules.",
+        "reference_ids": [
+          "gram-pron-06",
+          "gram-art-06",
+          "gram-pron-05"
+        ],
+        "citation_ids": [
+          "gram-pron-06",
+          "gram-art-06",
+          "gram-pron-05"
+        ],
+        "unresolved_citation_ids": [],
+        "citations_resolved": true,
+        "passed": true
+      }
+    },
+    {
+      "id": "writing-08",
+      "query": "When a newspaper publishes an inaccurate obituary, should it add a formal correction that readers can see? Discuss accuracy, privacy and the newspaper's responsibility.",
+      "expected_ids": [
+        "wrt-t2-10"
+      ],
+      "domain": "writing",
+      "task_type": "TASK_2",
+      "retrieval": {
+        "status": "ok",
+        "error": null,
+        "hits": [
+          {
+            "id": "wrt-t2-10",
+            "score": 0.79094523
+          },
+          {
+            "id": "wrt-t2-06",
+            "score": 0.5334052
+          },
+          {
+            "id": "wrt-t2-08",
+            "score": 0.5310005
+          },
+          {
+            "id": "wrt-t2-05",
+            "score": 0.52068603
+          },
+          {
+            "id": "wrt-t2-03",
+            "score": 0.5065554
+          }
+        ]
+      },
+      "generation": {
+        "status": "grounded",
+        "error": null,
+        "text": "When a newspaper publishes an inaccurate obituary, it has an obligation to correct the error promptly and transparently, informing readers of the change without re‑exposing the family to the mistake. This practice upholds the newspaper’s responsibility to accuracy and respects the privacy of the bereaved, as the correction prevents the spread of false information that could be incorporated into family histories or public records.",
+        "reference_ids": [
+          "wrt-t2-10",
+          "wrt-t2-06",
+          "wrt-t2-08"
+        ],
+        "citation_ids": [
+          "wrt-t2-10"
+        ],
+        "unresolved_citation_ids": [],
+        "citations_resolved": true,
+        "passed": true
+      }
+    },
+    {
+      "id": "grammar-09",
+      "query": "The club made research into the costs of digital preservation.",
+      "expected_ids": [
+        "gram-coll-01"
+      ],
+      "domain": "grammar",
+      "context": "The club made research into the costs of digital preservation. It presented the findings to the board.",
+      "correct_form": "The club conducted research into the costs of digital preservation.",
+      "retrieval": {
+        "status": "ok",
+        "error": null,
+        "hits": [
+          {
+            "id": "gram-coll-01",
+            "score": 0.46416083
+          },
+          {
+            "id": "gram-art-02",
+            "score": 0.41259885
+          },
+          {
+            "id": "gram-tense-01",
+            "score": 0.40873533
+          },
+          {
+            "id": "gram-prep-06",
+            "score": 0.4082014
+          },
+          {
+            "id": "gram-other-06",
+            "score": 0.387883
+          }
+        ]
+      },
+      "generation": {
+        "status": "grounded",
+        "error": null,
+        "text": "Using \"made research\" is an incorrect collocation; academic English prefers \"conduct research\" or \"carry out research\" to describe investigative work.",
+        "reference_ids": [
+          "gram-coll-01",
+          "gram-art-02",
+          "gram-tense-01"
+        ],
+        "citation_ids": [
+          "gram-coll-01"
+        ],
+        "unresolved_citation_ids": [],
+        "citations_resolved": true,
+        "passed": true
+      }
+    },
+    {
+      "id": "grammar-10",
+      "query": "The damaged prints were wrap in acid-free paper before transport.",
+      "expected_ids": [
+        "gram-other-01"
+      ],
+      "domain": "grammar",
+      "context": "The damaged prints were wrap in acid-free paper before transport. The report does not name the person who packed them.",
+      "correct_form": "The damaged prints were wrapped in acid-free paper before transport.",
+      "retrieval": {
+        "status": "ok",
+        "error": null,
+        "hits": [
+          {
+            "id": "gram-pron-02",
+            "score": 0.43765086
+          },
+          {
+            "id": "gram-wo-03",
+            "score": 0.43390417
+          },
+          {
+            "id": "gram-other-01",
+            "score": 0.42918065
+          },
+          {
+            "id": "gram-tense-01",
+            "score": 0.42167768
+          },
+          {
+            "id": "gram-wo-05",
+            "score": 0.39860165
+          }
+        ]
+      },
+      "generation": {
+        "status": "grounded",
+        "error": null,
+        "text": "The verb should be in the past participle form \"wrapped\" to match the passive construction, and the adverb \"wrap\" is misplaced; it should follow the verb or precede the object.",
+        "reference_ids": [
+          "gram-pron-02",
+          "gram-wo-03",
+          "gram-other-01"
+        ],
+        "citation_ids": [
+          "gram-pron-02",
+          "gram-wo-03"
+        ],
+        "unresolved_citation_ids": [],
+        "citations_resolved": true,
+        "passed": false
+      }
+    },
+    {
+      "id": "grammar-11",
+      "query": "The project aims to label each specimen, recording its origin, and scan its certificate.",
+      "expected_ids": [
+        "gram-other-02"
+      ],
+      "domain": "grammar",
+      "context": "The project aims to label each specimen, recording its origin, and scan its certificate. All three activities are part of the same workflow.",
+      "correct_form": "The project aims to label each specimen, record its origin, and scan its certificate.",
+      "retrieval": {
+        "status": "ok",
+        "error": null,
+        "hits": [
+          {
+            "id": "gram-other-02",
+            "score": 0.46213067
+          },
+          {
+            "id": "gram-art-02",
+            "score": 0.46104133
+          },
+          {
+            "id": "gram-art-05",
+            "score": 0.45961106
+          },
+          {
+            "id": "gram-pron-06",
+            "score": 0.44792962
+          },
+          {
+            "id": "gram-tense-01",
+            "score": 0.4392137
+          }
+        ]
+      },
+      "generation": {
+        "status": "grounded",
+        "error": null,
+        "text": "The list items must be parallel; after the first verb \"label\" the following verbs should be in base form without \"recording\" or \"scan\" as separate clauses, and the article \"its\" is unnecessary.",
+        "reference_ids": [
+          "gram-other-02",
+          "gram-art-02",
+          "gram-art-05"
+        ],
+        "citation_ids": [
+          "gram-other-02",
+          "gram-art-02",
+          "gram-art-05"
+        ],
+        "unresolved_citation_ids": [],
+        "citations_resolved": true,
+        "passed": true
+      }
+    },
+    {
+      "id": "grammar-12",
+      "query": "The printer stopped during the trial, the operator switched it off.",
+      "expected_ids": [
+        "gram-other-03"
+      ],
+      "domain": "grammar",
+      "context": "The printer stopped during the trial, the operator switched it off. The remaining tests were postponed.",
+      "correct_form": "The printer stopped during the trial; the operator switched it off.",
+      "retrieval": {
+        "status": "ok",
+        "error": null,
+        "hits": [
+          {
+            "id": "gram-tense-04",
+            "score": 0.4609912
+          },
+          {
+            "id": "gram-other-03",
+            "score": 0.4326158
+          },
+          {
+            "id": "gram-tense-01",
+            "score": 0.43073112
+          },
+          {
+            "id": "gram-wo-04",
+            "score": 0.42628396
+          },
+          {
+            "id": "gram-art-05",
+            "score": 0.42525208
+          }
+        ]
+      },
+      "generation": {
+        "status": "grounded",
+        "error": null,
+        "text": "The two independent clauses are joined by a comma, creating a comma splice; they should be separated by a semicolon or a conjunction, and the verb tense is correctly past simple.",
+        "reference_ids": [
+          "gram-tense-04",
+          "gram-other-03",
+          "gram-tense-01"
+        ],
+        "citation_ids": [
+          "gram-tense-04",
+          "gram-other-03",
+          "gram-tense-01"
+        ],
+        "unresolved_citation_ids": [],
+        "citations_resolved": true,
+        "passed": true
+      }
+    }
+  ],
+  "dataset_sha256": "0b22fcf9c8a3cc72b49a0479a4c5766e497a9e356ba0027974cba760e150c2c7"
+}

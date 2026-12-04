@@ -1,28 +1,23 @@
 """
 ollama_service.py
 =================
-Wrappers around the local Ollama HTTP API.
+Wrappers around the local Ollama HTTP API for speaking roleplay.
 
 Public API
 ----------
-generate(prompt_template, variables) -> dict
-    Generic JSON-output generation via /api/generate (used by compare_service,
-    grammar_service, …)
-
 generate_roleplay_reply(utterance, errors, score, scenario, history, memory_context)
-    -> tuple[str, str]
+    -> RoleplayLLMOutput
     Roleplay generation via /api/chat for /turn-with-speech and /turn-audio.
-    Returns (agent_text, feedback).
+    Returns a structured RoleplayLLMOutput.
     Raises RuntimeError on actual Ollama failure so the router can surface it.
 
 Design notes
 ------------
-* /api/chat  is used for roleplay — it accepts a messages list natively,
-  preserves the chat format the model was trained on, and streams by default
-  (we set stream=False).
-* /api/generate is kept for the generic JSON path (compare/grammar services).
-* All Ollama connectivity errors are logged at ERROR level and re-raised so
-  they are never silently swallowed into a template fallback.
+* /api/chat is used for roleplay — it accepts a messages list natively,
+  preserves the chat format the model was trained on, and runs non-streaming
+  (stream=False).
+* All Ollama connectivity errors are logged and raised as ``RuntimeError`` so
+  the speaking router can return HTTP 503 or fall back explicitly.
 """
 
 from __future__ import annotations
@@ -33,41 +28,15 @@ import re
 from typing import TYPE_CHECKING
 
 import httpx
-from langchain_core.output_parsers import JsonOutputParser
-from langchain_core.prompts import PromptTemplate
-from langchain_ollama import ChatOllama
 
 from app.config import settings
 from app.prompts.roleplay_prompt import build_roleplay_messages, extract_feedback_from_reply
-from app.schemas import RoleplayLLMOutput
+from app.schemas import FeedbackDetails, RoleplayLLMOutput
 
 if TYPE_CHECKING:
     from app.schemas import RoleplayScenario, WordErrorItem
 
 logger = logging.getLogger(__name__)
-
-
-# ---------------------------------------------------------------------------
-# Generic generation (JSON output — unchanged public contract)
-# ---------------------------------------------------------------------------
-
-def _get_model() -> ChatOllama:
-    return ChatOllama(
-        model=settings.ollama_model,
-        base_url=settings.ollama_base_url,
-        temperature=settings.ollama_temperature,
-        timeout=settings.ollama_timeout,
-    )
-
-
-async def generate(prompt_template: str, variables: dict) -> dict:
-    """Call Ollama with a prompt template and parse JSON output."""
-    prompt = PromptTemplate.from_template(prompt_template)
-    model = _get_model()
-    parser = JsonOutputParser()
-    chain = prompt | model | parser
-    result = await chain.ainvoke(variables)
-    return result
 
 
 async def _call_ollama_chat(messages: list[dict]) -> str:
@@ -127,7 +96,7 @@ async def _call_ollama_chat(messages: list[dict]) -> str:
     #   {"message": {"role": "assistant", "content": "..."}, ...}
     content = (
         data.get("message", {}).get("content", "")
-        or data.get("response", "")  # fallback for older Ollama builds
+        or data.get("response", "")
     ).strip()
 
     logger.info(
@@ -206,5 +175,8 @@ async def generate_roleplay_reply(
             settings.ollama_model, exc, reply[:200],
         )
         # Graceful fallback: treat raw reply as the agent message
-        feedback = extract_feedback_from_reply(reply)
-        return RoleplayLLMOutput(agent_reply=reply, feedback=feedback)
+        tip = extract_feedback_from_reply(reply)
+        return RoleplayLLMOutput(
+            agent_reply=reply,
+            feedback=FeedbackDetails(content=tip) if tip else FeedbackDetails(),
+        )

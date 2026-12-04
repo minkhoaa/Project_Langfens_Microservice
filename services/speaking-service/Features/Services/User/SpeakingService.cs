@@ -103,6 +103,9 @@ public class SpeakingService(SpeakingDbContext context, IUserContext user,
             submissionId = submission.Id;
         }
 
+        if (result.Grade?.Response is not null)
+            result.Grade.Response.RawLlmJson = null;
+
         return new(submissionId, result.PronunciationAnalysisId, result.PronunciationStatus,
             result.Transcript, result.Grade?.Response, result.Pronunciation);
     }
@@ -251,7 +254,7 @@ public class SpeakingService(SpeakingDbContext context, IUserContext user,
             Model = evaluation.Model,
             ModelProvider = evaluation.Provider,
             GradedAt = evaluation.CreatedAt,
-            RawLlmJson = evaluation.RawLlmJson
+            RawLlmJson = null
         };
 
         return Results.Ok(new ApiResultDto(true, "Fetched speaking detail successfully", result));

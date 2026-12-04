@@ -25,11 +25,10 @@ internal static class GraderScoring
         => isCorrect ? questionPoints : 0m;
 
     /// <summary>
-    /// Sprint 3: union of <c>texts.Keys</c> and <c>regs.Keys</c> sorted
-    /// numerically with ordinal fallback. PostgreSQL jsonb_object_keys order
-    /// and .NET Dictionary hash iteration are not guaranteed to match the
-    /// UI's blank order — sorting here keeps rendering + grading aligned
-    /// independent of dict insertion order.
+    /// Union of <c>texts.Keys</c> and <c>regs.Keys</c> sorted numerically with
+    /// ordinal fallback. PostgreSQL jsonb_object_keys order and .NET Dictionary
+    /// hash iteration are not guaranteed to match the UI's blank order — sorting
+    /// here keeps rendering and grading aligned independent of insertion order.
     /// </summary>
     public static IEnumerable<string> SortedUnionKeys(
         IDictionary<string, string[]?> texts,
@@ -47,14 +46,13 @@ internal static class GraderScoring
 }
 
 /// <summary>
-/// Grades TRUE_FALSE_NOT_GIVEN / YES_NO_NOT_GIVEN / CLASSIFICATION / FE_MULTI_SINGLE kinds.
+/// Grades single-choice questions (TRUE_FALSE_NOT_GIVEN, YES_NO_NOT_GIVEN, CLASSIFICATION, MULTIPLE_CHOICE_SINGLE).
 ///
-/// Canonical wire format (Spec D4): <c>answer.SelectedOptionIds = [optionGuid]</c>
+/// Canonical wire format: <c>answer.SelectedOptionIds = [optionGuid]</c>
 /// where <c>optionGuid</c> is the row with <c>ExamOption.IsCorrect = true</c>.
 ///
-/// Defensive fallback (deprecated, FE Phase 2): if <c>TextAnswer</c> holds a GUID string
-/// OR text equals the correct option's <c>contentMd</c>, accept the answer. This protects
-/// legacy FE builds and JSON-string migrations; new clients MUST send <c>SelectedOptionIds</c>.
+/// Legacy fallback: if <c>TextAnswer</c> holds a GUID string or equals the correct option's
+/// <c>contentMd</c>, accept the answer so historical rows grade accurately.
 /// </summary>
 public sealed class SingleChoiceGrader : IQuestionGrader
 {
@@ -96,7 +94,7 @@ public sealed class MultipleChoiceGrader : IQuestionGrader
 }
 
 // SUMMARY_COMPLETION / TABLE_COMPLETION / NOTE_COMPLETION
-// - user.TextAnswer: JSON {"blankId1":"value1","blankI d2":"value2", ...}
+// - user.TextAnswer: JSON {"blankId1":"value1","blankId2":"value2", ...}
 public sealed class CompletionGrader : IQuestionGrader
 {
     public GradeResult Grade(AttemptAnswer answer, QuestionKey key)
@@ -120,7 +118,7 @@ public sealed class CompletionGrader : IQuestionGrader
             }
             catch
             {
-                // map vẫn null → sẽ fallback phía dưới
+                // Keep map null and fall through to plaintext matching below
             }
         }
 
@@ -169,7 +167,7 @@ public sealed class CompletionGrader : IQuestionGrader
             var isAllMatched = total > 0 && get == total;
             return new GradeResult(GraderScoring.ScoreFor(isAllMatched, key.QuestionPoints), isAllMatched);
         }
-        // đoạn này payload không phải JSON chấm theo Plaintext
+        // Non-JSON payload: fall back to plaintext matching
         var blankCount = texts.Count + regs.Count;
         if (blankCount == 0)
         {
@@ -300,7 +298,7 @@ public sealed class MatchingHeadingGrader : IQuestionGrader
             }
             catch
             {
-                // bỏ qua, fallback phía dưới
+                // Ignore invalid JSON and fall through to single-pair plaintext matching below
             }
         }
         if (map is not null)
@@ -349,8 +347,7 @@ public sealed class FlowChartGrader : IQuestionGrader
         if (correct.Count == 0)
             return new GradeResult(0m, null, true, "No answer key");
 
-        // Sprint 7 Phase 10: FE sends {steps: [...], labels: {"1": "soak", "2": "dry", ...}}
-        // when BlankAcceptTexts is present (reorder + label).
+        // Structured payload {steps: [...], labels: {"1": "soak", ...}} when BlankAcceptTexts is present.
         var payload = ParseUserPayload(answer.TextAnswer);
         List<string> userSteps;
         Dictionary<string, string> userLabels;

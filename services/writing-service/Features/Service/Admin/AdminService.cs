@@ -49,7 +49,8 @@ public class AdminService : IAdminService
             ModelAnswers = request.ModelAnswers,
             CreatedBy = _user.UserId,
             SourceExamId = request.SourceExamId,
-            SourceSectionId = request.SourceSectionId
+            SourceSectionId = request.SourceSectionId,
+            ChartDescription = request.ChartDescription
         };
         _context.WritingExams.Add(newExam);
         await _context.SaveChangesAsync(token);

@@ -65,7 +65,7 @@ public class RecommendationService(AttemptDbContext context, IExamGateway examGa
                     exam.Title?.ToUpper().Contains(weakness.Name.ToUpper()) == true)
                 {
                     relevanceScore += weakness.Score;
-                    matchingReasons.Add($"Cải thiện kỹ năng {weakness.Name}");
+                    matchingReasons.Add($"Improve {weakness.Name} skills");
                 }
             }
             
@@ -76,7 +76,7 @@ public class RecommendationService(AttemptDbContext context, IExamGateway examGa
                 if (ExamLikelyContainsQuestionType(exam, weakness.Name))
                 {
                     relevanceScore += weakness.Score * 0.5;
-                    matchingReasons.Add($"Luyện tập {FormatQuestionType(weakness.Name)}");
+                    matchingReasons.Add($"Practice {FormatQuestionType(weakness.Name)}");
                 }
             }
             
@@ -109,7 +109,7 @@ public class RecommendationService(AttemptDbContext context, IExamGateway examGa
                     exam.Id,
                     exam.Title ?? "Untitled",
                     exam.Category ?? "READING",
-                    new List<string> { "Luyện tập tổng hợp" },
+                    new List<string> { "General practice" },
                     50,
                     exam.QuestionCount
                 ));
@@ -193,7 +193,6 @@ public class RecommendationService(AttemptDbContext context, IExamGateway examGa
     {
         // Heuristic based on exam category and common patterns
         var category = exam.Category?.ToUpper() ?? "";
-        var title = exam.Title?.ToUpper() ?? "";
         
         return questionType.ToUpper() switch
         {
@@ -202,8 +201,8 @@ public class RecommendationService(AttemptDbContext context, IExamGateway examGa
             "MATCHING_HEADING" => category.Contains("READING"),
             "MATCHING_FEATURES" => category.Contains("READING") || category.Contains("LISTENING"),
             "SUMMARY_COMPLETION" => category.Contains("READING") || category.Contains("LISTENING"),
-            "MCQ_SINGLE" => true, // Common in all
-            "MCQ_MULTIPLE" => true,
+            "MCQ_SINGLE" or "MULTIPLE_CHOICE_SINGLE" or "MULTIPLE_CHOICE_SINGLE_IMAGE" => true,
+            "MCQ_MULTIPLE" or "MULTIPLE_CHOICE_MULTIPLE" => true,
             "SHORT_ANSWER" => category.Contains("READING") || category.Contains("LISTENING"),
             "TABLE_COMPLETION" => category.Contains("LISTENING"),
             "MAP_LABEL" => category.Contains("LISTENING"),
@@ -221,8 +220,8 @@ public class RecommendationService(AttemptDbContext context, IExamGateway examGa
             "matching heading" => "Matching Headings",
             "matching features" => "Matching Features",
             "summary completion" => "Summary Completion",
-            "mcq single" => "Multiple Choice",
-            "mcq multiple" => "Multiple Selection",
+            "mcq single" or "multiple choice single" or "multiple choice single image" => "Multiple Choice",
+            "mcq multiple" or "multiple choice multiple" => "Multiple Selection",
             "short answer" => "Short Answer",
             "table completion" => "Table Completion",
             "map label" => "Map Labelling",

@@ -112,7 +112,7 @@ def test_cli_defaults_offline_and_exports_production_grading(corpus, tmp_path):
     essay, = result["results"]
     # The model fixture overestimates TA and reports a 9 overall; the actual
     # grader clamps TA to estimate + 1 and recomputes the overall band.
-    assert essay["predicted_bands"] == {"overall": 6, "ta": 7.5, "cc": 6.5, "lr": 6, "gr": 5}
+    assert essay["predicted_bands"] == {"overall": 6.5, "ta": 7.5, "cc": 6.5, "lr": 6, "gr": 5}
     assert essay["reference_bands"]["ta"] == 6.0
     evidence = {entry["id"]: entry for entry in essay["evidence"]}
     assert evidence["harbour-reference"]["source"] == "writing_samples"

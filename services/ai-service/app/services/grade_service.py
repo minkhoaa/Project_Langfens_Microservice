@@ -1,5 +1,5 @@
-import json as json_lib
 import logging
+import math
 import re
 import time
 
@@ -7,11 +7,10 @@ from fastapi import HTTPException
 
 from app.config import settings
 from app.core import get_guardrails
-from app.prompts.writing_grade import build_grade_prompt
 from app.prompts.speaking_grade import build_speaking_prompt
-from app.schemas import CriterionItem, ReassembledEssay, WritingGradeRequest, WritingGradeResponse
+from app.schemas import CriterionItem, WritingGradeRequest, WritingGradeResponse
 from app.schemas import SpeakingGradeRequest, SpeakingGradeResponse as SpeakingGradeResponseSchema
-from app.services import llm_service, search_service, qwen_service
+from app.services import llm_service, qwen_service
 from app.services.pronunciation_band import grade_pronunciation, round_half_band
 
 logger = logging.getLogger(__name__)
@@ -61,58 +60,6 @@ def _derive_grammar_category(rule) -> str:
         if re.search(pattern, text):
             return label
     return "grammar"
-
-
-def _extract_grade_hints(references: list[ReassembledEssay], task_type: str = "TASK_2") -> dict:
-    """Extract compact metadata hints from RAG results for the grading prompt."""
-    if not references:
-        return {
-            "reference_count": 0,
-            "band_distribution": "none",
-            "word_count_hints": "N/A",
-            "vocab_hints": "N/A",
-            "structure_hints": "N/A",
-        }
-
-    bands = set()
-    word_counts = []
-    for r in references:
-        b = r.metadata.get("band_overall", 0)
-        w = r.metadata.get("word_count", 0)
-        if b:
-            bands.add(str(b))
-        if w:
-            word_counts.append(w)
-
-    avg_words = sum(word_counts) // len(word_counts) if word_counts else 0
-    min_words = "150" if task_type == "TASK_1" else "250"
-
-    if task_type == "TASK_1":
-        structure_hints = (
-            "Higher-band Task 1 responses have a clear overview paragraph identifying main trends/features, "
-            "use cohesive devices for comparisons (in contrast, similarly, by comparison), "
-            "and group data logically with accurate reporting of key figures."
-        )
-    else:
-        structure_hints = (
-            "Higher-band essays have a clear introduction-body-conclusion structure, "
-            "use cohesive devices (however, furthermore, consequently), "
-            "and develop each point with specific examples and well-developed reasoning."
-        )
-
-    return {
-        "reference_count": len(references),
-        "band_distribution": ", ".join(sorted(bands, key=float)) if bands else "unknown",
-        "word_count_hints": (
-            f"~{avg_words} words average in reference essays at similar bands "
-            f"(IELTS {task_type.replace('_', ' ')} requires min {min_words} words)"
-        ),
-        "vocab_hints": (
-            "Higher-band essays use precise academic vocabulary, topic-specific terminology, "
-            "and avoid repetition through synonyms and effective paraphrase."
-        ),
-        "structure_hints": structure_hints,
-    }
 
 
 def _estimate_band_from_word_count(word_count: int, task_type: str = "TASK_2") -> float:
@@ -188,10 +135,9 @@ def _grammar_error_density(essay: str) -> float:
     if not essay:
         return 0.0
     words = max(1, len(essay.split()))
-    import re as _re
     hits = 0
     for pat, _name in _ERROR_PATTERNS:
-        hits += len(_re.findall(pat, essay, flags=_re.IGNORECASE | _re.MULTILINE))
+        hits += len(re.findall(pat, essay, flags=re.IGNORECASE | re.MULTILINE))
     return min(10.0, (hits / words) * 100.0)
 
 async def _estimate_band_with_llm(req: "WritingGradeRequest") -> tuple[float, dict]:
@@ -229,8 +175,7 @@ async def _estimate_band_with_llm(req: "WritingGradeRequest") -> tuple[float, di
             raise ValueError("estimator returned no 'band' key")
         raw = float(raw)
         # Snap to 0.5 grid
-        snapped = round(raw * 2) / 2
-        snapped = max(0.0, min(9.0, snapped))
+        snapped = max(0.0, min(9.0, round_half_band(raw)))
         debug["raw_band"] = raw
         debug["snapped_band"] = snapped
         debug["reason"] = str(result.get("reason", ""))[:200]
@@ -261,7 +206,7 @@ async def _estimate_band_with_llm(req: "WritingGradeRequest") -> tuple[float, di
         debug["length_floor"] = length_floor
         debug["grammar_density_per_100w"] = round(_grammar_error_density(req.answer or ""), 2)
         debug["final_estimate"] = round(estimate, 1)
-        return round(estimate * 2) / 2, debug
+        return max(0.0, min(9.0, round_half_band(estimate))), debug
 
 
 async def grade_writing(req: WritingGradeRequest) -> WritingGradeResponse:
@@ -323,13 +268,11 @@ async def grade_writing(req: WritingGradeRequest) -> WritingGradeResponse:
     try:
         estimated_tokens = len(prompt) // 4 + 500
         get_guardrails().record_api_call(
-            provider="llm",
-            model="grade",
-            tokens_used=estimated_tokens,
+            operation="writing_grade",
             cost=estimated_tokens * 0.000002,
         )
     except Exception:
-        pass
+        logger.debug("cost guardrail recording failed", exc_info=True)
 
     # Step 4: Parse response into WritingGradeResponse
     if not isinstance(result, dict) or not any(isinstance(result.get(k), dict) for k in ("ta", "cc", "lr", "gr")):
@@ -343,24 +286,19 @@ async def grade_writing(req: WritingGradeRequest) -> WritingGradeResponse:
     suggestions = result.get("s", [])
     improved_para = result.get("p", "")
 
-    # Clamp each per-criterion band to the deterministic estimator + 1.0,
-    # then recompute `ob` as the mean of the clamped criteria. This keeps
-    # the overall band and the per-criterion bands consistent: IELTS
-    # specifies that the overall band is the average of the four criteria
-    # (rounded). Without this step, clamping only `ob` produces the bug
-    # where overall=5.0 sits next to criteria=[6.0, 6.0, 6.5, 6.0] (mean
-    # 6.1). The LLM can be slightly more generous than the estimator
-    # (within +1.0 bands) but cannot inflate a low-band essay to Band 6+
-    # via RAG anchoring.
-    ceil = band_estimate + 1.0
+    # Clamp each per-criterion band to the estimator ceiling (+1.0), then
+    # recompute `ob` as the mean of the clamped criteria so overall and
+    # per-criterion bands always agree.
+    ceil = min(9.0, band_estimate + 1.0)
     def _clamp_band(raw) -> float:
         try:
             v = float(raw)
         except (TypeError, ValueError):
             return 0.0
-        if v > ceil:
-            return round(ceil * 2) / 2  # snap to 0.5
-        return round(v * 2) / 2
+        if not math.isfinite(v):
+            return 0.0
+        clamped = max(0.0, min(v, ceil))
+        return round_half_band(clamped)
 
     ta_b = _clamp_band(ta_data.get("b", 0.0) if isinstance(ta_data, dict) else 0.0)
     cc_b = _clamp_band(cc_data.get("b", 0.0) if isinstance(cc_data, dict) else 0.0)
@@ -378,8 +316,8 @@ async def grade_writing(req: WritingGradeRequest) -> WritingGradeResponse:
             ceil, estimate_debug, ob,
         )
 
-    # Recompute ob from the clamped criteria so it always equals their mean.
-    ob = round(((ta_b + cc_b + lr_b + gr_b) / 4.0) * 2) / 2
+    # Recompute ob from the clamped criteria using IELTS half-up rounding (.25 -> .5, .75 -> next whole).
+    ob = round_half_band((ta_b + cc_b + lr_b + gr_b) / 4.0)
     # And write the clamped bands back into the per-criterion dicts so the
     # response is internally consistent end-to-end.
     if isinstance(ta_data, dict):
@@ -459,7 +397,7 @@ async def grade_writing(req: WritingGradeRequest) -> WritingGradeResponse:
             EnvelopeSuggestion(text=str(s), target="writing")
             for s in (suggestions if isinstance(suggestions, list) else [])
         ],
-        raw_llm_json=json_lib.dumps(result),
+        raw_llm_json="",
     )
 
     return WritingGradeResponse(
@@ -482,7 +420,7 @@ async def grade_writing(req: WritingGradeRequest) -> WritingGradeResponse:
         ),
         s=suggestions if isinstance(suggestions, list) else [],
         p=str(improved_para) if improved_para else "",
-        raw_llm_json=json_lib.dumps(result),
+        raw_llm_json="",
         envelope=envelope,
         grammar_rules=[
             {
@@ -518,14 +456,13 @@ async def grade_speaking(req: SpeakingGradeRequest) -> SpeakingGradeResponseSche
     logger.info("grade_speaking: llm took %.1fms", (t_llm - t0) * 1000)
 
     try:
-        raw = json_lib.dumps(result)
         response = SpeakingGradeResponseSchema.model_validate({
             **result, "ob": 0.0, "pr": {**result["pr"], "b": band},
         })
         if not response.pr.c.strip():
             raise ValueError("Missing pronunciation feedback")
         response.ob = round_half_band((response.fc.b + response.lr.b + response.gr.b + band) / 4)
-        response.raw_llm_json = raw
+        response.raw_llm_json = ""
         response.model, response.model_provider = model, provider
         return response
     except (KeyError, ValueError, TypeError) as exc:

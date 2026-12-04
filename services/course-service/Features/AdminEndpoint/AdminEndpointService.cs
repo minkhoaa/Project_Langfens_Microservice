@@ -1,4 +1,3 @@
-using System.Diagnostics.CodeAnalysis;
 using course_service.Contracts;
 using course_service.Domains.Entities;
 using course_service.Infrastructure;
@@ -18,7 +17,7 @@ namespace course_service.Features.AdminEndpoint
         public Task<IResult> UpdateLesson(UpdateLessonRequest request, Guid lessonId, CancellationToken token);
         public Task<IResult> DeleteLesson(Guid lessonId, CancellationToken token);
     }
-    public class AdminEndpointService(CourseDbContext context) : IAdminEndpointService
+    public class AdminEndpointService(CourseDbContext context, ILogger<AdminEndpointService> logger) : IAdminEndpointService
     {
         public async Task<IResult> CreateCourse(CreateCourseRequest request, CancellationToken token)
         {
@@ -30,7 +29,7 @@ namespace course_service.Features.AdminEndpoint
             var existed = await context.Courses.AsNoTracking()
                             .AnyAsync(x => x.Slug == request.Slug, token);
             if (existed)
-                return Results.Conflict(new ApiResultDto(false, "Slug is existed", null!));
+                return Results.Conflict(new ApiResultDto(false, "Slug already exists", null!));
             if (request.Category != null && !CourseCategories.IsValid(request.Category))
                 return Results.BadRequest(new ApiResultDto(false, "Category is invalid", null!));
             if (request.Level != null && !CourseLevel.IsValid(request.Level))
@@ -64,9 +63,9 @@ namespace course_service.Features.AdminEndpoint
                 return Results.BadRequest(new ApiResultDto(false, "Title is missing", null!));
 
             var existed = await context.Courses.AsNoTracking()
-                .AnyAsync(x => x.Slug == request.Slug, token);
+                .AnyAsync(x => x.Slug == request.Slug && x.Id != courseId, token);
             if (existed)
-                return Results.Conflict(new ApiResultDto(false, "Slug is existed", null!));
+                return Results.Conflict(new ApiResultDto(false, "Slug already exists", null!));
             if (request.Category != null && !CourseCategories.IsValid(request.Category))
                 return Results.BadRequest(new ApiResultDto(false, "Category is invalid", null!));
             if (request.Level != null && !CourseLevel.IsValid(request.Level))
@@ -77,7 +76,7 @@ namespace course_service.Features.AdminEndpoint
             var existedCourse = await context.Courses
                 .FirstOrDefaultAsync(a => a.Id == courseId, token);
             if (existedCourse == null)
-                return Results.NotFound(new ApiResultDto(false, "Not found course", null!));
+                return Results.NotFound(new ApiResultDto(false, "Course not found", null!));
             await using var transaction = await context.Database.BeginTransactionAsync(token);
             try
             {
@@ -91,7 +90,7 @@ namespace course_service.Features.AdminEndpoint
                 context.Courses.Update(existedCourse);
                 await context.SaveChangesAsync(token);
                 await transaction.CommitAsync(token);
-                return Results.Ok(new ApiResultDto(true, $"Update {courseId} successfully",
+                return Results.Ok(new ApiResultDto(true, $"Updated {courseId} successfully",
                     new CourseUpdateDto(
                         existedCourse.Id,
                         existedCourse.Slug,
@@ -106,7 +105,8 @@ namespace course_service.Features.AdminEndpoint
             catch (Exception e)
             {
                 await transaction.RollbackAsync(token);
-                return Results.BadRequest(new ApiResultDto(true, "Error while updating" + e.Message, null!));
+                logger.LogError(e, "Failed to update course {CourseId}", courseId);
+                return Results.BadRequest(new ApiResultDto(false, "Failed to update course", null!));
             }
         }
 
@@ -117,13 +117,13 @@ namespace course_service.Features.AdminEndpoint
                 var affectedRows = await context.Courses
                     .Where(x => x.Id == courseId)
                     .ExecuteDeleteAsync(token);
-                return Results.Ok(new ApiResultDto(true, $"Update {affectedRows} row", null!));
+                return Results.Ok(new ApiResultDto(true, $"Deleted {affectedRows} row(s)", null!));
             }
             catch (Exception e)
             {
-                return Results.BadRequest(new ApiResultDto(true, "Error while deleting " + e.Message, null!));
+                logger.LogError(e, "Failed to delete course {CourseId}", courseId);
+                return Results.BadRequest(new ApiResultDto(false, "Failed to delete course", null!));
             }
-            
         }
 
         public async Task<IResult> AddLesson(CreateLessonRequest request, Guid courseId, CancellationToken token)
@@ -133,7 +133,7 @@ namespace course_service.Features.AdminEndpoint
             var course = await context.Courses.Include(course => course.Lessons)
                 .FirstOrDefaultAsync(x => x.Id == courseId, token);
             if (course == null)
-                return Results.BadRequest(new ApiResultDto(false, "Not found course", null!));
+                return Results.BadRequest(new ApiResultDto(false, "Course not found", null!));
             await using var transaction = await context.Database.BeginTransactionAsync(token);
             try
             {
@@ -167,13 +167,15 @@ namespace course_service.Features.AdminEndpoint
 
                 context.Lessons.Add(newLesson);
                 await context.SaveChangesAsync(token);
-                return Results.Ok(new ApiResultDto(true, "Create lesson successfully",
+                await transaction.CommitAsync(token);
+                return Results.Ok(new ApiResultDto(true, "Lesson created successfully",
                     new LessonCreatedDto(newLesson.Id, newLesson.Idx)));
             }
             catch (Exception e)
             {
                 await transaction.RollbackAsync(token);
-                return Results.Problem("Fail while creating new lesson" + e.Message,
+                logger.LogError(e, "Failed to create lesson for course {CourseId}", courseId);
+                return Results.Problem("Failed to create lesson",
                     statusCode: StatusCodes.Status500InternalServerError);
             }
         }
@@ -182,32 +184,48 @@ namespace course_service.Features.AdminEndpoint
         {
             var existedLesson = await context.Lessons.AsNoTracking().AnyAsync(x => x.Id == lessonId, token);
             if (!existedLesson)
-                return Results.NotFound(new ApiResultDto(false, "Not found lesson", null!));
+                return Results.NotFound(new ApiResultDto(false, "Lesson not found", null!));
             await using var transaction = await context.Database.BeginTransactionAsync(token);
             try
             {
-                var affectedRows = await context.Lessons.AsNoTracking()
+                var affectedRows = await context.Lessons
                     .Where(x => x.Id == lessonId)
                     .ExecuteUpdateAsync(x => x
-                            .SetProperty(a => a.Title, request.Title)
+                            .SetProperty(a => a.Title, a => string.IsNullOrWhiteSpace(request.Title) ? a.Title : request.Title)
                             .SetProperty(a => a.ContentMd, request.ContentMd)
                             .SetProperty(a => a.DurationMin, request.DurationMin)
-                            .SetProperty(a => a.Idx, request.Idx)
+                            .SetProperty(a => a.Idx, a => request.Idx ?? a.Idx)
                             .SetProperty(a => a.QuizExamId, request.QuizExamId)
                         , token);
                 await transaction.CommitAsync(token);
-                return Results.Ok(new ApiResultDto(true, $"Updated {affectedRows} rows", null!));
+                return Results.Ok(new ApiResultDto(true, $"Updated {affectedRows} row(s)", null!));
             }
             catch (Exception e)
             {
                 await transaction.RollbackAsync(token);
-                return Results.BadRequest(new ApiResultDto(false, "Error while updating" + e.Message, null!));
+                logger.LogError(e, "Failed to update lesson {LessonId}", lessonId);
+                return Results.Problem("Failed to update lesson",
+                    statusCode: StatusCodes.Status500InternalServerError);
             }
         }
 
-        public Task<IResult> DeleteLesson(Guid lessonId, CancellationToken token)
+        public async Task<IResult> DeleteLesson(Guid lessonId, CancellationToken token)
         {
-            throw new NotImplementedException();
+            try
+            {
+                var affectedRows = await context.Lessons
+                    .Where(x => x.Id == lessonId)
+                    .ExecuteDeleteAsync(token);
+                if (affectedRows == 0)
+                    return Results.NotFound(new ApiResultDto(false, "Lesson not found", null!));
+                return Results.Ok(new ApiResultDto(true, $"Deleted {affectedRows} lesson(s)", null!));
+            }
+            catch (Exception e)
+            {
+                logger.LogError(e, "Failed to delete lesson {LessonId}", lessonId);
+                return Results.Problem("Failed to delete lesson",
+                    statusCode: StatusCodes.Status500InternalServerError);
+            }
         }
     }
 }

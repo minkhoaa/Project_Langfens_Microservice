@@ -164,3 +164,10 @@ async def test_compare_essay_missing_sentence_comparisons_does_not_pollute_overa
     assert result.sentence_comparisons == []
     # The warning is exposed via the operator-facing field
     assert any("sentence_comparisons" in w for w in result.validation_warnings)
+
+
+def test_extract_hints_uses_task_specific_word_count_target():
+    from app.services.compare_service import _extract_hints
+
+    assert "150+" in _extract_hints(MOCK_REASSEMBLED_RESULTS, "TASK_1")["word_count_hints"]
+    assert "250+" in _extract_hints(MOCK_REASSEMBLED_RESULTS, "TASK_2")["word_count_hints"]

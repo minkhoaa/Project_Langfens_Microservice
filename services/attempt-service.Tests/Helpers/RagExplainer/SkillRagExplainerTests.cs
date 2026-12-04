@@ -173,11 +173,129 @@ public class SkillRagExplainerTests
         Assert.Null(env);
     }
 
+    [Theory]
+    [InlineData("MULTIPLE_CHOICE_SINGLE", "MCQ")]
+    [InlineData("MULTIPLE_CHOICE_MULTIPLE", "MCQ")]
+    [InlineData("YES_NO_NOT_GIVEN", "TRUE_FALSE_NOT_GIVEN")]
+    [InlineData("MATCHING_HEADING", "MATCHING")]
+    [InlineData("CLASSIFICATION", "MATCHING")]
+    [InlineData("SUMMARY_COMPLETION", "SUMMARY_COMPLETE")]
+    [InlineData("SENTENCE_COMPLETION", "SUMMARY_COMPLETE")]
+    [InlineData("SHORT_ANSWER", "SHORT_ANSWER")]
+    public void Reading_question_types_map_to_ai_service_literals(string canonical, string expected)
+    {
+        Assert.Equal(expected, SkillRagExplainer.MapReadingQuestionType(canonical));
+    }
+
+    [Theory]
+    [InlineData("MULTIPLE_CHOICE_SINGLE", "MCQ")]
+    [InlineData("MULTIPLE_CHOICE_MULTIPLE", "MCQ")]
+    [InlineData("MATCHING_FEATURES", "MATCHING")]
+    [InlineData("FORM_COMPLETION", "FORM_COMPLETE")]
+    [InlineData("NOTE_COMPLETION", "NOTE_COMPLETE")]
+    [InlineData("TABLE_COMPLETION", "NOTE_COMPLETE")]
+    [InlineData("SENTENCE_COMPLETION", "SENTENCE_COMPLETE")]
+    [InlineData("MAP_LABEL", "MAP_PLAN_DIAGRAM")]
+    [InlineData("DIAGRAM_LABEL", "MAP_PLAN_DIAGRAM")]
+    [InlineData("FLOW_CHART", "MAP_PLAN_DIAGRAM")]
+    [InlineData("SHORT_ANSWER", "SHORT_ANSWER")]
+    public void Listening_question_types_map_to_ai_service_literals(string canonical, string expected)
+    {
+        Assert.Equal(expected, SkillRagExplainer.MapListeningQuestionType(canonical));
+    }
+
+    [Fact]
+    public async Task Listening_explainer_clamps_section_zero_and_maps_question_type_on_wire()
+    {
+        var (_, handler) = BuildHandler("listening");
+        var http = new HttpClient(handler) { BaseAddress = new System.Uri("http://ai/") };
+        var explainer = new SkillRagExplainer(
+            new ReadingExplainerClient(http, NullLogger<ReadingExplainerClient>.Instance),
+            new ListeningExplainerClient(http, NullLogger<ListeningExplainerClient>.Instance),
+            NullLogger<SkillRagExplainer>.Instance);
+
+        var env = await explainer.ExplainAsync(
+            skill: "LISTENING",
+            sectionId: Guid.NewGuid(),
+            questionId: Guid.NewGuid(),
+            questionType: "FORM_COMPLETION",
+            passageOrTranscript: "Clerk: Please write your surname on the form.",
+            options: new System.Collections.Generic.List<string>(),
+            userAnswerText: "Smith",
+            correctAnswerText: "Smyth",
+            section: 0,
+            ct: CancellationToken.None);
+
+        Assert.NotNull(env);
+        using var payload = JsonDocument.Parse(handler.LastRequestBody!);
+        Assert.Equal("FORM_COMPLETE", payload.RootElement.GetProperty("question_type").GetString());
+        Assert.Equal(1, payload.RootElement.GetProperty("section").GetInt32());
+    }
+
+    [Theory]
+    [InlineData("READING", "/api/v1/reading/explain-item")]
+    [InlineData("LISTENING", "/api/v1/listening/explain-item")]
+    public async Task ExplainAsync_sends_real_question_prompt_when_provided(string skill, string expectedPath)
+    {
+        var (_, handler) = BuildHandler(skill.ToLowerInvariant());
+        var http = new HttpClient(handler) { BaseAddress = new System.Uri("http://ai/") };
+        var explainer = new SkillRagExplainer(
+            new ReadingExplainerClient(http, NullLogger<ReadingExplainerClient>.Instance),
+            new ListeningExplainerClient(http, NullLogger<ListeningExplainerClient>.Instance),
+            NullLogger<SkillRagExplainer>.Instance);
+
+        var env = await explainer.ExplainAsync(
+            skill: skill,
+            sectionId: Guid.NewGuid(),
+            questionId: Guid.NewGuid(),
+            questionType: "MULTIPLE_CHOICE_SINGLE",
+            passageOrTranscript: "The museum opens at 10 AM.",
+            options: new System.Collections.Generic.List<string> { "9 AM", "10 AM" },
+            userAnswerText: "9 AM",
+            correctAnswerText: "10 AM",
+            section: 2,
+            ct: CancellationToken.None,
+            questionPrompt: "What time does the museum open?");
+
+        Assert.NotNull(env);
+        Assert.Equal(expectedPath, handler.LastPath);
+        using var payload = JsonDocument.Parse(handler.LastRequestBody!);
+        Assert.Equal("What time does the museum open?", payload.RootElement.GetProperty("question").GetString());
+    }
+
+    [Fact]
+    public async Task ExplainAsync_falls_back_when_question_prompt_missing()
+    {
+        var (_, handler) = BuildHandler("reading");
+        var http = new HttpClient(handler) { BaseAddress = new System.Uri("http://ai/") };
+        var explainer = new SkillRagExplainer(
+            new ReadingExplainerClient(http, NullLogger<ReadingExplainerClient>.Instance),
+            new ListeningExplainerClient(http, NullLogger<ListeningExplainerClient>.Instance),
+            NullLogger<SkillRagExplainer>.Instance);
+
+        var env = await explainer.ExplainAsync(
+            skill: "READING",
+            sectionId: Guid.NewGuid(),
+            questionId: Guid.NewGuid(),
+            questionType: "MULTIPLE_CHOICE_SINGLE",
+            passageOrTranscript: "The museum opens at 10 AM.",
+            options: new System.Collections.Generic.List<string> { "9 AM", "10 AM" },
+            userAnswerText: "9 AM",
+            correctAnswerText: "10 AM",
+            section: 1,
+            ct: CancellationToken.None);
+
+        Assert.NotNull(env);
+        using var payload = JsonDocument.Parse(handler.LastRequestBody!);
+        Assert.Equal("9 AM | 10 AM", payload.RootElement.GetProperty("question").GetString());
+    }
+
     private sealed class MockHandler : HttpMessageHandler
     {
         private readonly string _body;
         public bool ForceFail { get; init; }
         public string? LastPath { get; private set; }
+        public string? LastRequestBody { get; private set; }
         public int CallCount { get; private set; }
 
         public MockHandler(string body) { _body = body; }
@@ -187,6 +305,9 @@ public class SkillRagExplainerTests
         {
             CallCount++;
             LastPath = request.RequestUri?.AbsolutePath;
+            LastRequestBody = request.Content is not null
+                ? await request.Content.ReadAsStringAsync(ct)
+                : null;
             if (ForceFail)
             {
                 throw new HttpRequestException("simulated network failure");

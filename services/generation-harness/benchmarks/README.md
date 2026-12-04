@@ -68,6 +68,18 @@ Every run preserves:
 ### Blind Evaluation Workflow
 `benchmarks/evaluate-blind.mjs` strips the run metadata (`jobId`, `requestId`, `arm`, `topic`), deterministically shuffles artifacts using seed `20261118`, evaluates them, and reports disagreements with direct evaluations after unblinding via `blind-key.json`.
 
+### Human blind evaluation pack
+
+From `services/generation-harness`, using the local frozen Main run archive:
+
+```bash
+GENERATION_HARNESS_OFFLINE=1 node benchmarks/export-rq2-blind-pack.mjs
+node benchmarks/score-rq2-blind-pack.mjs --sheet=/path/to/rater1.csv --sheet2=/path/to/rater2.csv \
+  --mapping=../../research/eval-reports/rq2-blind-pack/blind-mapping.private.json
+```
+
+Export checks the run’s five frozen input digests and samples the same six requests per domain across all three arms. It reserves three slots per job, including failures. Use `--run-dir`, `--out-dir`, `--requests-per-domain`, or `--questions-per-item` to override defaults. Export to a fresh directory to avoid overwriting rater materials. Only the questions and blank rubric go to raters initially; see the generated protocol. Keep the pack and unblinded reports local. `--sheet2` is optional; the scorer writes Markdown and JSON beside the private mapping unless `--out-dir` is set.
+
 ### Gate outcomes and the syntax-repair comparison
 
 Run `evaluate-rq2-gates.mjs` on the saved final artifacts of any complete RQ2 run with matching contract hashes. It reports these cumulative gates in order.

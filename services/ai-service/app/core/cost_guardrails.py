@@ -2,9 +2,8 @@
 
 import logging
 import time
-from collections import defaultdict
 from dataclasses import dataclass, field
-from datetime import datetime, timedelta
+from datetime import datetime
 from enum import Enum
 from typing import Any
 
@@ -198,7 +197,7 @@ class CostGuardrails:
         Record an API call and return current fallback level.
         
         Args:
-            operation: Name of the AI operation (e.g., 'gemini-chat', 'embedding')
+            operation: Name of the AI operation (e.g., 'writing_grade', 'embedding')
             cost: Cost of the API call in dollars
             success: Whether the call succeeded
             

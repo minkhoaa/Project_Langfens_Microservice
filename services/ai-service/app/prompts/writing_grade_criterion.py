@@ -1,9 +1,8 @@
 """Writing grade prompt with per-criterion evidence block.
 
-This is a parallel implementation of `writing_grade.build_grade_prompt`
-that injects a <criterion_evidence> block containing 4 named sections
-(ta, cc, lr, gr) and forces the LLM to emit `evidence_ids` per
-sub-band score.
+Builds the writing grading prompt with a <criterion_evidence> block
+containing 4 named sections (ta, cc, lr, gr) and forces the LLM to emit
+`evidence_ids` per sub-band score.
 
 The `gr` section additionally includes a "Grammar rules" subsection
 grounded on the `grammar_knowledge` Qdrant collection. These explicit
@@ -13,7 +12,7 @@ purely on essay-exemplar similarity. Rules are populated by
 `per_criterion_rag.retrieve()` and passed in via the `grammar_rules`
 key of `rag_by_criterion`.
 """
-from typing import Iterable
+import re
 
 # Reuse the existing per-task examiner prompt bodies.
 from app.prompts.writing_grade import (
@@ -31,11 +30,7 @@ CRITERION_HEADERS = {
 }
 
 def _render_ref(ref) -> str:
-    """Render a single reference. Accepts both Pydantic models (ReassembledEssay)
-    and plain dicts so the prompt builder works against the production objects
-    (`grade_service` passes `ReassembledEssay`) and the unit tests (which pass
-    dicts) without crashing on `.get()`.
-    """
+    """Render a single reference essay (Pydantic model or plain dict)."""
     def _get(key, default=None):
         if isinstance(ref, dict):
             return ref.get(key, default)
@@ -99,7 +94,6 @@ def build_grade_prompt_criterion(
     # if the literal {rag_context} template variable remains in the prompt, the
     # LLM tries to fill it in and emits malformed JSON (Groq responds 400
     # `json_validate_failed`).
-    import re
     body = re.sub(
         r"<reference_context>.*?</reference_context>\s*",
         "",

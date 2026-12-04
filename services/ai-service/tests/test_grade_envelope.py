@@ -65,8 +65,8 @@ async def test_grade_writing_returns_envelope_with_evidence_ids():
     # drift from the criteria.
     assert resp.envelope is not None
     assert resp.envelope.domain == "writing"
-    assert resp.envelope.overall_band == 6.0  # mean(6, 6, 7, 6) = 6.25 -> 6.0
-    assert resp.ob == 6.0
+    assert resp.envelope.overall_band == 6.5  # mean(6, 6, 7, 6) = 6.25 -> 6.5 (IELTS half-up)
+    assert resp.ob == 6.5
     crits = {c.name: c for c in resp.envelope.criteria}
     assert crits["task_response"].band == 6.0
     assert crits["task_response"].evidence_ids == ["ref-ta-1"]
@@ -226,8 +226,8 @@ async def test_grade_writing_does_not_clamp_when_llm_agrees_with_estimate():
         resp = await grade_writing(req)
 
     # No clamp: LLM band is within the +1.0 window. ob is the mean of the
-    # criteria (rounded to 0.5), per IELTS convention.
-    assert resp.ob == 6.0  # mean(6, 6, 7, 6) = 6.25 -> 6.0
+    # criteria (rounded half-up to nearest 0.5), per IELTS convention.
+    assert resp.ob == 6.5  # mean(6, 6, 7, 6) = 6.25 -> 6.5
 
 
 @pytest.mark.asyncio

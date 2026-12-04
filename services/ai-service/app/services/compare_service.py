@@ -111,7 +111,7 @@ async def _search_with_fallback(
         return []
 
 
-def _extract_hints(references: list) -> dict:
+def _extract_hints(references: list, task_type: str = "TASK_2") -> dict:
     """Extract compact metadata hints from RAG results — no full essay text in prompt."""
     if not references:
         return {"reference_count": 0, "band_distribution": "none", "word_count_hints": "N/A",
@@ -129,11 +129,12 @@ def _extract_hints(references: list) -> dict:
             word_counts.append(w)
 
     avg_words = sum(word_counts) // len(word_counts) if word_counts else 0
+    min_words = "150+" if str(task_type).upper() == "TASK_1" else "250+"
 
     return {
         "reference_count": len(references),
         "band_distribution": ", ".join(sorted(bands, key=float)) if bands else "unknown",
-        "word_count_hints": f"~{avg_words} words average at higher bands (your essay should aim for 250+)",
+        "word_count_hints": f"~{avg_words} words average at higher bands (your essay should aim for {min_words})",
         "vocab_hints": "Higher-band essays use more precise academic vocabulary, topic-specific terminology, "
                        "and avoid repetition through synonyms and paraphrase.",
         "structure_hints": "Higher-band essays have clear intro-body-conclusion structure, use cohesive devices "
@@ -181,7 +182,7 @@ async def compare_essay(req: CompareRequest) -> CompareResponse:
         "student_band": str(student_band),
         "step_up_band": str(step_up_band),
         "target_band": str(target_band),
-        **_extract_hints(all_refs),
+        **_extract_hints(all_refs, req.task_type),
     }
 
     try:
@@ -237,7 +238,9 @@ async def compare_essay(req: CompareRequest) -> CompareResponse:
 
 async def _compare_exemplar(req: CompareRequest, student_band: float) -> CompareResponse:
     """Exemplar mode for Band 8.5-9.0 students."""
+    t0 = time.time()
     exemplar_refs = await _search_with_fallback(req.topic, 9.0, req.task_type)
+    t_search = time.time()
 
     if not exemplar_refs:
         return CompareResponse(
@@ -252,13 +255,12 @@ async def _compare_exemplar(req: CompareRequest, student_band: float) -> Compare
         "student_essay": req.essay_text,
         "topic": req.topic,
         "student_band": str(student_band),
-        **_extract_hints(exemplar_refs),
+        **_extract_hints(exemplar_refs, req.task_type),
         "exemplar_hints": "Band 9.0 essays use sophisticated vocabulary without artificial complexity, "
                           "demonstrate flawless grammar with varied complex structures, "
                           "and develop ideas with concrete examples and nuanced reasoning.",
     }
 
-    t0 = time.time()
     try:
         result = await llm_service.generate(
             prompt_template=WRITING_COMPARE_EXEMPLAR_PROMPT,
@@ -272,15 +274,6 @@ async def _compare_exemplar(req: CompareRequest, student_band: float) -> Compare
         logger.warning("LLM call failed: %s", e)
         raise HTTPException(status_code=503, detail="Comparison service temporarily unavailable")
 
-    # Missing sentence_comparisons is a soft failure: local models often omit it.
-    # Degrade gracefully instead of failing the whole call — otherwise the caller
-    # stores nothing and the FE polls until timeout. We log the issue and
-    # silently set an empty list; we DO NOT prepend a dev/debug message to
-    # `overall_analysis` because that field is user-facing feedback and the
-    # "validation failed" string would leak internal noise to the student.
-    # The warning is surfaced via CompareResponse.validation_warnings
-    # (operator-facing, not student-facing).
-    t_search = time.time()
     validation_warnings = _soft_validate(result)
 
     t_llm = time.time()

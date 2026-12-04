@@ -149,7 +149,8 @@ public class WhisperService(IPronunciationTranscriber transcriber, ISpeakingServ
         }
         catch (InvalidDataException ex)
         {
-            await SendAsync(new { type = "error", code = "invalid_audio", ex.Message }, token);
+            logger.LogWarning(ex, "Invalid audio payload on speaking websocket");
+            await SendAsync(new { type = "error", code = "invalid_audio", message = "Invalid or unsupported audio recording." }, token);
         }
         catch (WebSocketException) { return; }
         catch (OperationCanceledException) when (token.IsCancellationRequested) { return; }

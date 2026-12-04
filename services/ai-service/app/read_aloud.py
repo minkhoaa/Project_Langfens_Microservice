@@ -59,6 +59,9 @@ def run_analysis(raw, mode, reference, transcription):
         raise HTTPException(429, "Pronunciation worker is busy. Please retry later.")
     try:
         return AnalysisResult.model_validate(analyze(raw, mode, reference, transcription))
+    except ValidationError as exc:
+        logger.warning("Pronunciation analysis validation failed: %s", exc)
+        raise HTTPException(422, "Invalid pronunciation analysis input or output.") from exc
     except ValueError as exc:
         raise HTTPException(422, str(exc)) from exc
     except Exception as exc:

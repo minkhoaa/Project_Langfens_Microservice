@@ -294,7 +294,7 @@ async def explain_batch(
                 zip(requests, edit_ids, evidence_list, strict=True)
             )
         ]
-        # ponytail: cap concurrent bulk chunks to 4 (matches 4 Groq keys, avoids TPM bursts)
+        # Cap concurrent bulk chunks to 4 to match the 4 Groq keys and avoid TPM bursts.
         chunk_semaphore = asyncio.Semaphore(min(max_concurrent, 4))
         chunks = [records[i:i + bulk_chunk_size] for i in range(0, len(records), bulk_chunk_size)]
         chunk_outputs = await asyncio.gather(*(

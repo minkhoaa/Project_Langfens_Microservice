@@ -4,8 +4,6 @@ using MassTransit;
 using RabbitMQ.Client;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Diagnostics.HealthChecks;
-using Shared.Security.Claims;
-using Shared.Security.Scopes;
 using writing_service.Contracts;
 using writing_service.Features;
 using writing_service.Features.Helper;
@@ -121,6 +119,7 @@ using (var scope = app.Services.CreateScope())
 app.UseSwagger();
 app.UseSwaggerUI();
 app.MapDefaultEndpoints();
+app.UseCors("FE");
 app.UseAuthentication();
 app.UseAuthorization();
 app.MapWritingEndpoint();

@@ -198,3 +198,19 @@ async def test_json_validate_failed_drops_json_mode_and_caps_retries(monkeypatch
     with pytest.raises(RuntimeError, match="json_validate_failed"):
         await svc.generate("{prompt}", {"prompt": "Grade this"}, expect_json=True)
     assert len(calls) == 3
+
+
+def test_key_manager_status_masks_api_key_prefixes(monkeypatch):
+    from app.services.groq_service import KeyManager
+
+    secret = "gsk_SECRET_PREFIX_1234567890"
+    monkeypatch.setenv("GROQ_API_KEYS", secret)
+    km = KeyManager()
+    km.initialize({"groq": {"api_keys_env": "GROQ_API_KEYS"}})
+
+    status = km.get_status("groq")
+    assert "gsk_SECR" not in str(status)
+    assert secret not in str(status)
+    key_entry = status["groq"]["keys"][0]
+    assert "preview" not in key_entry
+    assert key_entry["configured"] is True

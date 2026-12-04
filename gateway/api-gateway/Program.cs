@@ -17,7 +17,6 @@ public partial class Program
             options.AddPolicy("authenticated-user", policy => policy.RequireAuthenticatedUser().RequireRole(Roles.User, Roles.Admin));
         });
         builder.Services.AddLangfensCors();
-        builder.Services.AddLangfensSwagger("API Gateway");
 
         var internalSecret = builder.Configuration["Gateway:InternalAuthSecret"];
         if (string.IsNullOrEmpty(internalSecret))

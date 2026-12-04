@@ -44,12 +44,11 @@ namespace dictionary_service.Features.Service
         public async Task<IResult> GetSuggests(string word, string? pos, CancellationToken token)
         {
             if (string.IsNullOrWhiteSpace(word))
-                return Results.BadRequest("q is required");
+                return Results.BadRequest("word is required");
 
             var norm = word.Trim().ToLowerInvariant();
-            var prefix = norm + "%";
 
-            // Cheap prefix + contains search on WordNorm. For huge tables add pg_trgm GIN later.
+            // Prefix and substring search on WordNorm (backed by pg_trgm GIN index).
             IQueryable<DictionaryEntry> q = _context.Dictionary.AsNoTracking()
                 .Where(x => x.WordNorm.StartsWith(norm) || x.WordNorm.Contains(norm));
 

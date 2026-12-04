@@ -66,6 +66,10 @@ public class WritingGradeResponseDto
         return new WritingGradeResponseDto
         {
             SubmissionId = eval.SubmissionId,
+            EssayRaw = eval.WritingSubmission?.EssayRaw ?? string.Empty,
+            EssayNormalized = eval.WritingSubmission?.EssayNormalized ?? string.Empty,
+            WordCount = eval.WritingSubmission?.WordCount ?? 0,
+            TaskText = eval.WritingSubmission?.TaskTextSnapshot,
             OverallBand = eval.OverallBand,
             TaskResponse = new CriterionDto { Band = eval.TaskResponseBand, Comment = eval.TaskResponseComment },
             CoherenceAndCohesion = new CriterionDto { Band = eval.CoherenceAndCohesionBand, Comment = eval.CoherenceAndCohesionComment },
@@ -73,7 +77,7 @@ public class WritingGradeResponseDto
             GrammaticalRangeAndAccuracy = new CriterionDto { Band = eval.GrammaticalRangeAndAccuracyBand, Comment = eval.GrammaticalRangeAndAccuracyComment },
             Suggestions = suggestions,
             ImprovedParagraph = eval.ImprovedParagraph ?? string.Empty,
-            RawLlmJson = eval.RawLlmJson,
+            RawLlmJson = null,
             GrammarRules = ParseGrammarRules(eval.GrammarRulesJson),
             GrammarErrors = ParseGrammarErrors(eval.GrammarErrorsJson)
         };

@@ -12,7 +12,7 @@ namespace dictionary_service.Contracts
         IReadOnlyList<PronunciationDto> Pronunciations,
         IReadOnlyList<FormDto> Forms,
         IReadOnlyList<SenseDto> Senses,
-        IReadOnlyList<string> VietnameseTerms // fallback (VI terms ở level entry)
+        IReadOnlyList<string> VietnameseTerms // Fallback entry-level Vietnamese terms
     );
 
     public sealed record PronunciationDto(string? Region, string? Ipa, string? Mp3Url);
@@ -21,9 +21,9 @@ namespace dictionary_service.Contracts
     public sealed record SenseDto(
         string Id,
         string DefinitionEn,
-        string? DefinitionVi,                  // GIẢI THÍCH VI (dịch từ DefinitionEn)
-        IReadOnlyList<string> Labels,          // tags/qualifier
-        IReadOnlyList<string> VietnameseTerms, // NGHĨA VI kiểu “từ/cụm từ” (từ điển, tự điển...)
+        string? DefinitionVi,                  // Vietnamese translation of DefinitionEn
+        IReadOnlyList<string> Labels,          // Tags and qualifiers
+        IReadOnlyList<string> VietnameseTerms, // Short Vietnamese equivalent terms/phrases
         IReadOnlyList<string> Examples
     );
 }

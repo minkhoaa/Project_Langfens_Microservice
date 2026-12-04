@@ -1,5 +1,4 @@
 using System.Text.Json;
-using System.Text.Json.Serialization;
 using Aspire.Npgsql.EntityFrameworkCore.PostgreSQL;
 using Microsoft.AspNetCore.Diagnostics.HealthChecks;
 using Microsoft.EntityFrameworkCore;
@@ -151,8 +150,6 @@ builder.Services.AddScoped<NoteService>();
 
 // ── DI: Graders ───────────────────────────────────────────────────────────────
 builder.Services.AddSingleton<IAnswerKeyBuilder, AnswerKeyBuilder>();
-builder.Services.AddSingleton<IBuildQuestionIdSet, BuildQuestionIdSet>();
-builder.Services.AddSingleton<IQuestionIndex, QuestionIndex>();
 builder.Services.AddSingleton<IIndexBuilder, IndexBuilder>();
 builder.Services.AddSingleton<IAnswerValidator, AnswerValidator>();
 
@@ -211,11 +208,7 @@ static string? DiscoverAiServiceUrl()
     {
         var socket = Environment.GetEnvironmentVariable("DOCKER_HOST") ?? "unix:///var/run/docker.sock";
         if (!socket.StartsWith("unix://")) return null;
-        var sockPath = socket["unix://".Length..];
 
-        // Use a short-lived curl probe via shell: docker inspect --format
-        // is simpler and more portable than binding a Docker.DotNet client
-        // for this single use case.
         var psi = new System.Diagnostics.ProcessStartInfo
         {
             FileName = "docker",
@@ -233,16 +226,6 @@ static string? DiscoverAiServiceUrl()
         p.WaitForExit(2000);
         if (string.IsNullOrEmpty(cid)) return null;
 
-        var psi2 = new System.Diagnostics.ProcessStartInfo
-        {
-            FileName = "docker",
-            ArgumentList = { "inspect", "--format", "{{index (indexOf .HostPort \"\") }}", cid },
-            RedirectStandardOutput = true,
-            RedirectStandardError = true,
-            UseShellExecute = false,
-        };
-        // We actually need a JSON path; the cleanest cross-platform call is
-        // `docker port <cid> 8080/tcp` which prints e.g. "0.0.0.0:32832".
         var psi3 = new System.Diagnostics.ProcessStartInfo
         {
             FileName = "docker",
