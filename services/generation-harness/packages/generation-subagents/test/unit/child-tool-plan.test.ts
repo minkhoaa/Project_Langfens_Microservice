@@ -6,100 +6,7 @@ import { describe, it } from "node:test";
 import { resolvePiLaunchToolPlan } from "../../src/runs/shared/child-tool-plan.ts";
 import { buildInProcessChildLaunch } from "../../src/runs/shared/child-launch.ts";
 import { runSingleStepInner } from "../../src/runs/background/subagent-runner.ts";
-import { MCP_RUNTIME_SNAPSHOT_EVENT, MCP_RUNTIME_SNAPSHOT_VERSION, type McpHostToolInfo, type McpRuntimeSnapshotHost } from "../../src/runs/shared/mcp-direct-tool-allowlist.ts";
 import { createFakeChildSessions } from "../support/fake-child-session.ts";
-
-/** A parent whose pi-mcp-adapter answers snapshot requests for one runtime-only server. */
-function runtimeSnapshotHost(serverName: string): McpRuntimeSnapshotHost {
-	return {
-		events: {
-			emit(event, request) {
-				if (event !== MCP_RUNTIME_SNAPSHOT_EVENT || request.version !== MCP_RUNTIME_SNAPSHOT_VERSION || request.name !== serverName) return;
-				request.result = { ok: true, snapshot: { name: serverName, runtime: true, persisted: false, definition: { command: "node", args: ["server.js"] } } };
-			},
-		},
-	};
-}
-
-/** A parent whose /mcp is owned by `mcpOwner` and whose tool registry holds `tools`. */
-function mcpHost(mcpOwner: string, tools: McpHostToolInfo[]): McpRuntimeSnapshotHost {
-	return {
-		events: { emit() {} },
-		getCommands: () => [{ name: "mcp", sourceInfo: { path: mcpOwner } }],
-		getAllTools: () => tools,
-	};
-}
-
-const BUILTIN_MCP_TOOLS: McpHostToolInfo[] = [
-	{ name: "mcp__docs__search_pages", exposure: "codemode", namespace: { name: "mcp__docs" } },
-	{ name: "mcp__docs__fetch", exposure: "direct", namespace: { name: "mcp__docs" } },
-	{ name: "mcp__docs__admin", exposure: "hidden", namespace: { name: "mcp__docs" } },
-	{ name: "mcp__other__fetch", exposure: "codemode", namespace: { name: "mcp__other" } },
-];
-
-describe("child tool plan with Pi built-in MCP", () => {
-	const host = mcpHost("builtin:mcp", BUILTIN_MCP_TOOLS);
-
-	it("grants every non-hidden tool of a selected server as a required child tool", () => {
-		const plan = resolvePiLaunchToolPlan({ tools: ["read"], mcpDirectTools: ["docs"], runtimeSnapshotHost: host });
-		const granted = ["mcp__docs__search_pages", "mcp__docs__fetch"];
-		assert.deepEqual(plan.builtinMcpTools, granted.map((name) => ({ name, selector: "docs" })));
-		assert.deepEqual(plan.effectiveToolAllowlist, ["read", ...granted]);
-		assert.deepEqual(plan.requiredChildTools, ["read", ...granted]);
-	});
-
-	it("grants one tool for a tool selector and applies exclusions", () => {
-		const plan = resolvePiLaunchToolPlan({ mcpDirectTools: ["docs/search.pages", "docs/fetch"], excludeTools: ["mcp__docs__fetch"], runtimeSnapshotHost: host });
-		assert.deepEqual(plan.builtinMcpTools, [{ name: "mcp__docs__search_pages", selector: "docs/search.pages" }]);
-	});
-
-	it("grants the hash-suffixed name Pi gives a tool whose sanitized name another tool took", () => {
-		const plan = resolvePiLaunchToolPlan({ mcpDirectTools: ["srv/a.b"], runtimeSnapshotHost: mcpHost("builtin:mcp", [
-			{ name: "mcp__srv__a_b", exposure: "codemode", namespace: { name: "mcp__srv" } },
-			{ name: "mcp__srv__a_b_df0974cd", exposure: "codemode", namespace: { name: "mcp__srv" } },
-		]) });
-		assert.deepEqual(plan.effectiveMcpTools, ["mcp__srv__a_b_df0974cd"]);
-	});
-
-	it("resolves a raw hyphenated selector to the name and namespace Pi gives the tool", () => {
-		const plan = resolvePiLaunchToolPlan({
-			mcpDirectTools: ["my-docs/get-item"],
-			capabilityCeiling: { version: 1, allowedTools: ["mcp__my_docs__get_item"], sources: ["test"] },
-			runtimeSnapshotHost: mcpHost("builtin:mcp", [{ name: "mcp__my_docs__get_item", exposure: "codemode", namespace: { name: "mcp__my_docs" } }]),
-		});
-		assert.deepEqual(plan.builtinMcpTools, [{ name: "mcp__my_docs__get_item", selector: "my-docs/get-item" }]);
-	});
-
-	it("fails a launch whose selector matches no offered tool", () => {
-		assert.throws(
-			() => resolvePiLaunchToolPlan({ mcpDirectTools: ["docs/admin", "gone"], agentName: "browser", runtimeSnapshotHost: host }),
-			/Agent 'browser' selects MCP tools that Pi's built-in MCP does not offer: mcp:docs\/admin, mcp:gone\. The server may be missing, disconnected, still connecting, or its tools hidden; check \/mcp\./,
-		);
-	});
-
-	for (const [description, adapterHost] of [
-		["when the adapter owns /mcp", mcpHost("/ext/pi-mcp-adapter/index.ts", BUILTIN_MCP_TOOLS)],
-		["when adapter 3.x loads next to Pi's built-in /mcp", {
-			...mcpHost("builtin:mcp", BUILTIN_MCP_TOOLS),
-			getCommands: () => [
-				{ name: "mcp", sourceInfo: { path: "builtin:mcp" } },
-				{ name: "mcp-adapter", sourceInfo: { path: "/ext/pi-mcp-adapter/index.ts" } },
-			],
-		}],
-	] satisfies Array<[string, McpRuntimeSnapshotHost]>) {
-		it(`keeps the pi-mcp-adapter path ${description}`, () => {
-			const cwd = fs.mkdtempSync(path.join(os.tmpdir(), "generation-subagents-adapter-mcp-"));
-			try {
-				assert.throws(
-					() => resolvePiLaunchToolPlan({ mcpDirectTools: ["docs"], cwd, runtimeSnapshotHost: adapterHost }),
-					/Unresolved MCP direct-tool selectors: docs\. Direct MCP tools require a matching configured server/,
-				);
-			} finally {
-				fs.rmSync(cwd, { recursive: true, force: true });
-			}
-		});
-	}
-});
 
 describe("child tool plan", () => {
 	it("does not grant watchdog_diff unless an agent explicitly requests it", () => {
@@ -109,18 +16,6 @@ describe("child tool plan", () => {
 		}
 		const bundledReviewer = resolvePiLaunchToolPlan({ tools: ["read", "watchdog_diff", "contact_supervisor"], agentName: "reviewer" });
 		assert.deepEqual(bundledReviewer.effectiveToolAllowlist, ["read", "watchdog_diff", "contact_supervisor"]);
-	});
-
-	it("fails a launch that selects MCP tools from the adapter's runtime snapshot", () => {
-		const cwd = fs.mkdtempSync(path.join(os.tmpdir(), "generation-subagents-runtime-mcp-"));
-		try {
-			assert.throws(
-				() => resolvePiLaunchToolPlan({ tools: ["read"], mcpDirectTools: ["runtime-only/search"], cwd, agentName: "browser", runtimeSnapshotHost: runtimeSnapshotHost("runtime-only") }),
-				/cannot be provided to in-process children; MCP tools must come from an ambient adapter extension in a background child/,
-			);
-		} finally {
-			fs.rmSync(cwd, { recursive: true, force: true });
-		}
 	});
 });
 

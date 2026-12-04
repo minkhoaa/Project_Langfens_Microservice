@@ -6,10 +6,6 @@ import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { configuration } from '../scripts/configuration.mjs';
 import { inspectResources, resourceRows, toggleResource } from '../scripts/configuration-resources.mjs';
-import { resourceConfigurationPanel } from '../scripts/configuration-resources-ui.mjs';
-import { openConfiguration } from '../scripts/configuration-ui.mjs';
-import { visibleWidth } from 'generation-tui';
-import { VirtualTerminal } from '../packages/tui/test/virtual-terminal.ts';
 const put=(path,body)=>{mkdirSync(dirname(path),{recursive:true});writeFileSync(path,typeof body==='string'?body:JSON.stringify(body));};
 function fixture(t) {
   const root=mkdtempSync(join(tmpdir(),'harness-resources-'));t.after(()=>rmSync(root,{recursive:true,force:true}));
@@ -122,12 +118,6 @@ test('missing npm packages cannot trigger global npm discovery, user npmCommand,
   const catalog=await inspectResources(controller);assert.equal(catalog.packages[0].installedPath,undefined);assert.equal(existsSync(marker),false);
   assert.equal(existsSync(join(dirname(controller.paths.user),'npm/node_modules/missing-fixture-package')),false);
 });
-test('all unavailable package declarations remain searchable without false enabled checkboxes',async t=>{
-  const {controller}=fixture(t);controller.editSettings(settings=>{settings.packages=Array.from({length:4},(_,i)=>`npm:missing-fixture-${i}@1.0.0`);});
-  const before=readFileSync(controller.paths.user,'utf8'),panel=await resourceConfigurationPanel(controller);
-  panel.handleInput('missing-fixture-3');const text=panel.render(120).join('\n');assert.match(text,/missing-fixture-3/);assert.match(text,/\[\?\].*Not installed/);
-  panel.handleInput(' ');await panel.whenIdle();assert.equal(readFileSync(controller.paths.user,'utf8'),before);
-});
 test('filesystem permission boundary blocks external/symlink resource reads',async t=>{
   const {controller,root}=fixture(t),outside=mkdtempSync(join(tmpdir(),'harness-outside-'));t.after(()=>rmSync(outside,{recursive:true,force:true}));
   const secret=join(outside,'untrusted.ts');put(secret,'DO_NOT_READ_OR_EXECUTE');
@@ -135,119 +125,7 @@ test('filesystem permission boundary blocks external/symlink resource reads',asy
   symlinkSync(outside,join(root,'.generation/extensions/escape'),'dir');
   const catalog=await inspectResources(controller);assert.equal(resourceRows(controller,catalog,'project').some(row=>row.path===secret),false);assert.ok(catalog.blockedProbes>0);
 });
-test('resource TUI groups, filters, toggles, switches Global/Project and keeps Settings separate',async t=>{
-  const {controller}=fixture(t);let closed=false;
-  const panel=await resourceConfigurationPanel(controller,{onClose:()=>{closed=true;},height:30});
-  assert.match(panel.render(120).join('\n'),/Global Resources/);assert.match(panel.render(120).join('\n'),/Extensions/);
-  const text=panel.render(120).join('\n');assert.ok(text.indexOf('npm:@fixture/tools')<text.indexOf('Extensions'));
-  panel.handleInput('extensions/a.ts');assert.match(panel.render(120).join('\n'),/\(1\/1\)/);
-  panel.handleInput(' ');await panel.whenIdle();assert.equal(find(controller,await inspectResources(controller),'extensions/a.ts').enabled,false);
-  panel.handleInput('\t');await panel.whenIdle();assert.equal(panel.currentScope(),'project');assert.match(panel.render(120).join('\n'),/Project Resources/);
-  panel.handleInput('\x1bOQ');assert.match(panel.render(120).join('\n'),/^Settings/);
-  panel.handleInput('\x1b');assert.match(panel.render(120).join('\n'),/Project Resources/);
-  for(const width of [20,40,80]) assert.ok(panel.render(width).every(line=>visibleWidth(line)<=width));
-  panel.handleInput('\x1b');assert.equal(closed,true);
-});
-test('native TUI defaults to resource manager and closes cleanly without a model session',async t=>{
-  const {controller}=fixture(t),terminal=new VirtualTerminal(120,30);let ready;
-  const readyPromise=new Promise(resolve=>{ready=resolve;});
-  const opening=openConfiguration(controller,{terminal,onReady:ready});const panel=await readyPromise;await terminal.waitForRender();
-  assert.match(terminal.getViewport().join('\n'),/Global Resources/);
-  terminal.sendInput('\t');await panel.whenIdle();await terminal.waitForRender();assert.match(terminal.getViewport().join('\n'),/Project Resources/);
-  terminal.resize(60,18);await terminal.waitForRender();assert.ok(terminal.getViewport().every(line=>visibleWidth(line)<=60));
-  terminal.sendInput('\x1b');await opening;
-});
-test('config TUI navigates roles, agents, tools tabs with rounded borders and clean escape',async t=>{
-  const {controller}=fixture(t);let closed=false;
-  const panel=await resourceConfigurationPanel(controller,{onClose:()=>{closed=true;},height:30});
-
-  // Verify rounded borders in initial view
-  const initialText=panel.render(120).join('\n');
-  assert.match(initialText,/╭─/);assert.match(initialText,/╰─/);
-  assert.match(initialText,/F1: Resources/);assert.match(initialText,/F3: Roles & Agents/);assert.match(initialText,/F4: Tools/);
-
-  // Switch to Roles & Agents via F3
-  panel.handleInput('\x1bOR');
-  const rolesText=panel.render(120).join('\n');
-  assert.match(rolesText,/Roles & Agents/);
-  assert.match(rolesText,/IELTS Reading Tools/);
-  assert.match(rolesText,/fixture-reader/);
-  assert.doesNotMatch(rolesText,/reading-generator|blind-solver|Multi-Agent Pipeline/);
-  panel.handleInput('\x1b[B'); // Down arrow scroll
-  panel.handleInput('\x1b[5~'); // PageUp
-  for(const width of [20,40,80,120]) assert.ok(panel.render(width).every(line=>visibleWidth(line)<=width));
-
-  // Esc from Roles returns to Resources
-  panel.handleInput('\x1b');
-  assert.match(panel.render(120).join('\n'),/Global Resources/);
-
-  // Switch to Tools via F4
-  panel.handleInput('\x1bOS');
-  const toolsText=panel.render(120).join('\n');
-  assert.match(toolsText,/Tools/);
-  assert.match(toolsText,/Built-in Core Tools/);
-  assert.match(toolsText,/read/);
-  assert.match(toolsText,/validate_question/);
-  assert.match(toolsText,/get_question_spec/);
-  panel.handleInput('\x1b[B'); // Down arrow scroll
-  for(const width of [20,40,80,120]) assert.ok(panel.render(width).every(line=>visibleWidth(line)<=width));
-
-  // Esc from Tools returns to Resources
-  panel.handleInput('\x1b');
-  assert.match(panel.render(120).join('\n'),/Global Resources/);
-
-  // Switch back via F1
-  panel.handleInput('\x1bOP');
-  assert.match(panel.render(120).join('\n'),/Global Resources/);
-
-  // Final Esc closes panel
-  panel.handleInput('\x1b');
-  assert.equal(closed,true);
-});
-test('config TUI supports mouse clicks, mouse wheel, WASD keys, and arrow navigation',async t=>{
-  const {controller}=fixture(t);
-  const panel=await resourceConfigurationPanel(controller,{onClose:()=>{},height:30});
-  panel.render(120);
-
-  // 1. Mouse click on F3 (Roles & Agents tab)
-  panel.handleMouse({type:'click',x:55,y:3,width:120,height:30});
-  assert.match(panel.render(120).join('\n'),/Roles & Agents/);
-
-  // 2. WASD navigation: 'a' goes to previous tab (Settings)
-  panel.handleInput('a');
-  assert.match(panel.render(120).join('\n'),/^Settings/);
-
-  // 3. WASD navigation: 'd' goes to next tab (Roles)
-  panel.handleInput('d');
-  assert.match(panel.render(120).join('\n'),/Roles & Agents/);
-
-  // 4. WASD navigation: 'd' again goes to next tab (Tools)
-  panel.handleInput('d');
-  assert.match(panel.render(120).join('\n'),/Tools/);
-
-  // 5. WASD scroll: 's' scrolls down, 'w' scrolls up
-  panel.handleInput('s');
-  panel.handleInput('w');
-
-  // 6. Mouse click on F1 (Resources tab)
-  panel.handleMouse({type:'click',x:8,y:3,width:120,height:30});
-  assert.match(panel.render(120).join('\n'),/Global Resources/);
-
-  // 7. Mouse wheel scrolling in Resources
-  panel.handleMouse({type:'wheel',wheelDelta:1,x:10,y:10,width:120,height:30});
-  panel.handleMouse({type:'wheel',wheelDelta:-1,x:10,y:10,width:120,height:30});
-
-  // 8. SGR mouse sequence in handleInput (terminal mouse escape code)
-  panel.handleInput('\x1b[<0;55;4M'); // click at col 55, row 4 (F3 Roles tab)
-  assert.match(panel.render(120).join('\n'),/Roles & Agents/);
-
-  // 9. Arrow keys: Left/Right to switch tabs
-  panel.handleInput('\x1b[D'); // Left to Settings
-  assert.match(panel.render(120).join('\n'),/^Settings/);
-  panel.handleInput('\x1b[C'); // Right to Roles
-  assert.match(panel.render(120).join('\n'),/Roles & Agents/);
-});
-test('configExtension registers /config slash command and launches custom UI overlay',async t=>{
+test('configExtension registers headless /config slash command for full, local, and creds summaries',async t=>{
   const {controller}=fixture(t);
   const {default:configExtension}=await import('../scripts/config-extension.mjs');
 
@@ -260,9 +138,8 @@ test('configExtension registers /config slash command and launches custom UI ove
   };
   configExtension(api);
   assert.equal(registeredName,'config');
-  assert.ok(registeredOpts.description.includes('Configuration TUI'));
+  assert.ok(registeredOpts.description.includes('/config'));
 
-  // Test non-TUI mode notification and message
   let notification, sentMessage;
   api.sendMessage = msg => { sentMessage = msg; };
   await registeredOpts.handler('',{
@@ -276,37 +153,25 @@ test('configExtension registers /config slash command and launches custom UI ove
   assert.match(sentMessage.content,/IELTS Generation Roles/);
   assert.match(sentMessage.content,/Complete Tools Inventory/);
 
-  // Test /config full command
   sentMessage = null;
   await registeredOpts.handler('full',{
-    mode:'tui',
-    hasUI:true,
+    mode:'rpc',
+    hasUI:false,
     cwd:controller.root,
     ui:{}
   });
   assert.match(sentMessage.content,/Full Configuration/);
 
-  // Test argument completions
+  sentMessage = null;
+  await registeredOpts.handler('creds',{
+    mode:'rpc',
+    hasUI:false,
+    cwd:controller.root,
+    ui:{}
+  });
+  assert.match(sentMessage.content,/Project Model Credentials/);
+
   const completions = registeredOpts.getArgumentCompletions('fu');
   assert.equal(completions.length, 1);
   assert.equal(completions[0].value, 'full');
-
-  // Test TUI mode: opens custom overlay
-  let customOpened=false;
-  await registeredOpts.handler('',{
-    mode:'tui',
-    hasUI:true,
-    cwd:controller.root,
-    ui:{
-      async custom(factory,options){
-        customOpened=true;
-        assert.equal(options.overlay,true);
-        const comp=await factory({terminal:{rows:30},requestRender:()=>{}},{},{},()=>{});
-        assert.ok(comp.render);
-        const rendered=comp.render(120).join('\n');
-        assert.match(rendered,/Global Resources/);
-      }
-    }
-  });
-  assert.equal(customOpened,true);
 });

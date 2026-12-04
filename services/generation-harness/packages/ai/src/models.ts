@@ -20,7 +20,6 @@ import type {
 	ProviderAuth,
 } from "./auth/types.ts";
 import { InMemoryModelsStore, type ModelsStore, type ModelsStoreEntry } from "./models-store.ts";
-import { observeModelRequest } from "./telemetry.ts";
 import type {
 	AnyModel,
 	Api,
@@ -56,7 +55,7 @@ import type {
 	Usage,
 } from "./types.ts";
 import { operationSignal, raceWithAbortSignal } from "./utils/abort.ts";
-import { type ClientIdentity, getOpenCodeSessionHeaders, mergeClientIdentity } from "./utils/identity.ts";
+import { type ClientIdentity, mergeClientIdentity } from "./utils/identity.ts";
 import {
 	assertChatModel,
 	assertClassifierInputSupported,
@@ -70,7 +69,6 @@ import {
 import { normalizeContext } from "./utils/transcript.ts";
 
 export { ModelsError, type ModelsErrorCode } from "./auth/resolve.ts";
-export { AI_TELEMETRY_SCHEMA } from "./telemetry.ts";
 export { getModelType, isModelType } from "./utils/model-operations.ts";
 
 export interface ModelsPublication {
@@ -877,12 +875,7 @@ class ModelsImpl implements MutableModels {
 		// Explicit request options win per-field; the Models-only transform runs last.
 		const apiKey = options?.apiKey ?? auth.apiKey;
 		const requestModel: TModel = auth.baseUrl ? { ...model, baseUrl: auth.baseUrl } : model;
-		const sessionId =
-			options && "sessionId" in options && typeof options.sessionId === "string" ? options.sessionId : undefined;
-		let headers = mergeHeaders(
-			mergeHeaders(getOpenCodeSessionHeaders(requestModel, sessionId), auth.headers),
-			options?.headers,
-		);
+		let headers = mergeHeaders(auth.headers, options?.headers);
 		if (options?.transformHeaders) headers = await options.transformHeaders(headers ?? {});
 		const env = resolution.env || options?.env ? { ...(resolution.env ?? {}), ...(options?.env ?? {}) } : undefined;
 		const identity = mergeClientIdentity(this.identity, options?.identity);
@@ -914,7 +907,6 @@ class ModelsImpl implements MutableModels {
 				);
 				return provider.stream(requestModel, transcript, requestOptions as ApiStreamOptions<TApi>);
 			},
-			observeModelRequest(model, options, false),
 		);
 	}
 
@@ -935,7 +927,6 @@ class ModelsImpl implements MutableModels {
 				const { requestModel, requestOptions } = await this.applyAuth(model, options);
 				return provider.streamSimple(requestModel, transcript, requestOptions as SimpleStreamOptions);
 			},
-			observeModelRequest(model, options, false),
 		);
 	}
 
@@ -962,7 +953,6 @@ class ModelsImpl implements MutableModels {
 				const { requestModel, requestOptions } = await this.applyAuth(model, options);
 				return provider.fetchDeferred(requestModel, handle, requestOptions as DeferredFetchOptions);
 			},
-			observeModelRequest(model, options, true),
 		);
 	}
 

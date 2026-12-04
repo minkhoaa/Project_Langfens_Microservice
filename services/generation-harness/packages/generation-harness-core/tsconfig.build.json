@@ -6,9 +6,7 @@
 			"generation-agent-core": ["../agent/dist/index.d.ts"],
 			"generation-agent-core/*": ["../agent/dist/*.d.ts"],
 			"generation-ai": ["../ai/dist/index.d.ts"],
-			"generation-ai/*": ["../ai/dist/*.d.ts", "../ai/dist/providers/*.d.ts"],
-			"generation-tui": ["../tui/dist/index.d.ts"],
-			"generation-tui/*": ["../tui/dist/*.d.ts", "../tui/dist/components/*.d.ts"]
+			"generation-ai/*": ["../ai/dist/*.d.ts", "../ai/dist/providers/*.d.ts"]
 		},
 		"rootDir": "./src"
 	},

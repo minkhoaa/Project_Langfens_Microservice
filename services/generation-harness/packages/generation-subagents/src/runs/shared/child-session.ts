@@ -11,14 +11,14 @@ import * as fs from "node:fs";
 import * as path from "node:path";
 import { pathToFileURL } from "node:url";
 import type { AgentMessage } from "generation-agent-core";
-import type { ExtensionAPI, ExtensionContext, ToolCallEvent, ToolCallEventResult, ToolDefinition } from "generation-harness-core";
+import type { ExtensionAPI, ToolDefinition } from "generation-harness-core";
 import { CHILD_COMMAND_TOOL, createChildCommandRuntime } from "./child-commands.ts";
 import { childSearchExtensions } from "./host-search-tools.ts";
 import { supervisorChannelDir } from "./child-tool-plan.ts";
 import { pinChildCacheRetention } from "../../shared/child-cache-retention.ts";
 import { getAgentDir, PI_CODING_AGENT_PACKAGE_ROOT_ENV } from "../../shared/utils.ts";
 import { resolvePackageSubpath } from "../background/runner-aliases.ts";
-import { PI_CODING_AGENT_PACKAGE, resolveHostPiPackageRoot } from "./pi-spawn.ts";
+import { PI_CODING_AGENT_PACKAGE, resolveHostPiPackageRoot } from "./core-spawn.ts";
 import type { ChildRuntimeConfig } from "./child-runtime-config.ts";
 import type { RequiredChildExtensionSnapshot } from "../../shared/required-child-extensions.ts";
 import type { PlacementMachineReference, HerdrRemoteGitStatus } from "../../shared/types.ts";
@@ -69,11 +69,9 @@ export interface ChildSessionLaunch {
 	parentSessionFile?: string;
 	/** Model reference as the agent config names it (`provider/id`, optionally `:thinking`). */
 	model?: string;
-	/** Explicit tool allowlist; undefined keeps pi's defaults. */
+	/** Explicit tool allowlist; undefined keeps the core's defaults. */
 	tools?: string[];
-	/** Tools of Pi's built-in MCP extension the child must declare to its model directly, with the `mcp:` selector that granted each; `tools` names them too. */
-	builtinMcpTools?: Array<{ name: string; selector: string }>;
-	/** Cancels startup before a child exists to receive abort(), including its MCP connection wait. */
+	/** Cancels startup before a child exists to receive abort(). */
 	signal?: AbortSignal;
 	excludeTools?: string[];
 	/** Extension files loaded for this child in addition to the inline hooks. */
@@ -129,7 +127,7 @@ export interface ChildSession {
 	readonly modelId: string | undefined;
 	/** Provider id of the selected model when this child inherited that provider from the parent's registry instead of loading its extension. */
 	readonly inheritedProvider?: string;
-	/** Live provider/id of the selected model when Pi marks it virtual (`api === "pi-virtual"`); assistant messages then name the dispatched physical model. */
+	/** Live provider/id of the selected model when the core marks it virtual (`api === "generation-virtual"`); assistant messages then name the dispatched physical model. */
 	readonly virtualModelId?: string;
 	readonly contextWindow?: number;
 	readonly machineEvidence?: { provider: PlacementMachineReference["provider"]; machineId: string; initial?: HerdrRemoteGitStatus; final?: HerdrRemoteGitStatus };
@@ -206,7 +204,7 @@ function inheritParentProviders(modelRuntime: ModelRuntimeInstance, parentProvid
 
 const CHILD_PROMPT_RUNTIME_EXTENSION_PATH = "<inline:generation-subagents:prompt-runtime>";
 const CHILD_PROMPT_BOUNDARY_EXTENSION_PATH = "<inline:generation-subagents:prompt-boundary>";
-/** Same class as UNICODE_SPACES in pi-coding-agent dist/utils/paths.js, which resolvePath(..., { normalizeUnicodeSpaces: true }) replaces with a space. */
+/** Same class as UNICODE_SPACES in generation-harness-core dist/utils/paths.js, which resolvePath(..., { normalizeUnicodeSpaces: true }) replaces with a space. */
 const PI_UNICODE_SPACES = new RegExp("[\\u00A0\\u2000-\\u200A\\u202F\\u205F\\u3000]", "g");
 
 function childExtensionFileIdentity(extensionPath: string): string | undefined {
@@ -299,94 +297,6 @@ function applyProcessEnv(values: Record<string, string | undefined> | undefined)
 	return () => applyProcessEnv(previous);
 }
 
-/**
- * Pi's built-in MCP extension registers server tools with the configured exposure, `codemode` by
- * default, which the child's `tools` allowlist cannot declare. Registering the selected names as
- * `direct` makes them model-declared and callable; `hidden` stays hidden. A name counts only when
- * the tool's raw identity, its `<server>/<tool>` label, matches the granting selector: Pi can give
- * the sanitized name of `srv/a.b` to `srv/a_b`. The selector's server part may be the configured
- * name or its `-`→`_` form, which Pi's namespace uses: Pi refuses two servers whose names differ
- * only in `-` and `_`, so both forms name the same server. Every other tool the extension registers becomes
- * `hidden`, so neither codemode nor `ctx.executeTool()` can call it, independent of the `tools`
- * allowlist. The `builtin` entry loads
- * through the explicit `builtin:mcp` path even with `noExtensions`, and `replaceable` lets an
- * ambient MCP extension that registers `/mcp` replace it, as in the parent.
- */
-function selectedBuiltinMcpExtension(pi: PiCodingAgentModule, selections: ReadonlyArray<{ name: string; selector: string }>, readinessTool: () => ToolDefinition | undefined): ChildHookExtension & { builtin: true; replaceable: true; waitForTools(signal: AbortSignal, loadError: () => string | undefined): Promise<void> } {
-	// Pi 0.99 export; the pinned SDK types predate it.
-	const createMcpExtension = (pi as { createMcpExtension?: () => (api: ExtensionAPI) => void | Promise<void> }).createMcpExtension;
-	if (typeof createMcpExtension !== "function") throw new Error(`Selected built-in MCP tools (${selections.map(({ name }) => name).join(", ")}) need a Pi version with built-in MCP.`);
-	const selectors = new Map(selections.map(({ name, selector }) => [name, selector]));
-	const split = (value: string) => {
-		const slash = value.indexOf("/");
-		return { server: (slash === -1 ? value : value.slice(0, slash)).replace(/-/g, "_"), tool: slash === -1 ? undefined : value.slice(slash + 1) };
-	};
-	const granted = (tool: { name: string; label?: string; exposure?: string }) => {
-		const selector = selectors.get(tool.name);
-		if (selector === undefined || tool.exposure === "hidden" || tool.label === undefined) return false;
-		const want = split(selector);
-		const have = split(tool.label);
-		return have.tool !== undefined && have.server === want.server && (want.tool === undefined || want.tool === have.tool);
-	};
-	const mcp = createMcpExtension();
-	type ToolCallHandler = (event: ToolCallEvent, ctx: ExtensionContext) => Promise<ToolCallEventResult | void> | ToolCallEventResult | void;
-	let waitForTools: ((signal: AbortSignal) => Promise<void>) | undefined;
-	let checkingStartup = false;
-	const factory = async (api: ExtensionAPI) => {
-		const toolCallHandlers: ToolCallHandler[] = [];
-		await mcp(new Proxy(api, {
-			get(target, prop) {
-				// The allowlist can omit codemode. Only MCP's startup hook sees its
-				// host-owned metadata; the session's tool set and permissions do not change.
-				if (prop === "getAllTools") return () => checkingStartup && readinessTool() ? [readinessTool()!] : target.getAllTools();
-				if (prop === "registerTool") {
-					return (tool: Parameters<ExtensionAPI["registerTool"]>[0] & { exposure?: string }) =>
-						target.registerTool({ ...tool, exposure: granted(tool) ? "direct" : "hidden" } as typeof tool);
-				}
-				if (prop === "on") {
-					return (event: string, handler: ToolCallHandler) => {
-						if (event === "tool_call") toolCallHandlers.push(handler);
-						return target.on(event as "tool_call", handler);
-					};
-				}
-				const value = Reflect.get(target, prop, target);
-				return typeof value === "function" ? value.bind(target) : value;
-			},
-		}));
-		api.on("session_start", (_event, ctx) => {
-			waitForTools = async (signal) => {
-				if (toolCallHandlers.length === 0) throw new Error(`Selected built-in MCP tools (${selections.map(({ name }) => name).join(", ")}) need Pi 0.99.2 or later; earlier built-in MCP cannot report when its servers have connected.`);
-				// Run only MCP's readiness hook, not a tool or script. Pi 1.0 recognizes its
-				// own codemode schema; newer hosts use that tool's reachesTools metadata.
-				const event: ToolCallEvent = { type: "tool_call", toolCallId: "generation-subagents:mcp-startup", toolName: "codemode", input: { code: selections.map(({ name }) => `tools.${name}`).join(";\n") } };
-				const context = new Proxy(ctx, { get: (target, prop, receiver) => prop === "signal" ? signal : Reflect.get(target, prop, receiver) });
-				checkingStartup = true;
-				try {
-					for (const handler of toolCallHandlers) {
-						if (signal.aborted) return;
-						const result = await handler(event, context);
-						if (result?.block) throw new Error(result.reason ?? "MCP startup readiness was blocked.");
-					}
-				} finally { checkingStartup = false; }
-			};
-		});
-	};
-	return { name: "mcp", factory, builtin: true, replaceable: true, async waitForTools(signal, loadError) {
-		if (!waitForTools) {
-			const error = loadError();
-			throw new Error(`Pi's built-in MCP readiness hook did not start in the child session${error ? `: ${error}` : "."}`);
-		}
-		await waitForTools(signal);
-	} };
-}
-
-/** Verify the declaration and callable exposure after Pi finishes the selected connection attempts. */
-function missingBuiltinMcpTools(session: { getAllTools(): Array<{ name: string }>; getActiveToolNames(): string[] }, names: readonly string[]): string[] {
-	const active = new Set(session.getActiveToolNames());
-	const direct = new Set(session.getAllTools().filter((tool) => (tool as { exposure?: string }).exposure === "direct").map(({ name }) => name));
-	return names.filter((name) => !active.has(name) || !direct.has(name));
-}
-
 function flushQueuedProviderRegistrations(loader: InstanceType<PiCodingAgentModule["DefaultResourceLoader"]>, modelRuntime: ModelRuntimeInstance, onError: ((error: ChildSessionExtensionError) => void) | undefined, isRequiredSource: (extensionPath: string) => boolean): { claimedProviderIds: Set<string>; registered: boolean } {
 	const claimedProviderIds = new Set<string>();
 	if (!("getExtensions" in loader) || typeof loader.getExtensions !== "function") return { claimedProviderIds, registered: false };
@@ -437,7 +347,7 @@ function flushQueuedProviderRegistrations(loader: InstanceType<PiCodingAgentModu
 }
 
 /**
- * Load the host-owned pi-coding-agent module by absolute package entry so a
+ * Load the host-owned generation-harness-core module by absolute package entry so a
  * child cannot resolve an extension-owned copy. SDK and CLI root precedence is
  * shared through resolveHostPiPackageRoot. Once any root is selected, its manifest,
  * package identity, entry, and import must all succeed; the bare specifier is used
@@ -492,9 +402,6 @@ export function createDefaultChildSessionFactory(options: DefaultChildSessionFac
 	const live = new Set<ChildSession>();
 	/** Extension shutdowns still running for disposed children; `dispose()` waits for them. */
 	const shutdowns = new Set<Promise<void>>();
-	/** Launches still waiting for their MCP tools; `dispose()` ends the wait and waits for their shutdown. */
-	const mcpWaits = new Map<AbortController, Promise<void>>();
-	let disposals = 0;
 	const sharedRuntime = async (pi: PiCodingAgentModule) => {
 		runtime ??= createModelRuntime(pi).catch((error: unknown) => {
 			runtime = undefined;
@@ -504,11 +411,7 @@ export function createDefaultChildSessionFactory(options: DefaultChildSessionFac
 	};
 	return {
 		async create(launch) {
-			const disposalsAtStart = disposals;
 			const pi = await loadPiCodingAgent();
-			const builtinMcpTools = launch.builtinMcpTools ?? [];
-			let readinessTool: ToolDefinition | undefined;
-			const builtinMcp = builtinMcpTools.length ? selectedBuiltinMcpExtension(pi, builtinMcpTools, () => readinessTool) : undefined;
 			const modelRuntime = launch.parentProviderRegistry
 				? await createModelRuntime(pi)
 				: await sharedRuntime(pi);
@@ -519,36 +422,9 @@ export function createDefaultChildSessionFactory(options: DefaultChildSessionFac
 				&& typeof pi.createBashTool === "function"
 				? createChildCommandRuntime(supervisorChannelDir(launch.runtime.runId, launch.runtime.agent, launch.runtime.childIndex)) : undefined;
 			const settingsManager = pi.SettingsManager.create(launch.cwd, agentDir, { projectTrusted: launch.projectTrusted });
-			// Foreground children share Pi's global theme with the parent, so reinitializing it
-			// would overwrite the parent's active light/dark appearance. Detached runners have
-			// no initialized theme and must initialize one for headless extension renderers.
-			const themeKey = Symbol.for("generation-harness-core:theme");
-			const themeInitialized = Boolean((globalThis as Record<symbol, unknown>)[themeKey]);
-			if (!themeInitialized && typeof pi.initTheme === "function") pi.initTheme(settingsManager.getTheme());
-			// SDK sessions do not install Pi's CLI built-ins. Use the host's own
-			// codemode factory only when this child can select it; older Pi hosts
-			// without that factory retain the strict missing-tool diagnostic.
-			const createCodemodeExtension = (pi as PiCodingAgentModule & { createCodemodeExtension?: () => ChildHookExtension["factory"] }).createCodemodeExtension;
-			const codemodeAllowed = !launch.runtime.capabilityCeiling?.denyExtensions &&
-				(launch.tools === undefined || launch.tools.includes("codemode")) && !launch.excludeTools?.includes("codemode");
-			const codemode = typeof createCodemodeExtension === "function" && (codemodeAllowed || builtinMcp)
-				? [{ name: "codemode", replaceable: true, factory: (api: ExtensionAPI) => createCodemodeExtension()(new Proxy(api, {
-					get(target, prop) {
-						if (prop === "registerTool") return (tool: ToolDefinition) => {
-							if (tool.name === "codemode") readinessTool = tool;
-							target.registerTool(codemodeAllowed ? tool : { ...tool, exposure: "hidden" } as ToolDefinition);
-						};
-						const value = Reflect.get(target, prop, target);
-						return typeof value === "function" ? value.bind(target) : value;
-					},
-				})) }]
-				: [];
 			const requiredPaths = new Set((launch.requiredExtensions ?? []).map(({ path }) => path));
 			const requiredExtensionIdentity = createRequiredChildExtensionIdentity(requiredPaths);
 			const resolvedExtensionPaths = new Map<string, string>();
-			// Pi reports failures by source path, without resolvedPath. A source Pi never loaded is classified by the
-			// file it names, after Pi's Unicode-space normalization. A required extension that failed under an
-			// unmatched spelling is still rejected by the missing-identity check after loading.
 			const isRequiredSource = (extensionPath: string) => requiredPaths.size > 0 && requiredExtensionIdentity(
 				resolvedExtensionPaths.get(extensionPath) ?? extensionPath.replace(PI_UNICODE_SPACES, " "),
 			) !== undefined;
@@ -558,19 +434,19 @@ export function createDefaultChildSessionFactory(options: DefaultChildSessionFac
 				settingsManager,
 				noExtensions: !launch.ambientExtensions,
 				noSkills: launch.noSkills,
-				// Pi merges skills from extensions' resources_discover without checking noSkills.
+				// Core merges skills from extensions' resources_discover without checking noSkills.
 				skillsOverride: launch.noSkills ? (base) => ({ ...base, skills: [] }) : undefined,
 				noPromptTemplates: true,
 				noThemes: true,
 				noContextFiles: launch.noContextFiles,
-				additionalExtensionPaths: builtinMcp ? [...launch.extensionPaths, "builtin:mcp"] : launch.extensionPaths,
+				additionalExtensionPaths: launch.extensionPaths,
 				extensionFactories: [...launch.hooks, ...childSearchExtensions(launch.cwd, launch.tools, launch.excludeTools), ...(commands ? [{ name: "generation-subagents:commands", factory: (api: ExtensionAPI) => {
 					api.registerTool(commands.wrap(pi.createBashTool(launch.cwd, { commandPrefix: settingsManager.getShellCommandPrefix(), shellPath: settingsManager.getShellPath() }) as unknown as ToolDefinition));
 					api.registerTool(commands.tool());
-				} }] : []), ...codemode, ...(builtinMcp ? [builtinMcp] : [])],
+				} }] : [])],
 				extensionsOverride: (result) => orderChildPromptHooks(prioritizeChildCommandRuntime(result)),
 				...(launch.systemPrompt !== undefined ? { systemPrompt: launch.systemPrompt } : {}),
-				// An empty list stops Pi from filling the slot with the operator's APPEND_SYSTEM.md (#2960).
+				// An empty list stops the core from filling the slot with the operator's APPEND_SYSTEM.md (#2960).
 				appendSystemPrompt: launch.appendSystemPrompt !== undefined ? [launch.appendSystemPrompt] : [],
 			});
 			// pi's own hosts emit `session_shutdown` before disposing a session so the
@@ -684,26 +560,6 @@ export function createDefaultChildSessionFactory(options: DefaultChildSessionFac
 			const session = await opened;
 			let pending: Promise<void> | undefined;
 			const shutdown = () => shutdownSession(session);
-			// Outside the launch lock: MCP servers connect after `session_start` without reading the per-launch env.
-			if (builtinMcp) {
-				const cancel = new AbortController();
-				const signal = launch.signal ? AbortSignal.any([cancel.signal, launch.signal]) : cancel.signal;
-				if (disposals !== disposalsAtStart) cancel.abort();
-				const ready = (async () => {
-					try {
-						await builtinMcp.waitForTools(signal, () => loader.getExtensions().errors.find(({ path }) => path === "builtin:mcp")?.error);
-						if (disposals !== disposalsAtStart) throw new Error("The child session factory was disposed while the child waited for its MCP tools.");
-						if (signal.aborted) throw new Error("The child launch was cancelled while waiting for its MCP tools.");
-						const missing = missingBuiltinMcpTools(session, builtinMcpTools.map(({ name }) => name));
-						if (missing.length) throw new Error(`Selected built-in MCP tools did not register in the child session: ${missing.join(", ")}. The MCP server may have failed to connect, or the name belongs to a different tool than the selector names; check it with /mcp.`);
-					} catch (error) {
-						await shutdown();
-						throw error;
-					}
-				})();
-				mcpWaits.set(cancel, ready);
-				try { await ready; } finally { mcpWaits.delete(cancel); }
-			}
 			const child: ChildSession = {
 				nativeSession: session,
 				subscribe: (listener) => session.subscribe((event) => listener(event as unknown as ChildSessionEvent)),
@@ -728,22 +584,20 @@ export function createDefaultChildSessionFactory(options: DefaultChildSessionFac
 				get sessionId() { return session.sessionId; },
 				get modelId() { return session.model ? `${session.model.provider}/${session.model.id}` : undefined; },
 				get inheritedProvider() { return session.model && inheritedProviders.has(session.model.provider) ? session.model.provider : undefined; },
-				get virtualModelId() { return session.model?.api === "pi-virtual" ? `${session.model.provider}/${session.model.id}` : undefined; },
+				get virtualModelId() { return session.model?.api === "generation-virtual" ? `${session.model.provider}/${session.model.id}` : undefined; },
 				get contextWindow() { return session.model?.contextWindow; },
 			};
 			live.add(child);
 			return child;
 		},
 		async dispose() {
-			disposals += 1;
-			for (const cancel of mcpWaits.keys()) cancel.abort();
 			const children = [...live].filter((child) => !child.detached);
 			for (const child of children) child.shutDown = true;
 			await Promise.allSettled(children.map((child) => child.abort()));
 			for (const child of children) {
 				try { void child.dispose(); } catch { /* best effort */ }
 			}
-			await Promise.allSettled([...shutdowns, ...mcpWaits.values()]);
+			await Promise.allSettled([...shutdowns]);
 			if (live.size === 0) runtime = undefined;
 		},
 	};

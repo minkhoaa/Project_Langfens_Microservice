@@ -1,11 +1,12 @@
 # Langfens Generation Harness Rules
 
 ## Role & Architecture
-Independent Node.js backend harness (`generation-harness`) for Langfens generation workflows.
-Retained packages:
-- `packages/generation-harness-core`: Core agent loop, session/context management, 4 built-in tools (`read`, `bash`, `edit`, `write`), TUI & RPC interface.
+Independent headless Node.js exam-generation harness (`generation-harness`) for Langfens IELTS Reading & Grammar workflows.
+Retained workspaces (4):
+- `packages/generation-harness-core`: Core agent loop, session/context management, 4 built-in tools (`read`, `bash`, `edit`, `write`), headless print/JSON/RPC interface.
 - `packages/generation-subagents`: Subagent execution, delegation, isolated child sessions, parallel execution, and workflows.
-- Supporting SDK packages: `generation-agent-core`, `generation-ai`, `generation-codemode`, `generation-mcp`, `generation-telemetry`, `generation-tui`.
+- `packages/agent` (`generation-agent-core`): Provider-agnostic agent loop, messages, and tool execution.
+- `packages/ai` (`generation-ai`): Streamlined provider/model SDK retaining only `openai-codex` (ChatGPT/Codex OAuth), `groq` (API key), and `faux` (offline tests).
 
 ## Immutable Core Policy (FREEZE)
 - **Immutable Packages**: All existing Core, SDK, and Subagents packages (`packages/*`) are immutable for IELTS generation work. Do not modify Core or Subagents packages.
@@ -21,8 +22,8 @@ Retained packages:
 - Build: `npm run build`
 - Typecheck: `npm run typecheck`
 - Test: `npm test`
-- Interactive TUI: `npm run start:tui`
 - Headless RPC: `npm run start:rpc`
+- Admin HTTP server: `npm run start:server`
 
 ## Boundaries & Isolation
 - Do not introduce dependencies on global executables, global npm modules, or external directories.

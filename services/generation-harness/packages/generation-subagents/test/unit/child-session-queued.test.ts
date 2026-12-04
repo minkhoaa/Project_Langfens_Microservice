@@ -253,7 +253,7 @@ describe("default factory virtual model selection", () => {
 			runtime: { fanoutChild: false, depth: 1, waitTool: { enabled: false }, fast: false } as ChildSessionLaunch["runtime"],
 		});
 		assert.equal(child.virtualModelId, undefined);
-		session.model = { provider: "router", id: "auto", api: "pi-virtual" };
+		session.model = { provider: "router", id: "auto", api: "generation-virtual" };
 		assert.equal(child.virtualModelId, "router/auto");
 		assert.equal(child.modelId, "router/auto");
 	});

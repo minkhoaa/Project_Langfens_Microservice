@@ -9,11 +9,10 @@
 	],
 	"scripts": {
 		"clean": "npm run clean --workspaces",
-		"build": "npm run build -w generation-telemetry && npm run build -w generation-tui && npm run build -w generation-codemode && npm run build -w generation-mcp && npm run build -w generation-ai && npm run build -w generation-agent-core && npm run build -w generation-harness-core && npm run build -w generation-subagents",
+		"build": "npm run build -w generation-ai && npm run build -w generation-agent-core && npm run build -w generation-harness-core && npm run build -w generation-subagents",
 		"build:offline": "npm run build",
 		"dev": "node scripts/run.mjs --source",
 		"start": "node scripts/run.mjs",
-		"start:tui": "node scripts/run.mjs",
 		"start:rpc": "node scripts/run.mjs --mode rpc",
 		"start:reading": "node scripts/run.mjs --reading",
 		"start:grammar": "node scripts/run.mjs --grammar",
@@ -25,7 +24,7 @@
 		"benchmark:rq2:pilot": "node benchmarks/run-rq2-benchmark.mjs --suite=pilot --domain=all",
 		"benchmark:rq2:main": "node benchmarks/run-rq2-benchmark.mjs --suite=main --domain=all",
 		"benchmark:rq2:analyze": "node benchmarks/analyze-rq2-results.mjs",
-		"test": "node --test test/branding.test.mjs test/config.test.mjs test/config-resources.test.mjs test/config-restoration.test.mjs test/config-login.test.mjs test/isolation.test.mjs test/tools.test.mjs test/runtime.test.mjs test/subagents.test.mjs test/consolidation.test.mjs test/tui.test.mjs test/server.test.mjs test/rq2-blind-pack.test.mjs && node --import ./test/offline.mjs --test .generation/reading/test/*.test.mjs .generation/grammar/test/*.test.mjs .generation/verifier/test/*.test.mjs && npm run test -w generation-subagents"
+		"test": "node --test test/branding.test.mjs test/config.test.mjs test/config-resources.test.mjs test/config-restoration.test.mjs test/config-login.test.mjs test/isolation.test.mjs test/tools.test.mjs test/runtime.test.mjs test/subagents.test.mjs test/consolidation.test.mjs test/server.test.mjs test/rq2-blind-pack.test.mjs && node --import ./test/offline.mjs --test .generation/reading/test/*.test.mjs .generation/grammar/test/*.test.mjs .generation/verifier/test/*.test.mjs && npm run test -w generation-subagents"
 	},
 	"devDependencies": {
 		"@types/node": "22.19.19",
@@ -36,8 +35,5 @@
 	"engines": {
 		"node": ">=22.19.0"
 	},
-	"version": "0.0.3",
-	"overrides": {
-		"protobufjs": "7.6.6"
-	}
+	"version": "0.0.3"
 }

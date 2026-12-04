@@ -2,8 +2,8 @@ import * as fs from "node:fs";
 import * as os from "node:os";
 import * as path from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
-import { createMockPi as _createMockPi } from "./mock-pi.ts";
-import type { MockPi } from "./mock-pi.ts";
+import { createMockPi as _createMockPi } from "./mock-harness-cli.ts";
+import type { MockPi } from "./mock-harness-cli.ts";
 
 export type { MockPi };
 

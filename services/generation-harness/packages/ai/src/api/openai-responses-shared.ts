@@ -246,7 +246,7 @@ export function convertResponsesMessages<TApi extends Api>(
 		}
 		if (toolSupport !== "additions") return;
 		const names = tools.map((tool) => tool.name);
-		const callId = `pi_tool_load_${shortHash(`${seed}:${names.join(",")}`)}`;
+		const callId = `gh_tool_load_${shortHash(`${seed}:${names.join(",")}`)}`;
 		messages.push({
 			type: "tool_search_call",
 			call_id: callId,
@@ -340,7 +340,7 @@ export function convertResponsesMessages<TApi extends Api>(
 					const textBlock = block as TextContent;
 					const parsedSignature = parseTextSignature(textBlock.textSignature);
 					const fallbackMessageId =
-						textBlockIndex === 0 ? `msg_pi_${msgIndex}` : `msg_pi_${msgIndex}_${textBlockIndex}`;
+						textBlockIndex === 0 ? `msg_gh_${msgIndex}` : `msg_gh_${msgIndex}_${textBlockIndex}`;
 					textBlockIndex++;
 					// OpenAI requires id to be max 64 characters
 					let msgId = parsedSignature?.id;
@@ -612,7 +612,7 @@ export async function processResponsesStream<TApi extends Api>(
 	// Azure OpenAI can omit reasoning.encrypted_content from response.output_item.done
 	// and provide it only in response.completed.response.output. Backfill the
 	// persisted reasoning signature from the terminal response to keep store:false
-	// multi-turn replay stateless. See https://github.com/earendil-works/pi/issues/6409.
+	// multi-turn replay stateless.
 	const backfillReasoningSignatures = (responseOutput: ResponseOutputItem[]): void => {
 		for (const item of responseOutput) {
 			if (item.type !== "reasoning" || !item.encrypted_content) continue;

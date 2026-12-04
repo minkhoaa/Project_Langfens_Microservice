@@ -15,7 +15,6 @@ import tls from "node:tls";
 import { RpcClient } from "generation-harness-core/rpc";
 import { resolveApiKey, setFixtureApiKey, clearFixtureApiKeys } from "../packages/ai/test/oauth.ts";
 import { ModelRuntime } from "generation-harness-core";
-import { validateMcpServerConfig } from "../packages/generation-harness-core/src/core/mcp-servers.ts";
 import { InMemoryCredentialStore } from "generation-ai";
 import { cliPath, harnessRoot, packageRoot, runtimeLaunch } from "../scripts/runtime.mjs";
 
@@ -65,15 +64,6 @@ function launchFor(t) {
 	launch.env.NODE_OPTIONS = `--import=${offline}`;
 	return { ...launch, inherited, host };
 }
-
-test("MCP configuration rejects unsupported client metadata without network access", () => {
-	const result = validateMcpServerConfig("remote", {
-		url: "https://mcp.example.test/",
-		oauth: { clientRegistration: "cimd" },
-	});
-	assert.equal(typeof result, "string");
-	assert.match(result, /Client ID Metadata Documents are unsupported/);
-});
 
 test("catalog refresh with network enabled never calls an upstream catalog host", async () => {
 	const originalOffline = process.env.GENERATION_HARNESS_OFFLINE;
@@ -161,8 +151,7 @@ test("test network guard blocks external network while allowing loopback, and ne
 	const fakeHome = join(dir, "home");
 	const poisonAuth = join(fakeHome, ".pi/agent/auth.json");
 	put(poisonAuth, JSON.stringify({
-		openai: { type: "api_key", key: "POISON_OPENAI_KEY" },
-		anthropic: { type: "api_key", key: "POISON_ANTHROPIC_KEY" },
+		groq: { type: "api_key", key: "POISON_GROQ_KEY" },
 		"openai-codex": { type: "api_key", key: "POISON_CODEX_KEY" },
 	}));
 
@@ -179,11 +168,9 @@ test("test network guard blocks external network while allowing loopback, and ne
 	});
 
 	// Verify resolveApiKey returns undefined and does not read poisoned auth
-	const resolvedOpenAI = await resolveApiKey("openai");
-	const resolvedAnthropic = await resolveApiKey("anthropic");
+	const resolvedGroq = await resolveApiKey("groq");
 	const resolvedCodex = await resolveApiKey("openai-codex");
-	assert.equal(resolvedOpenAI, undefined);
-	assert.equal(resolvedAnthropic, undefined);
+	assert.equal(resolvedGroq, undefined);
 	assert.equal(resolvedCodex, undefined);
 
 	// Verify explicit in-memory fixture works

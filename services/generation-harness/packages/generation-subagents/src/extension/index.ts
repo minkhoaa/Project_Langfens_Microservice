@@ -18,7 +18,6 @@ import * as os from "node:os";
 import * as path from "node:path";
 import type { AgentToolResult } from "generation-agent-core";
 import type { ExtensionAPI, ExtensionContext, ToolDefinition } from "generation-harness-core";
-import { Box, Container, Spacer, Text, type Component } from "generation-tui";
 import { clearAgentDiscoveryCache, discoverAgentSnapshot, discoverAgents, discoverAgentsAll, type AgentConfig, type AgentScope } from "../agents/agents.ts";
 import { resolveGlobalNpmRoot } from "../agents/global-npm-root.ts";
 import { buildAdvertisedAgentCatalog, buildAdvertisedAgentPrompt } from "../agents/advertised-agent-prompt.ts";
@@ -29,13 +28,9 @@ import { cleanupAllArtifactDirs, cleanupOldArtifacts, getArtifactsDir } from "..
 import { resolveCurrentSessionId } from "../shared/session-identity.ts";
 import { recordSessionReplacement } from "../shared/session-succession.ts";
 import { getAgentDir } from "../shared/utils.ts";
-import { isStaleExtensionContextError, MODEL_ONLY_TOOL, withCachedUiContext } from "../shared/extension-context.ts";
+import { MODEL_ONLY_TOOL, withCachedUiContext } from "../shared/extension-context.ts";
 import { currentCompletionOwnerId } from "../shared/completion-owner.ts";
 import { cleanupOldChainDirs } from "../shared/settings.ts";
-import { clearLegacyResultAnimationTimer, renderSubagentResult, renderSubagentSummary, setInlineWorkflowCoverage } from "../tui/render.ts";
-import { getInspectorPlugins, registerInspectorEventListener } from "../inspectors/plugins.ts";
-import { SubagentFleetStatus, resolveFleetViewPlacement } from "../tui/fleet-status.ts";
-import { readMainThinkingLevel, setMainThinkingLevelSource } from "../tui/running-tone.ts";
 import { createSubagentParamsSchema } from "./schemas.ts";
 import { resolveDisabledFeatureSurface } from "../shared/disabled-features.ts";
 import type { SubagentParamsLike } from "../runs/foreground/subagent-executor.ts";
@@ -46,18 +41,11 @@ import { ASYNC_RETENTION_DELAY_MS, cleanupAsyncRetention } from "../runs/backgro
 import { createResultWatcher } from "../runs/background/result-watcher.ts";
 import { createResultDeliveryOwnership } from "../runs/background/result-delivery-ownership.ts";
 import { createScheduledRunManager } from "../runs/background/scheduled-runs.ts";
-import { registerSlashCommands } from "../slash/slash-commands.ts";
-import { ADMIN_MESSAGE_TYPE } from "../slash/subagents-admin.ts";
-import { registerPromptTemplateDelegationBridge } from "../slash/prompt-template-bridge.ts";
 import { registerMainWatchdog } from "../watchdog/register-main.ts";
-import { registerSlashSubagentBridge } from "../slash/slash-bridge.ts";
 import { createNativeSupervisorChannel, topLevelSupervisorTool } from "../intercom/native-supervisor-channel.ts";
-import { renderSubagentEntry, renderSubagentMessage, SUBAGENT_ENTRY_TYPES, SUBAGENT_MESSAGE_TYPES } from "../tui/subagent-messages.ts";
-import { registerProgramStatusReporter } from "../integrations/program-status.ts";
-import { hasLiveSubagentWork, registerPiWebSessionLiveness } from "../integrations/pi-web-session-liveness.ts";
-import { createRetainedNestedRouteTracker } from "../runs/background/retained-nested-route-tracker.ts";
+import { SUPERVISOR_REQUEST_MESSAGE_TYPE } from "../intercom/supervisor-ui.ts";
+import { SUBAGENT_WATCHDOG_WARNING_TYPE } from "../watchdog/types.ts";
 import { registerSubagentRpcBridge } from "./rpc.ts";
-import { clearSlashSnapshots, getSlashRenderableSnapshot, resolveSlashMessageDetails, restoreSlashFinalSnapshots, type SlashMessageDetails } from "../slash/slash-live-state.ts";
 import { resolveWaitToolConfig } from "../runs/background/subagent-wait.ts";
 import { registerWaitTool } from "../runs/background/wait-tool.ts";
 import { registerSubagentToolActivation } from "./tool-activation.ts";
@@ -67,13 +55,12 @@ import { createWaitSubscriptionManager } from "../runs/background/wait-subscript
 import { drainOutstandingWork } from "../runs/background/auto-drain.ts";
 import registerSubagentNotify from "../runs/background/notify.ts";
 import { createParentWake } from "../shared/parent-wake.ts";
-import { handleSubagentSteeringNotice, type SubagentSteeringMessageDetails } from "./steering-notices.ts";
+import { handleSubagentSteeringNotice, SUBAGENT_STEERING_MESSAGE_TYPE, type SubagentSteeringMessageDetails } from "./steering-notices.ts";
 import { SUBAGENT_CHILD_ENV, SUBAGENT_PARENT_SESSION_ENV } from "../runs/shared/child-runtime-config.ts";
 import { disposeChildSessions } from "../runs/shared/child-session.ts";
 import { resolveCurrentSubagentCapabilityCeiling } from "../runs/shared/capability-ceiling.ts";
 import { loadConfig, resolveAsyncByDefault, resolveScheduledStoreRoot } from "./config.ts";
 import { buildSubagentToolDescription, buildSubagentToolPromptMetadata } from "./tool-description.ts";
-import { formatWorkflowPreflightSummary, normalizeWorkflowPreflight } from "../workflows/workflow-preflight.ts";
 import { runtimeReplacedAbortReason } from "../workflows/workflow-reuse.ts";
 import { autoResumeFailureText, cancelPendingWorkflowAutoResumes, finishWorkflowAutoResume, planWorkflowAutoResumes, WORKFLOW_AUTO_RESUME_MESSAGE_TYPE, type PendingWorkflowAutoResume } from "../workflows/workflow-auto-resume.ts";
 import { recordWorkflowResumeRefusal, releaseWorkflowResumeClaim, resumedRunStarted } from "../workflows/workflow-resume-claim.ts";
@@ -87,7 +74,6 @@ import { resolveMissionStoreLocation } from "../missions/store.ts";
 import { listRetainedChildren } from "../runs/background/retained-children.ts";
 import {
 	type Details,
-	type MainWindowRendererConfig,
 	type AsyncJobState,
 	type SubagentState,
 	DIRS,
@@ -99,20 +85,37 @@ import {
 	SUBAGENT_PROCESS_TERMINAL_EVENT,
 	SUBAGENT_CONTROL_EVENT,
 	SUBAGENT_STEERING_NOTICE_EVENT,
-	WIDGET_KEY,
 	resolveMaxSubagentSpawnsPerSession,
 } from "../shared/types.ts";
 import {
 	handleSubagentControlNotice,
+	SUBAGENT_CONTROL_MESSAGE_TYPE,
 	type SubagentControlMessageDetails,
 } from "./control-notices.ts";
 
 const SLOW_RELOAD_PHASE_MS = 250;
-// Long enough for Pi to finish starting; loading the executor blocks the event loop for tens of ms.
+// Long enough for the harness to finish starting; loading the executor blocks the event loop for tens of ms.
 const MODULE_PRELOAD_DELAY_MS = 1_000;
 const COMPACTION_RESUME_POLL_MS = 50;
 const COMPACTION_RESUME_DEADLINE_MS = 10_000;
-const RUNTIME_REGISTRY_STORE_KEY = "__piSubagentRuntimeRegistry";
+const RUNTIME_REGISTRY_STORE_KEY = "__generationSubagentRuntimeRegistry";
+
+const SUBAGENT_MESSAGE_TYPES: readonly string[] = [
+	SUPERVISOR_REQUEST_MESSAGE_TYPE,
+	"subagent-supervisor-unanswered",
+	"subagent-supervisor-blocked",
+	"subagent-notify",
+	"subagent-completion-unanswered",
+	"subagent-completion-unhandled",
+	"subagent-wait-subscription",
+	"subagent-incremental-child-notify",
+	"subagent-workflow-result-write-failed",
+	"subagent-auto-resume",
+	SUBAGENT_CONTROL_MESSAGE_TYPE,
+	SUBAGENT_STEERING_MESSAGE_TYPE,
+	SUBAGENT_WATCHDOG_WARNING_TYPE,
+	"subagent_watchdog_clarification",
+];
 
 type SubagentExecutorModule = typeof import("../runs/foreground/subagent-executor.ts");
 type SubagentExecutor = ReturnType<SubagentExecutorModule["createSubagentExecutor"]>;
@@ -153,15 +156,6 @@ function logSlowPhase(label: string, startedAt: number): void {
 	if (elapsed >= SLOW_RELOAD_PHASE_MS) console.error(`Subagent reload phase '${label}' took ${elapsed}ms.`);
 }
 
-function formatWorkflowPreflightCall(input: unknown): string {
-	if (input === undefined) return "";
-	try {
-		return formatWorkflowPreflightSummary(normalizeWorkflowPreflight(input));
-	} catch (error) {
-		return `preflight · rejected: ${error instanceof Error ? error.message : String(error)}`;
-	}
-}
-
 /**
  * Derive subagent session base directory from parent session file.
  * If parent session is ~/.generation/agent/sessions/abc123.jsonl,
@@ -175,61 +169,11 @@ function getSubagentSessionRoot(parentSessionFile: string | null): string {
 		const sessionsDir = path.dirname(parentSessionFile);
 		return path.join(sessionsDir, baseName);
 	}
-	return fs.mkdtempSync(path.join(os.tmpdir(), "pi-subagent-session-"));
+	return fs.mkdtempSync(path.join(os.tmpdir(), "generation-subagent-session-"));
 }
 
 function expandTilde(p: string): string {
 	return p.startsWith("~/") ? path.join(os.homedir(), p.slice(2)) : p;
-}
-
-function isSlashResultRunning(result: { details?: Details }): boolean {
-	return result.details?.progress?.some((entry) => entry.status === "running")
-		|| result.details?.results.some((entry) => entry.progress?.status === "running")
-		|| false;
-}
-
-function isSlashResultError(result: { details?: Details }): boolean {
-	return result.details?.results.some((entry) => entry.exitCode !== 0 && entry.progress?.status !== "running") || false;
-}
-
-function rebuildSlashResultContainer(
-	container: Container,
-	result: AgentToolResult<Details>,
-	options: { expanded: boolean },
-	theme: ExtensionContext["ui"]["theme"],
-	rendererConfig?: MainWindowRendererConfig,
-	foregroundDetachShortcut?: string,
-): void {
-	container.clear();
-	container.addChild(new Spacer(1));
-	const boxTheme = isSlashResultRunning(result) ? "toolPendingBg" : isSlashResultError(result) ? "toolErrorBg" : "toolSuccessBg";
-	const box = new Box(1, 1, (text: string) => theme.bg(boxTheme, text));
-	box.addChild(renderSubagentResult(result, options, theme, undefined, rendererConfig, foregroundDetachShortcut));
-	container.addChild(box);
-}
-
-function createSlashResultComponent(
-	details: SlashMessageDetails,
-	options: { expanded: boolean },
-	theme: ExtensionContext["ui"]["theme"],
-	rendererConfig?: MainWindowRendererConfig,
-	foregroundDetachShortcut?: string,
-	getCurrentTheme: () => ExtensionContext["ui"]["theme"] = () => theme,
-): Container {
-	const container = new Container();
-	let lastVersion = -1;
-	let lastTheme: ExtensionContext["ui"]["theme"] | undefined;
-	container.render = (width: number): string[] => {
-		const snapshot = getSlashRenderableSnapshot(details);
-		const currentTheme = getCurrentTheme();
-		if (snapshot.version !== lastVersion || currentTheme !== lastTheme || isSlashResultRunning(snapshot.result)) {
-			lastVersion = snapshot.version;
-			lastTheme = currentTheme;
-			rebuildSlashResultContainer(container, snapshot.result, options, currentTheme, rendererConfig, foregroundDetachShortcut);
-		}
-		return Container.prototype.render.call(container, width);
-	};
-	return container;
 }
 
 export default function registerSubagentExtension(pi: ExtensionAPI): void {
@@ -237,7 +181,6 @@ export default function registerSubagentExtension(pi: ExtensionAPI): void {
 		return;
 	}
 	const runtimeRegistry = getRuntimeRegistry();
-	setMainThinkingLevelSource(() => readMainThinkingLevel(() => pi.getThinkingLevel()));
 
 	DIRS.results = ensureAccessibleDir(DIRS.results);
 	DIRS.async = ensureAccessibleDir(DIRS.async);
@@ -247,15 +190,9 @@ export default function registerSubagentExtension(pi: ExtensionAPI): void {
 	setDeclarationPinning(pi, config.pinToolDeclarations !== false);
 	const waitToolConfig = resolveWaitToolConfig(config.waitTool);
 	const asyncByDefault = resolveAsyncByDefault(config);
-	const fleetViewEnabled = config.fleetView !== false;
-	const slashCommandsEnabled = config.enableSlashCommands !== false;
-	// The detach shortcut is registered with the slash commands; a card must not advertise it when it is not.
-	const foregroundDetachShortcut = slashCommandsEnabled ? config.foregroundDetachShortcut : undefined;
-	const fleetViewPlacement = resolveFleetViewPlacement(config.fleetViewPlacement);
-	const asyncWidgetEnabled = config.asyncWidget !== false;
+	const asyncWidgetEnabled = false;
 	const asyncWidgetCollapsed = config.asyncWidgetCollapsed === true;
 	const asyncWidgetLayout = config.asyncWidgetLayout ?? "adaptive";
-	const summaryInlineToolDisplay = config.inlineToolDisplay === "summary";
 	const tempArtifactsDir = getArtifactsDir(null);
 	const artifactCleanupDays = config.artifactConfig?.cleanupDays ?? DEFAULT_ARTIFACT_CONFIG.cleanupDays;
 	cleanupAllArtifactDirs(artifactCleanupDays);
@@ -313,7 +250,7 @@ export default function registerSubagentExtension(pi: ExtensionAPI): void {
 		parentWake,
 	});
 	const waitSubscriptionManager = createWaitSubscriptionManager(wakingPi, state);
-	const mainWatchdog = registerMainWatchdog(pi, { slashCommand: slashCommandsEnabled });
+	const mainWatchdog = registerMainWatchdog(pi, { slashCommand: false });
 	const resultDeliveryOwnership = createResultDeliveryOwnership(state);
 	const completionNotifier = registerSubagentNotify(wakingPi, state, { batchConfig: config.completionBatch, ownership: resultDeliveryOwnership });
 	// Ended async runs whose result has not reached the notifier yet.
@@ -325,25 +262,7 @@ export default function registerSubagentExtension(pi: ExtensionAPI): void {
 		if (!job.parentWorkflowRunId && !deliveredRunIds.has(job.asyncId) && job.sessionId
 			&& resultDeliveryOwnership.owns(job.sessionId, job.completionOwnerId)) owedResultRunIds.add(job.asyncId);
 	};
-	let retainedNestedRouteTracker: ReturnType<typeof createRetainedNestedRouteTracker> | undefined;
-	const fleetStatus = fleetViewEnabled
-		? new SubagentFleetStatus(state, async (itemKey) => {
-			const ctx = withLastUiContext((current) => current);
-			if (!ctx) return;
-			try {
-				const { openSubagentFleet } = await import("../tui/fleet.ts");
-				await openSubagentFleet(ctx, state, { initialKey: itemKey, asyncDirRoot: DIRS.async, resultsDir: DIRS.results, fleetKeybindings: config.fleetKeybindings, inspectorPlugins: () => getInspectorPlugins(pi) });
-			} catch (error) {
-				if (isStaleExtensionContextError(error)) {
-					if (state.lastUiContext === ctx) state.lastUiContext = null;
-					return;
-				}
-				throw error;
-			}
-		}, { placement: fleetViewPlacement, onWorkflowCoverageChange: setInlineWorkflowCoverage })
-		: undefined;
 	let goalTurnId = 0;
-	let releaseHostSessionLiveness = () => {};
 	const scheduledStoreRoot = config.scheduledRuns?.storeRoot === undefined ? undefined : resolveScheduledStoreRoot(config.scheduledRuns.storeRoot);
 	const scheduledRunManager = createScheduledRunManager({
 		config,
@@ -422,12 +341,6 @@ export default function registerSubagentExtension(pi: ExtensionAPI): void {
 			agents: merged.agents.map((agent) => agent.maxThinking === discovered.maxThinking ? agent : { ...agent, maxThinking: discovered.maxThinking }),
 		};
 	};
-	const programStatus = registerProgramStatusReporter({
-		enabled: config.programStatus !== false,
-		// Fleet history keeps recent finished runs after the widget drops them.
-		getJobs: () => new Map([...(state.fleetJobs ?? []), ...state.asyncJobs]).values(),
-		getPendingRequests: () => supervisorChannel.pending.values(),
-	});
 	const { ensurePoller, refreshWidget, handleStarted, handleComplete, resetJobs, restoreActiveJobs, dispose: disposeAsyncJobTracker } = createAsyncJobTracker(pi, state, DIRS.async, {
 		widgetEnabled: asyncWidgetEnabled,
 		widgetCollapsed: asyncWidgetCollapsed,
@@ -439,7 +352,6 @@ export default function registerSubagentExtension(pi: ExtensionAPI): void {
 		onJobCleanup: (asyncId) => deliveredRunIds.delete(asyncId),
 		deliveryOwnerId: resultDeliveryOwnership.deliveryOwnerId,
 		supervisorRequestState: supervisorChannel.getSupervisorRequestState,
-		onJobsChanged: programStatus.sync,
 	});
 	const resultWatcher = createResultWatcher(
 		pi,
@@ -546,39 +458,14 @@ export default function registerSubagentExtension(pi: ExtensionAPI): void {
 		modulePreloadTimer = setTimeout(() => {
 			// Errors surface from the first call that needs the module.
 			loadExecutorModule().catch(() => {});
-			if (fleetViewEnabled) import("../tui/fleet.ts").catch(() => {});
 		}, MODULE_PRELOAD_DELAY_MS);
 		modulePreloadTimer.unref?.();
 	};
 
-	for (const customType of SUBAGENT_MESSAGE_TYPES) pi.registerMessageRenderer(customType, renderSubagentMessage);
-	const registerEntryRenderer = (pi as unknown as {
-		registerEntryRenderer?: (customType: string, renderer: (entry: { customType: string; data?: unknown }, options: { expanded: boolean }, theme: ExtensionContext["ui"]["theme"]) => Component | undefined) => void;
-	}).registerEntryRenderer;
-	if (typeof registerEntryRenderer === "function") {
-		for (const customType of SUBAGENT_ENTRY_TYPES) registerEntryRenderer.call(pi, customType, renderSubagentEntry);
-	}
-
-	pi.registerMessageRenderer<SlashMessageDetails>(SLASH_RESULT_TYPE, (message, options, theme) => {
-		const details = resolveSlashMessageDetails(message.details);
-		if (!details) return undefined;
-		return createSlashResultComponent(
-			details,
-			options,
-			theme,
-			config.mainWindowRenderer,
-			foregroundDetachShortcut,
-			() => state.lastUiContext?.ui.theme ?? theme,
-		);
-	});
-
-	// Pi sends custom messages to the model as plain user messages, so every model-visible
+	// The harness sends custom messages to the model as plain user messages, so every model-visible
 	// generation-subagents message is wrapped in a marker naming its source. The marker depends only on
 	// the message, so history renders the same bytes every turn and cached prefixes stay valid.
-	// It runs on context_with_system, not context: Pi treats any change a context handler makes
-	// to the message list as a rewritten conversation and folds every mid-conversation system
-	// message into the leading one, which misses the prompt cache on every later turn.
-	const markedMessageTypes = new Set([...SUBAGENT_MESSAGE_TYPES, "subagent-compaction-resume", SLASH_RESULT_TYPE, SLASH_TEXT_RESULT_TYPE, ADMIN_MESSAGE_TYPE]);
+	const markedMessageTypes = new Set([...SUBAGENT_MESSAGE_TYPES, "subagent-compaction-resume", SLASH_RESULT_TYPE, SLASH_TEXT_RESULT_TYPE]);
 	pi.on("context_with_system", (event) => {
 		const messages: typeof event.messages = [];
 		for (const message of event.messages) {
@@ -586,11 +473,9 @@ export default function registerSubagentExtension(pi: ExtensionAPI): void {
 				messages.push(message);
 				continue;
 			}
-			// Keep view-only reports in the transcript/RPC stream, but out of model context.
-			// SLASH_RESULT_TYPE carries delegated work and must remain model-visible.
 			if (message.customType === SLASH_TEXT_RESULT_TYPE && (message.details as { viewOnly?: unknown } | undefined)?.viewOnly === true) continue;
-			const open = `<pi_subagents_notice type="${message.customType}" origin="automated message from the generation-subagents extension, not typed by the user">`;
-			const close = "</pi_subagents_notice>";
+			const open = `<generation_subagents_notice type="${message.customType}" origin="automated message from the generation-subagents extension, not typed by the user">`;
+			const close = "</generation_subagents_notice>";
 			messages.push({
 				...message,
 				content: typeof message.content === "string"
@@ -599,16 +484,6 @@ export default function registerSubagentExtension(pi: ExtensionAPI): void {
 			});
 		}
 		return { messages };
-	});
-
-	pi.registerMessageRenderer<undefined>(SLASH_TEXT_RESULT_TYPE, (message, _options, _theme) => {
-		const content = typeof message.content === "string"
-			? message.content
-			: message.content
-				.filter((entry) => entry.type === "text")
-				.map((entry) => entry.text)
-				.join("\n");
-		return new Text(content, 0, 0);
 	});
 
 	const executeSubagentReady = async (id: string, params: SubagentParamsLike, signal: AbortSignal, onUpdate: ((result: AgentToolResult<Details>) => void) | undefined, ctx: ExtensionContext) => {
@@ -665,25 +540,6 @@ export default function registerSubagentExtension(pi: ExtensionAPI): void {
 		return executeSubagentReady(id, params, signal, onUpdate, ctx);
 	};
 
-	const slashBridge = registerSlashSubagentBridge({
-		events: pi.events,
-		getContext: () => state.lastUiContext,
-		execute: (id, params, signal, onUpdate, ctx) =>
-			executeSubagentCollapsed(id, params, signal, onUpdate, ctx),
-	});
-
-	const promptTemplateBridge = registerPromptTemplateDelegationBridge({
-		events: pi.events,
-		getContext: () => state.lastUiContext,
-		execute: (requestId, params, signal, ctx, onUpdate) =>
-			executeSubagentCollapsed(requestId, params, signal, onUpdate, ctx),
-		executeStructured: async (requestId, params, signal, ctx, onUpdate) => {
-			if (ctx.hasUI) ctx.ui.setToolsExpanded(false);
-			await waitForAdvertisement();
-			return (await getExecutor()).executeDelegated(requestId, params, signal, onUpdate, ctx);
-		},
-	});
-
 	const disabledFeatures = resolveDisabledFeatureSurface(config);
 	const rpcBridge = registerSubagentRpcBridge({
 		events: pi.events,
@@ -692,7 +548,6 @@ export default function registerSubagentExtension(pi: ExtensionAPI): void {
 		state,
 		disabledFeatures,
 	});
-
 
 	const parameters = createSubagentParamsSchema(disabledFeatures);
 	const tool: ToolDefinition<typeof parameters, Details> = {
@@ -706,40 +561,6 @@ export default function registerSubagentExtension(pi: ExtensionAPI): void {
 		async execute(id, params, signal, onUpdate, ctx) {
 			return finalizeToolResult(await executeSubagentCollapsed(id, flattenSubagentToolOptions(params, disabledFeatures), signal ?? new AbortController().signal, onUpdate, ctx));
 		},
-
-		renderCall(args, theme) {
-			const gap = " ".repeat(config.mainWindowRenderer?.horizontalSpacing ?? 1);
-			const title = theme.fg("toolTitle", theme.bold("subagent"));
-			if (args.action) {
-				const target = args.agent || "";
-				return new Text(
-					`${title}${gap}${args.action}${target ? `${gap}${theme.fg("accent", target)}` : ""}`,
-					0, 0,
-				);
-			}
-			const preflight = args.options?.preflight ?? (args as { preflight?: unknown }).preflight;
-			if (args.workflow !== undefined)
-				return new Text(
-					`${title}${gap}${theme.fg("accent", args.workflow === true || args.workflow === "true" ? "workflow (reply block)" : `workflow ${String(args.workflow)}`)}${args.async === true ? `${gap}${theme.fg("warning", "[async]")}` : ""}${preflight !== undefined ? `${gap}${theme.fg("dim", formatWorkflowPreflightCall(preflight))}` : ""}`,
-					0,
-					0,
-				);
-			const asyncLabel = args.async === true ? `${gap}${theme.fg("warning", "[async]")}` : "";
-			return new Text(
-				`${title}${gap}${theme.fg("accent", args.agent || "?")}${asyncLabel}`,
-				0,
-				0,
-			);
-		},
-
-		renderResult(result, options, theme, context) {
-			clearLegacyResultAnimationTimer(context);
-			const renderedResult = { ...result, isError: context.isError };
-			return summaryInlineToolDisplay
-				? renderSubagentSummary(renderedResult, options, theme)
-				: renderSubagentResult(renderedResult, options, theme, undefined, config.mainWindowRenderer, foregroundDetachShortcut);
-		},
-
 	};
 
 	registerPinnedTool(pi, tool);
@@ -769,7 +590,7 @@ export default function registerSubagentExtension(pi: ExtensionAPI): void {
 			if (ctx.hasUI && ctx.signal?.aborted) {
 				parentWake.userAborted();
 				const active = activeAsyncJobCount();
-				if (active > 0) ctx.ui.notify(`${active} background subagent run${active === 1 ? " is" : "s are"} still active${slashCommandsEnabled ? " · /subagents-stop" : ""}`, "info");
+				if (active > 0) ctx.ui.notify(`${active} background subagent run${active === 1 ? " is" : "s are"} still active`, "info");
 			}
 			// A headless host may dispose the session as soon as this turn settles, so hand
 			// finished results to Pi now; Pi runs the queued completion turn after agent_end.
@@ -798,12 +619,6 @@ export default function registerSubagentExtension(pi: ExtensionAPI): void {
 		}
 	});
 
-	const disposeSlashCommands = slashCommandsEnabled ? registerSlashCommands(pi, state, {
-		fleetKeybindings: config.fleetKeybindings,
-		foregroundDetachShortcut,
-		workflowScriptsDisabled: disabledFeatures.features.has("workflow-scripts"),
-	}) : { dispose: () => {} };
-
 	let visibleControlNotices = new Set<string>();
 	const controlEventHandler = (payload: unknown) => {
 		handleSubagentControlNotice({
@@ -820,7 +635,6 @@ export default function registerSubagentExtension(pi: ExtensionAPI): void {
 		handleStarted(payload);
 		supervisorChannel.activateTransport();
 		refreshResultDelivery();
-		fleetStatus?.refresh();
 	};
 	const asyncCompleteHandler = (payload: unknown) => {
 		handleComplete(payload);
@@ -832,16 +646,13 @@ export default function registerSubagentExtension(pi: ExtensionAPI): void {
 		refreshResultDelivery();
 		refreshActiveAsyncCapacity();
 		scheduledRunManager.handleAsyncCompletion(payload);
-		fleetStatus?.refresh();
 	};
 	const eventUnsubscribes = [
 		registerRuntimeAgentEventListener(pi),
-		registerInspectorEventListener(pi),
 		pi.events.on(SUBAGENT_ASYNC_STARTED_EVENT, asyncStartedHandler),
 		pi.events.on(SUBAGENT_ASYNC_COMPLETE_EVENT, asyncCompleteHandler),
 		pi.events.on(SUBAGENT_PROCESS_TERMINAL_EVENT, () => {
 			refreshActiveAsyncCapacity();
-			fleetStatus?.refresh();
 		}),
 		pi.events.on(SUBAGENT_CONTROL_EVENT, controlEventHandler),
 		pi.events.on(SUBAGENT_STEERING_NOTICE_EVENT, steeringNoticeHandler),
@@ -853,8 +664,6 @@ export default function registerSubagentExtension(pi: ExtensionAPI): void {
 		if (!ctx.hasUI) return;
 		state.lastUiContext = ctx;
 		restoreActiveJobs(ctx);
-		fleetStatus?.setContext(ctx);
-		fleetStatus?.refresh();
 		if (state.asyncJobs.size > 0) {
 			refreshWidget(ctx);
 			ensurePoller();
@@ -873,16 +682,12 @@ export default function registerSubagentExtension(pi: ExtensionAPI): void {
 	};
 
 	const suspendWidgetsForCompaction = () => {
-		if (state.widgetsSuspended) return;
 		state.widgetsSuspended = true;
-		withLastUiContext((ctx) => ctx.ui.setWidget(WIDGET_KEY, undefined));
-		fleetStatus?.refresh();
 	};
 	const resumeWidgetsAfterCompaction = () => {
 		if (!state.widgetsSuspended) return;
 		state.widgetsSuspended = false;
 		withLastUiContext((ctx) => refreshWidget(ctx));
-		fleetStatus?.refresh();
 	};
 
 	const refreshActiveAsyncCapacity = () => {
@@ -934,8 +739,6 @@ export default function registerSubagentExtension(pi: ExtensionAPI): void {
 		cleanupSessionArtifacts(ctx);
 		logSlowPhase("session-artifact-cleanup", phaseStartedAt);
 		state.foregroundControls.clear();
-		retainedNestedRouteTracker?.clear();
-		retainedNestedRouteTracker = undefined;
 		executorDeps.trackRetainedNestedRoute = undefined;
 		state.lastForegroundControlId = null;
 		phaseStartedAt = Date.now();
@@ -968,9 +771,6 @@ export default function registerSubagentExtension(pi: ExtensionAPI): void {
 		scheduledRunManager.bindSession(ctx);
 		logSlowPhase("scheduled-runs", phaseStartedAt);
 		phaseStartedAt = Date.now();
-		restoreSlashFinalSnapshots(ctx.sessionManager.getEntries());
-		logSlowPhase("slash-snapshots", phaseStartedAt);
-		phaseStartedAt = Date.now();
 		waitSubscriptionManager.restore();
 		logSlowPhase("wait-subscriptions", phaseStartedAt);
 		phaseStartedAt = Date.now();
@@ -979,21 +779,17 @@ export default function registerSubagentExtension(pi: ExtensionAPI): void {
 		phaseStartedAt = Date.now();
 		primeExistingResults({ triggerTurn: !recovering });
 		logSlowPhase("result-prime", phaseStartedAt);
-		fleetStatus?.setContext(ctx);
 	};
 
 	let runtimeCleaned = false;
 	const runtimeEntry: SubagentRuntimeEntry = {
 		sessionManager: null,
 		visibleControlNotices,
-		cleanup(shutdownReason) {
+		cleanup(_shutdownReason) {
 			if (runtimeCleaned) return;
 			runtimeCleaned = true;
 			// Synchronously, so a reload's new runtime finds these runs unclaimed when it scans.
 			cancelPendingWorkflowAutoResumes((entry) => entry.owner === autoResumeOwner);
-			programStatus.dispose(shutdownReason);
-			releaseHostSessionLiveness();
-			releaseHostSessionLiveness = () => {};
 			// Detached foreground children run in this runtime's memory, and the next runtime
 			// cannot see or control them, so stop each one and record it as stopped.
 			for (const control of state.foregroundControls.values()) {
@@ -1024,13 +820,10 @@ export default function registerSubagentExtension(pi: ExtensionAPI): void {
 			scheduledRunManager.stop();
 			supervisorChannel.dispose();
 			waitSubscriptionManager.dispose();
-			fleetStatus?.dispose();
 			disposeAsyncJobTracker();
 			for (const timer of state.cleanupTimers.values()) clearTimeout(timer);
 			state.cleanupTimers.clear();
 			state.asyncJobs.clear();
-			retainedNestedRouteTracker?.clear();
-			retainedNestedRouteTracker = undefined;
 			executorDeps.trackRetainedNestedRoute = undefined;
 			for (const unsubscribe of eventUnsubscribes) {
 				try {
@@ -1039,11 +832,6 @@ export default function registerSubagentExtension(pi: ExtensionAPI): void {
 					// Best effort cleanup during shutdown or reload.
 				}
 			}
-			disposeSlashCommands.dispose();
-			slashBridge.cancelAll();
-			slashBridge.dispose();
-			promptTemplateBridge.cancelAll();
-			promptTemplateBridge.dispose();
 			state.widgetsSuspended = false;
 			state.currentSessionId = null;
 			state.supervisorOwnerSessionId = null;
@@ -1053,12 +841,6 @@ export default function registerSubagentExtension(pi: ExtensionAPI): void {
 				runtimeRegistry.bySessionManager.delete(runtimeEntry.sessionManager);
 			}
 			runtimeRegistry.activeEntries.delete(runtimeEntry);
-			if (runtimeRegistry.activeEntries.size === 0) clearSlashSnapshots();
-			try {
-				if (state.lastUiContext?.hasUI) state.lastUiContext.ui.setWidget(WIDGET_KEY, undefined);
-			} catch (error) {
-				if (!isStaleExtensionContextError(error)) throw error;
-			}
 			state.lastUiContext = null;
 		},
 	};
@@ -1099,19 +881,15 @@ export default function registerSubagentExtension(pi: ExtensionAPI): void {
 		cancelCompactionResume();
 		parentWake.agentStarted();
 		resumeWidgetsAfterCompaction();
-		programStatus.agentStarted();
 	});
 
 	pi.on("message_start", (event) => {
-		// Pi also compacts between turns of a running loop, with no agent_start after it. A message
-		// starts only once that compaction has finished and its status indicator is cleared.
 		resumeWidgetsAfterCompaction();
 		completionNotifier.messageStarted(event.message);
 	});
 
 	pi.on("agent_settled", () => {
 		resumeWidgetsAfterCompaction();
-		programStatus.agentSettled();
 	});
 
 	pi.on("session_before_compact", (event) => {
@@ -1157,22 +935,6 @@ export default function registerSubagentExtension(pi: ExtensionAPI): void {
 		scheduleModulePreload();
 		const recovering = event.reason === "startup" || event.reason === "reload" || event.reason === "resume";
 		resetSessionState(ctx, recovering, event.previousSessionFile);
-		releaseHostSessionLiveness();
-		const sessionId = ctx.sessionManager.getSessionId();
-		const sessionFile = ctx.sessionManager.getSessionFile();
-		const liveness = sessionId
-			? registerPiWebSessionLiveness({
-				sessionId,
-				...(sessionFile ? { sessionFile } : {}),
-				isActive: () => owedResultRunIds.size > 0 || hasLiveSubagentWork(state) || completionNotifier.hasPendingDelivery() || parentWake.isPending(),
-			})
-			: { registered: false, release: () => {} };
-		releaseHostSessionLiveness = liveness.release;
-		if (liveness.registered) {
-			retainedNestedRouteTracker = createRetainedNestedRouteTracker(state);
-			executorDeps.trackRetainedNestedRoute = retainedNestedRouteTracker.track;
-		}
-		programStatus.sessionStarted({ hasUI: ctx.hasUI === true, mode: ctx.mode });
 		rpcBridge.emitReady(ctx);
 		supervisorChannel.start();
 		supervisorChannel.activateTransport();

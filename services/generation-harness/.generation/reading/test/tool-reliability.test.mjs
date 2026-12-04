@@ -12,8 +12,8 @@ import { SubagentParams } from '../../../packages/generation-subagents/src/exten
 import { harnessRoot, runtimeLaunch } from '../../../scripts/runtime.mjs';
 import { q } from './helpers.mjs';
 import { createNativeFixture } from './native-helpers.mjs';
-import { stream } from '../../../packages/ai/src/api/anthropic-messages.ts';
-import { minimaxProvider } from '../../../packages/ai/src/providers/minimax.ts';
+import { stream } from '../../../packages/ai/src/api/openai-completions.ts';
+import { groqProvider } from '../../../packages/ai/src/providers/groq.ts';
 const fixture=JSON.parse(readFileSync(new URL('./fixtures/minimax-tool-failures.json',import.meta.url),'utf8'));
 
 test('recorded failures stay rejected without coercion, and explicit fixture corrections are accepted',async t=>{
@@ -73,31 +73,29 @@ test('builder declarations never relax type, idx ownership or nested answer arra
  }
 });
 
-test('MiniMax Anthropic adapter preserves nested declarations and incoming arrays/wrappers exactly',async()=>{
- const {tools,subagent,handlers}=declarations(),model=minimaxProvider().getModels().find(m=>m.id==='MiniMax-M2.7');
+test('Groq OpenAI-completions adapter preserves nested declarations and incoming arrays/wrappers exactly',async()=>{
+ const {tools,subagent,handlers}=declarations(),model=groqProvider().getModels().find(m=>m.id==='llama-3.3-70b-versatile');
  const tasks=[{agent:'semantic-checker',task:'Review frozen exam.json independently.'},{agent:'ielts-examiner',task:'Review frozen exam.json independently.'}];
  for(const args of [{tasks},{tasks:{item:tasks}}]){
   let payload;
   const wire={workflow:'parallel',args};
-  const events=[
-   {type:'message_start',message:{id:'fixture',model:model.id,usage:{input_tokens:0,output_tokens:0}}},
-   {type:'content_block_start',index:0,content_block:{type:'tool_use',id:'fixture-call',name:'subagent',input:{}}},
-   ...JSON.stringify(wire).match(/.{1,19}/gs).map(partial_json=>({type:'content_block_delta',index:0,delta:{type:'input_json_delta',partial_json}})),
-   {type:'content_block_stop',index:0},
-   {type:'message_delta',delta:{stop_reason:'tool_use'},usage:{output_tokens:0}},
-   {type:'message_stop'},
-  ];
+  const chunks=JSON.stringify(wire).match(/.{1,19}/gs);
+  const sse=[
+   {id:'chatcmpl-fixture',object:'chat.completion.chunk',created:0,model:model.id,choices:[{index:0,delta:{role:'assistant',tool_calls:[{index:0,id:'fixture-call',type:'function',function:{name:'subagent',arguments:''}}]},finish_reason:null}]},
+   ...chunks.map(part=>({id:'chatcmpl-fixture',object:'chat.completion.chunk',created:0,model:model.id,choices:[{index:0,delta:{tool_calls:[{index:0,function:{arguments:part}}]},finish_reason:null}]})),
+   {id:'chatcmpl-fixture',object:'chat.completion.chunk',created:0,model:model.id,choices:[{index:0,delta:{},finish_reason:'tool_calls'}],usage:{prompt_tokens:0,completion_tokens:0,total_tokens:0}},
+  ].map(c=>`data: ${JSON.stringify(c)}\n\n`).join('')+'data: [DONE]\n\n';
   // In-memory SDK transport: no HTTP, provider credentials or network calls.
-  const client={beta:{messages:{create(p){payload=p;return {asResponse:async()=>new Response(events.map(e=>`event: ${e.type}\ndata: ${JSON.stringify(e)}\n\n`).join(''))};}}}};
-  const result=await stream(model,{messages:[{role:'system',content:'Offline fixture',toolsAdded:[subagent,...tools]},{role:'user',content:'Replay',timestamp:0}]},{client,cacheRetention:'none',onPayload:p=>handlers.before_provider_request?.({type:'before_provider_request',payload:p})}).result();
+  const mockFetch=async(_url,init)=>{payload=JSON.parse(init.body);return new Response(sse,{status:200,headers:{'content-type':'text/event-stream'}});};
+  const result=await stream(model,{messages:[{role:'system',content:'Offline fixture',toolsAdded:[subagent,...tools]},{role:'user',content:'Replay',timestamp:0}]},{apiKey:'test-groq-key',fetch:mockFetch,cacheRetention:'none',onPayload:p=>handlers.before_provider_request?.({type:'before_provider_request',payload:p})}).result();
   assert.equal(result.stopReason,'toolUse',result.errorMessage);
   assert.deepEqual(result.content[0].arguments,wire);
-  const declared=payload.tools.find(t=>t.name==='subagent').input_schema;
+  const declared=payload.tools.find(t=>t.function.name==='subagent').function.parameters;
   assert.equal(Value.Check(declared,wire),Array.isArray(args.tasks));
   for(const tool of tools.filter(t=>t.name.startsWith('create_'))){
-   const sent=payload.tools.find(t=>t.name===tool.name);
-   assert.deepEqual(sent.input_schema.properties,tool.parameters.properties);
-   assert.deepEqual(sent.input_schema.required,tool.parameters.required);
+   const sent=payload.tools.find(t=>t.function.name===tool.name).function;
+   assert.deepEqual(sent.parameters.properties,tool.parameters.properties);
+   assert.deepEqual(sent.parameters.required,tool.parameters.required);
    assert.equal(sent.description,tool.description);
   }
  }

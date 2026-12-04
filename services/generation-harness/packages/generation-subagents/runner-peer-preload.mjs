@@ -3,9 +3,7 @@ import { pathToFileURL } from "node:url";
 
 const aliases = JSON.parse(process.env.JITI_ALIAS ?? "{}");
 const nativeRunner = process.env.GENERATION_ASYNC_NATIVE_RUNNER === "1";
-const redirected = new Set([
-	"generation-tui",
-]);
+const redirected = new Set();
 
 if (typeof nodeModule.registerHooks === "function") {
 	nodeModule.registerHooks({

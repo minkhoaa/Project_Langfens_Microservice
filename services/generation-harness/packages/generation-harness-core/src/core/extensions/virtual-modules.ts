@@ -3,7 +3,6 @@ import * as bundledGenerationAi from "generation-ai";
 import * as bundledGenerationAiModels from "generation-ai/models";
 import * as bundledGenerationAiOauth from "generation-ai/oauth";
 import * as bundledGenerationAiProviders from "generation-ai/providers/all";
-import * as bundledGenerationTui from "generation-tui";
 import * as bundledTypebox from "typebox";
 import * as bundledTypeboxCompile from "typebox/compile";
 import * as bundledTypeboxValue from "typebox/value";
@@ -20,7 +19,6 @@ export const VIRTUAL_MODULES: Record<string, unknown> = {
 	"@sinclair/typebox/compile": bundledTypeboxCompile,
 	"@sinclair/typebox/value": bundledTypeboxValue,
 	"generation-agent-core": bundledGenerationAgentCore,
-	"generation-tui": bundledGenerationTui,
 	"generation-ai": bundledGenerationAi,
 	"generation-ai/models": bundledGenerationAiModels,
 	"generation-ai/oauth": bundledGenerationAiOauth,

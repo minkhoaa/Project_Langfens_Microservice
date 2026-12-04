@@ -8,7 +8,7 @@ import { toToolDeclaration, validateToolArguments } from "generation-ai";
 import { ensureSupervisorChannelDir, registerNativeSupervisorClient, resolveSupervisorChannelDir, TOP_LEVEL_SUPERVISOR_REFUSAL } from "../../src/intercom/native-supervisor-channel.ts";
 import registerSubagentExtension from "../../src/extension/index.ts";
 import { PI_CODING_AGENT_PACKAGE_ROOT_ENV } from "../../src/shared/utils.ts";
-import { resolvePiPackageRoot } from "../../src/runs/shared/pi-spawn.ts";
+import { resolvePiPackageRoot } from "../../src/runs/shared/core-spawn.ts";
 import { registerBackgroundWorkProvider } from "../../src/api/background-work.ts";
 
 type Handler = (event: any, context: any) => any;

@@ -20,7 +20,7 @@ export async function loginProvider(controller, provider, interaction, { loadOAu
 
 export async function openProviderLogin(controller, provider, { input = process.stdin, output = process.stdout } = {}) {
   if (!input.isTTY || !output.isTTY) {
-    throw new Error('Account login requires an interactive terminal. Use /login openai-codex in the harness TUI.');
+    throw new Error('Account login requires an interactive terminal. Run `npm run config -- --login openai-codex` in a TTY.');
   }
   const abort = new AbortController();
   const cancel = () => abort.abort(new Error('Login cancelled'));
@@ -61,7 +61,7 @@ export async function openProviderLogin(controller, provider, { input = process.
   } catch {
     // Provider errors may contain response bodies. Never echo them (tokens/codes).
     throw new Error(abort.signal.aborted ? 'Login cancelled; no credentials saved.' :
-      'Codex login failed; no credentials saved. Retry or use /login openai-codex in the harness TUI.');
+      'Codex login failed; no credentials saved. Retry `npm run config -- --login openai-codex`.');
   } finally {
     for (const signal of signals) process.off(signal, cancel);
     rl.off('SIGINT', cancel);

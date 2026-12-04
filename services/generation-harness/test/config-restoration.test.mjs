@@ -10,7 +10,6 @@ import { pathToFileURL } from 'node:url';
 import { runtimeLaunch,harnessRoot } from '../scripts/runtime.mjs';
 import { configuration } from '../scripts/configuration.mjs';
 import { getHarnessRoles,getHarnessAgents,getHarnessTools } from '../scripts/configuration-harness-info.mjs';
-import { resourceConfigurationPanel } from '../scripts/configuration-resources-ui.mjs';
 import { inspectResources,resourceRows,toggleResource } from '../scripts/configuration-resources.mjs';
 
 function fixture(t){const root=mkdtempSync(join(tmpdir(),'config-restore-'));t.after(()=>rmSync(root,{recursive:true,force:true}));mkdirSync(join(root,'.generation','agents'),{recursive:true});const env={GENERATION_HARNESS_RUNTIME_DIR:join(root,'runtime')};return {root,env,controller:configuration({root,env,scope:'project'})};}
@@ -47,12 +46,6 @@ test('malformed settings errors do not echo private file contents',t=>{
 });
 test('provider summaries never expose credentials or arbitrary credential type payloads',t=>{
  const {controller}=fixture(t);mkdirSync(join(controller.runtime,'agent'),{recursive:true});writeFileSync(controller.paths.auth,JSON.stringify({test:{type:'PRIVATE_SENTINEL',key:'PRIVATE_SENTINEL'}}));assert.equal(JSON.stringify(controller.show()).includes('PRIVATE_SENTINEL'),false);
-});
-test('settings editor accepts per-keystroke WASD text without navigating away',async t=>{
- const {controller}=fixture(t);const empty={global:{extensions:[],skills:[],prompts:[],themes:[]},project:{extensions:[],skills:[],prompts:[],themes:[]},packages:[],launcher:[]};const panel=await resourceConfigurationPanel(controller,{inspect:async()=>empty});
- panel.handleInput('\x1bOQ'); // F2
- // First preference is defaultProvider; Enter opens its native text editor.
- panel.handleInput('\r');for(const character of 'wasd-provider')panel.handleInput(character);panel.handleInput('\r');assert.equal(controller.show().preferences.defaultProvider.value,'wasd-provider');assert.match(panel.render(120).join('\n'),/^Settings/);
 });
 test('Reading launcher actually loads native tools and /config with isolated SDK state',async t=>{
  const {env}=fixture(t),launch=runtimeLaunch(['--reading'],env);

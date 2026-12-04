@@ -8,9 +8,7 @@ import { spawnSync } from 'node:child_process';
 import { Value } from 'typebox/value';
 import { SettingsManager } from 'generation-harness-core';
 import { configuration } from '../scripts/configuration.mjs';
-import { configurationPanel, openConfiguration } from '../scripts/configuration-ui.mjs';
 import { harnessRoot } from '../scripts/runtime.mjs';
-import { VirtualTerminal } from '../packages/tui/test/virtual-terminal.ts';
 function fixture(t) {
   const root=mkdtempSync(join(tmpdir(),'harness-config-'));t.after(()=>rmSync(root,{recursive:true,force:true}));
   mkdirSync(join(root,'.generation'));const env={GENERATION_HARNESS_RUNTIME_DIR:join(root,'runtime'),PI_CODING_AGENT_DIR:join(root,'host-pi')};
@@ -62,21 +60,6 @@ test('CLI is safe without TTY and supports isolated user edits, paths and valida
   for(const args of [['--show'],['--paths'],['--validate'],['--scope','user','--unset','defaultProvider'],['--help']]) {result=run(args);assert.equal(result.status,0,result.stderr);assert.doesNotMatch(result.stdout,/DO NOT READ|DO NOT DISCOVER/);}
   for(const args of [['--set','defaultModel'],['--scope','host'],['--show','--validate'],['config']]) assert.equal(run(args).status,1);
   assert.equal(existsSync(join(root,'host-pi')),false);
-});
-test('native settings-list panel supports enum and text edits without a session',t=>{
-  const {controller}=fixture(t);controller.update('defaultThinkingLevel','medium');let closed=false;
-  const panel=configurationPanel(controller,{onClose:()=>{closed=true;}});
-  panel.selectItem('defaultThinkingLevel');panel.handleInput('\r');assert.equal(controller.show().preferences.defaultThinkingLevel.value,'high');
-  panel.selectItem('defaultProvider');panel.handleInput('\r');panel.handleInput('test-provider');panel.handleInput('\r');assert.equal(controller.show().preferences.defaultProvider.value,'test-provider');
-  for(const width of [40,80,120]) assert.ok(panel.render(width).length>0);
-  panel.handleInput('\x1b');assert.equal(closed,true);
-});
-test('standalone native TUI starts and exits with a virtual terminal, no model runtime',async t=>{
-  const {controller}=fixture(t),terminal=new VirtualTerminal(100,30);
-  const opening=openConfiguration(controller,{terminal,view:'settings'});await terminal.waitForRender();
-  assert.match(terminal.getViewport().join('\n'),/Configuration \(project\)/);
-  terminal.sendInput('\x1b');await opening;
-  assert.equal(existsSync(controller.paths.models),false);
 });
 test('model credentials storage and persistence: set-key, unset-key, and project isolation',t=>{
   const {controller,root,env}=fixture(t);

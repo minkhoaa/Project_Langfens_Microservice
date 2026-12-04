@@ -101,6 +101,6 @@ export function verifyBackendEvidence(ref: BackendEvidenceReference | undefined,
   load('stdout'); load('stderr');
   const summary = inspectAttemptTrx(load('trx'));
   need(summary.start >= start - 5000 && summary.finish <= finish + 5000, 'BACKEND_TRX_STALE');
-  need(typeof r.sdkVersion === 'string' && /^10\./.test(r.sdkVersion), 'BACKEND_SDK_MISSING');
+  need(typeof r.sdkVersion === 'string' && /^(?:10|11)\./.test(r.sdkVersion), 'BACKEND_SDK_MISSING');
   return summary;
 }

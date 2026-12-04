@@ -1,14 +1,31 @@
+import { accessSync, constants } from "node:fs";
 import { createInterface } from "node:readline";
 import type { AgentTool } from "generation-agent-core";
 import { spawn } from "child_process";
 import path from "path";
 import { type Static, Type } from "typebox";
-import { ensureTool } from "../../utils/tools-manager.ts";
 import type { ExtensionContext, ToolDefinition } from "../extensions/types.ts";
 import { pathExists, resolveToCwd } from "./path-utils.ts";
-import { findRenderers } from "./renderers/find.ts";
 import { wrapToolDefinition } from "./tool-definition-wrapper.ts";
 import { DEFAULT_MAX_BYTES, formatSize, type TruncationResult, truncateHead } from "./truncate.ts";
+
+// ponytail: local PATH lookup only (no runtime binary downloads from GitHub)
+function findLocalBinary(names: readonly string[]): string | undefined {
+	const dirs = (process.env.PATH ?? "").split(path.delimiter).filter(Boolean);
+	const exts = process.platform === "win32" ? [".exe", ".cmd", ".bat", ""] : [""];
+	for (const dir of dirs) {
+		for (const name of names) {
+			for (const ext of exts) {
+				const candidate = path.join(dir, name + ext);
+				try {
+					accessSync(candidate, constants.X_OK);
+					return candidate;
+				} catch {}
+			}
+		}
+	}
+	return undefined;
+}
 
 /** Relativize a find result against the search root and normalize it to posix separators. */
 export function relativizeFindResultPath(
@@ -168,14 +185,14 @@ export function createFindToolDefinition(
 							return;
 						}
 
-						// Default implementation uses fd.
-						const fdPath = await ensureTool("fd");
+						// Default implementation uses local fd on PATH.
+						const fdPath = findLocalBinary(["fd", "fdfind"]);
 						if (signal?.aborted) {
 							settle(() => reject(new Error("Operation aborted")));
 							return;
 						}
 						if (!fdPath) {
-							settle(() => reject(new Error("fd is not available and could not be downloaded")));
+							settle(() => reject(new Error("fd is not installed on PATH")));
 							return;
 						}
 
@@ -183,8 +200,7 @@ export function createFindToolDefinition(
 
 						// fd normally ignores .gitignore outside git repos, so keep --no-require-git
 						// there. Inside repos, use fd's default git-aware behavior so parent
-						// .gitignore rules stop at nested repo boundaries:
-						// https://github.com/earendil-works/pi/issues/5960
+						// .gitignore rules stop at nested repo boundaries.
 						let insideGitRepo = false;
 						for (let current = searchPath; ; ) {
 							if (await pathExists(path.join(current, ".git"))) {
@@ -309,7 +325,6 @@ export function createFindToolDefinition(
 				})();
 			});
 		},
-		...findRenderers,
 	};
 }
 

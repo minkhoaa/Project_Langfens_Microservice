@@ -43,27 +43,12 @@ import type {
 	TranscriptContext,
 	Usage,
 } from "generation-ai";
-import type {
-	AutocompleteItem,
-	AutocompleteProvider,
-	Component,
-	EditorComponent,
-	EditorTheme,
-	KeyId,
-	OverlayHandle,
-	OverlayOptions,
-	TUI,
-} from "generation-tui";
 import type { Static, TSchema } from "typebox";
-import type { Theme } from "../../modes/interactive/theme/theme.ts";
 import type { BashResult } from "../bash-executor.ts";
 import type { CacheWarmingDecisionEvent, CacheWarmingDecisionEventResult } from "../cache-warmer.ts";
 import type { CompactionPreparation, CompactionResult } from "../compaction/index.ts";
 import type { EventBus } from "../event-bus.ts";
 import type { ExecOptions, ExecResult } from "../exec.ts";
-import type { ReadonlyFooterDataProvider } from "../footer-data-provider.ts";
-import type { KeybindingsManager } from "../keybindings.ts";
-import type { McpServerConfig, McpServerRegistry, RegisteredMcpServer } from "../mcp-servers.ts";
 import type { CustomMessage } from "../messages.ts";
 import type { ModelRegistry } from "../model-registry.ts";
 import type { ScopedModel } from "../model-resolver.ts";
@@ -78,7 +63,6 @@ import type {
 	SessionManager,
 } from "../session-manager.ts";
 import type { Settings } from "../settings-manager.ts";
-import type { SlashCommandInfo } from "../slash-commands.ts";
 import type { SourceInfo } from "../source-info.ts";
 import type { BuildSystemPromptOptions, NormalizedBuildSystemPromptOptions } from "../system-prompt.ts";
 import type { BashOperations } from "../tools/bash.ts";
@@ -93,8 +77,6 @@ import type {
 	GrepToolInput,
 	LsToolDetails,
 	LsToolInput,
-	PowerShellToolDetails,
-	PowerShellToolInput,
 	ReadToolDetails,
 	ReadToolInput,
 	WriteToolInput,
@@ -104,7 +86,57 @@ import type { ModelRoute, ModelRouteRequest, VirtualModelDefinition } from "../v
 export type { ExecOptions, ExecResult } from "../exec.ts";
 export type { BuildSystemPromptOptions, NormalizedBuildSystemPromptOptions } from "../system-prompt.ts";
 export type { AgentToolResult, AgentToolUpdateCallback, ToolExecutionMode };
-export type { AppKeybinding, KeybindingsManager } from "../keybindings.ts";
+
+// ponytail: minimal headless structural types replacing removed TUI/keybindings/slash-commands modules
+export type KeyId = string;
+export type AppKeybinding = string;
+export type KeybindingsConfig = Partial<Record<string, KeyId | KeyId[]>>;
+export interface KeybindingsManager {
+	matches(data: string, action: AppKeybinding): boolean;
+	getKeys(action: AppKeybinding): KeyId[];
+	getEffectiveConfig(): KeybindingsConfig;
+}
+export interface Theme {
+	readonly name?: string;
+	fg(color: string, text: string): string;
+	bg(color: string, text: string): string;
+	bold(text: string): string;
+	italic(text: string): string;
+	underline(text: string): string;
+	dim(text: string): string;
+}
+export const noopTheme: Theme = {
+	fg: (_color, text) => text,
+	bg: (_color, text) => text,
+	bold: (text) => text,
+	italic: (text) => text,
+	underline: (text) => text,
+	dim: (text) => text,
+};
+export interface Component {
+	render(width: number): string[];
+	invalidate?(): void;
+	handleInput?(data: string): void;
+}
+export type TUI = Record<string, unknown>;
+export type EditorTheme = Record<string, unknown>;
+export type EditorComponent = Component;
+export type AutocompleteItem = { value: string; label: string; description?: string };
+export type AutocompleteProvider = Record<string, unknown>;
+export type OverlayHandle = { hide(): void; setHidden(hidden: boolean): void; isHidden(): boolean };
+export type OverlayOptions = Record<string, unknown>;
+export interface ReadonlyFooterDataProvider {
+	getGitBranch(): string | null;
+	getExtensionStatuses(): ReadonlyMap<string, string>;
+	onBranchChange(callback: () => void): () => void;
+}
+export type SlashCommandSource = "extension" | "prompt" | "skill";
+export interface SlashCommandInfo {
+	name: string;
+	description?: string;
+	source: SlashCommandSource;
+	sourceInfo: SourceInfo;
+}
 
 // ============================================================================
 // UI Context
@@ -740,18 +772,6 @@ export interface ResourcesDiscoverResult {
 	themePaths?: string[];
 }
 
-/**
- * Fired when an extension registers or unregisters an MCP server after the extensions are bound
- * (see {@link ExtensionAPI.registerMcpServer}). Servers registered while extensions load are read
- * with `pi.getMcpServers()` on `session_start`. Handling this event marks an extension as the one
- * that connects registered servers.
- */
-export interface McpServersChangeEvent {
-	type: "mcp_servers_change";
-	/** Every registered server after the change. */
-	servers: RegisteredMcpServer[];
-}
-
 // ============================================================================
 // Session Events
 // ============================================================================
@@ -1212,11 +1232,6 @@ export interface BashToolCallEvent extends ToolCallEventBase {
 	input: BashToolInput;
 }
 
-export interface PowerShellToolCallEvent extends ToolCallEventBase {
-	toolName: "powershell";
-	input: PowerShellToolInput;
-}
-
 export interface ReadToolCallEvent extends ToolCallEventBase {
 	toolName: "read";
 	input: ReadToolInput;
@@ -1260,7 +1275,6 @@ export interface CustomToolCallEvent extends ToolCallEventBase {
  */
 export type ToolCallEvent =
 	| BashToolCallEvent
-	| PowerShellToolCallEvent
 	| ReadToolCallEvent
 	| EditToolCallEvent
 	| WriteToolCallEvent
@@ -1290,11 +1304,6 @@ interface ToolResultEventBase {
 export interface BashToolResultEvent extends ToolResultEventBase {
 	toolName: "bash";
 	details: BashToolDetails | undefined;
-}
-
-export interface PowerShellToolResultEvent extends ToolResultEventBase {
-	toolName: "powershell";
-	details: PowerShellToolDetails | undefined;
 }
 
 export interface ReadToolResultEvent extends ToolResultEventBase {
@@ -1335,7 +1344,6 @@ export interface CustomToolResultEvent extends ToolResultEventBase {
 /** Fired after a tool executes. Can modify result. */
 export type ToolResultEvent =
 	| BashToolResultEvent
-	| PowerShellToolResultEvent
 	| ReadToolResultEvent
 	| EditToolResultEvent
 	| WriteToolResultEvent
@@ -1347,9 +1355,6 @@ export type ToolResultEvent =
 // Type guards for ToolResultEvent
 export function isBashToolResult(e: ToolResultEvent): e is BashToolResultEvent {
 	return e.toolName === "bash";
-}
-export function isPowerShellToolResult(e: ToolResultEvent): e is PowerShellToolResultEvent {
-	return e.toolName === "powershell";
 }
 export function isReadToolResult(e: ToolResultEvent): e is ReadToolResultEvent {
 	return e.toolName === "read";
@@ -1391,7 +1396,6 @@ export function isLsToolResult(e: ToolResultEvent): e is LsToolResultEvent {
  * CustomToolCallEvent.toolName is `string` which overlaps with all literals.
  */
 export function isToolCallEventType(toolName: "bash", event: ToolCallEvent): event is BashToolCallEvent;
-export function isToolCallEventType(toolName: "powershell", event: ToolCallEvent): event is PowerShellToolCallEvent;
 export function isToolCallEventType(toolName: "read", event: ToolCallEvent): event is ReadToolCallEvent;
 export function isToolCallEventType(toolName: "edit", event: ToolCallEvent): event is EditToolCallEvent;
 export function isToolCallEventType(toolName: "write", event: ToolCallEvent): event is WriteToolCallEvent;
@@ -1410,7 +1414,6 @@ export function isToolCallEventType(toolName: string, event: ToolCallEvent): boo
 export type ExtensionEvent =
 	| ProjectTrustEvent
 	| ResourcesDiscoverEvent
-	| McpServersChangeEvent
 	| SessionEvent
 	| ContextEvent
 	| ContextWithSystemEvent
@@ -1621,7 +1624,6 @@ export interface ExtensionAPI {
 	on(event: "session_compact", handler: ExtensionHandler<SessionCompactEvent>): () => void;
 	on(event: "session_compact_failed", handler: ExtensionHandler<SessionCompactFailedEvent>): () => void;
 	on(event: "session_shutdown", handler: ExtensionHandler<SessionShutdownEvent>): () => void;
-	on(event: "mcp_servers_change", handler: ExtensionHandler<McpServersChangeEvent>): () => void;
 	on(
 		event: "session_before_tree",
 		handler: ExtensionHandler<SessionBeforeTreeEvent, SessionBeforeTreeResult>,
@@ -1877,32 +1879,6 @@ export interface ExtensionAPI {
 	 * pi.unregisterProvider("my-proxy");
 	 */
 	unregisterProvider(name: string): void;
-
-	// =========================================================================
-	// MCP Servers
-	// =========================================================================
-
-	/**
-	 * Register an MCP server for this session, with the same config as an `mcpServers` entry in
-	 * `mcp.json`. The server connects next to the configured servers: on `session_start` when
-	 * registered during extension load, right away when registered later. Registering a name again
-	 * replaces the extension's earlier registration.
-	 *
-	 * The registration is not saved; register again on every load. A server of the same name in
-	 * `mcp.json` takes precedence. Throws for invalid configs and for names another extension
-	 * registered. When no loaded extension handles MCP servers (for example because another MCP
-	 * extension replaced the built-in one), the registration is reported as an extension error.
-	 *
-	 * @example
-	 * pi.registerMcpServer("jira", { url: "https://mcp.example.com/jira" });
-	 */
-	registerMcpServer(name: string, config: McpServerConfig): void;
-
-	/** Remove an MCP server this extension registered and close its connection. */
-	unregisterMcpServer(name: string): void;
-
-	/** Every MCP server registered by extensions. For extensions that connect MCP servers. */
-	getMcpServers(): RegisteredMcpServer[];
 
 	/**
 	 * Register a virtual model: a selectable catalog entry that routes each request to a physical
@@ -2160,7 +2136,7 @@ export interface ExtensionRuntimeState {
 	flagValues: Map<string, boolean | string>;
 	/** Legacy provider-config registrations queued during extension loading, processed when runner binds. */
 	pendingProviderRegistrations: Array<{ name: string; config: ProviderConfig; extensionPath: string }>;
-	/** Native pi-ai provider registrations queued during extension loading, processed when runner binds. */
+	/** Native generation-ai provider registrations queued during extension loading, processed when runner binds. */
 	pendingNativeProviderRegistrations: Array<{ provider: Provider; extensionPath: string }>;
 	/** Virtual model registrations queued during extension loading, processed when runner binds. */
 	pendingVirtualModelRegistrations: Array<{ definition: VirtualModelDefinition; extensionPath: string }>;
@@ -2181,8 +2157,6 @@ export interface ExtensionRuntimeState {
 	registerProvider: (name: string, config: ProviderConfig, extensionPath?: string) => void;
 	registerNativeProvider: (provider: Provider, extensionPath?: string) => void;
 	unregisterProvider: (name: string, extensionPath?: string) => void;
-	/** Servers registered with `pi.registerMcpServer()`. */
-	mcpServers: McpServerRegistry;
 	registerVirtualModel: (definition: VirtualModelDefinition, extensionPath?: string) => void;
 	unregisterVirtualModel: (provider: string, id: string) => void;
 }

@@ -47,14 +47,11 @@ export function getPromptCacheTtlMs(model: Model<Api>, options: SimpleStreamOpti
 
 /**
  * Whether replaying the request with a one-token output cap leaves its cache
- * entry untouched. Anthropic's budget-based thinking (Claude models without
- * adaptive thinking) derives `budget_tokens` from `max_tokens`; the replay
- * would get a different budget, which Anthropic keys the message cache on,
- * and the model could still think for thousands of tokens.
+ * entry untouched. All retained APIs (`openai-codex-responses`, `openai-completions`)
+ * are replayable.
  */
-export function isReplayable(model: Model<Api>, options: SimpleStreamOptions | undefined): boolean {
-	if (!options?.reasoning || model.api !== "anthropic-messages") return true;
-	return (model as Model<"anthropic-messages">).compat?.forceAdaptiveThinking === true;
+export function isReplayable(_model: Model<Api>, _options: SimpleStreamOptions | undefined): boolean {
+	return true;
 }
 
 /** Prompt size of the most recent real request on the branch, as reported by the provider. */
@@ -106,7 +103,7 @@ export interface CacheWarmingDecision {
 }
 
 /**
- * Fired before each refresh with pi's decision filled in. Everything else an
+ * Fired before each refresh with the harness's decision filled in. Everything else an
  * extension might want (model, idle state, context size) is on the context.
  */
 export interface CacheWarmingDecisionEvent
@@ -165,7 +162,7 @@ export class CacheWarmer {
 	private readonly models: Pick<ModelRuntime, "streamSimple">;
 	private readonly sessionManager: Pick<SessionManager, "appendUsage" | "getBranch">;
 	private readonly getMode: () => CacheWarmingMode;
-	/** Lets extensions override `event.action`; failures fall back to pi's decision. */
+	/** Lets extensions override `event.action`; failures fall back to the harness's decision. */
 	private readonly decide: (event: CacheWarmingDecisionEvent) => Promise<CacheWarmingAction>;
 	/** Called with the persisted usage entry after each successful refresh. */
 	onWarmed?: (entry: UsageEntry) => void;
@@ -313,7 +310,7 @@ export class CacheWarmer {
 				action,
 			});
 		} catch {
-			// Extension failures fall back to pi's own decision.
+			// Extension failures fall back to the harness's own decision.
 		}
 		if (!this.validateRun(run) || this.refreshDeadlineMissed(run)) return;
 		const extensionOverride = action !== decision.action;
@@ -432,7 +429,7 @@ function formatCacheWarmingDecisionTime(nextWarmAt: number | undefined, now: num
 /** One-line status for `/session`. */
 export function formatCacheWarmingStatus(status: CacheWarmingStatus, now = Date.now()): string {
 	const decision = status.decision;
-	// A decision is attached once pi (or an extension) acted on it; "inactive"
+	// A decision is attached once the harness (or an extension) acted on it; "inactive"
 	// without one never got that far.
 	if (!decision || (status.state === "inactive" && !decision.economicsAvailable && !status.extensionOverride)) {
 		return `Inactive (${status.reason ?? "unknown reason"})`;

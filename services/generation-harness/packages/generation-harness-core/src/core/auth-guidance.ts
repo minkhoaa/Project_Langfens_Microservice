@@ -4,7 +4,7 @@ const UNKNOWN_PROVIDER = "unknown";
 
 export function getProviderLoginHelp(): string {
 	return [
-		"Use /login to log into a provider via OAuth or API key, or set provider environment variables.",
+		"Run `npm run config -- --login openai-codex` (OAuth) or `npm run config -- --set-key groq <KEY>` (or set GROQ_API_KEY).",
 		`See Provider & Model Configuration in: ${getReadmePath()}`,
 	].join("\n");
 }
@@ -14,7 +14,7 @@ export function formatNoModelsAvailableMessage(): string {
 }
 
 export function formatNoModelSelectedMessage(): string {
-	return `No model selected.\n\n${getProviderLoginHelp()}\n\nThen use /model to select a model.`;
+	return `No model selected.\n\n${getProviderLoginHelp()}\n\nThen pass --provider and --model (or set defaultProvider / defaultModel via config).`;
 }
 
 export function formatNoApiKeyFoundMessage(provider: string): string {

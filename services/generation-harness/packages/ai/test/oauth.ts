@@ -1,7 +1,7 @@
 /**
  * Test helper for API keys in tests.
  *
- * All global auth discovery (~/.pi/agent/auth.json or homedir) is strictly prohibited
+ * All global auth discovery (host credential files or homedir) is strictly prohibited
  * to ensure offline isolation and avoid credential leakage or token consumption.
  * Tests use local in-memory mock fixtures only.
  */

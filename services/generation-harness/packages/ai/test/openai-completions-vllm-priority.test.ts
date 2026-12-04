@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { stream as streamOpenAICompletions } from "../src/api/openai-completions.ts";
-import { getModel, normalizeContext } from "../src/compat.ts";
+import { normalizeContext } from "../src/compat.ts";
 import type { Model } from "../src/types.ts";
 
 interface CapturedCompletionsPayload {
@@ -51,10 +51,17 @@ vi.mock("openai", () => {
 });
 
 function createModel(overrides: Partial<Model<"openai-completions">> = {}): Model<"openai-completions"> {
-	const { compat: _compat, ...baseModel } = getModel("openai", "gpt-4o-mini");
 	return {
-		...(baseModel as Omit<Model<"openai-completions">, "api">),
+		id: "test-model",
+		name: "Test Model",
 		api: "openai-completions",
+		provider: "groq",
+		baseUrl: "https://api.groq.com/openai/v1",
+		reasoning: false,
+		input: ["text"],
+		cost: { input: 0, output: 0, cacheRead: 0, cacheWrite: 0 },
+		contextWindow: 128000,
+		maxTokens: 16384,
 		...overrides,
 	};
 }

@@ -2,9 +2,7 @@ import { pathToFileURL } from "node:url";
 
 let aliases = {};
 let nativeRunner = false;
-const redirected = new Set([
-	"generation-tui",
-]);
+const redirected = new Set();
 
 export function initialize(data) {
 	aliases = data?.aliases ?? {};

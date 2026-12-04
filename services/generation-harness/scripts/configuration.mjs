@@ -83,19 +83,7 @@ export function configuration({root=harnessRoot,env=process.env,scope='user'}={}
   }
 
   const KNOWN_ENV_PROVIDERS = [
-    { key: 'OPENAI_API_KEY', provider: 'openai' },
-    { key: 'ANTHROPIC_API_KEY', provider: 'anthropic' },
-    { key: 'GEMINI_API_KEY', provider: 'google' },
-    { key: 'MINIMAX_API_KEY', provider: 'minimax' },
-    { key: 'MISTRAL_API_KEY', provider: 'mistral' },
     { key: 'GROQ_API_KEY', provider: 'groq' },
-    { key: 'DEEPSEEK_API_KEY', provider: 'deepseek' },
-    { key: 'COHERE_API_KEY', provider: 'cohere' },
-    { key: 'ANTHROPIC_AUTH_TOKEN', provider: 'anthropic' },
-    { key: 'OPENROUTER_API_KEY', provider: 'openrouter' },
-    { key: 'XAI_API_KEY', provider: 'xai' },
-    { key: 'AZURE_OPENAI_API_KEY', provider: 'azure-openai' },
-    { key: 'LANGFENS_LLM_API_KEY', provider: 'custom-compatible-provider' },
   ];
 
   function getEnvironmentProviders() {

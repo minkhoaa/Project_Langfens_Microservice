@@ -9,7 +9,6 @@ import { PassThrough } from 'node:stream';
 import { pathToFileURL } from 'node:url';
 import { configuration } from '../scripts/configuration.mjs';
 import { loginProvider, openProviderLogin } from '../scripts/configuration-login.mjs';
-import { resourceConfigurationPanel } from '../scripts/configuration-resources-ui.mjs';
 import { harnessRoot } from '../scripts/runtime.mjs';
 
 const credential = { type: 'oauth', access: 'SYNTHETIC_ACCESS', refresh: 'SYNTHETIC_REFRESH', expires: Date.now() + 3600000, accountId: 'fixture-account' };
@@ -172,14 +171,4 @@ test('CLI login validates arguments, rejects non-TTY; help, creds and logout rem
   assert.doesNotMatch(result.stdout, /SYNTHETIC_/);
   assert.equal(run(['--logout', 'openai-codex']).status, 0);
   assert.deepEqual(controller.getAuthProviders(), []);
-});
-
-test('configuration credential card exposes native TUI and standalone Codex login commands', async t => {
-  const { controller } = fixture(t);
-  const catalog = { global: {}, project: {}, packages: [], launcher: [] };
-  const panel = await resourceConfigurationPanel(controller, { inspect: async () => catalog });
-  panel.handleInput('\x1bOQ'); // F2
-  const text = panel.render(140).join('\n');
-  assert.match(text, /\/login openai-codex/);
-  assert.match(text, /npm run config -- --login openai-codex/);
 });

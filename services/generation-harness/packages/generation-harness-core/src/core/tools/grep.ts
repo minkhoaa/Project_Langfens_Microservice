@@ -1,13 +1,12 @@
+import { accessSync, constants } from "node:fs";
 import { readFile as fsReadFile, stat as fsStat } from "node:fs/promises";
 import { createInterface } from "node:readline";
 import type { AgentTool } from "generation-agent-core";
 import { spawn } from "child_process";
 import path from "path";
 import { type Static, Type } from "typebox";
-import { ensureTool } from "../../utils/tools-manager.ts";
 import type { ExtensionContext, ToolDefinition } from "../extensions/types.ts";
 import { resolveToCwd } from "./path-utils.ts";
-import { grepRenderers } from "./renderers/grep.ts";
 import { wrapToolDefinition } from "./tool-definition-wrapper.ts";
 import {
 	DEFAULT_MAX_BYTES,
@@ -17,6 +16,24 @@ import {
 	truncateHead,
 	truncateLine,
 } from "./truncate.ts";
+
+// ponytail: local PATH lookup only (no runtime binary downloads from GitHub)
+function findLocalBinary(names: readonly string[]): string | undefined {
+	const dirs = (process.env.PATH ?? "").split(path.delimiter).filter(Boolean);
+	const exts = process.platform === "win32" ? [".exe", ".cmd", ".bat", ""] : [""];
+	for (const dir of dirs) {
+		for (const name of names) {
+			for (const ext of exts) {
+				const candidate = path.join(dir, name + ext);
+				try {
+					accessSync(candidate, constants.X_OK);
+					return candidate;
+				} catch {}
+			}
+		}
+	}
+	return undefined;
+}
 
 const grepSchema = Type.Object({
 	pattern: Type.String({ description: "Search pattern (regex or literal string)" }),
@@ -116,9 +133,9 @@ export function createGrepToolDefinition(
 
 				(async () => {
 					try {
-						const rgPath = await ensureTool("rg");
+						const rgPath = findLocalBinary(["rg"]);
 						if (!rgPath) {
-							settle(() => reject(new Error("ripgrep (rg) is not available and could not be downloaded")));
+							settle(() => reject(new Error("ripgrep (rg) is not installed on PATH")));
 							return;
 						}
 
@@ -316,7 +333,6 @@ export function createGrepToolDefinition(
 				})();
 			});
 		},
-		...grepRenderers,
 	};
 }
 

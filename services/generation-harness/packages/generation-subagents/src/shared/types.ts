@@ -6,7 +6,7 @@ import * as os from "node:os";
 import { resolveRuntimePaths } from "generation-harness-core/runtime";
 import * as path from "node:path";
 import type { Message } from "generation-ai";
-import type { SubagentDelegationProviderDiagnostics } from "../api/delegation.ts";
+import type { SubagentDelegationProviderDiagnostics } from "./provider-diagnostics.ts";
 import type { AgentConfig } from "../agents/agents.ts";
 import type { FSWatcher } from "node:fs";
 import type { ExtensionContext } from "generation-harness-core";
@@ -2620,8 +2620,6 @@ export interface RunSyncOptions {
 	modelResponseAliases?: Record<string, string[]>;
 	/** Current parent-session provider to prefer for ambiguous bare model ids */
 	preferredModelProvider?: string;
-	/** Parent Pi event host used to snapshot runtime-registered MCP servers before child launch. */
-	runtimeSnapshotHost?: import("../runs/shared/mcp-direct-tool-allowlist.ts").McpRuntimeSnapshotHost;
 	/** Optional subagent model-scope enforcement. */
 	modelScope?: ModelScopeRule | ModelScopeRule[];
 	/** Skills to make available (overrides agent default if provided) */
@@ -2643,8 +2641,6 @@ export interface RunSyncOptions {
 	};
 	/** Private live callback for the exact child prompt after runtime acceptance injection. */
 	onEffectivePrompt?: (prompt: string) => void;
-	/** Internal lifecycle hook for the observer shared across retries of one logical child. */
-	onOrcaProgressTabCreated?: (tab: import("../runs/shared/orca-progress-tabs.ts").OrcaProgressTab) => void;
 }
 
 export type IntercomBridgeMode = "off" | "fork-only" | "always";
@@ -2707,11 +2703,6 @@ export const FLEET_KEYBINDING_ACTIONS = [
 
 export type FleetKeybindingAction = typeof FLEET_KEYBINDING_ACTIONS[number];
 export type FleetKeybindingsConfig = Partial<Record<FleetKeybindingAction, string[]>>;
-
-export interface OrcaProgressTabsConfig {
-	/** Create one Orca observer tab per top-level subagent call. Experimental and opt-in. */
-	enabled?: boolean;
-}
 
 export interface MainWindowRendererConfig {
 	/** Unit of horizontal space in main chat subagent call/result rows. Omit to preserve current spacing. Set 0 for no extra padding. */
@@ -2776,8 +2767,6 @@ export interface ExtensionConfig {
 	inlineToolDisplay?: InlineToolDisplay;
 	/** Density controls for the main chat subagent call/result renderer. */
 	mainWindowRenderer?: MainWindowRendererConfig;
-	/** Experimental observer: mirror each native subagent's progress into a new Orca tab. */
-	orcaProgressTabs?: OrcaProgressTabsConfig;
 	forceTopLevelAsync?: boolean;
 	waitTool?: WaitToolConfig;
 	defaultSessionDir?: string;

@@ -40,12 +40,6 @@ assert.equal(typeof ai.createProvider, "function", "generation-ai must export cr
 const aiCompat = await import("generation-ai/compat");
 assert.equal(typeof aiCompat.getModel, "function", "generation-ai/compat must export getModel");
 
-const tui = await import("generation-tui");
-assert.equal(typeof tui.ProcessTerminal, "function", "generation-tui must export ProcessTerminal");
-assert.equal(typeof tui.TuiAltScreen, "function", "generation-tui must export TuiAltScreen");
-assert.equal(typeof tui.TuiMainScreen, "function", "generation-tui must export TuiMainScreen");
-assert.equal(typeof tui.Editor, "function", "generation-tui must export Editor");
-
 const harnessCore = await import("generation-harness-core");
 assert.equal(typeof harnessCore.createAgentSession, "function", "generation-harness-core must export createAgentSession");
 assert.equal(typeof harnessCore.SessionManager.inMemory, "function", "generation-harness-core must export SessionManager.inMemory");
@@ -66,8 +60,6 @@ const subpathRpc = await import("generation-harness-core/rpc");
 assert.equal(typeof subpathRpc.RpcClient, "function");
 const subpathTools = await import("generation-harness-core/tools");
 assert.deepEqual([...subpathTools.allToolNames].sort(), ["bash", "edit", "read", "write"]);
-const subpathTui = await import("generation-harness-core/tui");
-assert.equal(typeof subpathTui.ProcessTerminal, "function");
 const subpathRuntime = await import("generation-harness-core/runtime");
 assert.equal(typeof subpathRuntime.resolveRuntimePaths, "function");
 

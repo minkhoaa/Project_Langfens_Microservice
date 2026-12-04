@@ -42,9 +42,6 @@ export interface ClientIdentityTarget {
 	readonly baseUrl: string;
 }
 
-const NVIDIA_NIM_HOST = "integrate.api.nvidia.com";
-const OPENCODE_HOST = "opencode.ai";
-
 /** Merge identities field by field; later sources win and undefined fields are skipped. */
 export function mergeClientIdentity(...sources: (ClientIdentity | undefined)[]): ClientIdentity | undefined {
 	let merged: ClientIdentity | undefined;
@@ -80,57 +77,9 @@ export function formatUserAgent(identity?: ClientIdentity): string {
 	return runtime ? `${product} (${process.platform}; ${runtime}; ${process.arch})` : `${product} (browser)`;
 }
 
-function matchesHost(baseUrl: string, expectedHost: string): boolean {
-	try {
-		return new URL(baseUrl).hostname === expectedHost;
-	} catch {
-		return false;
-	}
-}
-
-function isOpenRouter(target: ClientIdentityTarget): boolean {
-	return target.provider === "openrouter" || target.baseUrl.includes("openrouter.ai");
-}
-
-function isNvidiaNim(target: ClientIdentityTarget): boolean {
-	return target.provider === "nvidia" || matchesHost(target.baseUrl, NVIDIA_NIM_HOST);
-}
-
-function isOpenCode(target: ClientIdentityTarget): boolean {
-	return (
-		target.provider === "opencode" || target.provider === "opencode-go" || matchesHost(target.baseUrl, OPENCODE_HOST)
-	);
-}
-
 /** Provider attribution headers of an identity for a request target. Empty when attribution is off. */
-export function getAttributionHeaders(target: ClientIdentityTarget, identity?: ClientIdentity): Record<string, string> {
-	const attribution = identity?.attribution;
-	if (!attribution) return {};
-	const { name, url, categories } = attribution;
-	if (isOpenRouter(target)) {
-		return {
-			"HTTP-Referer": url,
-			"X-OpenRouter-Title": name,
-			...(categories === undefined || categories.length === 0
-				? {}
-				: { "X-OpenRouter-Categories": categories.join(",") }),
-		};
-	}
-	// NVIDIA expects a capitalized origin, such as `Generation`.
-	if (isNvidiaNim(target)) return { "X-BILLING-INVOKE-ORIGIN": name.charAt(0).toUpperCase() + name.slice(1) };
-	if (isOpenCode(target)) return { "x-opencode-client": name };
+export function getAttributionHeaders(_target: ClientIdentityTarget, _identity?: ClientIdentity): Record<string, string> {
 	return {};
-}
-
-/**
- * OpenCode's per-conversation routing header for requests to OpenCode, including custom providers pointing at it.
- * Undefined without a session or for other targets.
- */
-export function getOpenCodeSessionHeaders(
-	target: ClientIdentityTarget,
-	sessionId: string | undefined,
-): Record<string, string> | undefined {
-	return sessionId && isOpenCode(target) ? { "x-opencode-session": sessionId } : undefined;
 }
 
 /**

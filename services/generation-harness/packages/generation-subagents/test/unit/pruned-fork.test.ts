@@ -88,9 +88,8 @@ describe("pruned fork sessions", () => {
 			assert.ok(call);
 			assert.equal(call.model, model);
 			assert.ok(call.options);
-			assert.deepEqual(Object.keys(call.options).sort(), ["headers", "maxTokens", "sessionId", "signal"]);
+			assert.deepEqual(Object.keys(call.options).sort(), ["maxTokens", "sessionId", "signal"]);
 			assert.equal(call.options.sessionId, "parent-session");
-			assert.equal(call.options.headers?.["x-opencode-session"], "parent-session");
 			assert.equal(call.options.maxTokens, 4_096);
 			assert.equal(call.options.signal, controller.signal);
 			assert.match(call.context.systemPrompt ?? "", /Return strict JSON only/);

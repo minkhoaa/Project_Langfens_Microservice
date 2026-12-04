@@ -1,7 +1,5 @@
 import { existsSync, readFileSync } from "fs";
-import { createRequire } from "module";
 import { basename, dirname, join, resolve, sep } from "path";
-import { fileURLToPath } from "url";
 import { getCorePackageRoot, resolveRuntimePaths } from "./runtime-paths.ts";
 import { normalizePath } from "./utils/paths.ts";
 import { stripBom } from "./utils/text.ts";
@@ -9,9 +7,6 @@ import { stripBom } from "./utils/text.ts";
 // =============================================================================
 // Package Detection
 // =============================================================================
-
-const __filename = fileURLToPath(import.meta.url);
-const __dirname = dirname(__filename);
 
 /** Detect the esbuild-bundled Node.js distribution. */
 declare const GENERATION_HARNESS_BUNDLED_NODE: boolean;
@@ -71,27 +66,6 @@ export function getPackageDir(): string {
 	return getCorePackageRoot();
 }
 
-/**
- * Get path to built-in themes directory (shipped with package)
- * Resolves the theme assets alongside source or compiled package files.
- */
-export function getThemesDir(): string {
-	// Theme is in modes/interactive/theme/ relative to src/ or dist/
-	const packageDir = getPackageDir();
-	const srcOrDist = existsSync(join(packageDir, "src")) ? "src" : "dist";
-	return join(packageDir, srcOrDist, "modes", "interactive", "theme");
-}
-
-/**
- * Get path to HTML export template directory (shipped with package)
- * Resolves HTML export assets alongside source or compiled package files.
- */
-export function getExportTemplateDir(): string {
-	const packageDir = getPackageDir();
-	const srcOrDist = existsSync(join(packageDir, "src")) ? "src" : "dist";
-	return join(packageDir, srcOrDist, "core", "export-html");
-}
-
 /** Get path to package.json */
 export function getPackageJsonPath(): string {
 	return join(getPackageDir(), "package.json");
@@ -123,57 +97,6 @@ export function getExamplesPath(): string {
 /** Get path to CHANGELOG.md */
 export function getChangelogPath(): string {
 	return resolve(join(getPackageDir(), "CHANGELOG.md"));
-}
-
-/**
- * Get path to built-in interactive assets directory.
- * Resolves interactive assets alongside source or compiled package files.
- */
-export function getInteractiveAssetsDir(): string {
-	const packageDir = getPackageDir();
-	const srcOrDist = existsSync(join(packageDir, "src")) ? "src" : "dist";
-	return join(packageDir, srcOrDist, "modes", "interactive", "assets");
-}
-
-/** Get path to a bundled interactive asset */
-export function getBundledInteractiveAssetPath(name: string): string {
-	return join(getInteractiveAssetsDir(), name);
-}
-
-let quickJSWasmPath: string | undefined;
-
-/**
- * Get path to `quickjs-wasi/quickjs.wasm`, the VM that runs codemode scripts. Resolved once so the
- * compiled module cached per path keeps working after an update removes this install (#10439).
- */
-export function getQuickJSWasmPath(): string {
-	quickJSWasmPath ??= createRequire(import.meta.url).resolve("quickjs-wasi/quickjs.wasm");
-	return quickJSWasmPath;
-}
-
-/** Resolve the codemode worker entry for a release runtime. */
-export function resolveCodemodeWorkerSpecifier(
-	runtime: "bundled-node" | "unbundled",
-	moduleUrl: string,
-): string | URL | undefined {
-	if (runtime === "bundled-node") return new URL("./codemode-worker.js", moduleUrl);
-	return undefined;
-}
-
-let codemodeWorkerDataUrl: URL | undefined;
-
-/**
- * Get the codemode worker entry for the Node esbuild bundle, or undefined in unbundled builds.
- */
-export function getCodemodeWorkerSpecifier(): string | URL | undefined {
-	const runtime = isBundledNode ? "bundled-node" : "unbundled";
-	const specifier = resolveCodemodeWorkerSpecifier(runtime, import.meta.url);
-	if (runtime !== "bundled-node" || !(specifier instanceof URL)) return specifier;
-	// Spawn workers from an in-memory copy. An update replaces or deletes the file while this
-	// process keeps running (#10439). The bundle build keeps the worker free of relative imports
-	// and import.meta, so it runs from a data: URL.
-	codemodeWorkerDataUrl ??= new URL(`data:text/javascript;base64,${readFileSync(specifier).toString("base64")}`);
-	return codemodeWorkerDataUrl;
 }
 
 export type InstallChange = { kind: "updated"; version: string } | { kind: "removed" };
@@ -237,11 +160,6 @@ export function expandTildePath(path: string): string {
 	return normalizePath(path);
 }
 
-/** Get the share viewer URL for a gist ID. */
-export function getShareViewerUrl(gistId: string): string {
-	throw new Error("Session sharing is not supported by Langfens Harness.");
-}
-
 // =============================================================================
 // User Config Paths (~/.generation/agent/*)
 // =============================================================================
@@ -261,11 +179,6 @@ export function getStandaloneDiscoveryRoot(cwd: string): string | undefined {
 	const root = workspace ? resolve(workspace) : resolve(cwd);
 	const current = resolve(cwd);
 	return current === root || current.startsWith(`${root}${sep}`) ? root : current;
-}
-
-/** Get path to user's custom themes directory */
-export function getCustomThemesDir(): string {
-	return join(getAgentDir(), "themes");
 }
 
 /** Get path to models.json */

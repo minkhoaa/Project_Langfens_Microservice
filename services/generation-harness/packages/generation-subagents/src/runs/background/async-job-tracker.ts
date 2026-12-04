@@ -1,7 +1,6 @@
 import type { ExtensionAPI, ExtensionContext } from "generation-harness-core";
 import * as fs from "node:fs";
 import * as path from "node:path";
-import { renderWidget, widgetRenderKey } from "../../tui/render.ts";
 import { formatControlNoticeMessage } from "../shared/subagent-control.ts";
 import {
 	type AsyncJobState,
@@ -73,6 +72,10 @@ type ControlPayload = { event: ControlEvent; source: "async"; asyncDir: string; 
 const isTerminalJobStatus = (status: AsyncJobState["status"]): boolean =>
 	status === "complete" || status === "failed" || status === "partial" || status === "paused" || status === "rejected" || status === "stopped";
 
+function jobStateKey(job: AsyncJobState): string {
+	return `${job.status}|${job.updatedAt ?? ""}|${job.completedSteps ?? ""}|${job.runningSteps ?? ""}|${job.currentTool ?? ""}|${job.totalTokens ?? ""}|${job.nestedChildren?.length ?? 0}`;
+}
+
 function rememberFleetJob(state: SubagentState, job: AsyncJobState): void {
 	state.fleetJobs ??= new Map();
 	state.fleetJobs.set(job.asyncId, job);
@@ -116,12 +119,9 @@ export function createAsyncJobTracker(pi: Pick<ExtensionAPI, "events">, state: S
 			if (state.lastUiContext === cached) state.lastUiContext = null;
 		}, run);
 	};
-	const rerenderWidget = (ctx: ExtensionContext, jobs = Array.from(state.asyncJobs.values())) => {
+	const rerenderWidget = (_ctx: ExtensionContext, _jobs = Array.from(state.asyncJobs.values())) => {
 		options.onJobsChanged?.();
 		pi.events.emit(SUBAGENT_JOBS_CHANGED_EVENT, { version: 1 });
-		if (state.widgetsSuspended) return;
-		renderWidget(ctx, options.widgetEnabled === false ? [] : jobs, options.widgetCollapsed, options.widgetLayout);
-		(ctx.ui as { requestRender?: () => void }).requestRender?.();
 	};
 	const rerenderLastWidget = (jobs = Array.from(state.asyncJobs.values())) => {
 		withLastUiContext((ctx) => rerenderWidget(ctx, jobs));
@@ -134,15 +134,7 @@ export function createAsyncJobTracker(pi: Pick<ExtensionAPI, "events">, state: S
 		}, EVENT_REFRESH_DEBOUNCE_MS);
 		widgetRerenderTimer.unref?.();
 	};
-	const requestLastWidgetRender = () => {
-		if (options.widgetEnabled === false) return;
-		withLastUiContext((ctx) => {
-			if (state.widgetsSuspended) return;
-			const requestRender = (ctx.ui as { requestRender?: () => void }).requestRender;
-			if (requestRender) requestRender.call(ctx.ui);
-			else renderWidget(ctx, Array.from(state.asyncJobs.values()), options.widgetCollapsed, options.widgetLayout);
-		});
-	};
+	const requestLastWidgetRender = () => {};
 	const refreshWidget = (ctx: ExtensionContext) => rerenderWidget(ctx);
 	const restoredControlEventCursor = (asyncDir: string) => {
 		try {
@@ -440,8 +432,7 @@ export function createAsyncJobTracker(pi: Pick<ExtensionAPI, "events">, state: S
 	};
 
 	const refreshJob = (job: AsyncJobState): boolean => {
-		const widgetExpanded = withLastUiContext((ctx) => ctx.ui.getToolsExpanded?.() ?? false) ?? false;
-		const widgetStateBefore = widgetRenderKey(job, widgetExpanded);
+		const widgetStateBefore = jobStateKey(job);
 		let nestedRefreshFailed = false;
 		const refreshNestedProjection = () => {
 			try {
@@ -589,7 +580,7 @@ export function createAsyncJobTracker(pi: Pick<ExtensionAPI, "events">, state: S
 						scheduleCleanup(job.asyncId);
 					}
 				}
-				return widgetRenderKey(job, widgetExpanded) !== widgetStateBefore;
+				return jobStateKey(job) !== widgetStateBefore;
 			}
 			if (job.status === "queued") {
 				job.status = "running";
@@ -614,7 +605,7 @@ export function createAsyncJobTracker(pi: Pick<ExtensionAPI, "events">, state: S
 			rememberFleetJob(state, job);
 			if (!terminalPublications.get(job.asyncId)?.pending && !hasLiveNestedDescendants(job.nestedChildren) && !state.cleanupTimers.has(job.asyncId)) scheduleCleanup(job.asyncId);
 		}
-		return widgetRenderKey(job, widgetExpanded) !== widgetStateBefore;
+		return jobStateKey(job) !== widgetStateBefore;
 	};
 
 	const scheduleJobRefresh = (asyncId: string, delayMs = EVENT_REFRESH_DEBOUNCE_MS) => {

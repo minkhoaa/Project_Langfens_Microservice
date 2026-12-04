@@ -10,7 +10,6 @@ import { CacheWarmer } from "./cache-warmer.ts";
 import { getClientIdentity } from "./client-identity.ts";
 import { DEFAULT_THINKING_LEVEL } from "./defaults.ts";
 import type { ExtensionRunner, LoadExtensionsResult, SessionStartEvent, ToolDefinition } from "./extensions/index.ts";
-import { createToolNameMatcher } from "./mcp-servers.ts";
 import { convertToLlm } from "./messages.ts";
 import { findInitialModel } from "./model-resolver.ts";
 import { ModelRuntime } from "./model-runtime.ts";
@@ -32,17 +31,17 @@ import {
 	createFindTool,
 	createGrepTool,
 	createLsTool,
-	createPowerShellTool,
 	createReadOnlyTools,
 	createReadTool,
+	createToolNameMatcher,
 	createWriteTool,
 	withFileMutationQueue,
 } from "./tools/index.ts";
 import { getBranchSelection } from "./virtual-models.ts";
 
-// Preserve the pre-0.81 fallback for extensions that construct Agent instances
+// Preserve fallback for extensions that construct Agent instances
 // or invoke low-level agent loops without supplying streamFn. Agent core remains
-// provider-agnostic and does not import pi-ai/compat itself.
+// provider-agnostic and does not import generation-ai/compat itself.
 setDefaultStreamFn(streamSimple);
 
 export interface CreateAgentSessionOptions {
@@ -144,7 +143,6 @@ export {
 	createGrepTool,
 	createFindTool,
 	createLsTool,
-	createPowerShellTool,
 };
 
 // Helper Functions

@@ -11,7 +11,7 @@ import { ERROR_REPLY_TEXT_SEPARATOR } from "../runs/shared/model-resolution.ts";
 
 const DEFAULT_CONFIG_DIR_NAME = ".generation";
 const PI_CODING_AGENT_PACKAGE_NAME = "generation-harness-core";
-export const PI_CODING_AGENT_PACKAGE_ROOT_ENV = "GENERATION_SUBAGENTS_PI_CODING_AGENT_PACKAGE_ROOT";
+export const PI_CODING_AGENT_PACKAGE_ROOT_ENV = "GENERATION_SUBAGENTS_CORE_ROOT";
 export const PROMPT_REDACTED = "[prompt redacted]";
 export const SUBAGENT_STOPPED_MESSAGE = "Subagent stopped.";
 export const SUBAGENT_TIMED_OUT_MESSAGE = "Subagent timed out.";
@@ -92,7 +92,7 @@ export function getProjectConfigDir(projectRoot: string): string {
 }
 
 export function getAgentDir(): string {
-	const configured = process.env.GENERATION_HARNESS_AGENT_DIR || process.env.PI_CODING_AGENT_DIR;
+	const configured = process.env.GENERATION_HARNESS_AGENT_DIR;
 	const home = process.env.HOME || process.env.USERPROFILE || os.homedir();
 	if (configured === "~") return home;
 	if (configured?.startsWith("~/") || configured?.startsWith("~\\")) return path.join(home, configured.slice(2));

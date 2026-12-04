@@ -1,7 +1,6 @@
 import * as fs from "node:fs";
 import * as os from "node:os";
 import * as path from "node:path";
-import { Key } from "generation-tui";
 import { FLEET_KEYBINDING_ACTIONS, RUNNER_LAUNCHER_NAME_PATTERN, RUNNER_LAUNCHER_NAME_RULE, type ArtifactDirPreference, type ExtensionConfig } from "../shared/types.ts";
 import { validateMissionStoreConfig } from "../missions/store.ts";
 import { validateAuthorityPolicy } from "../policy/authority.ts";
@@ -21,7 +20,9 @@ const FLEET_KEYBINDING_ACTION_SET = new Set<string>(FLEET_KEYBINDING_ACTIONS);
 const KEY_MODIFIERS = new Set(["ctrl", "shift", "alt", "super"]);
 const BASE_KEY_IDS = new Set([
 	..."abcdefghijklmnopqrstuvwxyz0123456789",
-	...Object.values(Key).flatMap((value) => typeof value === "string" ? [value.toLowerCase()] : []),
+	"enter", "return", "escape", "esc", "tab", "space", "backspace", "delete", "insert",
+	"up", "down", "left", "right", "home", "end", "pageup", "pagedown",
+	"f1", "f2", "f3", "f4", "f5", "f6", "f7", "f8", "f9", "f10", "f11", "f12",
 ]);
 
 class PrunedForkConfigError extends Error {}
@@ -112,18 +113,6 @@ function validateRunnerLaunchersConfig(value: unknown): void {
 		if (!Array.isArray(argv) || argv.length === 0 || argv.some((arg) => typeof arg !== "string" || !arg.trim() || arg.includes("\u0000"))) {
 			throw new Error(`${label} must be a non-empty argv array of non-blank strings without NUL characters`);
 		}
-	}
-}
-
-function validateOrcaProgressTabsConfig(value: unknown): void {
-	if (value === undefined) return;
-	if (!value || typeof value !== "object" || Array.isArray(value)) throw new Error("config.orcaProgressTabs must be a JSON object");
-	const config = value as Record<string, unknown>;
-	for (const key of Object.keys(config)) {
-		if (key !== "enabled") throw new Error(`config.orcaProgressTabs.${key} is not supported`);
-	}
-	if (config.enabled !== undefined && typeof config.enabled !== "boolean") {
-		throw new Error("config.orcaProgressTabs.enabled must be a boolean");
 	}
 }
 
@@ -219,7 +208,6 @@ function validateConfig(config: Record<string, unknown>): void {
 	if (config.modelExclusions !== undefined) throw new Error("config.modelExclusions was removed; model failures are no longer persisted or used for automatic switching");
 	validateModelResponseAliases(config.modelResponseAliases);
 	validateMainWindowRendererConfig(config.mainWindowRenderer);
-	validateOrcaProgressTabsConfig(config.orcaProgressTabs);
 	validateRunnerLaunchersConfig(config.runnerLaunchers);
 }
 

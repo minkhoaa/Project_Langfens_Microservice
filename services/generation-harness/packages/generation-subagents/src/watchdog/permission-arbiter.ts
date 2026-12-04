@@ -3,7 +3,6 @@ import { convertToLlm, type ExtensionContext } from "generation-harness-core";
 import { Type, type Static } from "typebox";
 import { appendPermissionAudit, permissionArgsPreview } from "../runs/shared/permissions.ts";
 import { agentStreamOptions } from "../shared/agent-stream-options.ts";
-import { opencodeSessionHeaders } from "../shared/opencode-session-headers.ts";
 import { decodeChildWatchdogConfig } from "./child-status.ts";
 import { childResolvedConfig } from "./register-child.ts";
 import { formatWatchdogCwdSection, resolveWatchdogReviewModel } from "./review.ts";
@@ -94,13 +93,12 @@ export function createWatchdogPermissionArbiter(options: WatchdogPermissionArbit
 				const config = childResolvedConfig(childConfig);
 				const selection = await resolveWatchdogReviewModel(request.ctx, config);
 				const auth = selection.auth;
-				const sessionId = request.ctx.sessionManager.getSessionId();
 				const baseStreamFn: StreamFn = options.streamFn ?? ((model, context, streamOptions) => request.ctx.modelRegistry.streamSimple(model, context, streamOptions));
 				const streamFn: StreamFn = (model, context, streamOptions) => baseStreamFn(model, context, {
 					...streamOptions,
 					...(auth.apiKey ? { apiKey: auth.apiKey } : {}),
 					env: auth.env || streamOptions?.env ? { ...(auth.env ?? {}), ...(streamOptions?.env ?? {}) } : undefined,
-					headers: { ...opencodeSessionHeaders(model, sessionId), ...(streamOptions?.headers ?? {}), ...(auth.headers ?? {}) },
+					headers: { ...(streamOptions?.headers ?? {}), ...(auth.headers ?? {}) },
 				});
 				const systemPrompt = [
 					"You are the generation-subagents watchdog permission arbiter.",

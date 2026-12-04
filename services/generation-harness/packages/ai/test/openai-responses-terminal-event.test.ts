@@ -1,63 +1,16 @@
 import type { ResponseStreamEvent } from "openai/resources/responses/responses.js";
-import { describe, expect, it, vi } from "vitest";
-import { stream as streamOpenAIResponses } from "../src/api/openai-responses.ts";
+import { describe, expect, it } from "vitest";
 import { processResponsesStream } from "../src/api/openai-responses-shared.ts";
-import type { Api, AssistantMessage, AssistantMessageEvent, Model } from "../src/types.ts";
+import type { AssistantMessage, Model } from "../src/types.ts";
 import { AssistantMessageEventStream } from "../src/utils/event-stream.ts";
-import { normalizeContext } from "../src/utils/transcript.ts";
 
-vi.mock("openai", () => {
-	async function* createMockResponsesStream(): AsyncIterable<ResponseStreamEvent> {
-		yield {
-			type: "response.created",
-			sequence_number: 0,
-			response: { id: "resp_wrapper_early_eof" },
-		} as ResponseStreamEvent;
-		yield {
-			type: "response.output_item.added",
-			sequence_number: 1,
-			output_index: 0,
-			item: { type: "reasoning", id: "rs_wrapper_early_eof", summary: [] },
-		} as ResponseStreamEvent;
-		yield {
-			type: "response.reasoning_text.delta",
-			sequence_number: 2,
-			output_index: 0,
-			content_index: 0,
-			item_id: "rs_wrapper_early_eof",
-			delta: "partial reasoning before the wrapper stream ends",
-		} as ResponseStreamEvent;
-	}
-
-	class FakeOpenAI {
-		responses = {
-			create: () => {
-				const responseStream = createMockResponsesStream();
-				const promise = Promise.resolve(responseStream) as Promise<AsyncIterable<ResponseStreamEvent>> & {
-					withResponse: () => Promise<{
-						data: AsyncIterable<ResponseStreamEvent>;
-						response: { status: number; headers: Headers };
-					}>;
-				};
-				promise.withResponse = async () => ({
-					data: responseStream,
-					response: { status: 200, headers: new Headers() },
-				});
-				return promise;
-			},
-		};
-	}
-
-	return { default: FakeOpenAI };
-});
-
-function createModel(): Model<"openai-responses"> {
+function createModel(): Model<"openai-codex-responses"> {
 	return {
-		id: "gpt-5-mini",
-		name: "GPT-5 Mini",
-		api: "openai-responses",
-		provider: "openai",
-		baseUrl: "https://api.openai.com/v1",
+		id: "gpt-6-luna",
+		name: "GPT-6 Luna",
+		api: "openai-codex-responses",
+		provider: "openai-codex",
+		baseUrl: "https://chatgpt.com/backend-api",
 		reasoning: true,
 		input: ["text"],
 		cost: { input: 0, output: 0, cacheRead: 0, cacheWrite: 0 },
@@ -66,7 +19,7 @@ function createModel(): Model<"openai-responses"> {
 	};
 }
 
-function createOutput(model: Model<"openai-responses">): AssistantMessage {
+function createOutput(model: Model<"openai-codex-responses">): AssistantMessage {
 	return {
 		role: "assistant",
 		content: [],
@@ -264,7 +217,6 @@ describe("OpenAI Responses terminal event handling", () => {
 		).rejects.toThrow("OpenAI Responses stream completed with an unfinished tool call: bash (call_1|fc_1)");
 	});
 
-	// https://github.com/earendil-works/pi/issues/9974
 	it("rejects parallel tool calls without output_index instead of running mixed-up calls", async () => {
 		const model = createModel();
 
@@ -276,59 +228,6 @@ describe("OpenAI Responses terminal event handling", () => {
 				model,
 			),
 		).rejects.toThrow("OpenAI Responses stream completed with an unfinished tool call: bash (call_a|fc_a)");
-	});
-
-	it("forwards parsed provider stream events in order", async () => {
-		const model = createModel();
-		const context = normalizeContext({
-			systemPrompt: "",
-			messages: [{ role: "user", content: [{ type: "text", text: "hi" }], timestamp: 0 }],
-			tools: [],
-		});
-		const providerEvents: unknown[] = [];
-		const eventModels: Model<Api>[] = [];
-		const stream = streamOpenAIResponses(model, context, {
-			apiKey: "test",
-			onProviderStreamEvent: async (event, eventModel) => {
-				await Promise.resolve();
-				providerEvents.push(event);
-				eventModels.push(eventModel);
-			},
-		});
-
-		await stream.result();
-
-		expect(providerEvents).toHaveLength(3);
-		expect(providerEvents.map((event) => (event as ResponseStreamEvent).type)).toEqual([
-			"response.created",
-			"response.output_item.added",
-			"response.reasoning_text.delta",
-		]);
-		expect(eventModels).toEqual([model, model, model]);
-	});
-
-	it("emits an error final result when the wrapper stream ends before a terminal response event", async () => {
-		const model = createModel();
-		const context = normalizeContext({
-			systemPrompt: "",
-			messages: [{ role: "user", content: [{ type: "text", text: "hi" }], timestamp: 0 }],
-			tools: [],
-		});
-		const stream = streamOpenAIResponses(model, context, { apiKey: "test" });
-		const events: AssistantMessageEvent[] = [];
-		let initialStopReason: AssistantMessage["stopReason"] | undefined;
-
-		for await (const event of stream) {
-			if (event.type === "start") initialStopReason = event.partial.stopReason;
-			events.push(event);
-		}
-
-		const result = await stream.result();
-		const lastEvent = events.at(-1);
-		expect(initialStopReason).toBe("pending");
-		expect(lastEvent?.type).toBe("error");
-		expect(result.stopReason).toBe("error");
-		expect(result.errorMessage).toBe("OpenAI Responses stream ended before a terminal response event");
 	});
 
 	it.each([

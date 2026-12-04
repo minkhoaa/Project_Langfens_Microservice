@@ -3,7 +3,7 @@ import * as fs from "node:fs";
 import * as path from "node:path";
 import { describe, it } from "node:test";
 
-import { collectSubagentCost, formatSubagentCostReport } from "../../src/slash/subagent-cost.ts";
+import { collectSubagentCost, formatSubagentCostReport } from "../../src/runs/shared/subagent-cost.ts";
 import { DIRS, SLASH_RESULT_TYPE } from "../../src/shared/types.ts";
 
 function collectWithErrors(branch: unknown[]) {

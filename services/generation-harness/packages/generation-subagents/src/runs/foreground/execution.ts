@@ -57,7 +57,6 @@ import { createPartialOutputTracker, formatPartialOutput, type PartialOutputCaus
 import { effectiveToolTimeoutMs, formatToolTimeoutMessage, resolveToolTimeoutMs, toolTimeoutCallKey, toolTimeoutFromEnv } from "../shared/tool-timeout.ts";
 import { preflightLaunchCwd } from "../shared/launch-cwd.ts";
 import { createJsonlWriter } from "../../shared/jsonl-writer.ts";
-import { createOrcaProgressTab, type OrcaProgressTab } from "../shared/orca-progress-tabs.ts";
 import { resolvePermissionRules } from "../shared/permissions.ts";
 import { applyThinkingSuffix, deriveForkPromptCacheKey, supervisorChannelDir } from "../shared/child-tool-plan.ts";
 import { retainsChildCommand } from "../shared/child-commands.ts";
@@ -361,7 +360,6 @@ async function runSingleAttempt(
 		attemptNotes: string[];
 		outputSnapshot?: SingleOutputSnapshot;
 		originalTask?: string;
-		orcaProgressTab?: OrcaProgressTab;
 		launchWarnings: { emitted: boolean };
 		verifyModel: boolean;
 		providerDiagnostics?: SingleResult["providerDiagnostics"];
@@ -440,7 +438,6 @@ async function runSingleAttempt(
 		capabilityCeiling: options.capabilityCeiling,
 		thinkingCeiling: options.thinkingCeiling,
 		maxSubagentDepth: options.maxSubagentDepth,
-		runtimeSnapshotHost: options.runtimeSnapshotHost,
 		inherited: options.childRuntime,
 		host: "parent",
 	});
@@ -1012,7 +1009,6 @@ async function runSingleAttempt(
 			partialOutput.observe(evt);
 			jsonlWriter.writeLine(JSON.stringify(projectChildSessionEventForJson(evt)));
 			shared.transcriptWriter?.writeChildEvent(evt);
-			shared.orcaProgressTab?.event(evt);
 			if (evt.type === "compaction_start") {
 				compactionStartedReceived = true;
 				if (agentSettledReceived) afterCompactionSettlement = true;
@@ -1858,6 +1854,7 @@ async function runSyncCompletionInner(
 			scope: options.modelScope,
 			primaryModelFromParent: options.modelOverrideFromParent,
 			origin: options.modelOrigin ?? (options.modelOverrideFromParent ? "inherited" : "configured"),
+			allowChildExtensionProvider: Boolean(agent.extensions?.length || agent.subagentOnlyExtensions?.length),
 		},
 	);
 	try {
@@ -1904,14 +1901,6 @@ async function runSyncCompletionInner(
 			transcriptWriter.writeInitialUserMessage(`${PROMPT_REDACTED}; live Prompt Audit only.`);
 		}
 	}
-
-	const orcaProgressTab = createOrcaProgressTab({
-		cwd: options.cwd ?? runtimeCwd,
-		runId: options.runId,
-		agent: agentName,
-		index: options.index ?? 0,
-	});
-	if (orcaProgressTab) options.onOrcaProgressTabCreated?.(orcaProgressTab);
 
 	const persistResultMetadata = (target: SingleResult): void => {
 		persistSingleResultMetadata({
@@ -1978,7 +1967,6 @@ async function runSyncCompletionInner(
 			attemptNotes,
 			outputSnapshot,
 			originalTask: task,
-			orcaProgressTab,
 			launchWarnings,
 			verifyModel,
 			providerDiagnostics: lastResult?.providerDiagnostics,
@@ -2164,18 +2152,7 @@ async function runSyncCompletion(
 	task: string,
 	options: RunSyncOptions,
 ): Promise<SingleResult> {
-	let orcaProgressTab: OrcaProgressTab | undefined;
-	try {
-		const result = await runSyncCompletionInner(runtimeCwd, agents, agentName, task, {
-			...options,
-			onOrcaProgressTabCreated: (tab) => { orcaProgressTab = tab; },
-		});
-		orcaProgressTab?.finish(result.stopped ? "stopped" : result.exitCode === 0 && !result.error ? "completed" : "failed", result.sessionFile);
-		return result;
-	} catch (error) {
-		orcaProgressTab?.finish("failed");
-		throw error;
-	}
+	return runSyncCompletionInner(runtimeCwd, agents, agentName, task, options);
 }
 
 /**

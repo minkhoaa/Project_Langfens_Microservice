@@ -4,7 +4,7 @@ import * as fs from "node:fs";
 import * as os from "node:os";
 import * as path from "node:path";
 import { test } from "node:test";
-import { PI_CODING_AGENT_PACKAGE } from "../../src/runs/shared/pi-spawn.ts";
+import { PI_CODING_AGENT_PACKAGE } from "../../src/runs/shared/core-spawn.ts";
 import { PI_CODING_AGENT_PACKAGE_ROOT_ENV } from "../../src/shared/utils.ts";
 
 test("executor doctor/status remain available when the selected SDK root is broken", (t) => {
@@ -22,7 +22,7 @@ test("executor doctor/status remain available when the selected SDK root is brok
 	const env = {
 		...process.env,
 		HOME: path.join(tmp, "home"), USERPROFILE: path.join(tmp, "home"),
-		PI_SUBAGENTS_TEMP_ROOT: path.join(tmp, "runs"),
+		GENERATION_SUBAGENTS_TEMP_ROOT: path.join(tmp, "runs"),
 		[PI_CODING_AGENT_PACKAGE_ROOT_ENV]: path.join(tmp, "absent-override"),
 	};
 	// A fresh process gives the executor a static dependency graph that has never resolved a working SDK.

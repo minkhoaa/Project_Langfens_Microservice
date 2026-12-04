@@ -6,7 +6,6 @@ import type { TextContent } from "generation-ai";
 import type { ExtensionContext } from "generation-harness-core";
 import { resolveModelCandidate } from "../runs/shared/model-resolution.ts";
 import { splitKnownThinkingSuffix, toModelInfo } from "./model-info.ts";
-import { opencodeSessionHeaders } from "./opencode-session-headers.ts";
 import type { ForkContextConfig } from "./types.ts";
 
 const MAX_INHERITED_SESSION_BYTES = 64 * 1024;
@@ -16,7 +15,7 @@ const MAX_SUMMARY_INPUT_CHARS = 100_000;
 const MAX_SUMMARY_TOKENS = 4_096;
 const RECOVERY_VERSION = 1;
 
-const SYSTEM_PROMPT = `You summarize overflow items from a forked Pi coding-agent transcript.
+const SYSTEM_PROMPT = `You summarize overflow items from a forked generation-harness transcript.
 Return strict JSON only, with this shape: {"summaries":[{"itemId":"...","summary":"..."}]}.
 Return exactly one entry for every requested itemId and no other ids.
 Each summary must be non-empty, factual, useful for continuing work, and at most 160 characters.
@@ -436,9 +435,7 @@ export async function createPrunedForkSessionWriter(
 	if (!named) throw new Error(`Pruned fork model '${config.model}' must resolve to provider/model.`);
 	const model = ctx.modelRegistry.find(named.provider, named.id);
 	if (!model) throw new Error(`Pruned fork model '${config.model}' was not found as '${baseModel}'.`);
-	// OpenCode rejects requests without its session header (400 MissingSessionID).
 	const sessionId = ctx.sessionManager.getSessionId();
-	const sessionHeaders = opencodeSessionHeaders(model, sessionId);
 
 	let sharedSummary: Promise<string> | undefined;
 	const summarize: SummaryFunction = async (payload) => {
@@ -450,7 +447,6 @@ export async function createPrunedForkSessionWriter(
 				maxTokens: Math.min(MAX_SUMMARY_TOKENS, typeof model.maxTokens === "number" && model.maxTokens > 0 ? model.maxTokens : MAX_SUMMARY_TOKENS),
 				signal,
 				sessionId,
-				...(sessionHeaders ? { headers: sessionHeaders } : {}),
 			}).result();
 			if (response.stopReason === "error" || response.stopReason === "aborted") {
 				throw new Error(`Pruned fork summarization stopped with ${response.stopReason}${response.errorMessage ? `: ${response.errorMessage}` : ""}`);

@@ -3,10 +3,16 @@
  */
 
 import type { Api, Model } from "generation-ai";
-import { fuzzyFilter } from "generation-tui";
 import chalk from "chalk";
 import { formatNoModelsAvailableMessage } from "../core/auth-guidance.ts";
 import type { ModelRuntime } from "../core/model-runtime.ts";
+
+function matchesModelPattern(model: Model<Api>, pattern: string): boolean {
+	const tokens = pattern.trim().toLowerCase().split(/\s+/).filter(Boolean);
+	if (tokens.length === 0) return true;
+	const haystack = `${model.provider} ${model.id}`.toLowerCase();
+	return tokens.every((token) => haystack.includes(token));
+}
 
 /**
  * Format a number as human-readable (e.g., 200000 -> "200K", 1000000 -> "1M")
@@ -43,10 +49,10 @@ export async function listModels(
 		return;
 	}
 
-	// Apply fuzzy filter if search pattern provided
+	// Filter models if search pattern provided
 	let filteredModels: Model<Api>[] = models;
 	if (searchPattern) {
-		filteredModels = fuzzyFilter(models, searchPattern, (m) => `${m.provider} ${m.id}`);
+		filteredModels = models.filter((m) => matchesModelPattern(m, searchPattern));
 	}
 
 	if (filteredModels.length === 0) {

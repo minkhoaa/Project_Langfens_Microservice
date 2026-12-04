@@ -222,9 +222,8 @@ export const SettingsSchema = Type.Object(
 			),
 		),
 		sessionShareDestination: Type.Optional(
-			Type.Union([Type.Literal("auto"), Type.Literal("gist"), Type.Literal("radius")], {
-				description:
-					'Destination used by /share. "auto" uses Radius when authenticated and otherwise creates a GitHub gist.',
+			Type.Union([Type.Literal("auto"), Type.Literal("gist")], {
+				description: "Destination used when sharing sessions.",
 				default: SETTINGS_DEFAULTS.sessionShareDestination,
 			}),
 		),

@@ -7,7 +7,7 @@ import path from "node:path";
 
 const root = path.resolve("packages/generation-harness-core");
 const repoRoot = path.resolve(".");
-const entries = ["agent", "ai", "runtime", "session", "rpc", "tools", "tui"];
+const entries = ["agent", "ai", "runtime", "session", "rpc", "tools"];
 
 test("native core public subpaths resolve to real implementations", async () => {
 	for (const subpath of entries) {
@@ -23,8 +23,15 @@ test("native core public subpaths resolve to real implementations", async () => 
 
 test("pruned legacy UI remnants, bun release files, and native binary prebuilds are absent", () => {
 	const prunedPaths = [
-		"packages/generation-harness-core/src/modes/interactive/session-share.ts",
-		"packages/generation-harness-core/src/modes/interactive/bug-report.ts",
+		"packages/tui",
+		"packages/mcp",
+		"packages/codemode",
+		"packages/telemetry",
+		"packages/generation-harness-core/src/modes/interactive",
+		"scripts/configuration-ui.mjs",
+		"scripts/configuration-resources-ui.mjs",
+		"scripts/configuration-box.mjs",
+		"test/tui.test.mjs",
 		"packages/generation-harness-core/src/core/bug-report.ts",
 		"packages/generation-harness-core/src/core/bug-report-upload.ts",
 		"packages/generation-harness-core/src/core/radius.ts",
@@ -51,7 +58,7 @@ test("pruned legacy UI remnants, bun release files, and native binary prebuilds 
 test("root package defines required harness scripts and ESM configuration", () => {
 	const pkg = JSON.parse(readFileSync(path.join(repoRoot, "package.json"), "utf8"));
 	assert.equal(pkg.type, "module");
-	for (const requiredScript of ["build", "dev", "start:tui", "start:rpc", "typecheck", "test"]) {
+	for (const requiredScript of ["build", "dev", "start:rpc", "typecheck", "test"]) {
 		assert.ok(pkg.scripts?.[requiredScript], `package.json missing required script: ${requiredScript}`);
 	}
 });

@@ -2,12 +2,12 @@
  * Module aliases for the detached async runner.
  *
  * The runner is a plain Node process started through jiti. The child hooks it
- * loads import pi's host packages (`generation-harness-core`,
- * `pi-agent-core`, `pi-ai`, `pi-tui`, `typebox`), which are peer packages of
- * this extension and are not installed next to it. pi's own extension loader
- * aliases those specifiers to the copies shipped inside the installed pi
- * package; the parent computes the same map and hands it to the runner
- * through `JITI_ALIAS`, so child sessions and hooks retain host API identity.
+ * loads import the harness's host packages (`generation-harness-core`,
+ * `generation-agent-core`, `generation-ai`, `typebox`), which are peer packages of
+ * this extension and are not installed next to it. The host extension loader
+ * aliases those specifiers to the copies shipped inside the workspace; the parent
+ * computes the same map and hands it to the runner through `JITI_ALIAS`, so child
+ * sessions and hooks retain host API identity.
  */
 import * as fs from "node:fs";
 import * as path from "node:path";
@@ -18,9 +18,8 @@ export const JITI_ALIAS_ENV = "JITI_ALIAS";
 export const HOST_PEER_ALIASES: ReadonlyArray<{ specifier: string; pkg: string; subpath: string; optional?: boolean }> = [
 	{ specifier: "generation-harness-core", pkg: "generation-harness-core", subpath: "." },
 	{ specifier: "generation-agent-core", pkg: "generation-agent-core", subpath: "." },
-	// Optional: hosts whose pi-agent-core declares no "./node" export cannot import it, so no alias is needed.
+	// Optional: hosts whose generation-agent-core declares no "./node" export cannot import it, so no alias is needed.
 	{ specifier: "generation-agent-core/node", pkg: "generation-agent-core", subpath: "./node", optional: true },
-	{ specifier: "generation-tui", pkg: "generation-tui", subpath: "." },
 	{ specifier: "generation-ai", pkg: "generation-ai", subpath: "./compat" },
 	{ specifier: "generation-ai/compat", pkg: "generation-ai", subpath: "./compat" },
 	{ specifier: "generation-ai/oauth", pkg: "generation-ai", subpath: "./oauth" },

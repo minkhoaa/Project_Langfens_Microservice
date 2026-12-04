@@ -38,6 +38,12 @@ export function formatSubagentModelVerificationError(
 		const expectedIdLeaf = expectedEntry.id.slice(expectedEntry.id.lastIndexOf("/") + 1);
 		const expectedFullIdLeaf = expectedEntry.fullId.slice(expectedEntry.fullId.lastIndexOf("/") + 1);
 		if (expectedIdLeaf === observedBase || expectedFullIdLeaf === observedBase) return undefined;
+	} else if (
+		expectedBase.includes("/")
+		&& !isRegisteredProvider(expectedBase.slice(0, expectedBase.indexOf("/")), availableModels)
+		&& expectedBase.slice(expectedBase.indexOf("/") + 1) === observedBase
+	) {
+		return undefined;
 	}
 	return `model_verification_failed: native Pi child reported a different model than the launch candidate. Expected '${expectedModel}' but observed '${observedModel}'. If you have independently verified this response ID identifies the requested model, declare the exact mapping in modelResponseAliases in ~/.generation/agent/extensions/subagent/config.json (see docs/configuration.md#modelresponsealiases). Use the resolved provider/model ID without its thinking suffix as the key. This leaves the outgoing request unchanged. Configuration changes affect new independent native runs; resumed native runs retain their launch-time declaration. External CLI adapters do not use this setting.`;
 }
@@ -432,6 +438,8 @@ export interface ResolveModelSelectionOptions {
 	primaryModelFromParent?: boolean;
 	/** How the model was selected. */
 	origin?: ModelOrigin;
+	/** True when child extensions may register a provider unknown to the parent registry. */
+	allowChildExtensionProvider?: boolean;
 }
 
 export function resolveModelOrigin(input: {
@@ -473,9 +481,16 @@ export function resolveModelSelection(
 		enforceModelScopes(normalized, scopes, "explicit", options?.onWarn);
 		model = normalized;
 	}
-	const resolved = model && (origin === "inherited" || origin === "explicit" || options?.primaryModelFromParent)
-		? model.trim()
-		: model ? resolveRequiredSubagentModelCandidate(model.trim(), availableModels, preferredProvider) : undefined;
+	const trimmedModel = model?.trim();
+	const allowUnregisteredChildProvider =
+		options?.allowChildExtensionProvider === true
+		&& origin === "configured"
+		&& trimmedModel !== undefined
+		&& trimmedModel.includes("/")
+		&& !isRegisteredProvider(trimmedModel.slice(0, trimmedModel.indexOf("/")), availableModels ?? []);
+	const resolved = trimmedModel && (origin === "inherited" || origin === "explicit" || options?.primaryModelFromParent || allowUnregisteredChildProvider)
+		? trimmedModel
+		: trimmedModel ? resolveRequiredSubagentModelCandidate(trimmedModel, availableModels, preferredProvider) : undefined;
 	if (resolved && scopes.some((scope) => scope.enforce === true && scope.strict === true)) {
 		enforceModelScopes(resolved, scopes, "inherited", options?.onWarn);
 	}

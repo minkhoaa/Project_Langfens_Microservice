@@ -1,21 +1,17 @@
 # Langfens Harness
 
-Independent Node.js harness with a native agent loop, terminal UI, JSON-lines RPC and Subagents delegation. Requires Node.js 22.19 or newer.
+Independent headless Node.js exam-generation harness with a native agent loop, JSON-lines RPC, HTTP Admin server, and Subagents delegation. Requires Node.js 22.19 or newer.
 
 ## Architecture
 
 | Workspace | Purpose |
 | --- | --- |
-| `generation-harness-core` | Sessions, configuration, native extensions, TUI/RPC and four built-in tools: `read`, `bash`, `edit`, `write` |
+| `generation-harness-core` | Sessions, configuration, native extensions, headless print/JSON/RPC and four built-in tools: `read`, `bash`, `edit`, `write` |
 | `generation-subagents` | Agent discovery, isolated child sessions, single/parallel delegation and native workflows |
 | `generation-agent-core` | Agent loop, messages and tool execution |
-| `generation-ai` | Provider/model APIs and streaming |
-| `generation-telemetry` | Telemetry interfaces and in-memory instrumentation |
-| `generation-tui` | Terminal rendering and components |
-| `generation-codemode` | Optional sandboxed JavaScript execution |
-| `generation-mcp` | Optional Model Context Protocol integration |
+| `generation-ai` | Streamlined provider/model APIs (`openai-codex` OAuth, `groq` API key, `faux` offline mock) |
 
-`scripts/run.mjs` launches the local Core bundle, native Subagents and the `/config` command extension. Auxiliary integrations are opt-in; they are not additional default Core tools. See [Subagents documentation](packages/generation-subagents/README.md) for delegation and configuration.
+`scripts/run.mjs` launches the local Core bundle, native Subagents and the headless `/config` command extension. See [Subagents documentation](packages/generation-subagents/README.md) for delegation and configuration.
 
 IELTS specifications and passive test vectors live in [`.generation/contracts/`](.generation/contracts/README.md). The independent [Reading extension](.generation/reading/README.md) is loaded by `npm run start:reading`; it selects a minimal Academic Reading author profile with seven native domain tools and two native review specialists, not a coordinator. Schema validity alone does not establish semantic correctness or consumer compatibility.
 
@@ -30,11 +26,11 @@ npm run typecheck
 GENERATION_HARNESS_OFFLINE=1 npm test
 GENERATION_HARNESS_OFFLINE=1 npm run smoke
 
-npm run start:tui
 npm run start:rpc
-npm run start:reading
-npm run start:grammar
-npm run config
+npm run start:reading -- --mode rpc
+npm run start:grammar -- --mode rpc
+npm run start:server
+npm run config -- --show
 npm run dev
 ```
 
@@ -56,15 +52,20 @@ The shell tool retains the system `PATH` for local commands. Runtime path/config
 
 ## Provider & Model Configuration
 
-`npm run config` restores the standalone configuration TUI: F1 Resources, F2 Config, F3 Roles/Agents and F4 Tools. Use Tab to switch User/Project scope; resource toggles persist native filters without executing or installing resources. `/config` opens the same manager inside the harness. See [configuration usage](.generation/config/README.md) for CLI edits, variable metadata, paths and safety boundaries.
+`npm run config` inspects and updates isolated harness settings, resource filters, and credentials from the CLI (JSON output, no interactive TUI). Use `--scope project` (or `--local`) for `.generation/settings.json` overrides and default `--scope user` for `.runtime/agent/settings.json`. See [configuration usage](.generation/config/README.md) for CLI flags, paths and safety boundaries.
 
-`npm run start:reading` uses separate `.runtime/reading/` state/workspace, a Reading system prompt and tool allowlist, and Reading-only native specialist discovery. It loads Reading/Subagents and `/config` explicitly, disables ambient coding context and project trust, and does not start generation automatically. Configure this profile's credentials/model in its own `/config`. Normal `npm start` keeps the existing coding profile and scratch workspace. See the [Reading guide](.generation/reading/README.md) for verification limits.
+`npm run start:reading` and `npm run start:grammar` use separate `.runtime/{reading,grammar}/` state/workspaces, domain system prompts and tool allowlists, and domain-only native specialist discovery.
 
-Provider credentials can be supplied through environment variables or configured interactively with `/login`. Local credentials are stored under `.runtime/agent/auth.json` in the default runtime.
+Supported model providers:
+1. **`openai-codex`** — ChatGPT / Codex OAuth (browser PKCE or headless device-code flow)
+2. **`groq`** — Groq API key (`GROQ_API_KEY` or `npm run config -- --set-key groq <KEY>`)
+3. **`faux`** — Deterministic offline mock provider for tests (`GENERATION_HARNESS_OFFLINE=1`)
+
+Local credentials are stored under `.runtime/agent/auth.json` in the default runtime.
 
 ### ChatGPT / Codex account login
 
-Uses the existing native pi-derived OAuth flow, not an OpenAI API key:
+Uses the native OAuth PKCE / device-code flow:
 
 ```sh
 npm run config -- --login openai-codex   # choose browser or headless device-code login
@@ -72,32 +73,23 @@ npm run config -- --creds               # metadata only, never prints tokens
 npm run config -- --logout openai-codex # remove local credential; does not revoke it remotely
 ```
 
-In the harness TUI use `/login openai-codex`, then `/model` to select a model under `openai-codex`. Standalone browser login prints a URL to open; the native flow accepts the callback on port 1455 or a pasted authorization code/redirect URL. Ctrl+C cancels. Login does not change your default model or start inference.
+Standalone browser login prints a URL to open; the native flow accepts the callback on port 1455 or a pasted authorization code/redirect URL. Ctrl+C cancels. Login does not change your default model or start inference.
 
-The Reading profile has separate credentials: use `/login openai-codex` inside `npm run start:reading`, or run `GENERATION_HARNESS_RUNTIME_DIR="$PWD/.runtime/reading" npm run config -- --login openai-codex`. No global Pi credentials are read or copied.
+For profile-scoped credentials, set `GENERATION_HARNESS_RUNTIME_DIR="$PWD/.runtime/reading"` before running `npm run config -- --login openai-codex`. No global host credentials are read or copied.
 
-| Provider | Environment variable |
+| Provider | Authentication |
 | --- | --- |
-| Anthropic | `ANTHROPIC_API_KEY` or `ANTHROPIC_AUTH_TOKEN` |
-| OpenAI | `OPENAI_API_KEY` |
-| Google Gemini | `GEMINI_API_KEY` |
-| OpenRouter | `OPENROUTER_API_KEY` |
-| DeepSeek | `DEEPSEEK_API_KEY` |
-| Groq | `GROQ_API_KEY` |
-| Amazon Bedrock | Standard AWS credentials, region or profile |
-| Azure OpenAI | `AZURE_OPENAI_API_KEY` |
-| Mistral | `MISTRAL_API_KEY` |
-| xAI | `XAI_API_KEY` |
+| ChatGPT / Codex (`openai-codex`) | `npm run config -- --login openai-codex` (OAuth stored in `.runtime/agent/auth.json`) |
+| Groq (`groq`) | `GROQ_API_KEY` or `npm run config -- --set-key groq <KEY>` |
 
-In the TUI, `/model` opens model selection; `/model <provider/model-id>` selects a specific model. Provider configuration is not permission to run paid inference.
+Provider configuration is not permission to run paid inference.
 
 ## Limitations
 
 - `npm run start:server` serves the Langfens Admin integration on loopback. Default `evidence` revalidates pinned historical runs; `mock` uses fixtures; `native` requires an explicitly approved server model and offline-mode override. Development Gateway enforces Admin access; no mode can publish or import generated content. Native tests use offline faux providers.
 - The default Core tool set is exactly `read`, `bash`, `edit`, `write`. Native Subagents registers its own delegation/supervision tools separately.
 - Static model catalogs may remain available while startup network access is disabled.
-- Clipboard support uses operating-system utilities or terminal OSC 52 fallbacks; native `.node` clipboard loading is disabled.
 
 ## Source and licenses
 
-Original MIT license notices are retained in `LICENSE` and workspace license files. Subagents source attribution and per-file provenance are recorded in `packages/generation-subagents/UPSTREAM-PROVENANCE.json`; the original upstream README and version changelog remain reference documentation, not harness-specific runtime instructions.
+Original MIT license notices are retained in `LICENSE` and workspace license files.

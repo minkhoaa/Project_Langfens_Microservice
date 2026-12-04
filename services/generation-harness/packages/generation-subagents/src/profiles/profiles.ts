@@ -3,7 +3,7 @@ import * as os from "node:os";
 import * as path from "node:path";
 import type { ExtensionAPI, ExtensionContext } from "generation-harness-core";
 import { BUILTIN_AGENT_NAMES, validateOptionalMachine } from "../agents/agents.ts";
-import { getPiSpawnCommand } from "../runs/shared/pi-spawn.ts";
+import { getPiSpawnCommand } from "../runs/shared/core-spawn.ts";
 import { findModelInfo, getSupportedThinkingLevels, splitKnownThinkingSuffix, toModelInfo } from "../shared/model-info.ts";
 import { withSettingsFileLease } from "../shared/settings-file-lease.ts";
 import { getAgentDir } from "../shared/utils.ts";

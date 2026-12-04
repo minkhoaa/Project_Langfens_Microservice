@@ -6,7 +6,6 @@ import chalk from "chalk";
 import { existsSync, mkdirSync, readdirSync, readFileSync, renameSync, rmSync, writeFileSync } from "fs";
 import { dirname, join } from "path";
 import { CONFIG_DIR_NAME, getAgentDir, getBinDir } from "./config.ts";
-import { migrateKeybindingsConfig } from "./core/keybindings.ts";
 import { stripBom } from "./utils/text.ts";
 
 
@@ -148,23 +147,6 @@ function migrateCommandsToPrompts(baseDir: string, label: string): boolean {
 	return false;
 }
 
-function migrateKeybindingsConfigFile(): void {
-	const configPath = join(getAgentDir(), "keybindings.json");
-	if (!existsSync(configPath)) return;
-
-	try {
-		const parsed = JSON.parse(stripBom(readFileSync(configPath, "utf-8"))) as unknown;
-		if (typeof parsed !== "object" || parsed === null || Array.isArray(parsed)) {
-			return;
-		}
-		const { config, migrated } = migrateKeybindingsConfig(parsed as Record<string, unknown>);
-		if (!migrated) return;
-		writeFileSync(configPath, `${JSON.stringify(config, null, 2)}\n`, "utf-8");
-	} catch {
-		// Ignore malformed files during migration
-	}
-}
-
 /**
  * Move fd/rg binaries from tools/ to bin/ if they exist.
  */
@@ -210,98 +192,25 @@ function migrateToolsToBin(): void {
 }
 
 /**
- * Check for deprecated hooks/ and tools/ directories.
- * Note: tools/ may contain fd/rg binaries extracted by the harness, so only warn if it has other files.
+ * Run extension system migrations (commands→prompts).
  */
-function checkDeprecatedExtensionDirs(baseDir: string, label: string): string[] {
-	const hooksDir = join(baseDir, "hooks");
-	const toolsDir = join(baseDir, "tools");
-	const warnings: string[] = [];
-
-	if (existsSync(hooksDir)) {
-		warnings.push(`${label} hooks/ directory found. Hooks have been renamed to extensions.`);
-	}
-
-	if (existsSync(toolsDir)) {
-		// Check if tools/ contains anything other than fd/rg (which are auto-extracted binaries)
-		try {
-			const entries = readdirSync(toolsDir);
-			const customTools = entries.filter((e) => {
-				const lower = e.toLowerCase();
-				return (
-					lower !== "fd" && lower !== "rg" && lower !== "fd.exe" && lower !== "rg.exe" && !e.startsWith(".") // Ignore .DS_Store and other hidden files
-				);
-			});
-			if (customTools.length > 0) {
-				warnings.push(
-					`${label} tools/ directory contains custom tools. Custom tools have been merged into extensions.`,
-				);
-			}
-		} catch {
-			// Ignore read errors
-		}
-	}
-
-	return warnings;
-}
-
-/**
- * Run extension system migrations (commands→prompts) and collect warnings about deprecated directories.
- */
-function migrateExtensionSystem(cwd: string): string[] {
+function migrateExtensionSystem(cwd: string): void {
 	const agentDir = getAgentDir();
 	const projectDir = join(cwd, CONFIG_DIR_NAME);
 
-	// Migrate commands/ to prompts/
 	migrateCommandsToPrompts(agentDir, "Global");
 	migrateCommandsToPrompts(projectDir, "Project");
-
-	// Check for deprecated directories
-	const warnings = [
-		...checkDeprecatedExtensionDirs(agentDir, "Global"),
-		...checkDeprecatedExtensionDirs(projectDir, "Project"),
-	];
-
-	return warnings;
-}
-
-/**
- * Print deprecation warnings and wait for keypress.
- */
-export async function showDeprecationWarnings(warnings: string[]): Promise<void> {
-	if (warnings.length === 0) return;
-
-	for (const warning of warnings) {
-		console.log(chalk.yellow(`Warning: ${warning}`));
-	}
-	console.log(chalk.yellow(`\nMove your extensions to the extensions/ directory.`));
-	console.log(chalk.dim(`\nPress any key to continue...`));
-
-	await new Promise<void>((resolve) => {
-		process.stdin.setRawMode?.(true);
-		process.stdin.resume();
-		process.stdin.once("data", () => {
-			process.stdin.setRawMode?.(false);
-			process.stdin.pause();
-			resolve();
-		});
-	});
-	console.log();
 }
 
 /**
  * Run all migrations. Called once on startup.
- *
- * @returns Object with migration results and deprecation warnings
  */
 export function runMigrations(cwd: string): {
 	migratedAuthProviders: string[];
-	deprecationWarnings: string[];
 } {
 	const migratedAuthProviders = migrateAuthToAuthJson();
 	migrateSessionsFromAgentRoot();
 	migrateToolsToBin();
-	migrateKeybindingsConfigFile();
-	const deprecationWarnings = migrateExtensionSystem(cwd);
-	return { migratedAuthProviders, deprecationWarnings };
+	migrateExtensionSystem(cwd);
+	return { migratedAuthProviders };
 }

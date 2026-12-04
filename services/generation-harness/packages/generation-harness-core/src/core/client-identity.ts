@@ -1,16 +1,15 @@
-import { type ClientIdentity, GENERATION_ATTRIBUTION } from "generation-ai";
+import type { ClientIdentity } from "generation-ai";
 import { VERSION } from "../config.ts";
 import type { SettingsManager } from "./settings-manager.ts";
-import { isInstallTelemetryEnabled } from "./telemetry.ts";
 
 /**
- * How pi's requests identify it to providers: a detailed `User-Agent` with pi's version, and attribution to pi as a
- * CLI agent while install telemetry is enabled.
+ * How generation-harness requests identify to providers: a detailed `User-Agent` with the harness version.
+ * Telemetry attribution is disabled.
  */
-export function getClientIdentity(settingsManager: SettingsManager): ClientIdentity {
+export function getClientIdentity(_settingsManager?: SettingsManager): ClientIdentity {
 	return {
 		userAgent: "detailed",
 		version: VERSION,
-		attribution: isInstallTelemetryEnabled(settingsManager) ? GENERATION_ATTRIBUTION : null,
+		attribution: null,
 	};
 }

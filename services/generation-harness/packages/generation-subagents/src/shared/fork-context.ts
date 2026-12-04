@@ -1,7 +1,7 @@
 // Forking a parent transcript into a child copies the parent's assistant messages verbatim, signed
 // Anthropic thinking included. A signature covers its block's content, not a session, so a
 // verbatim copy stays valid in the branch, and keeping it lets the child's first request start
-// with its parent's prompt-cached bytes. pi-ai replays a signed block only to the model that
+// with its parent's prompt-cached bytes. generation-ai replays a signed block only to the model that
 // signed it and turns it into text or drops it for any other model, and Pi >= 0.85.0 recovers
 // from signed-thinking mismatches on the transport. Two kinds of block are still dropped: raw
 // `redacted_thinking` blocks, which are not Pi's own transcript shape, and signed thinking in a

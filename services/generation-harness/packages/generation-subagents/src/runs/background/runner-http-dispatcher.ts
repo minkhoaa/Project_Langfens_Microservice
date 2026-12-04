@@ -14,7 +14,7 @@ export interface HttpIdleTimeoutResolution {
 }
 
 /**
- * Mirrors pi-coding-agent's `parseHttpIdleTimeoutMs`: numbers (or numeric
+ * Mirrors generation-harness-core's `parseHttpIdleTimeoutMs`: numbers (or numeric
  * strings) are floored, `"disabled"` means 0, anything else is invalid.
  */
 export function parseHttpIdleTimeoutMs(value: unknown): number | undefined {
@@ -50,7 +50,7 @@ function readSetting(file: string): { present: boolean; value?: unknown; error?:
  * Resolves Pi's `httpIdleTimeoutMs` the way the host does: the project
  * `.generation/settings.json` overrides the global `<agentDir>/settings.json`, and an
  * unset value falls back to 300 000 ms. Detached runners install their own
- * undici dispatcher before pi-coding-agent is loaded, so they cannot borrow
+ * undici dispatcher before generation-harness-core is loaded, so they cannot borrow
  * Pi's SettingsManager and must read the setting themselves.
  */
 export function resolveHttpIdleTimeoutMs(options: { agentDir: string; cwd: string }): HttpIdleTimeoutResolution {

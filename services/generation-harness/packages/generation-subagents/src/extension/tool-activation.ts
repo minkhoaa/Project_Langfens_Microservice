@@ -41,7 +41,7 @@ function setSelection(pi: ExtensionAPI, includeSubagent: boolean, includeLoader:
 	pi.setActiveTools([...new Set(next)]);
 }
 
-// Mirrors pi-ai's per-API transcript handling: without these flags, a mid-conversation tool change
+// Mirrors generation-ai's per-API transcript handling: without these flags, a mid-conversation tool change
 // makes Pi resend the conversation under a new leading system message, missing the prompt cache.
 function addsToolsWithoutCheckpoint(model: ExtensionContext["model"]): boolean {
 	const compat = model?.compat as {
@@ -73,7 +73,7 @@ function applyRecordedSelection(pi: ExtensionAPI, ctx: ExtensionContext, mode: "
 	// declarations from before it are lost, even when no tool selection was recorded after it.
 	const lost = messages.find((message) => message.role === "system" || message.role === "compactionSummary")?.role === "compactionSummary";
 	if (lost || hasNativeToolSelection(messages)) {
-		// Replayed here because a package-local pi-ai may be older than the running Pi.
+		// Replayed here because a package-local generation-ai may differ from the running core.
 		const recorded = new Set<string>();
 		const unloadedNames = new Set<string>();
 		const declaredSentinels = new Set<string>();

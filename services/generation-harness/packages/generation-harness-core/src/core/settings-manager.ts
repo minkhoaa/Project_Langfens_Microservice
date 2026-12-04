@@ -1,7 +1,15 @@
 import type { ThinkingLevel } from "generation-agent-core";
 import type { Model } from "generation-ai";
-import type { ScrollViewScrollbar, TerminalCapabilities, WheelScrollLines } from "generation-tui";
 import { randomUUID } from "crypto";
+
+// ponytail: plain structural types replacing removed generation-tui imports
+export type ScrollViewScrollbar = "auto" | "always" | "hidden";
+export type WheelScrollLines = "auto" | number;
+export interface TerminalCapabilities {
+	images: "kitty" | "iterm2" | null;
+	trueColor: boolean;
+	hyperlinks: boolean;
+}
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "fs";
 import { dirname, join } from "path";
 import lockfile from "proper-lockfile";
@@ -806,9 +814,7 @@ export class SettingsManager {
 
 	getSessionShareDestination(): SessionShareDestination {
 		const destination = this.settings.sessionShareDestination;
-		return destination === "gist" || destination === "radius"
-			? destination
-			: SETTINGS_DEFAULTS.sessionShareDestination;
+		return destination === "gist" ? destination : SETTINGS_DEFAULTS.sessionShareDestination;
 	}
 
 	setSessionShareDestination(destination: SessionShareDestination): void {

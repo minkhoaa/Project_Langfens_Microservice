@@ -82,13 +82,12 @@ test("tool definition adapters preserve optional preparation error formatters in
 	assert.equal(createToolDefinitionFromAgentTool(tool).formatPreparationError, formatPreparationError);
 });
 
-test("session registers strictly 4 core tools by default, subagent adds exactly 1, auxiliary integrations are opt-in", async (t) => {
+test("session registers strictly 4 core tools by default and subagent adds exactly 1", async (t) => {
 	const cwd = mkdtempSync(join(tmpdir(), "generation-session-tools-"));
 	t.after(() => rmSync(cwd, { recursive: true, force: true }));
 
 	const harnessRoot = join(dirname(fileURLToPath(import.meta.url)), "..");
 	const { createAgentSession, DefaultResourceLoader, ModelRuntime, SettingsManager } = await import("generation-harness-core");
-	const { auxiliaryExtensions } = await import("../packages/generation-harness-core/dist/extensions/index.js");
 
 	const modelRuntime = await ModelRuntime.create({
 		modelsPath: null,
@@ -141,26 +140,4 @@ test("session registers strictly 4 core tools by default, subagent adds exactly 
 	assert.deepEqual(subagentTools, ["bash", "edit", "read", "subagent", "write"]);
 	assert.equal(subagentTools.includes("codemode"), false);
 	assert.equal(subagentTools.includes("tool_search"), false);
-
-	// 3. Opt-in auxiliary extensions register codemode and tool-search
-	const auxLoader = new DefaultResourceLoader({
-		cwd,
-		agentDir: join(cwd, "agent"),
-		settingsManager: SettingsManager.create(cwd, join(cwd, "agent")),
-		extensionFactories: auxiliaryExtensions,
-	});
-	await auxLoader.reload();
-
-	const { session: auxSession } = await createAgentSession({
-		cwd,
-		agentDir: join(cwd, "agent"),
-		modelRuntime,
-		resourceLoader: auxLoader,
-	});
-	t.after(() => auxSession.dispose());
-	await auxSession.bindExtensions({ mode: "rpc" });
-
-	const auxTools = auxSession.getAllTools().map((tool) => tool.name).sort();
-	assert.ok(auxTools.includes("codemode"));
-	assert.ok(auxTools.includes("tool_search"));
 });

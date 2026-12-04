@@ -8,14 +8,12 @@ import { createRequire } from "node:module";
 import * as path from "node:path";
 import { fileURLToPath } from "node:url";
 import type { Provider } from "generation-ai";
-import type { KeyId } from "generation-tui";
 import type { createJiti } from "jiti";
 import { CONFIG_DIR_NAME, getAgentDir, isBundledNode } from "../../config.ts";
 import { resolvePath } from "../../utils/paths.ts";
 import { createEventBus, type EventBus } from "../event-bus.ts";
 import type { ExecOptions } from "../exec.ts";
 import { execCommand } from "../exec.ts";
-import { type McpServerConfig, McpServerRegistry, mcpNamespace, validateMcpServerConfig } from "../mcp-servers.ts";
 import { readGenerationManifest } from "../generation-manifest.ts";
 import { createSyntheticSourceInfo, getSyntheticPathSource, isSyntheticPath } from "../source-info.ts";
 import { time } from "../timings.ts";
@@ -27,6 +25,7 @@ import type {
 	ExtensionFactory,
 	ExtensionRuntime,
 	ExtensionVirtualModel,
+	KeyId,
 	LoadExtensionsResult,
 	MarkdownTransformer,
 	MessageRenderer,
@@ -104,7 +103,6 @@ export function getAliases(): Record<string, string> {
 	};
 
 	const generationAgentEntry = resolveWorkspaceOrImport("agent/dist/index.js", "generation-agent-core");
-	const generationTuiEntry = resolveWorkspaceOrImport("tui/dist/index.js", "generation-tui");
 	const generationAiEntry = resolveWorkspaceOrImport("ai/dist/index.js", "generation-ai");
 	const generationAiModelsEntry = resolveWorkspaceOrImport("ai/dist/models.js", "generation-ai/models");
 	const generationAiOauthEntry = resolveWorkspaceOrImport("ai/dist/oauth.js", "generation-ai/oauth");
@@ -116,7 +114,6 @@ export function getAliases(): Record<string, string> {
 	_aliases = {
 		"generation-harness-core": generationCoreEntry,
 		"generation-agent-core": generationAgentEntry,
-		"generation-tui": generationTuiEntry,
 		"generation-ai/providers/all": generationAiProvidersEntry,
 		"generation-ai/models": generationAiModelsEntry,
 		"generation-ai/oauth": generationAiOauthEntry,
@@ -194,7 +191,6 @@ export function createExtensionRuntime(): ExtensionRuntime {
 		flagValues: new Map(),
 		pendingProviderRegistrations: [],
 		pendingNativeProviderRegistrations: [],
-		mcpServers: new McpServerRegistry(),
 		pendingVirtualModelRegistrations: [],
 		createContext: notInitialized,
 		assertActive,
@@ -202,7 +198,7 @@ export function createExtensionRuntime(): ExtensionRuntime {
 			if (state.staleMessage) return;
 			state.staleMessage =
 				message ??
-				"This extension ctx is stale after session replacement or reload. Do not use a captured pi or command ctx after ctx.newSession(), ctx.fork(), ctx.switchSession(), or ctx.reload(). For newSession, fork, and switchSession, move post-replacement work into withSession and use the ctx passed to withSession. For reload, do not use the old ctx after await ctx.reload().";
+				"This extension ctx is stale after session replacement or reload. Do not use a captured extension or command ctx after ctx.newSession(), ctx.fork(), ctx.switchSession(), or ctx.reload(). For newSession, fork, and switchSession, move post-replacement work into withSession and use the ctx passed to withSession. For reload, do not use the old ctx after await ctx.reload().";
 			for (const unsubscribe of eventBusUnsubscribers) unsubscribe();
 			eventBusUnsubscribers.clear();
 		},
@@ -312,7 +308,7 @@ function createExtensionAPI(
 			assertActive();
 			if (typeof name !== "string" || name.length === 0) {
 				throw new Error(
-					`Command registered by extension "${extension.path}" must have a non-empty string name. Use pi.registerCommand("name", { description, handler }).`,
+					`Command registered by extension "${extension.path}" must have a non-empty string name. Use api.registerCommand("name", { description, handler }).`,
 				);
 			}
 			if (typeof options?.handler !== "function") {
@@ -474,35 +470,6 @@ function createExtensionAPI(
 		unregisterProvider(name: string) {
 			assertActive();
 			applyRuntimeChange(() => runtime.unregisterProvider(name, extension.path));
-		},
-
-		registerMcpServer(name: string, config: McpServerConfig) {
-			assertActive();
-			const validated = validateMcpServerConfig(name, config);
-			if (typeof validated === "string") {
-				throw new Error(`Invalid MCP server registered by extension "${extension.path}": ${validated}`);
-			}
-			const owner = runtime.mcpServers.get(name)?.extensionPath;
-			if (owner !== undefined && owner !== extension.path) {
-				throw new Error(`MCP server "${name}" is already registered by extension "${owner}"`);
-			}
-			// Names that differ only in `-` and `_` would share a namespace.
-			const clash = runtime.mcpServers
-				.list()
-				.find((server) => server.name !== name && mcpNamespace(server.name) === mcpNamespace(name));
-			if (clash) throw new Error(`MCP server "${name}" conflicts with registered server "${clash.name}"`);
-			const server = { name, config: structuredClone(validated), extensionPath: extension.path };
-			applyRuntimeChange(() => runtime.mcpServers.register(server));
-		},
-
-		unregisterMcpServer(name: string) {
-			assertActive();
-			applyRuntimeChange(() => runtime.mcpServers.unregister(name, extension.path));
-		},
-
-		getMcpServers() {
-			assertActive();
-			return runtime.mcpServers.list();
 		},
 
 		registerVirtualModel<TState>(model: ExtensionVirtualModel<TState>) {
@@ -749,7 +716,7 @@ function isExtensionFile(name: string): boolean {
  * Resolve extension entry points from a directory.
  *
  * Checks for:
- * 1. package.json with "pi.extensions" field -> returns declared paths
+ * 1. package.json with "generation.extensions" field -> returns declared paths
  * 2. index.ts or index.js -> returns the index file
  *
  * Returns resolved paths or null if no entry points found.

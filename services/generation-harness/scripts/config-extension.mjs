@@ -1,11 +1,10 @@
 import { configuration } from "./configuration.mjs";
-import { resourceConfigurationPanel } from "./configuration-resources-ui.mjs";
 import { getHarnessAgents, getHarnessRoles, getHarnessTools } from "./configuration-harness-info.mjs";
 
 const CONFIG_COMMAND_OPTIONS = [
   { value: "full", label: "full — Load and print complete configuration summary" },
   { value: "creds", label: "creds — Show project model credentials and storage path" },
-  { value: "local", label: "local — Open configuration TUI in Project scope" },
+  { value: "local", label: "local — Show configuration summary in Project scope" },
 ];
 
 export function buildFullConfigSummary(controller,sessionInventory={}) {
@@ -58,16 +57,16 @@ export function buildFullConfigSummary(controller,sessionInventory={}) {
       ...cat.items.map(t => `- **\`${t.name}\`** [${t.scope}]: ${t.description}`)
     ]),
     ``,
-    `_Run \`/config\` without arguments to open the interactive TUI._`
+    `_Use \`npm run config -- --show\` or \`--creds\` from the CLI to inspect or update settings._`
   );
 
   return lines.join('\n');
 }
 
-/** Native extension registering /config slash command for interactive sessions. */
+/** Native extension registering /config slash command for headless/RPC sessions. */
 export default function configExtension(api) {
   api.registerCommand("config", {
-    description: "Open the Langfens Harness Configuration TUI or load full config summary (/config [full|creds|local])",
+    description: "Inspect Langfens Harness configuration and credentials (/config [full|creds|local])",
     getArgumentCompletions(prefix) {
       const clean = prefix.trim().toLowerCase();
       return CONFIG_COMMAND_OPTIONS
@@ -110,29 +109,10 @@ export default function configExtension(api) {
         return;
       }
 
-      // 2. Full summary action or non-TUI mode fallback
-      if (modeArg === "full" || modeArg === "--full" || modeArg === "show" || modeArg === "--show" || ctx.mode !== "tui" || !ctx.hasUI) {
-        const summary = buildFullConfigSummary(controller,sessionInventory);
-        api.sendMessage?.({ customType: "generation:slash-text-result", content: summary, display: true, details: { viewOnly: true } });
-        if (ctx.mode !== "tui" || !ctx.hasUI) {
-          ctx.ui.notify?.("Printed full configuration summary. Run 'npm run config' for interactive TUI.", "info");
-        }
-        return;
-      }
-
-      // 3. Interactive TUI overlay mode
-      await ctx.ui.custom(async (tui, _theme, _kb, done) => {
-        return await resourceConfigurationPanel(controller, {
-          onClose: () => done(undefined),
-          requestRender: () => tui.requestRender(),
-          height: () => tui.terminal?.rows ?? 24,
-          sessionTools:sessionInventory.runtimeTools,
-          activeTools:sessionInventory.activeTools
-        });
-      }, {
-        overlay: true,
-        overlayOptions: { anchor: "center", width: "95%", minWidth: 60, maxHeight: "90%", margin: 1 }
-      });
+      // 2. Full summary output (headless only)
+      const summary = buildFullConfigSummary(controller,sessionInventory);
+      api.sendMessage?.({ customType: "generation:slash-text-result", content: summary, display: true, details: { viewOnly: true } });
+      ctx.ui?.notify?.("Printed full configuration summary.", "info");
     }
   });
 }

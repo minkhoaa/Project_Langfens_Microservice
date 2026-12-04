@@ -1,11 +1,29 @@
 import { isRetryableAssistantError, type AssistantMessage } from "generation-ai";
-import type { SubagentDelegationProviderDiagnostics } from "../api/delegation.ts";
 import type { ChildSessionEvent } from "../runs/shared/child-session.ts";
+
+/** Observed assistant-request errors and harness retries, not provider-internal HTTP attempts. */
+export interface SubagentDelegationProviderDiagnostics {
+	errorCount: number;
+	lastError?: {
+		kind: "rate_limited" | "transient_other" | "unknown";
+		/** Fixed safe description; never the raw provider error/body. */
+		message: string;
+		at: number;
+	};
+	retry?: {
+		phase: "backoff" | "in_flight";
+		attempt: number;
+		maxAttempts: number;
+		delayMs: number;
+		/** Observation time of auto_retry_start; delayMs is the harness's planned delay. */
+		scheduledAt: number;
+	};
+}
 
 type Diagnostics = SubagentDelegationProviderDiagnostics;
 
 // Account exhaustion can also carry 429. Do not present it as transient throttling.
-// Pi's classifier supplies its own provider-specific quota/billing exclusions too.
+// The harness classifier supplies its own provider-specific quota/billing exclusions too.
 const ACCOUNT_LIMIT = /quota|billing|out of budget|available balance|(?:account|subscription|credits?|balance|usage)[\s_-]*(?:(?:is|are|has been|have been)[\s_-]*)?(?:limit|exhaust|deplet|exceed)|(?:insufficient|exhausted|depleted|low|no(?:[\s_-]+remaining)?)[\s_-]*(?:credits?|balance|fund)/i;
 const RATE_LIMIT = /\brate[\s_-]*limit(?:ed|ing|s|_(?:exceeded|error))?\b|\btoo[\s_-]+many[\s_-]+requests\b|\b(?:HTTP(?:\/\d(?:\.\d)?)?\s*[:=]?\s*429|(?:status|statusCode|status_code)["']?\s*[:=]?\s*429)\b|^\s*429\b/i;
 

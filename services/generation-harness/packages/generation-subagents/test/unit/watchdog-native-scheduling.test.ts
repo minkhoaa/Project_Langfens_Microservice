@@ -22,9 +22,9 @@ it("native Pi delivers a yielded question and continues without a reply action o
 	const cwd = mkdtempSync(join(tmpdir(), "watchdog-native-"));
 	const agentDir = join(cwd, "agent");
 	mkdirSync(agentDir);
-	const previousDir = process.env.PI_CODING_AGENT_DIR;
+	const previousDir = process.env.GENERATION_HARNESS_AGENT_DIR;
 	const previousFetch = globalThis.fetch;
-	process.env.PI_CODING_AGENT_DIR = agentDir;
+	process.env.GENERATION_HARNESS_AGENT_DIR = agentDir;
 	let session: any;
 	let runtime: ReturnType<typeof registerMainWatchdog> | undefined;
 	let context: any;
@@ -101,7 +101,7 @@ it("native Pi delivers a yielded question and continues without a reply action o
 		runtime?.dispose();
 		session?.dispose();
 		globalThis.fetch = previousFetch;
-		if (previousDir === undefined) delete process.env.PI_CODING_AGENT_DIR; else process.env.PI_CODING_AGENT_DIR = previousDir;
+		if (previousDir === undefined) delete process.env.GENERATION_HARNESS_AGENT_DIR; else process.env.GENERATION_HARNESS_AGENT_DIR = previousDir;
 		rmSync(cwd, { recursive: true, force: true });
 	}
 });

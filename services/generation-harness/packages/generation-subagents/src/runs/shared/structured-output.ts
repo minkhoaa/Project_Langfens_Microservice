@@ -5,7 +5,7 @@ import * as path from "node:path";
 import { pathToFileURL } from "node:url";
 import type { Message } from "generation-ai";
 import { PI_CODING_AGENT_PACKAGE_ROOT_ENV } from "../../shared/utils.ts";
-import { resolveInstalledPiPackageRoot, resolvePiPackageRoot } from "./pi-spawn.ts";
+import { resolveInstalledPiPackageRoot, resolvePiPackageRoot } from "./core-spawn.ts";
 import type { JsonSchemaObject } from "../../shared/types.ts";
 import type { ResolvedAcceptanceReportMode } from "./acceptance.ts";
 

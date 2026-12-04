@@ -66,7 +66,7 @@ import { applyIntercomBridgeToAgent, INTERCOM_BRIDGE_MARKER, resolveIntercomBrid
 import { formatControlIntercomMessage, formatControlNoticeMessage, resolveControlConfig, shouldNotifyControlEvent } from "../shared/subagent-control.ts";
 import { formatSpawnBudget, getSpawnBudgetSnapshot, grantSpawnBudget, preflightSpawnBudget, preflightSpawnBudgetGrant, reserveSpawnBudget } from "../shared/spawn-budget.ts";
 import { claimRunFanoutBatch, claimRunFanoutBatchWithCommit, createRunFanoutBudget, formatRunFanoutBudget, getRunFanoutBudgetSnapshot, readRunFanoutBudgetDescriptor, RunFanoutLimitError, writeRunFanoutBudgetDescriptor } from "../shared/run-fanout-budget.ts";
-import { retainLiveForegroundNestedRoute } from "../../integrations/pi-web-session-liveness.ts";
+import { retainLiveForegroundNestedRoute } from "../shared/nested-route-liveness.ts";
 import { validateToolBudgetConfig } from "../shared/tool-budget.ts";
 import { usageBudgetExceededMessage, usageBudgetState, validateUsageBudgetConfig } from "../shared/usage-budget.ts";
 import { assertAgentAllowedByCapabilityCeiling, intersectSubagentCapabilityCeilings, resolveCurrentSubagentCapabilityCeiling, type ResolvedSubagentCapabilityCeiling } from "../shared/capability-ceiling.ts";
@@ -120,8 +120,6 @@ import { MissionNotFoundError, updateMission } from "../../missions/store.ts";
 import type { MissionWorkflowChildUpdate } from "../../missions/types.ts";
 import { createMissionWorkflowState } from "../../missions/workflow-state.ts";
 import { resolveAuthorityDecision } from "../../policy/authority.ts";
-import { handleInspectorAction, INSPECTOR_ACTIONS } from "../../inspectors/actions.ts";
-import { getInspectorPlugins } from "../../inspectors/plugins.ts";
 import { previewSimpleWorkflowRun, runWorkflowScript, validateWorkflowScript, WorkflowScriptError, type WorkflowChildSettledNotification, type WorkflowLanePlan, type WorkflowReceiptResumeReference, type WorkflowScriptChildResult, type WorkflowScriptTraceEntry, type WorkflowSteerOptions, type WorkflowSteerResult } from "../../workflows/scripted-workflow.ts";
 import { formatIncrementalChildCompletion, incrementalChildCompletionTriggersTurn } from "../background/notify.ts";
 import { COMPLETION_ACTION, STATUS_ACTION } from "../../shared/parent-wake.ts";
@@ -4342,7 +4340,6 @@ async function runSinglePath(data: ExecutionContextData, deps: ExecutorDeps): Pr
 			parentProviderRegistry: ctx.modelRegistry,
 			projectTrusted: sessionProjectTrust(ctx),
 			permissions: deps.config.permissions,
-			runtimeSnapshotHost: deps.pi,
 			parentSessionId: ctx.sessionManager.getSessionId() ?? undefined,
 			parentSessionFile: ctx.sessionManager.getSessionFile() ?? undefined,
 			requiredExtensions,
@@ -6978,19 +6975,8 @@ export function createSubagentExecutor(deps: ExecutorDeps): {
 			if (action === "project.open" || action === "project.status" || action === "project.close") {
 				return { content: [{ type: "text", text: "Project panes are not supported in the Node.js-native runtime." }], isError: true, details: { mode: "management", results: [] } };
 			}
-			if ((INSPECTOR_ACTIONS as readonly string[]).includes(action)) {
-				if (deps.allowMutatingManagementActions === false && MUTATING_MANAGEMENT_ACTIONS.has(action)) {
-					return { content: [{ type: "text", text: `Action '${action}' is not available from child-safe subagent fanout mode.` }], isError: true, details: { mode: "management", results: [] } };
-				}
-				deps.state.currentSessionId = resolveCurrentSessionId(ctx.sessionManager);
-				return handleInspectorAction(action as (typeof INSPECTOR_ACTIONS)[number], paramsWithResolvedCwd, {
-					state: deps.state,
-					cwd: requestCwd,
-					...(deps.config.missions ? { missions: deps.config.missions } : {}),
-					...(deps.config.authorityPolicy ? { authorityPolicy: deps.config.authorityPolicy } : {}),
-					plugins: getInspectorPlugins(deps.pi),
-					signal,
-				});
+			if (action.startsWith("inspector.")) {
+				return { content: [{ type: "text", text: "Inspector actions are disabled in headless mode." }], isError: true, details: { mode: "management", results: [] } };
 			}
 			if ((MISSION_ACTIONS as readonly string[]).includes(action)) {
 				if (deps.allowMutatingManagementActions === false && MUTATING_MANAGEMENT_ACTIONS.has(action)) {
