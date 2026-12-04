@@ -332,7 +332,7 @@ async def grade_writing(req: WritingGradeRequest) -> WritingGradeResponse:
         pass
 
     # Step 4: Parse response into WritingGradeResponse
-    if not result:
+    if not isinstance(result, dict) or not any(isinstance(result.get(k), dict) for k in ("ta", "cc", "lr", "gr")):
         raise HTTPException(status_code=503, detail="LLM grading temporarily unavailable, please retry")
 
     ob = float(result.get("ob", 0.0)) or 0.0

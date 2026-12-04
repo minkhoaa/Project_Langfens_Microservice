@@ -19,7 +19,7 @@ class Settings(BaseSettings):
     qdrant_collection_speaking_memory: str = "speaking_memory"
     qdrant_collection_reading: str = "reading_samples"
     qdrant_collection_listening: str = "listening_samples"
-    min_grammar_rag_score: float = Field(default=0.35, ge=0.0, le=1.0)
+    min_grammar_rag_score: float = Field(default=0.43, ge=0.0, le=1.0)
     kb_admin_key: str = ""
 
     # --- Redis ---

@@ -23,3 +23,26 @@ def test_estimate_band_boundary_250():
 
 def test_estimate_band_boundary_350():
     assert _estimate_band_from_word_count(350) == 7.0
+
+
+import pytest
+from unittest.mock import AsyncMock, patch
+from fastapi import HTTPException
+from app.schemas import WritingGradeRequest
+from app.services import grade_service
+
+
+@pytest.mark.asyncio
+async def test_grade_writing_rejects_text_fallback_instead_of_scoring_zero():
+    req = WritingGradeRequest(
+        task="Discuss the advantages and disadvantages of urban public transit.",
+        answer="Public transport plays a vital role in reducing traffic congestion and emissions in modern cities. " * 4,
+        word_count=60,
+        task_type="TASK_2",
+    )
+    with patch("app.services.grade_service._estimate_band_with_llm", new_callable=AsyncMock, return_value=(6.5, {})), \
+         patch("app.services.per_criterion_rag.retrieve", new_callable=AsyncMock, return_value={"ta": [], "cc": [], "lr": [], "gr": [], "grammar_rules": []}), \
+         patch("app.services.grade_service.llm_service.generate", new_callable=AsyncMock, return_value={"text": "unparseable", "provider": "groq"}):
+        with pytest.raises(HTTPException) as exc:
+            await grade_service.grade_writing(req)
+    assert exc.value.status_code == 503

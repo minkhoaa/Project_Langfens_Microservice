@@ -109,10 +109,10 @@ def build_grade_prompt_criterion(
 
     augmented_body = (
         body.replace(
-            "Output ONLY one JSON object with EXACTLY this structure",
+            "Output ONLY one JSON object with EXACTLY this schema",
             "For each criterion, cite only bracketed IDs from its own section in `evidence_ids`. "
             "Cite grammar rules only for GR. Use an empty array if your section has no reference IDs.\n\n"
-            "Output ONLY one JSON object with EXACTLY this structure",
+            "Output ONLY one JSON object with EXACTLY this schema",
         )
         .replace('"c": "..."}}', '"c": "...", "evidence_ids": []}}')
         # Unescape PromptTemplate-style double braces because grade_service sends

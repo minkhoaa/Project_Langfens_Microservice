@@ -88,3 +88,33 @@ def test_production_requires_gateway_but_direct_dev_can_claim_nonblank_identity(
 
 def test_public_health_does_not_depend_on_model_or_storage(client):
     assert client.get("/api/health").json() == {"status": "ok"}
+
+
+def test_turn_audio_rejects_empty_transcript_with_422(client, monkeypatch):
+    session_id = client.post(f"{PREFIX}/start", headers=OWNER, json=START).json()["session_id"]
+    monkeypatch.setattr(speaking, "transcribe_audio", lambda *_args, **_kwargs: "")
+    resp = client.post(
+        f"{PREFIX}/turn-audio",
+        headers=OWNER,
+        data={"session_id": session_id},
+        files={"audio": ("silent.wav", b"RIFF0000WAVE", "audio/wav")},
+    )
+    assert resp.status_code == 422
+    assert "empty transcript" in resp.json()["detail"].lower()
+
+
+def test_turn_audio_scorer_failure_returns_none_not_fake_score(client, monkeypatch):
+    session_id = client.post(f"{PREFIX}/start", headers=OWNER, json=START).json()["session_id"]
+    monkeypatch.setattr(speaking, "transcribe_audio", lambda *_args, **_kwargs: "I would like a green tea please.")
+    monkeypatch.setattr(speaking, "compute_score", lambda *_args, **_kwargs: (_ for _ in ()).throw(RuntimeError("scorer down")))
+    resp = client.post(
+        f"{PREFIX}/turn-audio",
+        headers=OWNER,
+        data={"session_id": session_id},
+        files={"audio": ("turn.wav", b"RIFF0000WAVE", "audio/wav")},
+    )
+    assert resp.status_code == 200, resp.text
+    body = resp.json()
+    assert body["pronunciation_score"] is None
+    assert body["pronunciation_mode"] == "none"
+    assert body["transcript"] == "I would like a green tea please."

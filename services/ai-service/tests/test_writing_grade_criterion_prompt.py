@@ -30,8 +30,9 @@ def test_prompt_includes_evidence_block_and_json_shape():
     )
     assert "<criterion_evidence>" in prompt
     assert "evidence_ids" in prompt
-    # Rendered prompt must contain single JSON braces (never escaped {{ / }}).
+    # Rendered prompt must contain single JSON braces (never escaped {{ / }})
+    # and placeholder bands rather than hardcoded 6.0 anchors.
     assert "{{" not in prompt
     assert "}}" not in prompt
-    assert '"ta": {"b": 6.0, "c": "...", "evidence_ids": []}' in prompt
+    assert '"ta": {"b": <float 0.0-9.0>, "c": "...", "evidence_ids": []}' in prompt
     assert "## Task Response" in prompt
