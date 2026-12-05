@@ -69,4 +69,7 @@ public static class AttemptHandler
 
     public static Task<IResult> GetPlacementCompletionStatus(CancellationToken token, IAttemptService service)
         => service.GetPlacementCompletionStatus(token);
+
+    public static Task<IResult> GetPublicExamStats(CancellationToken token, IAttemptService service)
+        => service.GetPublicExamStats(token);
 }

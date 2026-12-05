@@ -204,6 +204,8 @@ models/**/*.pth
 **/wwwroot/uploads/**/*
 !**/wwwroot/uploads/.gitkeep
 !**/wwwroot/uploads/**/.gitkeep
+!services/exam-service/wwwroot/uploads/exam-covers/
+!services/exam-service/wwwroot/uploads/exam-covers/*.svg
 models/**/*.ckpt
 models/**/*.bin
 

@@ -147,24 +147,41 @@ public class WritingService : IWritingService
 
     public async Task<IResult> GetExam(Guid examId, CancellationToken token)
     {
-        var exam = await _context.WritingExams.AsNoTracking()
+        var row = await _context.WritingExams.AsNoTracking()
             .Where(x => x.Id == examId)
-            .Select(x => new WritingExamResponse(x.Id, x.Title, x.Slug, x.TaskText, x.ExamType, x.Level, x.Tags,
-                null, x.ImageUrl, x.CreatedAt, x.CreatedBy, x.SourceExamId, x.SourceSectionId))
+            .Select(x => new
+            {
+                x.Id, x.Title, x.Slug, x.TaskText, x.ExamType, x.Level, x.Tags,
+                x.ImageUrl, x.CreatedAt, x.CreatedBy, x.SourceExamId, x.SourceSectionId,
+                AttemptCount = x.WritingSubmissions.Count()
+            })
             .FirstOrDefaultAsync(token);
 
-        return exam is null
-            ? Results.NotFound(new ApiResultDto(false, "Exam not found", new { examId }))
-            : Results.Ok(new ApiResultDto(true, "Fetched exam successfully", exam));
+        if (row is null)
+            return Results.NotFound(new ApiResultDto(false, "Exam not found", new { examId }));
+
+        var exam = WritingCatalogMapper.ToDetailResponse(
+            row.Id, row.Title, row.Slug, row.TaskText, row.ExamType, row.Level, row.Tags,
+            null, row.ImageUrl, row.CreatedAt, row.CreatedBy, row.SourceExamId, row.SourceSectionId,
+            row.AttemptCount);
+        return Results.Ok(new ApiResultDto(true, "Fetched exam successfully", exam));
     }
 
     public async Task<IResult> GetExams(CancellationToken token)
     {
-        var exams = await _context.WritingExams.AsNoTracking()
+        var rows = await _context.WritingExams.AsNoTracking()
             .OrderByDescending(x => x.CreatedAt)
-            .Select(x => new ListWritingExamResponse(x.Id, x.Title, x.TaskText, x.Slug, x.ExamType, x.Level, x.Tags,
-                x.ImageUrl, x.CreatedAt, x.CreatedBy, x.SourceExamId))
+            .Select(x => new
+            {
+                x.Id, x.Title, x.TaskText, x.Slug, x.ExamType, x.Level, x.Tags,
+                x.ImageUrl, x.CreatedAt, x.CreatedBy, x.SourceExamId,
+                AttemptCount = x.WritingSubmissions.Count()
+            })
             .ToListAsync(token);
+
+        var exams = rows.Select(x => WritingCatalogMapper.ToListResponse(
+            x.Id, x.Title, x.TaskText, x.Slug, x.ExamType, x.Level, x.Tags,
+            x.ImageUrl, x.CreatedAt, x.CreatedBy, x.SourceExamId, x.AttemptCount)).ToList();
 
         return Results.Ok(new ApiResultDto(true, "Fetched exams successfully", exams));
     }

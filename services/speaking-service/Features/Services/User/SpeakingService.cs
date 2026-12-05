@@ -47,7 +47,10 @@ public class SpeakingService(SpeakingDbContext context, IUserContext user,
         }
         catch (SpeakingPipelineException ex)
         {
-            return Results.Problem(ex.Message, statusCode: ex.StatusCode, extensions: new Dictionary<string, object?> { ["code"] = ex.Code });
+            var extensions = new Dictionary<string, object?> { ["code"] = ex.Code };
+            if (ex.PronunciationAnalysisId is { } analysisId)
+                extensions["pronunciationAnalysisId"] = analysisId;
+            return Results.Problem(ex.Message, statusCode: ex.StatusCode, extensions: extensions);
         }
     }
 
@@ -126,24 +129,40 @@ public class SpeakingService(SpeakingDbContext context, IUserContext user,
 
     public async Task<IResult> GetExam(Guid examId, CancellationToken token)
     {
-        var exam = await context.SpeakingExams.AsNoTracking()
+        var row = await context.SpeakingExams.AsNoTracking()
             .Where(x => x.Id == examId)
-            .Select(x => new SpeakingExamResponse(x.Id, x.Title, x.TaskText, x.ExamType, x.Level, x.Tags, x.ImageUrl,
-                x.CreatedAt, x.CreatedBy))
+            .Select(x => new
+            {
+                x.Id, x.Title, x.TaskText, x.ExamType, x.Level, x.Tags, x.ImageUrl,
+                x.CreatedAt, x.CreatedBy,
+                AttemptCount = x.SpeakingSubmissions.Count()
+            })
             .FirstOrDefaultAsync(token);
 
-        return exam is null
-            ? Results.NotFound(new ApiResultDto(false, "Exam not found", new { examId }))
-            : Results.Ok(new ApiResultDto(true, "Fetched exam successfully", exam));
+        if (row is null)
+            return Results.NotFound(new ApiResultDto(false, "Exam not found", new { examId }));
+
+        var exam = SpeakingCatalogMapper.ToResponse(
+            row.Id, row.Title, row.TaskText, row.ExamType, row.Level, row.Tags,
+            row.ImageUrl, row.CreatedAt, row.CreatedBy, row.AttemptCount);
+        return Results.Ok(new ApiResultDto(true, "Fetched exam successfully", exam));
     }
 
     public async Task<IResult> GetExams(CancellationToken token)
     {
-        var exams = await context.SpeakingExams.AsNoTracking()
+        var rows = await context.SpeakingExams.AsNoTracking()
             .OrderByDescending(x => x.CreatedAt)
-            .Select(x => new SpeakingExamResponse(x.Id, x.Title, x.TaskText, x.ExamType, x.Level, x.Tags, x.ImageUrl,
-                x.CreatedAt, x.CreatedBy))
+            .Select(x => new
+            {
+                x.Id, x.Title, x.TaskText, x.ExamType, x.Level, x.Tags, x.ImageUrl,
+                x.CreatedAt, x.CreatedBy,
+                AttemptCount = x.SpeakingSubmissions.Count()
+            })
             .ToListAsync(token);
+
+        var exams = rows.Select(x => SpeakingCatalogMapper.ToResponse(
+            x.Id, x.Title, x.TaskText, x.ExamType, x.Level, x.Tags,
+            x.ImageUrl, x.CreatedAt, x.CreatedBy, x.AttemptCount)).ToList();
 
         return Results.Ok(new ApiResultDto(true, "Fetched exams successfully", exams));
     }

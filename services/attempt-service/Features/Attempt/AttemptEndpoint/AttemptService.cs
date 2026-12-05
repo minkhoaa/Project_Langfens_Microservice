@@ -31,6 +31,7 @@ public interface IAttemptService
     Task<IResult> GetAllAttempts(int page, int pageSize, string? status, Guid? examId, CancellationToken token);
     Task<IResult> GetLatestPlacement(CancellationToken token);
     Task<IResult> GetPlacementCompletionStatus(CancellationToken token);
+    Task<IResult> GetPublicExamStats(CancellationToken token);
 }
 
 public class AttemptService(
@@ -1343,6 +1344,22 @@ public class AttemptService(
         );
         
         return Results.Ok(new ApiResultDto(true, "Latest placement evaluation", placement));
+    }
+
+    public async Task<IResult> GetPublicExamStats(CancellationToken token)
+    {
+        var stats = await context.Attempts.AsNoTracking()
+            .GroupBy(a => a.ExamId)
+            .Select(g => new PublicExamAttemptStatsDto(
+                g.Key,
+                g.Count(),
+                g.Count(a => a.Status == AttemptStatus.Graded
+                    || a.Status == AttemptStatus.Submitted
+                    || a.SubmittedAt != null)
+            ))
+            .ToListAsync(token);
+
+        return Results.Ok(new ApiResultDto(true, "Success", stats));
     }
 
 

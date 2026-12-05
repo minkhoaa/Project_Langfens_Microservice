@@ -1,0 +1,44 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 400" fill="none">
+  <defs>
+    <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#FFFBEB"/>
+      <stop offset="100%" stop-color="#FDE68A"/>
+    </linearGradient>
+    <linearGradient id="sand" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#FED7AA"/>
+      <stop offset="100%" stop-color="#FDBA74"/>
+    </linearGradient>
+  </defs>
+  <rect width="640" height="400" fill="url(#sky)"/>
+  <circle cx="515" cy="92" r="46" fill="#FDE047" opacity="0.7"/>
+  <circle cx="515" cy="92" r="30" fill="#FEF08A"/>
+  <path d="M0 295 Q160 250 320 278 T640 264 L640 400 L0 400 Z" fill="url(#sand)"/>
+  <path d="M0 330 Q200 302 410 325 T640 315 L640 400 L0 400 Z" fill="#FB923C" opacity="0.32"/>
+  <!-- Aqueduct / Qanat Arches -->
+  <g transform="translate(150, 128)">
+    <rect x="0" y="0" width="340" height="24" rx="8" fill="#D97706" stroke="#B45309" stroke-width="4"/>
+    <rect x="12" y="24" width="316" height="148" fill="#F59E0B" stroke="#B45309" stroke-width="4" rx="6"/>
+    <!-- Three arches -->
+    <path d="M36 172 V92 A34 34 0 0 1 104 92 V172 Z" fill="#FEF3C7" stroke="#B45309" stroke-width="4"/>
+    <path d="M136 172 V92 A34 34 0 0 1 204 92 V172 Z" fill="#FEF3C7" stroke="#B45309" stroke-width="4"/>
+    <path d="M236 172 V92 A34 34 0 0 1 304 92 V172 Z" fill="#FEF3C7" stroke="#B45309" stroke-width="4"/>
+    <!-- Underground water channel shimmer -->
+    <rect x="20" y="156" width="300" height="16" rx="8" fill="#38BDF8" stroke="#0284C7" stroke-width="3"/>
+    <path d="M56 164 H110 M156 164 H210 M256 164 H296" stroke="#E0F2FE" stroke-width="3" stroke-linecap="round"/>
+  </g>
+  <!-- Terracotta Amphora (right foreground) -->
+  <g transform="translate(465, 210)">
+    <path d="M28 18 H52 L48 38 C64 48 68 74 56 96 C48 110 32 110 24 96 C12 74 16 48 32 38 Z" fill="#EA580C" stroke="#9A3412" stroke-width="4" stroke-linejoin="round"/>
+    <path d="M28 24 C10 26 10 52 24 54" stroke="#9A3412" stroke-width="4" stroke-linecap="round"/>
+    <path d="M52 24 C70 26 70 52 56 54" stroke="#9A3412" stroke-width="4" stroke-linecap="round"/>
+    <rect x="24" y="12" width="32" height="8" rx="4" fill="#FB923C" stroke="#9A3412" stroke-width="3"/>
+    <path d="M26 66 H54 M28 78 H52" stroke="#FED7AA" stroke-width="3" stroke-linecap="round"/>
+  </g>
+  <!-- Parchment Scroll (left foreground) -->
+  <g transform="translate(106, 224)">
+    <rect x="14" y="10" width="66" height="72" rx="10" fill="#FFFBEB" stroke="#B45309" stroke-width="4"/>
+    <rect x="4" y="4" width="86" height="16" rx="8" fill="#FDE68A" stroke="#B45309" stroke-width="4"/>
+    <rect x="4" y="74" width="86" height="16" rx="8" fill="#FDE68A" stroke="#B45309" stroke-width="4"/>
+    <path d="M28 36 H66 M28 49 H62 M28 62 H54" stroke="#D97706" stroke-width="4" stroke-linecap="round"/>
+  </g>
+</svg>

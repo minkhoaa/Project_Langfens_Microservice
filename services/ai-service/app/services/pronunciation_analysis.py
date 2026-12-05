@@ -91,6 +91,19 @@ def _variant_positions(variants: list[list[str]]) -> set[int]:
     return {i for i, phone in enumerate(canonical) if any(v[i] != phone for v in variants)}
 
 
+def _heard_ipa(target: dict, expected_phone: str) -> str | None:
+    realized = target.get("realized_top1")
+    if not isinstance(realized, str) or realized == "<DEL>" or realized == expected_phone:
+        return None
+    return IPA.get(realized)
+
+
+def _prob(value) -> float | None:
+    if isinstance(value, (int, float)) and not isinstance(value, bool) and math.isfinite(value) and 0 <= value <= 1:
+        return round(float(value), 4)
+    return None
+
+
 def analyze(raw: bytes, mode: str, reference: str, transcription: dict, *, engine_factory=get_engine,
             lexicon=pronunciation) -> dict:
     deadline = time.monotonic() + 8 * 60
@@ -164,19 +177,32 @@ def analyze(raw: bytes, mode: str, reference: str, transcription: dict, *, engin
              "signal": None, "start": None, "end": None} for i in range(phone_count + 1)]
     issues = []
 
-    def issue(kind, word_index, start, end, *, phone=None, signal=None, heard_text=None):
+    def issue(kind, word_index, start, end, *, phone=None, phone_index=None, heard_phone=None,
+              signal=None, p_s=None, p_o=None, between=None, heard_text=None):
         word = result_words[word_index] if word_index is not None else None
         if phone:
             advice = TIPS.get(phone, f"Practise /{IPA[phone]}/ slowly in the whole word, then in its phrase.")
         elif kind == "phone_insertion":
-            advice = "Practise the whole phrase without adding an extra sound between the expected sounds. This insertion is not yet confirmed."
+            if between and between[0] and between[1]:
+                advice = f"Practise moving smoothly from /{between[0]}/ to /{between[1]}/ without adding an extra sound in between. This insertion is not yet confirmed."
+            else:
+                advice = "Practise the whole phrase without adding an extra sound between the expected sounds. This insertion is not yet confirmed."
         else:
             advice = "Check this part against the intended reading text. The difference may be an ASR mistake, not a pronunciation error."
-        issues.append({"id": f"issue-{len(issues)}", "kind": kind, "word_index": word_index,
-                       "word": word["text"] if word else heard_text, "expected_phone": IPA.get(phone),
-                       "heard_phone": None, "heard_text": heard_text, "evidence": "suspected",
-                       "source": "ens3" if kind.startswith("phone_") else "asr_text_alignment",
-                       "signal": signal, "start": start, "end": end, "advice": advice})
+        item = {"id": f"issue-{len(issues)}", "kind": kind, "word_index": word_index,
+                "word": word["text"] if word else heard_text, "expected_phone": IPA.get(phone),
+                "heard_phone": heard_phone, "heard_text": heard_text, "evidence": "suspected",
+                "source": "ens3" if kind.startswith("phone_") else "asr_text_alignment",
+                "signal": signal, "start": start, "end": end, "advice": advice}
+        if phone_index is not None:
+            item["phone_index"] = phone_index
+        if p_s is not None:
+            item["p_s"] = p_s
+        if p_o is not None:
+            item["p_o"] = p_o
+        if between is not None:
+            item["between"] = between
+        issues.append(item)
 
     if mode == "read_aloud":
         for position, (kind, ref, hyp) in enumerate(edits):
@@ -253,14 +279,18 @@ def analyze(raw: bytes, mode: str, reference: str, transcription: dict, *, engin
             word_index = next(w for w in indices if any(p["index"] == phone["index"] for p in result_words[w]["phones"]))
             word = result_words[word_index]
             uncertain = phone["variant"] or word["source"] != "cmudict"
-            phone.update(call=target["call"], signal=target["error_prob"], start=round(start + span["start"], 3),
+            heard_phone = _heard_ipa(target, phone["phone"]) if (not uncertain and target["call"] == "S") else None
+            p_s, p_o = _prob(target.get("p_s")), _prob(target.get("p_o"))
+            phone.update(call=target["call"], signal=target["error_prob"], heard_phone=heard_phone,
+                         p_s=p_s, p_o=p_o, start=round(start + span["start"], 3),
                          end=round(start + span["end"], 3), timing_kind="context_anchor" if target["call"] == "O" else "ctc_approximate",
                          status="uncertain" if uncertain else "analyzed",
                          reason="reference_variant_or_g2p" if uncertain else None)
             if not uncertain and target["call"] in ("S", "O"):
                 # O has no trustworthy phoneme interval; replay the surrounding word below.
                 issue("phone_substitution" if target["call"] == "S" else "phone_omission", word_index,
-                      None, None, phone=phone["phone"], signal=phone["signal"])
+                      None, None, phone=phone["phone"], phone_index=phone["index"],
+                      heard_phone=heard_phone, signal=phone["signal"], p_s=p_s, p_o=p_o)
         for i in indices:
             word = result_words[i]
             word["start"] = min(p["start"] for p in word["phones"])
@@ -274,13 +304,16 @@ def analyze(raw: bytes, mode: str, reference: str, transcription: dict, *, engin
                 continue
             left_phone = local[n - 1] if n else local[0]
             right_phone = local[n] if n < len(local) else local[-1]
+            between = [local[n - 1]["ipa"] if n else None, local[n]["ipa"] if n < len(local) else None]
             uncertain = left_phone["status"] != "analyzed" or right_phone["status"] != "analyzed"
             gaps[right].update(call=gap_prediction["call"], signal=gap_prediction["insertion_prob"],
-                               status="uncertain" if uncertain else "analyzed", reason="reference_uncertain" if uncertain else None,
+                               between=between, status="uncertain" if uncertain else "analyzed",
+                               reason="reference_uncertain" if uncertain else None,
                                start=left_phone["start"], end=right_phone["end"])
             if not uncertain and gap_prediction["call"] == "I":
                 word_index = next(i for i in indices if any(p["index"] == right_phone["index"] for p in result_words[i]["phones"]))
-                issue("phone_insertion", word_index, left_phone["start"], right_phone["end"], signal=gap_prediction["insertion_prob"])
+                issue("phone_insertion", word_index, left_phone["start"], right_phone["end"],
+                      signal=gap_prediction["insertion_prob"], between=between)
 
     for item in issues:
         if item["source"] == "ens3" and item["start"] is None:

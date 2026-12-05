@@ -1,0 +1,31 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 400" fill="none">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#EFF6FF"/>
+      <stop offset="100%" stop-color="#DBEAFE"/>
+    </linearGradient>
+  </defs>
+  <rect width="640" height="400" fill="url(#bg)"/>
+  <circle cx="508" cy="96" r="68" fill="#BFDBFE" opacity="0.65"/>
+  <circle cx="132" cy="306" r="76" fill="#BFDBFE" opacity="0.55"/>
+  <!-- Open Academic Book -->
+  <g transform="translate(178, 134)">
+    <path d="M12 24 C66 8 112 16 142 36 V186 C112 168 66 162 12 174 Z" fill="#FFFFFF" stroke="#2563EB" stroke-width="5" stroke-linejoin="round"/>
+    <path d="M272 24 C218 8 172 16 142 36 V186 C172 168 218 162 272 174 Z" fill="#FFFFFF" stroke="#2563EB" stroke-width="5" stroke-linejoin="round"/>
+    <path d="M40 62 H112 M40 88 H114 M40 114 H104 M40 140 H94" stroke="#93C5FD" stroke-width="6" stroke-linecap="round"/>
+    <path d="M170 62 H242 M170 88 H242 M170 114 H232 M170 140 H218" stroke="#93C5FD" stroke-width="6" stroke-linecap="round"/>
+  </g>
+  <!-- Floating Dialogue Bubbles -->
+  <g transform="translate(212, 66)">
+    <rect x="0" y="0" width="96" height="48" rx="18" fill="#3B82F6" stroke="#1D4ED8" stroke-width="4"/>
+    <path d="M26 48 L18 64 L42 48 Z" fill="#3B82F6" stroke="#1D4ED8" stroke-width="4" stroke-linejoin="round"/>
+    <circle cx="30" cy="24" r="5" fill="#FFFFFF"/>
+    <circle cx="48" cy="24" r="5" fill="#FFFFFF"/>
+    <circle cx="66" cy="24" r="5" fill="#FFFFFF"/>
+  </g>
+  <g transform="translate(342, 82)">
+    <rect x="0" y="0" width="92" height="44" rx="18" fill="#FDE68A" stroke="#D97706" stroke-width="4"/>
+    <path d="M62 44 L72 58 L48 44 Z" fill="#FDE68A" stroke="#D97706" stroke-width="4" stroke-linejoin="round"/>
+    <path d="M22 22 H70" stroke="#B45309" stroke-width="5" stroke-linecap="round"/>
+  </g>
+</svg>

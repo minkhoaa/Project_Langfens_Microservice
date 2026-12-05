@@ -42,7 +42,16 @@ public record WritingExamResponse(
     DateTime CreatedAt, 
     Guid CreatedBy,
     Guid? SourceExamId = null,
-    Guid? SourceSectionId = null
+    Guid? SourceSectionId = null,
+    int AttemptCount = 0,
+    int DurationMin = 40,
+    int MinWords = 250,
+    int PartNumber = 2,
+    string UnitLabel = "Task 2",
+    string Track = "ACADEMIC",
+    string SourceName = "Langfens Original",
+    string CategoryLabel = "Academic Essay",
+    List<string>? TagsList = null
 );
 public record ListWritingExamResponse(
     Guid Id, 
@@ -55,7 +64,16 @@ public record ListWritingExamResponse(
     string ImageUrl, 
     DateTime CreatedAt, 
     Guid CreatedBy,
-    Guid? SourceExamId = null
+    Guid? SourceExamId = null,
+    int AttemptCount = 0,
+    int DurationMin = 40,
+    int MinWords = 250,
+    int PartNumber = 2,
+    string UnitLabel = "Task 2",
+    string Track = "ACADEMIC",
+    string SourceName = "Langfens Original",
+    string CategoryLabel = "Academic Essay",
+    List<string>? TagsList = null
 );
 
 public record WritingHistoryItem(

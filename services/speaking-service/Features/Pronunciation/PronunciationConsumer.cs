@@ -38,7 +38,8 @@ public sealed class PronunciationConsumer(SpeakingDbContext db, IPronunciationAu
         catch (Exception exc)
         {
             logger.LogWarning("Pronunciation analysis {AnalysisId} failed ({ErrorType})", row.Id, exc.GetType().Name);
-            error = exc is InvalidDataException ? "The recording or speech alignment could not be analyzed reliably. Please check the audio and reading text."
+            error = exc is InvalidDataException or SpeakingPipelineException { StatusCode: 422 }
+                ? "The recording or speech alignment could not be analyzed reliably. Please check the audio and reading text."
                 : "Pronunciation analysis is unavailable or timed out. No successful score was fabricated; please try later.";
         }
         await db.Entry(row).ReloadAsync(context.CancellationToken);

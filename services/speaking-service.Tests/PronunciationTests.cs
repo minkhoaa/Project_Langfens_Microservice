@@ -154,6 +154,20 @@ public sealed class PronunciationTests
     }
 
     [Fact]
+    public async Task ConsumerReportsWorker422AsRecordingOrAlignmentError()
+    {
+        await using var db = Database(); var row = Row(); db.Add(row); await db.SaveChangesAsync();
+        var worker = Worker();
+        worker.Setup(w => w.AnalyzeAsync(It.IsAny<Stream>(), It.IsAny<string>(), It.IsAny<string>(), It.IsAny<string>(),
+            It.IsAny<PronunciationTranscript>(), It.IsAny<CancellationToken>()))
+            .ThrowsAsync(SpeakingPipelineException.InvalidAudio("rejected"));
+        await new PronunciationConsumer(db, Store().Object, Transcriber().Object, worker.Object, new Clock(), NullLogger<PronunciationConsumer>.Instance).Consume(Message(row.Id));
+        Assert.Equal("failed", row.Status);
+        Assert.Contains("could not be analyzed reliably", row.Error);
+        Assert.DoesNotContain("timed out", row.Error);
+    }
+
+    [Fact]
     public async Task DeletedAnalysisCannotBeResurrectedByLateWorkerReply()
     {
         var options = new DbContextOptionsBuilder<SpeakingDbContext>().UseInMemoryDatabase(Guid.NewGuid().ToString()).Options;
@@ -171,6 +185,55 @@ public sealed class PronunciationTests
     private sealed class Handler(Func<HttpRequestMessage, HttpResponseMessage> respond) : HttpMessageHandler
     {
         protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken ct) => Task.FromResult(respond(request));
+    }
+
+    private sealed class AsyncHandler(Func<HttpRequestMessage, CancellationToken, Task<HttpResponseMessage>> respond) : HttpMessageHandler
+    {
+        protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken ct) => respond(request, ct);
+    }
+
+    [Fact]
+    public async Task WorkerClientSerializesConcurrentCallsAcrossInstances()
+    {
+        var config = new ConfigurationBuilder().AddInMemoryCollection(new Dictionary<string, string?>
+            { ["Pronunciation:WorkerUrl"] = "http://127.0.0.1:1", ["Pronunciation:ApiKey"] = new string('x', 40) }).Build();
+        var referenceHash = Convert.ToHexStringLower(SHA256.HashData(Encoding.UTF8.GetBytes("Cats nap.")));
+        var inFlight = 0; var maxInFlight = 0;
+        var firstEntered = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var releaseFirst = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var handler = new AsyncHandler(async (_, ct) =>
+        {
+            var current = Interlocked.Increment(ref inFlight);
+            maxInFlight = Math.Max(maxInFlight, current);
+            if (firstEntered.TrySetResult()) await releaseFirst.Task.WaitAsync(ct);
+            Interlocked.Decrement(ref inFlight);
+            return new HttpResponseMessage(HttpStatusCode.OK)
+            {
+                Content = new StringContent($$"""
+                    {"schema_version":"pronunciation-v2","mode":"read_aloud","audio_sha256":"a",
+                     "reference_sha256":"{{referenceHash}}","validation_status":"not_human_validated","status":"completed"}
+                    """)
+            };
+        });
+        using var httpA = new HttpClient(handler, disposeHandler: false);
+        using var httpB = new HttpClient(handler, disposeHandler: false);
+        var transcript = new PronunciationTranscript("test-asr", new string('a', 64), [new("Cats nap.", 0, 1, .9f)]);
+        var first = new PronunciationWorkerClient(httpA, config).AnalyzeAsync(new MemoryStream([1]), "read_aloud", "Cats nap.", "a", transcript, default);
+        await firstEntered.Task;
+        var second = new PronunciationWorkerClient(httpB, config).AnalyzeAsync(new MemoryStream([1]), "read_aloud", "Cats nap.", "a", transcript, default);
+        await Task.Delay(50);
+        Assert.Equal(1, Volatile.Read(ref inFlight));
+        releaseFirst.SetResult();
+        await Task.WhenAll(first, second);
+        Assert.Equal(1, maxInFlight);
+    }
+
+    [Fact]
+    public void WhisperModelDefaultsToBaseEnAndDerivesReportedNameFromPath()
+    {
+        Assert.Equal(("base.en", Whisper.net.Ggml.GgmlType.BaseEn), speaking_service.Features.Helper.WhisperModelHelper.ResolveModel(""));
+        Assert.Equal(("small.en", Whisper.net.Ggml.GgmlType.SmallEn), speaking_service.Features.Helper.WhisperModelHelper.ResolveModel("small.en"));
+        Assert.Equal("Whisper.net-base.en", new PronunciationWhisperModel("/models/ggml-base.en.bin").Name);
     }
 
     [Fact]

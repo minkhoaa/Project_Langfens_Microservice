@@ -8,11 +8,15 @@ using speaking_service.Infrastructure.Persistence;
 
 namespace speaking_service.Features.Pronunciation;
 
-public sealed class SpeakingPipelineException(int statusCode, string code, string message, Exception? inner = null)
+public sealed class SpeakingPipelineException(int statusCode, string code, string message, Exception? inner = null,
+    Guid? pronunciationAnalysisId = null)
     : Exception(message, inner)
 {
     public int StatusCode { get; } = statusCode;
     public string Code { get; } = code;
+    public Guid? PronunciationAnalysisId { get; } = pronunciationAnalysisId;
+
+    public SpeakingPipelineException WithAnalysisId(Guid id) => new(StatusCode, Code, Message, InnerException, id);
 
     public static SpeakingPipelineException AudioTooLarge() =>
         new(422, "audio_too_large", "Recording exceeds 25 MiB.");
@@ -108,7 +112,7 @@ public sealed class SpeakingAudioPipeline(SpeakingDbContext db, IPronunciationAu
             db.PronunciationAnalyses.Add(row);
             await db.SaveChangesAsync(ct);
             retained = true;
-            if (failure is not null) throw failure;
+            if (failure is not null) throw failure.WithAnalysisId(row.Id);
 
             SpeakingGradeResult? grade = null;
             if (task is not null)
@@ -121,9 +125,9 @@ public sealed class SpeakingAudioPipeline(SpeakingDbContext db, IPronunciationAu
                     }, ct);
                 }
                 catch (HttpRequestException ex) when (ex.StatusCode == HttpStatusCode.UnprocessableEntity)
-                { throw SpeakingPipelineException.InsufficientCoverage(); }
+                { throw SpeakingPipelineException.InsufficientCoverage().WithAnalysisId(row.Id); }
                 catch (Exception ex) when (!ct.IsCancellationRequested)
-                { throw new SpeakingPipelineException(503, "grading_unavailable", "Speaking grading is unavailable. Please retry.", ex); }
+                { throw new SpeakingPipelineException(503, "grading_unavailable", "Speaking grading is unavailable. Please retry.", ex, row.Id); }
             }
             return new(row.Id, row.Status, transcript, report, grade);
         }

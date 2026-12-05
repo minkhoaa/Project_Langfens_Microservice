@@ -1,3 +1,4 @@
+using exam_service.Application.Common;
 using exam_service.Contracts.Exams;
 using exam_service.Infrastructure.Persistence;
 using Microsoft.EntityFrameworkCore;
@@ -6,7 +7,7 @@ using Shared.ExamDto.Contracts;
 
 namespace exam_service.Features.QuestionBank;
 
-public record QuestionTypeDto(string Type, int Count);
+public record QuestionTypeDto(string Type, int Count, string Label = "", int ExamCount = 0);
 
 public record QuestionBankItemDto(
     Guid Id,
@@ -42,7 +43,7 @@ public interface IQuestionBankService
 {
     Task<IResult> GetQuestionTypes(string? skill, CancellationToken token);
     Task<IResult> GetQuestionsByType(string type, string? skill, int page, int pageSize, CancellationToken token);
-    Task<IResult> GetExamByQuestionTypes(string? type, int page, int pageSize, CancellationToken token);
+    Task<IResult> GetExamByQuestionTypes(string? type, int page, int pageSize, CancellationToken token, string? skill = null);
 }
 
 public class QuestionBankService(ExamDbContext context) : IQuestionBankService
@@ -54,32 +55,65 @@ public class QuestionBankService(ExamDbContext context) : IQuestionBankService
 
         if (!string.IsNullOrEmpty(skill))
             query = query.Where(q => q.Skill.ToUpper() == skill.ToUpper());
-        
-        var types = await query
-            .GroupBy(q => q.Type)
-            .Select(g => new { Type = g.Key, Count = g.Count() })
-            .OrderByDescending(x => x.Count)
-            .Select(x => new QuestionTypeDto(x.Type, x.Count))
+
+        var perExamType = await query
+            .GroupBy(q => new { q.Type, q.Section.ExamId })
+            .Select(g => new { g.Key.Type, g.Key.ExamId, Count = g.Count() })
             .ToListAsync(token);
+
+        var types = perExamType
+            .GroupBy(x => x.Type, StringComparer.OrdinalIgnoreCase)
+            .Select(g => new QuestionTypeDto(
+                g.First().Type,
+                g.Sum(x => x.Count),
+                ExamCatalogMapper.FormatQuestionTypeLabel(g.First().Type),
+                g.Select(x => x.ExamId).Distinct().Count()))
+            .OrderByDescending(x => x.Count)
+            .ToList();
 
         return Results.Ok(new ApiResultDto(true, "Question types fetched", types));
     }
-    public async Task<IResult> GetExamByQuestionTypes(string? type, int page, int pageSize, CancellationToken token)
+
+    public async Task<IResult> GetExamByQuestionTypes(string? type, int page, int pageSize, CancellationToken token, string? skill = null)
     {
         page = Math.Max(1, page);
         pageSize = Math.Clamp(pageSize, 1, 100);
-        var exams = await context.Exams.AsNoTracking()
-            .Where(e => e.Status == ExamStatus.Published)
-            .Where(e => context.ExamQuestions.Any(q => q.Section.ExamId == e.Id && q.Type == type))
-            .Skip((page - 1) * pageSize)
-            .Take(pageSize)
-            .Select(k => new Dto_Public.PublicExamRecord(
-                k.Id, k.Slug, k.Title, k.Category, k.Level, k.DurationMin,
-                k.UpdatedAt, k.ImageUrl!,
-                k.Sections.SelectMany(s => s.Questions.Select(q => q.Type))
-                    .Distinct().ToList()
-            )).ToListAsync(token);
-        return Results.Ok(new ApiResultDto(true, "Fetched successfully", exams));
+
+        var query = context.Exams.AsNoTracking()
+            .Where(e => e.Status == ExamStatus.Published);
+
+        if (!string.IsNullOrWhiteSpace(type))
+        {
+            var typeList = type.Split(',')
+                .Select(t => t.Trim().ToUpper())
+                .Where(t => !string.IsNullOrEmpty(t))
+                .ToList();
+
+            if (typeList.Count > 0)
+            {
+                query = query.Where(e =>
+                    e.Sections.Any(s => s.Questions.Any(q => typeList.Contains(q.Type.ToUpper()))));
+            }
+        }
+
+        var hasSkillFilter = !string.IsNullOrWhiteSpace(skill);
+        var ordered = query.OrderByDescending(e => e.UpdatedAt ?? e.CreatedAt);
+        var pagedQuery = hasSkillFilter
+            ? ordered
+            : ordered.Skip((page - 1) * pageSize).Take(pageSize);
+
+        var rows = await ExamCatalogMapper.LoadCatalogRowsAsync(context, pagedQuery, token);
+        IEnumerable<Dto_Public.PublicExamRecord> mapped = rows.Select(ExamCatalogMapper.ToPublicExamRecord);
+        if (hasSkillFilter)
+        {
+            var targetSkill = skill!.Trim();
+            mapped = mapped
+                .Where(r => string.Equals(r.Skill, targetSkill, StringComparison.OrdinalIgnoreCase))
+                .Skip((page - 1) * pageSize)
+                .Take(pageSize);
+        }
+
+        return Results.Ok(new ApiResultDto(true, "Fetched successfully", mapped.ToList()));
     }
 
     public async Task<IResult> GetQuestionsByType(string type, string? skill, int page, int pageSize, CancellationToken token)

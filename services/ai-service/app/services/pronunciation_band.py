@@ -7,10 +7,41 @@ from fastapi import HTTPException
 
 MIN_PHONE_COVERAGE = 0.25
 ERROR_WEIGHTS = {"S": 1.0, "O": 1.25, "I": 0.75}
+# Strict piecewise-linear weighted-PER -> IELTS band curve (~4 phones/word means 10% PER affects ~1 in 3 words).
+BAND_ANCHORS = (
+    (0.00, 9.0),
+    (0.01, 8.0),
+    (0.02, 7.5),
+    (0.04, 7.0),
+    (0.07, 6.5),
+    (0.11, 6.0),
+    (0.18, 5.5),
+    (0.25, 5.0),
+    (0.38, 4.0),
+    (0.55, 3.0),
+    (0.75, 2.0),
+    (1.00, 1.0),
+    (1.25, 0.0),
+)
 
 
 def round_half_band(value: float) -> float:
     return floor(2 * value + 0.5) / 2
+
+
+def _rate_to_band(rate: float, *, has_errors: bool, partial: bool) -> float:
+    raw = 0.0
+    if rate <= BAND_ANCHORS[0][0]:
+        raw = BAND_ANCHORS[0][1]
+    else:
+        for (r0, b0), (r1, b1) in zip(BAND_ANCHORS, BAND_ANCHORS[1:]):
+            if rate <= r1:
+                raw = b0 + (b1 - b0) * ((rate - r0) / (r1 - r0))
+                break
+    band = round_half_band(raw)
+    if (has_errors or partial) and band > 8.5:
+        return 8.5
+    return band
 
 
 def grade_pronunciation(report: dict | None) -> tuple[float, dict]:
@@ -64,8 +95,8 @@ def grade_pronunciation(report: dict | None) -> tuple[float, dict]:
         raise HTTPException(422, insufficient) from exc
 
     rate = sum(errors[call] * weight for call, weight in ERROR_WEIGHTS.items()) / len(targets)
-    band = round_half_band(9 * max(0, 1 - rate))
     status = "partial" if len(targets) < phones or reasons else report["status"]
+    band = _rate_to_band(rate, has_errors=bool(errors), partial=status != "completed")
     summary = {
         "status": status,
         "phones_assessed": len(targets),

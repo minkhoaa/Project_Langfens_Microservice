@@ -72,11 +72,19 @@ public class AdminService : IAdminService
 
     public async Task<IResult> GetAllExams(CancellationToken token)
     {
-        var exams = await _context.SpeakingExams.AsNoTracking()
+        var rows = await _context.SpeakingExams.AsNoTracking()
             .OrderByDescending(x => x.CreatedAt)
-            .Select(x => new SpeakingExamResponse(x.Id, x.Title, x.TaskText, x.ExamType, x.Level, x.Tags, x.ImageUrl,
-                x.CreatedAt, x.CreatedBy))
+            .Select(x => new
+            {
+                x.Id, x.Title, x.TaskText, x.ExamType, x.Level, x.Tags, x.ImageUrl,
+                x.CreatedAt, x.CreatedBy,
+                AttemptCount = x.SpeakingSubmissions.Count()
+            })
             .ToListAsync(token);
+
+        var exams = rows.Select(x => SpeakingCatalogMapper.ToResponse(
+            x.Id, x.Title, x.TaskText, x.ExamType, x.Level, x.Tags,
+            x.ImageUrl, x.CreatedAt, x.CreatedBy, x.AttemptCount)).ToList();
 
         return Results.Ok(new ApiResultDto(true, "Fetched all speaking exams", exams));
     }

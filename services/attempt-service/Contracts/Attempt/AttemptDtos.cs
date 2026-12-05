@@ -110,6 +110,12 @@ public record AttemptListItem(
     string? Title
 );
 
+public record PublicExamAttemptStatsDto(
+    Guid ExamId,
+    int AttemptCount,
+    int CompletedCount
+);
+
 public record PlacementCompletionResponse(
     bool Completed,
     Guid? AttemptId,

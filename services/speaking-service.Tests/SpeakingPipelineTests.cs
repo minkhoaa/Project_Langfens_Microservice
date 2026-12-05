@@ -92,7 +92,10 @@ public sealed class SpeakingPipelineTests
         var db = scope.ServiceProvider.GetRequiredService<SpeakingDbContext>();
         Assert.Empty(db.SpeakingSubmissions);
         Assert.Empty(db.SpeakingEvaluations);
-        Assert.NotNull((await db.PronunciationAnalyses.SingleAsync()).Error);
+        var saved = await db.PronunciationAnalyses.SingleAsync();
+        Assert.NotNull(saved.Error);
+        var problem = JsonSerializer.Deserialize<JsonElement>(await response.Content.ReadAsStringAsync());
+        Assert.Equal(saved.Id, problem.GetProperty("pronunciationAnalysisId").GetGuid());
     }
 
     [Theory]

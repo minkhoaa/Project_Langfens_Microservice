@@ -87,6 +87,37 @@ def test_omission_has_word_context_not_a_fabricated_missing_phone_interval():
     assert "forced alignment" in " ".join(report["limitations"])
 
 
+def test_substitution_exposes_top1_heard_phone_and_insertion_context():
+    class DetailedModel(Model):
+        def score(self, audio, phones):
+            base = super().score(audio, phones)
+            for i, t in enumerate(base["targets"]):
+                t["p_s"], t["p_o"] = (0.72, 0.08) if self.call == "S" else (0.05, 0.75)
+                t["realized_top1"] = "SH" if i == 0 else ("<DEL>" if i == 1 else t["canonical_phone"])
+            return base
+
+    sub_report = run(model=DetailedModel(call="S"))
+    first_issue = sub_report["issues"][0]
+    assert first_issue["kind"] == "phone_substitution"
+    assert first_issue["expected_phone"] == "k"
+    assert first_issue["heard_phone"] == "ʃ"
+    assert first_issue["phone_index"] == 0
+    assert first_issue["p_s"] == 0.72 and first_issue["p_o"] == 0.08
+    assert first_issue["evidence"] == "suspected"
+    assert sub_report["words"][0]["phones"][0]["heard_phone"] == "ʃ"
+    # <DEL> or identical realized_top1 must stay None instead of fabricating a substitution target.
+    assert sub_report["issues"][1]["heard_phone"] is None
+    assert sub_report["issues"][2]["heard_phone"] is None
+
+    omi_report = run(model=DetailedModel(call="O"))
+    assert all(i["heard_phone"] is None for i in omi_report["issues"])
+
+    ins_report = run(model=DetailedModel(call="C", insertion=True))
+    mid_ins = next(i for i in ins_report["issues"] if i["kind"] == "phone_insertion" and i["between"][0] and i["between"][1])
+    assert mid_ins["between"] == ["k", "æ"]
+    assert "/k/" in mid_ins["advice"] and "/æ/" in mid_ins["advice"]
+
+
 def test_gaps_are_preserved_and_boundary_gaps_are_not_counted_twice():
     report = run(model=Model(call="C", insertion=True))
     assert len(report["gaps"]) == report["coverage"]["phones"] + 1
