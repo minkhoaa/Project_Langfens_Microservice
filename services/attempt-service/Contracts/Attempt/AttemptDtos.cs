@@ -107,7 +107,10 @@ public record AttemptListItem(
     DateTime StartedAt,
     DateTime? SubmittedAt,
     decimal? ScorePct,
-    string? Title
+    string? Title,
+    string? Skill = null,
+    decimal? PlacementBand = null,
+    string? PlacementLevel = null
 );
 
 public record PublicExamAttemptStatsDto(

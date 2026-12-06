@@ -6,6 +6,9 @@ import { fileURLToPath } from 'node:url';
 import { spawn } from 'node:child_process';
 import { evaluateExamArtifact } from '../.generation/reading/evaluator.ts';
 import { evaluateGrammarArtifact } from '../.generation/grammar/evaluator.ts';
+import { evaluateAllPsychometricGates } from '../.generation/verifier/psychometric-gates.ts';
+import { routeGenerationComplexity } from '../.generation/verifier/complexity-router.ts';
+import { HARD_MAX_REPAIRS } from '../.generation/verifier/repair-budget.ts';
 import { runBlindEvaluation } from './evaluate-blind.mjs';
 import { inspectReviewDraft, runSequentialReview } from './rq2-self-review.mjs';
 
@@ -16,6 +19,7 @@ const harnessRoot = resolve(__dirname, '..');
 const readingBlueprintsPath = resolve(harnessRoot, '.generation/reading/requests/reading-blueprints.v1.json');
 const grammarBlueprintsPath = resolve(harnessRoot, '.generation/grammar/requests/grammar-blueprints.v1.json');
 const readingSchemaPath = resolve(harnessRoot, '.generation/contracts/question-types.v1.schema.json');
+const readingExamSchemaPath = resolve(harnessRoot, '.generation/contracts/reading-exam.v1.schema.json');
 const grammarSchemaPath = resolve(harnessRoot, '.generation/grammar/contracts/grammar-types.v1.schema.json');
 const verifierCorpusPath = resolve(harnessRoot, '.generation/verifier/test/fixtures/verifier-corpus-120.v1.json');
 const masterManifestPath = resolve(harnessRoot, '.generation/manifests/datasets-manifest.v1.json');
@@ -304,6 +308,10 @@ Requirements:
   }
 }
 
+function armSlug(arm) {
+  return arm === 'B+' ? 'b-plus' : String(arm).toLowerCase();
+}
+
 function buildReviewPrompt(domain, round, maxRepairs) {
   if (domain === 'reading') {
     return `Self-Review Round ${round}/${maxRepairs}: Inspect "exam.json" against "schema.json" and canonical IELTS Reading requirements:
@@ -517,7 +525,8 @@ async function main() {
   const reqArg = (args.find(a => a.startsWith('--request='))?.slice(10) || 'ALL').toUpperCase();
   const limitArg = parseInt(args.find(a => a.startsWith('--limit='))?.slice(8) || '0', 10);
   const timeoutSec = parseInt(args.find(a => a.startsWith('--timeout='))?.slice(10) || '600', 10);
-  const maxRepairs = Math.max(0, parseInt(args.find(a => a.startsWith('--max-repairs='))?.slice(14) || '2', 10));
+  const requestedMaxRepairs = parseInt(args.find(a => a.startsWith('--max-repairs='))?.slice(14) || String(HARD_MAX_REPAIRS), 10);
+  const maxRepairs = Math.min(HARD_MAX_REPAIRS, Math.max(0, Number.isFinite(requestedMaxRepairs) ? requestedMaxRepairs : HARD_MAX_REPAIRS));
   const maxBudgetUsd = parseFloat(args.find(a => a.startsWith('--max-budget-usd='))?.slice(17) || '50.0');
   const providerArg = args.find(a => a.startsWith('--provider='))?.slice(11) || process.env.GENERATION_PROVIDER || 'openai-codex';
   const modelArg = args.find(a => a.startsWith('--model='))?.slice(8) || process.env.GENERATION_MODEL || 'gpt-6-luna';
@@ -543,9 +552,14 @@ async function main() {
     process.exit(1);
   }
 
-  const targetArms = armArg === 'ALL' ? ['A', 'B', 'C'] : armArg.split(',').map(s => s.trim()).filter(Boolean);
-  if (!targetArms.every(a => ['A', 'B', 'C'].includes(a))) {
-    console.error(`Invalid arm selection: ${armArg}. Must be A, B, C, or ALL.`);
+  const manifestArg = (args.find(a => a.startsWith('--manifest='))?.slice(11) || 'v1').toLowerCase();
+  const targetArms = armArg === 'ALL'
+    ? (manifestArg === 'v2' ? ['A', 'B', 'B+', 'C'] : ['A', 'B', 'C'])
+    : armArg === 'ALL4'
+      ? ['A', 'B', 'B+', 'C']
+      : armArg.split(',').map(s => s.trim()).filter(Boolean);
+  if (!targetArms.every(a => ['A', 'B', 'B+', 'C'].includes(a))) {
+    console.error(`Invalid arm selection: ${armArg}. Must be A, B, B+, C, ALL, or ALL4.`);
     process.exit(1);
   }
 
@@ -590,7 +604,7 @@ async function main() {
   console.log(`Dataset Freeze:   ${freezeCheck.status} (${freezeCheck.checks.length} SHA-256 locks verified)`);
   console.log(`Domains:          ${targetDomains.join(', ')}`);
   console.log(`Suite:            ${suiteArg.toUpperCase()} (${tasksToExecute.length} requests per selected arm)`);
-  console.log(`Arms:             ${targetArms.join(', ')} (A: Direct, B: Self-Review, C: Multi-Agent)`);
+  console.log(`Arms:             ${targetArms.join(', ')} (A: Direct, B: Self-Review, B+: Schema+Validator, C: Multi-Agent)`);
   console.log(`Total Jobs:       ${tasksToExecute.length * targetArms.length}`);
   console.log(`Foundation Model: ${providerArg}/${modelArg}`);
   console.log(`Timeout:          ${timeoutSec}s per job`);
@@ -651,7 +665,7 @@ async function main() {
     }
     for (const { req, domain } of tasksToExecute) {
       for (const arm of targetArms) {
-        const jobId = `${req.id}-arm-${arm.toLowerCase()}`;
+        const jobId = `${req.id}-arm-${armSlug(arm)}`;
         const jobDir = join(benchmarkRunDir, 'jobs', jobId);
         if (!existsSync(jobDir)) continue;
 
@@ -706,7 +720,9 @@ async function main() {
     mkdirSync(revisionsDir, { recursive: true });
 
     // Copy identical canonical schema contract into jobDir for all arms
-    const schemaSrc = domain === 'reading' ? readingSchemaPath : grammarSchemaPath;
+    const schemaSrc = domain === 'reading'
+      ? (arm === 'B+' && existsSync(readingExamSchemaPath) ? readingExamSchemaPath : readingSchemaPath)
+      : grammarSchemaPath;
     copyFileSync(schemaSrc, join(jobDir, 'schema.json'));
 
     const prompt = buildPrompt(domain, req, readingBlueprints);
@@ -826,6 +842,27 @@ async function main() {
           tokens: { input: 3500, output: 4200, cacheRead: 1200, cacheWrite: 0, total: 8900 },
           costUsd: calculateCatalogCost({ input: 3500, output: 4200, cacheRead: 1200 }, modelArg),
           costSource: 'catalog_estimate', modelCalls: 2, turns: 2, retries: 0, subagentCalls: 0, validationCalls: [], sessionFiles: [],
+        };
+      } else if (arm === 'B+') {
+        // Arm B+ offline: Single LLM + canonical full schema + deterministic validator tool + maxRepairs=2
+        const draft = createRepairableDraft(domain, cleanFixture);
+        const r0 = recordRevision(0, draft, 'schema_validator_initial_draft');
+        const nextData = simulateFailures ? draft : cleanFixture;
+        const r1 = recordRevision(1, nextData, 'schema_validator_repair', 'Deterministic validator diagnostics resolved in round 1');
+        repairActions.push({
+          round: 1, type: 'validator_guided_repair', beforeSha256: r0.sha256, afterSha256: r1.sha256,
+          changed: r0.sha256 !== r1.sha256, beforeScore: r0.score, afterScore: r1.score,
+          beforeVerdict: r0.verdict, afterVerdict: r1.verdict,
+          flawsResolved: Math.max(0, r0.flawCount - r1.flawCount),
+        });
+        examData = nextData;
+        writeFileSync(join(jobDir, 'exam.json'), JSON.stringify(examData, null, 2));
+        telemetry = {
+          tokens: { input: 5200, output: 5400, cacheRead: 4200, cacheWrite: 0, total: 14800 },
+          costUsd: calculateCatalogCost({ input: 5200, output: 5400, cacheRead: 4200 }, modelArg),
+          costSource: 'catalog_estimate', modelCalls: 3, turns: 3, retries: 0, subagentCalls: 0,
+          validationCalls: [{ toolName: domain === 'reading' ? 'validate_exam' : 'validate_grammar', status: r1.verdict }],
+          sessionFiles: [],
         };
       } else {
         // Arm C offline: simulate initial draft -> bounded repair -> clean PASS
@@ -969,6 +1006,87 @@ async function main() {
         });
         ({ status, examData } = reviewed.current);
         repairActions.push(...reviewed.actions);
+      } else if (arm === 'B+') {
+        // Arm B+ live: Single LLM + canonical full schema + deterministic validator tool + maxRepairs=2 (no subagent)
+        const extPath = domain === 'reading' ? '.generation/extensions/reading.ts' : '.generation/extensions/grammar.ts';
+        const allowedTools = domain === 'reading'
+          ? 'read,write,edit,validate_exam,validate_question,validate_group,apply_rfc6902_patch'
+          : 'read,write,edit,validate_grammar,apply_rfc6902_patch';
+        const validatorToolName = domain === 'reading' ? 'validate_exam' : 'validate_grammar';
+        const validatorArg = domain === 'reading' ? '{ exam: { file: "exam.json" }, pilot: true }' : '{ artifact: { file: "exam.json" } }';
+        const bPlusPrompt = `${prompt}\n\nBefore finishing, call ${validatorToolName}(${validatorArg}) and fix any reported schema or rubric violations (maximum ${maxRepairs} repair rounds).`;
+        const cliArgs1 = [
+          'scripts/run.mjs',
+          '--provider', providerArg,
+          '--model', `${providerArg}/${modelArg}`,
+          '--cwd', jobDir,
+          '--session-dir', sessionsDir,
+          '--no-extensions',
+          '--extension', extPath,
+          '--tools', allowedTools,
+          '--mode', 'json',
+          '-p', bPlusPrompt,
+        ];
+        const res1 = await executeProcessWithTimeout(cliArgs1, {
+          GENERATION_HARNESS_OFFLINE: '0',
+          GENERATION_HARNESS_RUNTIME_DIR: runtimeDir,
+        }, timeoutSec * 1000);
+
+        stdoutLogs.push(res1.stdout);
+        writeFileSync(join(jobDir, 'turn-1.stdout.jsonl'), res1.stdout);
+        writeFileSync(join(jobDir, 'turn-1.stderr.log'), res1.stderr);
+        const inspectDraft = (processResult) => {
+          exitCode = processResult.code;
+          timedOut = processResult.timedOut;
+          if (timedOut) return { status: 'TIMED_OUT', examData: null };
+          if (exitCode !== 0) return { status: 'CRASHED', examData: null };
+          const raw = existsSync(examPath) ? readFileSync(examPath, 'utf8') : null;
+          return inspectReviewDraft(raw, () => {
+            const fallback = extractJsonFallback(processResult.stdout);
+            if (fallback) writeFileSync(examPath, JSON.stringify(fallback, null, 2));
+            return fallback;
+          });
+        };
+        const initial = inspectDraft(res1);
+        initial.revision = recordRevision(0, initial.examData, 'initial_generation', '', initial);
+        const reviewed = await runSequentialReview({
+          initial,
+          maxRepairs,
+          repairInvalidJson: true,
+          canSpend: () => observedSpendUsd() < maxBudgetUsd && initial.revision.verdict !== 'PASS',
+          recordRevision: (round, draft, action) =>
+            recordRevision(round, draft.examData, action, `Arm B+ validator repair round ${round}`, draft),
+          runRound: async (round, syntaxError) => {
+            const flaws = initial.revision.evaluation?.flaws ?? [];
+            const flawSummary = flaws.map(f => `- [${f.code}] ${f.message}`).join('\n');
+            const repairPrompt = syntaxError
+              ? `${syntaxError} Fix "exam.json" JSON syntax and validate with ${validatorToolName}(${validatorArg}).`
+              : `Validator Repair Round ${round}/${maxRepairs}: Fix these deterministic validator errors in "exam.json", then re-run ${validatorToolName}(${validatorArg}):\n${flawSummary || buildReviewPrompt(domain, round, maxRepairs)}`;
+            const cliArgsR = [
+              'scripts/run.mjs',
+              '--provider', providerArg,
+              '--model', `${providerArg}/${modelArg}`,
+              '--cwd', jobDir,
+              '--session-dir', sessionsDir,
+              '--no-extensions',
+              '--extension', extPath,
+              '--tools', allowedTools,
+              '--mode', 'json',
+              '-p', repairPrompt,
+            ];
+            const resR = await executeProcessWithTimeout(cliArgsR, {
+              GENERATION_HARNESS_OFFLINE: '0',
+              GENERATION_HARNESS_RUNTIME_DIR: runtimeDir,
+            }, timeoutSec * 1000);
+
+            stdoutLogs.push(resR.stdout);
+            writeFileSync(join(jobDir, `turn-${round + 1}.stdout.jsonl`), resR.stdout);
+            writeFileSync(join(jobDir, `turn-${round + 1}.stderr.log`), resR.stderr);
+            return inspectDraft(resR);
+          },
+        });
+        ({ status, examData } = reviewed.current);
+        repairActions.push(...reviewed.actions);
       } else {
         // Arm C: Multi-Agent (--reading or --grammar) with live revision polling
         const observedHashes = new Set();
@@ -999,7 +1117,6 @@ async function main() {
         const res = await executeProcessWithTimeout(cliArgs, {
           GENERATION_HARNESS_OFFLINE: '0',
           GENERATION_HARNESS_RUNTIME_DIR: runtimeDir,
-          RQ2_MAX_REPAIRS: String(maxRepairs),
         }, timeoutSec * 1000, pollExam);
 
         stdoutLogs.push(res.stdout);
@@ -1055,6 +1172,8 @@ async function main() {
     const evalStart = Date.now();
     if (status !== 'SUCCESS') examData = null;
     const finalEvaluation = evaluateRevision(domain, examData, status);
+    const psychometricGates = examData ? evaluateAllPsychometricGates(examData, { authorModel: modelArg }) : null;
+    const complexityRouting = routeGenerationComplexity({ domain, questionCount: domain === 'reading' ? 13 : 10, targetCEFR: req.targetCEFR });
     const evalDurationMs = Date.now() - evalStart;
 
     const correctionEffectiveness = computeCorrectionEffectiveness(revisions, finalEvaluation);
@@ -1119,6 +1238,8 @@ async function main() {
         repairRoundsUsed: correctionEffectiveness.repairRoundsUsed,
       },
       correctionEffectiveness,
+      complexityRouting,
+      psychometricGates,
       evaluation: finalEvaluation,
     };
 
@@ -1139,7 +1260,7 @@ async function main() {
     console.log(`------------------------------------------------------------------------`);
 
     for (const arm of targetArms) {
-      const jobId = `${req.id}-arm-${arm.toLowerCase()}`;
+      const jobId = `${req.id}-arm-${armSlug(arm)}`;
       const jobDir = join(benchmarkRunDir, 'jobs', jobId);
       const revisionsDir = join(benchmarkRunDir, 'revisions', jobId);
 
@@ -1203,7 +1324,7 @@ async function main() {
   const failedWorker = workers.find(worker => worker.status === 'rejected');
   if (failedWorker) throw failedWorker.reason;
 
-  const jobOrder = new Map(tasksToExecute.flatMap(({ req }) => targetArms.map(arm => `${req.id}-arm-${arm.toLowerCase()}`))
+  const jobOrder = new Map(tasksToExecute.flatMap(({ req }) => targetArms.map(arm => `${req.id}-arm-${armSlug(arm)}`))
     .map((jobId, index) => [jobId, index]));
   for (const entries of [allResults, manifest.jobs, blindEntries]) {
     entries.sort((a, b) => jobOrder.get(a.jobId) - jobOrder.get(b.jobId));

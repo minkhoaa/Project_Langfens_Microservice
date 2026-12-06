@@ -4,12 +4,13 @@ Read the student's essay below. Identify up to {max_errors} GRAMMATICAL errors. 
 - Verb tense (e.g., "He go to school yesterday" -> "He went to school yesterday")
 - Subject-verb agreement (e.g., "She have many books" -> "She has many books")
 - Articles (a, an, the)
-- Prepositions
+- Prepositions and subordinating conjunctions (e.g., "Despite he was tired" -> "Although he was tired")
 - Word order
 - Pronoun reference and agreement
 - Common collocations
 
 Skip pure style or vocabulary choice issues, but DO flag any grammar error that affects clarity.
+Keep `error_text` focused on the minimal erroneous span (only the wrong words and any immediately required anchor words) so surrounding correct words stay untouched.
 Do NOT flag one occurrence twice. Report distinct occurrences in essay order, even if the quoted phrases are identical.
 Do NOT flag intentional paraphrases or content the task prompt requires (e.g. quoting the prompt itself).{task_context}
 
@@ -35,13 +36,14 @@ Focus on:
 - Verb tense
 - Subject-verb agreement
 - Articles (a, an, the)
-- Prepositions
+- Prepositions and subordinating conjunctions
 - Word order
 - Pronoun reference and agreement
 - Common collocations
 
 Rules:
 - Skip pure style or vocabulary choice issues, but flag any grammar error that affects clarity.
+- Keep `error_text` focused on the minimal erroneous span (only the wrong words and any immediately required anchor words) so surrounding correct words stay untouched.
 - Do NOT flag one occurrence twice. Report distinct occurrences in text order, even if identical.
 - Respect each item's `max_errors` limit and do NOT flag phrases quoted from `task` if provided.
 - Return one entry in `cases` for EVERY `case_id` in <inputs_json> (use `"errors": []` when a text is flawless).

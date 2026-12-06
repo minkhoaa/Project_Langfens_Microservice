@@ -7,6 +7,8 @@ import { fileURLToPath } from 'node:url';
 import { columns } from './export-rq2-blind-pack.mjs';
 
 const scales = columns.slice(2, 7);
+const flagColumns = columns.slice(7, 11);
+const supportedArms = ['A', 'B', 'B+', 'C'];
 const read = file => readFileSync(file, 'utf8');
 const mean = values => values.length ? values.reduce((sum, n) => sum + n, 0) / values.length : null;
 
@@ -26,9 +28,16 @@ function parseSheet(csv, mapping) {
     } while (match[3] === ',');
     if (row.length > 1 || row[0] !== '') records.push(row);
   }
-  assert.deepEqual(records.shift(), columns, 'Expected the blank rubric sheet header.');
+  const header = records.shift();
+  const legacyCols = [...columns.slice(0, 8), columns[11]];
+  const isLegacyHeader = Array.isArray(header) && header.length === legacyCols.length
+    && legacyCols.every((c, i) => header[i] === c);
+  if (!isLegacyHeader) {
+    assert.deepEqual(header, columns, 'Expected the blank rubric sheet header.');
+  }
   const ratings = new Map();
-  for (const row of records) {
+  for (const rawRow of records) {
+    const row = rawRow.length === 9 ? [...rawRow.slice(0, 8), '', '', '', rawRow[8]] : rawRow;
     const id = row[0].trim();
     assert.ok(row.length === columns.length && Object.hasOwn(mapping, id) && mapping[id].renderable && !ratings.has(id),
       `Invalid, unknown, unrenderable or duplicate row: ${id}`);
@@ -37,9 +46,11 @@ function parseSheet(csv, mapping) {
       assert.match(rated[metric], /^(?:[1-5])?$/, `${id}: ${metric} must be blank or 1–5.`);
       rated[metric] = rated[metric] === '' ? null : Number(rated[metric]);
     }
-    const flag = rated.ambiguity_flag.toLowerCase();
-    assert.match(flag, /^(?:yes|no)?$/, `${id}: ambiguity_flag must be blank, yes or no.`);
-    rated.ambiguity_flag = flag === '' ? null : Number(flag === 'yes');
+    for (const flagCol of flagColumns) {
+      const flag = rated[flagCol].toLowerCase();
+      assert.match(flag, /^(?:yes|no)?$/, `${id}: ${flagCol} must be blank, yes or no.`);
+      rated[flagCol] = flag === '' ? null : Number(flag === 'yes');
+    }
     ratings.set(id, rated);
   }
   return ratings;
@@ -49,6 +60,10 @@ function summarize(ids, ratings) {
   const rows = ids.flatMap(id => ratings.has(id) ? [ratings.get(id)] : []);
   const valuesOf = key => rows.map(row => row[key]).filter(n => n !== null);
   const flags = valuesOf('ambiguity_flag');
+  const fatalFlags = Object.fromEntries(flagColumns.slice(1).map(col => {
+    const vals = valuesOf(col);
+    return [col, { n: vals.length, flagged: vals.filter(Boolean).length, rate: mean(vals) }];
+  }));
   return {
     answered: rows.filter(row => row.rater_answer !== '').length,
     metrics: Object.fromEntries(scales.map(key => {
@@ -56,11 +71,12 @@ function summarize(ids, ratings) {
       return [key, { n: values.length, mean: mean(values) }];
     })),
     ambiguity: { n: flags.length, flagged: flags.filter(Boolean).length, rate: mean(flags) },
+    fatalFlags,
   };
 }
 
 function compare(ids, a, b) {
-  return Object.fromEntries([...scales, 'ambiguity_flag', 'rater_answer'].map(key => {
+  return Object.fromEntries([...scales, ...flagColumns, 'rater_answer'].map(key => {
     const paired = ids.map(id => [a.get(id)?.[key], b.get(id)?.[key]])
       .filter(pair => pair.every(value => value != null && value !== ''));
     const normalize = value => typeof value === 'string' ? value.toLowerCase().replace(/\s+/g, ' ') : value;
@@ -74,13 +90,17 @@ function compare(ids, a, b) {
 }
 
 export function scoreBlindPack({ sheet, sheet2, mapping: mappingFile, outDir = dirname(mappingFile) }) {
-  const { version, runId, seed, mapping } = JSON.parse(read(mappingFile));
+  const { version, runId, seed, mapping, arms: mappingArms } = JSON.parse(read(mappingFile));
   assert.equal(version, 1, 'Unsupported mapping version.');
   const entries = Object.entries(mapping);
   for (const [id, meta] of entries) {
-    assert.ok(/^BLIND-Q-\d{4,}$/.test(id) && ['A', 'B', 'C'].includes(meta.arm) && ['reading', 'grammar'].includes(meta.domain)
+    assert.ok(/^BLIND-Q-\d{4,}$/.test(id) && supportedArms.includes(meta.arm) && ['reading', 'grammar'].includes(meta.domain)
       && typeof meta.renderable === 'boolean', `Invalid mapping entry: ${id}`);
   }
+  const presentArms = new Set(entries.map(([, m]) => m.arm));
+  const arms = Array.isArray(mappingArms) && mappingArms.length > 0
+    ? mappingArms
+    : supportedArms.filter(a => presentArms.has(a));
   const first = parseSheet(read(sheet), mapping);
   const second = sheet2 ? parseSheet(read(sheet2), mapping) : null;
   const group = predicate => {
@@ -95,7 +115,6 @@ export function scoreBlindPack({ sheet, sheet2, mapping: mappingFile, outDir = d
       rater1: summarize(ids, first), ...(second && { rater2: summarize(ids, second), agreement: compare(ids, first, second) }) };
   };
   const domains = ['reading', 'grammar'];
-  const arms = ['A', 'B', 'C'];
   const report = { runId, seed, overall: group(() => true),
     byArm: Object.fromEntries(arms.map(arm => [arm, group(m => m.arm === arm)])),
     byDomain: Object.fromEntries(domains.map(domain => [domain, group(m => m.domain === domain)])),

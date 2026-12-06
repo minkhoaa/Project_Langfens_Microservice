@@ -52,7 +52,8 @@ public class InternalExamDto
         IReadOnlyList<string>? ShortAnswerAcceptRegex = null,
         Guid? GroupId = null,
         IReadOnlyList<string>? ModelAnswers = null,
-        IReadOnlyList<string>? WordList = null);
+        IReadOnlyList<string>? WordList = null,
+        string? KcTag = null);
 
     public record InternalDeliveryOption(Guid Id, int Idx, string ContentMd, bool? IsCorrect, string? ImageUrl = null, string? AltText = null);
 

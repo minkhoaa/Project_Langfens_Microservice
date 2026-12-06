@@ -35,8 +35,9 @@ const { server, adapter } = createServer({
   nativeProfile: mode === "native" ? { provider, model } : undefined,
 });
 
-server.listen(port, "127.0.0.1", () => {
-  console.log(`Langfens Generation (${mode}) on http://127.0.0.1:${server.address().port}`);
+const host = process.env.HOST || "127.0.0.1";
+server.listen(port, host, () => {
+  console.log(`Langfens Generation (${mode}) on http://${host}:${server.address().port}`);
 });
 
 for (const signal of ["SIGINT", "SIGTERM", "SIGHUP"]) {

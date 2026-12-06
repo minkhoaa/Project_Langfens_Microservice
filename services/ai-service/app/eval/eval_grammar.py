@@ -205,6 +205,93 @@ def _explanation_summary(cases: Sequence[CaseResult]) -> dict:
     }
 
 
+def _apply_edits(text: str, edits: Sequence[tuple[int, int, str]]) -> str:
+    """Apply non-overlapping character-span edits to produce corrected text."""
+    ordered = sorted(edits, key=lambda item: (item[0], item[1]))
+    parts: list[str] = []
+    cursor = 0
+    for start, end, replacement in ordered:
+        if start < cursor or start > end or end > len(text):
+            continue
+        parts.append(text[cursor:start])
+        parts.append(replacement)
+        cursor = end
+    parts.append(text[cursor:])
+    return "".join(parts)
+
+
+_ERRANT_ANNOTATOR = None
+_ERRANT_NLP = None
+
+
+def _get_errant():
+    global _ERRANT_ANNOTATOR, _ERRANT_NLP
+    if _ERRANT_ANNOTATOR is not None and _ERRANT_NLP is not None:
+        return _ERRANT_NLP, _ERRANT_ANNOTATOR
+    try:
+        import errant
+        import spacy
+        try:
+            nlp = spacy.load("en_core_web_sm")
+        except OSError:
+            return None, None
+        annotator = errant.load("en", nlp)
+        _ERRANT_NLP, _ERRANT_ANNOTATOR = nlp, annotator
+        return nlp, annotator
+    except Exception:
+        return None, None
+
+
+def _errant_summary(cases: Sequence[CaseResult]) -> dict:
+    """Compute span+correction ERRANT precision, recall, and F0.5 across cases."""
+    nlp, annotator = _get_errant()
+    if nlp is None or annotator is None:
+        return {
+            "available": False,
+            "true_positives": 0,
+            "false_positives": 0,
+            "false_negatives": 0,
+            "precision": None,
+            "recall": None,
+            "f0_5": None,
+        }
+
+    tp = fp = fn = 0
+    for result in cases:
+        orig_text = result.case.text
+        ref_edits_raw = [(e.span_start, e.span_end, e.correct_form) for e in result.case.edits]
+        ref_text = _apply_edits(orig_text, ref_edits_raw)
+        orig_doc = nlp(orig_text)
+        ref_doc = nlp(ref_text)
+        ref_keys = Counter(
+            (ed.o_start, ed.o_end, ed.c_str)
+            for ed in annotator.annotate(orig_doc, ref_doc)
+        )
+
+        if result.detection_http_status is not None:
+            fn += ref_keys.total()
+            continue
+
+        hyp_edits_raw = [
+            (row.prediction.span_start, row.prediction.span_end, row.prediction.correct_form)
+            for row in result.predictions
+            if row.prediction.span_start is not None and row.prediction.span_end is not None
+        ]
+        hyp_text = _apply_edits(orig_text, hyp_edits_raw)
+        hyp_doc = nlp(hyp_text)
+        hyp_keys = Counter(
+            (ed.o_start, ed.o_end, ed.c_str)
+            for ed in annotator.annotate(orig_doc, hyp_doc)
+        )
+        matched = sum((ref_keys & hyp_keys).values())
+        tp += matched
+        fp += hyp_keys.total() - matched
+        fn += ref_keys.total() - matched
+
+    metrics = _edit_metrics(tp, fp, fn)
+    return {"available": True, **metrics}
+
+
 def summarize(cases: Sequence[CaseResult]) -> dict:
     reference = Counter(edit.category for result in cases for edit in result.case.edits)
     true_positive: Counter[str] = Counter()
@@ -227,6 +314,7 @@ def summarize(cases: Sequence[CaseResult]) -> dict:
     return {
         "detection": {"case_count": len(cases), "completed_count": len(cases) - failed, "failed_count": failed},
         "edits": _edit_metrics(tp, false_positive.total(), reference.total() - tp),
+        "errant": _errant_summary(cases),
         "clean": {
             "case_count": clean_count,
             "completed_count": clean_completed,
@@ -324,13 +412,25 @@ async def _mock_generate(prompt_template: str, variables: dict, **kwargs) -> dic
 
 
 async def _mock_search(*, collection: str, query: str, top_k: int, filters: dict) -> list[SearchResult]:
-    if query == "old":
+    # Support both bare error_text queries and structured contextual queries
+    err_line = next(
+        (line[len("Error:"):].strip() for line in query.splitlines() if line.startswith("Error:")),
+        query.strip(),
+    )
+    if err_line == "old":
         raise ConnectionError("Mock knowledge base unavailable")
-    category = next(edit.category for edit in _MOCK_EDITS if edit.error_text == query)
+    edit = next(
+        (
+            e for e in _MOCK_EDITS
+            if e.error_text == err_line and (not e.context or e.context in query or err_line == query.strip())
+        ),
+        next(e for e in _MOCK_EDITS if e.error_text == err_line),
+    )
+    category = edit.category
     return [SearchResult(
         id=f"mock-rule-{category}",
         text=_MOCK_RULES[category][1],
-        score=0.02 if query == "in" else 1.0,
+        score=0.02 if err_line == "in" else 1.0,
         metadata={"category": category, "source_ref": "Grammar evaluation fixture"},
     )]
 
@@ -339,7 +439,8 @@ _REVIEW_FIELDS = (
     "case_id", "edit_id", "source_text", "context", "span_start", "span_end", "error_text", "proposed_correction",
     "reference_correction", "reference_category", "exact_match", "explanation_status", "explanation", "rule_description",
     "explained_correction", "examples", "explanation_category", "evidence_status", "citations",
-    "correctness_1_to_5", "clarity_1_to_5", "helpfulness_1_to_5", "evidence_support_1_to_5", "reviewer", "notes",
+    "correctness_1_to_5", "clarity_1_to_5", "helpfulness_1_to_5", "evidence_support_1_to_5",
+    "valid_alternative_fix", "reviewer", "notes",
 )
 
 
@@ -386,25 +487,34 @@ def _percent(value: float | None) -> str:
     return f"{value:.1%}" if value is not None else "n/a"
 
 
-def _metric_row(label: str, metrics: EditMetrics) -> str:
+def _metric_row(label: str, metrics: EditMetrics, errant_f05: str = "n/a") -> str:
     return (
         f"| {label} | {metrics['true_positives']} | {metrics['false_positives']} | {metrics['false_negatives']} | "
-        f"{_percent(metrics['precision'])} | {_percent(metrics['recall'])} | {_percent(metrics['f0_5'])} |"
+        f"{_percent(metrics['precision'])} | {_percent(metrics['recall'])} | {_percent(metrics['f0_5'])} | {errant_f05} |"
     )
 
 
 def _markdown_report(mode: Mode, summary: dict, dataset_size: int) -> str:
     detection, clean, explanations = (summary[key] for key in ("detection", "clean", "explanations"))
+    errant_info = summary.get("errant") or {}
+    errant_f05_overall = _percent(errant_info.get("f0_5")) if errant_info.get("available") else "n/a"
     notice = (
         "Offline mock: recorded scores check the pipeline, not model quality."
         if mode == "mock" else "Live: detection, explanations and retrieval used the configured services."
     )
-    table = "\n".join([
-        "| Category | TP | FP | FN | Precision | Recall | F0.5 |",
-        "| --- | ---: | ---: | ---: | ---: | ---: | ---: |",
-        _metric_row("Overall (micro)", summary["edits"]),
-        *(_metric_row(category, metrics) for category, metrics in summary["per_category"].items()),
-    ])
+    table_rows = [
+        "| Category | TP | FP | FN | Precision | Recall | Exact F0.5 | ERRANT F0.5 |",
+        "| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |",
+        _metric_row("Overall (micro)", summary["edits"], errant_f05_overall),
+    ]
+    if errant_info.get("available"):
+        table_rows.append(
+            f"| Overall (ERRANT) | {errant_info['true_positives']} | {errant_info['false_positives']} | "
+            f"{errant_info['false_negatives']} | {_percent(errant_info['precision'])} | "
+            f"{_percent(errant_info['recall'])} | — | {errant_f05_overall} |"
+        )
+    table_rows.extend(_metric_row(category, metrics, "—") for category, metrics in summary["per_category"].items())
+    table = "\n".join(table_rows)
     statuses = ", ".join(f"{key}: {value}" for key, value in explanations["evidence_status_counts"].items())
     return f"""# Grammar evaluation report
 

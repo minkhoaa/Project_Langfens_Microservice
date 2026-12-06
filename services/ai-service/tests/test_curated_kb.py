@@ -8,8 +8,8 @@ DATA = Path(__file__).resolve().parents[1] / "data" / "rag"
 
 def test_curated_manifest_verifies_the_packaged_corpora():
     manifest = json.loads((DATA / "MANIFEST.json").read_text(encoding="utf-8"))
-    counts = {"grammar_knowledge": 48, "writing_samples": 64, "reading_samples": 12, "listening_samples": 8}
-    assert manifest["version"] == "1.0.0"
+    counts = {"grammar_knowledge": 169, "writing_samples": 120, "reading_samples": 35, "listening_samples": 25}
+    assert manifest["version"] == "1.2.0"
     assert set(manifest["collections"]) == counts.keys()
     seen_ids = set()
     for name, count in counts.items():
@@ -24,7 +24,7 @@ def test_curated_manifest_verifies_the_packaged_corpora():
             seen_ids.add(record["id"])
             assert record["text"].strip()
             assert record["metadata"]["source_ref"] and record["metadata"]["title"]
-            assert record["metadata"]["version"] == manifest["version"]
+            assert record["metadata"]["version"] in ("1.0.0", manifest["version"])
 
 
 def test_curated_corpora_do_not_leak_golden_writing_essays():
@@ -40,7 +40,7 @@ def test_every_writing_parent_is_retrievable_for_all_four_criteria():
     for line in (DATA / "writing_samples.jsonl").read_text(encoding="utf-8").splitlines():
         metadata = json.loads(line)["metadata"]
         parents[metadata["parent_id"]].append(metadata)
-    assert Counter(parts[0]["task_type"] for parts in parents.values()) == {"TASK_1": 6, "TASK_2": 10}
+    assert Counter(parts[0]["task_type"] for parts in parents.values()) == {"TASK_1": 12, "TASK_2": 18}
     assert {parts[0]["band_overall"] for parts in parents.values()} == {4.5, 5.5, 6., 6.5, 7., 7.5, 8., 8.5}
     for parts in parents.values():
         assert {p["criterion"] for p in parts} == {"ta", "cc", "lr", "gr"}
@@ -56,5 +56,5 @@ def test_grammar_corpus_covers_the_explainer_taxonomy_and_structures():
     assert {"conditional", "passive-voice", "relative-clause", "parallelism", "punctuation", "plural"} <= {
         rule["topic"] for rule in rules
     }
-    assert {rule["source_dataset"] for rule in rules} == {"langfens_curated_grammar_v1"}
+    assert {rule["source_dataset"] for rule in rules} == {"langfens_curated_grammar_v1", "langfens_l1_vi_contrastive_v1"}
     assert {rule["task"] for rule in rules} == {"grammar_explanation"}

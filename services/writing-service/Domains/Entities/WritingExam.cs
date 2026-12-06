@@ -50,6 +50,13 @@ public class WritingExam
     /// </summary>
     public string? ChartDescription { get; set; }
 
+    /// <summary>
+    /// Structured JSON specification of Task 1 chart/table data used for deterministic arithmetic checking.
+    /// </summary>
+    public string? ChartDataSpecJson { get; set; }
+
+    public string? ProvenanceJson { get; set; }
+
     [JsonIgnore]
     public ICollection<WritingSubmission> WritingSubmissions { get; set; } = new List<WritingSubmission>();
 }

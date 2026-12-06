@@ -1,5 +1,6 @@
 using attempt_service.Domain.Entities;
 using attempt_service.Domain.Enums;
+using attempt_service.Features.Analytics;
 using attempt_service.Features.Helpers;
 using attempt_service.Infrastructure.Persistence;
 using Microsoft.EntityFrameworkCore;
@@ -29,33 +30,61 @@ public class StudyPlanService(AttemptDbContext context) : IStudyPlanService
         if (request.StudyHoursPerDay < 0.5m || request.StudyHoursPerDay > 8.0m)
             return Results.BadRequest(new ApiResultDto(false, "Study hours per day must be between 0.5 and 8.0",null!));
 
-        // Deactivate any existing active goals
+        var normalizedTargetDate = request.TargetDate.Kind == DateTimeKind.Local
+            ? request.TargetDate.ToUniversalTime()
+            : DateTime.SpecifyKind(request.TargetDate, DateTimeKind.Utc);
+        var normalizedSkills = request.FocusSkills is { Count: > 0 }
+            ? request.FocusSkills
+                .Where(s => !string.IsNullOrWhiteSpace(s))
+                .Select(s => s.Trim().ToUpperInvariant())
+                .Distinct(StringComparer.OrdinalIgnoreCase)
+                .ToList()
+            : new List<string> { "READING", "LISTENING" };
+
+        // Update existing active goal in place so Id & CreatedAt (and accumulated progress) are preserved.
         var existingGoals = await context.StudyGoals
             .Where(g => g.UserId == userId && g.IsActive)
+            .OrderByDescending(g => g.CreatedAt)
             .ToListAsync(token);
-        
-        foreach (var g in existingGoals)
-            g.IsActive = false;
 
-        // Create new goal
-        var goal = new StudyGoal
+        StudyGoal goal;
+        string responseMessage;
+        if (existingGoals.Count > 0)
         {
-            UserId = userId,
-            TargetBandScore = request.TargetBandScore,
-            TargetDate = DateTime.SpecifyKind(request.TargetDate, DateTimeKind.Utc),
-            FocusSkills = request.FocusSkills ?? new List<string> { "READING", "LISTENING" },
-            StudyHoursPerDay = request.StudyHoursPerDay,
-            IsActive = true
-        };
+            goal = existingGoals[0];
+            goal.TargetBandScore = request.TargetBandScore;
+            goal.TargetDate = normalizedTargetDate;
+            goal.FocusSkills = normalizedSkills;
+            goal.StudyHoursPerDay = request.StudyHoursPerDay;
+            goal.UpdatedAt = DateTime.UtcNow;
 
-        context.StudyGoals.Add(goal);
+            for (var i = 1; i < existingGoals.Count; i++)
+                existingGoals[i].IsActive = false;
+
+            responseMessage = "Goal updated";
+        }
+        else
+        {
+            goal = new StudyGoal
+            {
+                UserId = userId,
+                TargetBandScore = request.TargetBandScore,
+                TargetDate = normalizedTargetDate,
+                FocusSkills = normalizedSkills,
+                StudyHoursPerDay = request.StudyHoursPerDay,
+                IsActive = true
+            };
+            context.StudyGoals.Add(goal);
+            responseMessage = "Goal created";
+        }
+
         await context.SaveChangesAsync(token);
 
         // Calculate weekly targets
-        var daysRemaining = (int)(request.TargetDate - DateTime.UtcNow).TotalDays;
+        var daysRemaining = Math.Max(0, (int)(normalizedTargetDate - DateTime.UtcNow).TotalDays);
         var weeklyTargets = CalculateWeeklyTargets(goal);
 
-        return Results.Ok(new ApiResultDto(true, "Goal created", new CreateGoalResponseDto(
+        return Results.Ok(new ApiResultDto(true, responseMessage, new CreateGoalResponseDto(
             goal.Id,
             daysRemaining,
             weeklyTargets
@@ -100,30 +129,73 @@ public class StudyPlanService(AttemptDbContext context) : IStudyPlanService
                 && a.SubmittedAt >= goal.CreatedAt
                 && a.ScaledScore.HasValue)
             .ToListAsync(token);
-        
 
-        var avgBand = attempts.Count > 0
-            ? Math.Round(attempts.Average(a => IeltsBandConverter.FromScaledPercent(a.ScaledScore!.Value)), 1)
-            : 0m;
+        var activities = await context.LearnerActivities
+            .AsNoTracking()
+            .Where(a => a.UserId == userId
+                && a.ActivityType != "EXAM_ATTEMPT"
+                && a.OccurredAtUtc >= goal.CreatedAt)
+            .ToListAsync(token);
+
+        var snapshots = await context.LearnerSkillSnapshots
+            .AsNoTracking()
+            .Where(s => s.UserId == userId && s.EstimatedBand.HasValue && s.EstimatedBand.Value > 0)
+            .ToListAsync(token);
+
+        var attemptBands = attempts.Select(a =>
+        {
+            var isListening = string.Equals(
+                AnalyticsService.ExtractAttemptSkill(a.PaperJson),
+                "LISTENING",
+                StringComparison.OrdinalIgnoreCase);
+            return IeltsBandConverter.FromScaledPercent(a.ScaledScore!.Value, isListening: isListening);
+        }).ToList();
+        var activityBands = activities
+            .Where(a => a.EvidenceWeight > 0 && a.NormalizedScore.HasValue)
+            .Select(a => IeltsBandConverter.RoundHalfBand((decimal)(a.NormalizedScore!.Value * 9.0)))
+            .ToList();
+        var allBands = attemptBands.Concat(activityBands).ToList();
+
+        var fallbackAvgBand = allBands.Count > 0
+            ? IeltsBandConverter.RoundHalfBand(allBands.Average())
+            : (snapshots.Count > 0 ? IeltsBandConverter.RoundHalfBand(snapshots.Average(s => s.EstimatedBand!.Value)) : 0m);
+
+        // Keep /study-plan Current Band synced with /analytics Predicted Band (falling back only when no prediction exists).
+        var predicted = await BandPredictorService.ComputePredictedBandAsync(context, userId, token);
+        var avgBand = predicted is not null ? predicted.OverallBand : fallbackAvgBand;
+
+        var completedTasks = attempts.Count + activities.Count;
+        var studyHours = (attempts.Sum(a => a.DurationSec) + activities.Count * 600) / 3600;
         var currentProgress = new CurrentProgressDto(
             avgBand,
-            attempts.Count,
-            attempts.Sum(a => a.DurationSec) / 3600
+            completedTasks,
+            studyHours
         );
 
-        // Calculate progress metrics
+        // Calculate progress metrics + true task-based Study Plan adherence %
         var totalDays = (goal.TargetDate - goal.CreatedAt).TotalDays;
-        var daysElapsed = (DateTime.UtcNow - goal.CreatedAt).TotalDays;
+        var daysElapsed = Math.Max(0, (DateTime.UtcNow - goal.CreatedAt).TotalDays);
         var timeProgress = totalDays > 0 ? (int)Math.Clamp(daysElapsed / totalDays * 100, 0, 100) : 100;
 
         var scoreProgress = avgBand > 0
             ? (int)Math.Min(100, avgBand / goal.TargetBandScore * 100)
             : 0;
 
-        // Determine status
-        string status = DetermineStatus(scoreProgress, timeProgress);
+        var weeklyTargets = CalculateWeeklyTargets(goal);
+        var weeksElapsed = Math.Max(1.0, daysElapsed / 7.0);
+        var plannedTasks = Math.Max(1, (int)Math.Ceiling(weeksElapsed * weeklyTargets.TestsPerWeek));
+        var adherencePercent = (int)Math.Clamp(Math.Round((double)completedTasks / plannedTasks * 100.0), 0, 100);
 
-        var progressMetrics = new ProgressMetricsDto(scoreProgress, timeProgress, status);
+        // Determine status using both adherence and band gap so 0% adherence or large gaps never read "AHEAD"
+        string status = DetermineStatus(avgBand, goal.TargetBandScore, scoreProgress, timeProgress, adherencePercent, completedTasks);
+
+        var progressMetrics = new ProgressMetricsDto(
+            scoreProgress,
+            timeProgress,
+            status,
+            adherencePercent,
+            completedTasks,
+            plannedTasks);
 
         var goalDto = new StudyGoalDto(
             goal.Id,
@@ -178,14 +250,28 @@ public class StudyPlanService(AttemptDbContext context) : IStudyPlanService
         return new WeeklyTargetsDto(testsPerWeek, goal.StudyHoursPerDay, focusDistribution);
     }
 
-    private static string DetermineStatus(int scoreProgress, int timeProgress)
+    private static string DetermineStatus(
+        decimal avgBand,
+        decimal targetBand,
+        int scoreProgress,
+        int timeProgress,
+        int adherencePercent,
+        int completedTasks)
     {
-        var difference = scoreProgress - timeProgress;
-        return difference switch
+        if (completedTasks <= 0 || adherencePercent < 50)
+            return "BEHIND";
+
+        var bandGap = avgBand > 0 ? targetBand - avgBand : targetBand;
+
+        if (avgBand > 0 && adherencePercent >= 80 &&
+            (avgBand >= targetBand || (bandGap <= 1.0m && scoreProgress - timeProgress >= 10 && adherencePercent >= 100)))
         {
-            >= 10 => "AHEAD",
-            <= -10 => "BEHIND",
-            _ => "ON_TRACK"
-        };
+            return "AHEAD";
+        }
+
+        if ((avgBand > 0 && bandGap >= 2.0m && adherencePercent < 80) || scoreProgress - timeProgress <= -10)
+            return "BEHIND";
+
+        return "ON_TRACK";
     }
 }

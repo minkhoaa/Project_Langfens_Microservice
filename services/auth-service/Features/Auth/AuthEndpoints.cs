@@ -18,5 +18,7 @@ public static class AuthEndpoints
         group.MapResendForgotPasswordEndpoint();
         group.MapConfirmForgotPasswordEndpoint();
         group.MapGetAllUsersEndpoint();
+        group.MapJwksEndpoint();
+        group.MapAdminRolesAndAuditEndpoints();
     }
 }

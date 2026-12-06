@@ -24,6 +24,15 @@ public class AttemptCompletedConsumer : IConsumer<AttemptCompletedEvent>
     {
         var msg = context.Message;
         var token = context.CancellationToken;
+        var sourceId = msg.AttemptId.ToString();
+
+        var alreadyProcessed = await _context.XpTransactions
+            .AsNoTracking()
+            .AnyAsync(x => x.UserId == msg.UserId && x.Source == XpSource.TestCompleted && x.SourceId == sourceId, token);
+        if (alreadyProcessed)
+        {
+            return;
+        }
 
         // Determine XP based on skill
         var xp = msg.Skill?.ToUpperInvariant() switch
@@ -55,14 +64,28 @@ public class AttemptCompletedConsumer : IConsumer<AttemptCompletedEvent>
             UserId = msg.UserId,
             Amount = xp,
             Source = XpSource.TestCompleted,
-            SourceId = msg.AttemptId.ToString(),
+            SourceId = sourceId,
             CreatedAt = DateTime.UtcNow
         });
 
         // Check achievements
         var newAchievements = await CheckTestAchievements(msg.UserId, stats, token);
 
-        await _context.SaveChangesAsync(token);
+        try
+        {
+            await _context.SaveChangesAsync(token);
+        }
+        catch (DbUpdateException)
+        {
+            if (_context.Database.CurrentTransaction != null)
+                throw;
+
+            _context.ChangeTracker.Clear();
+            if (await _context.XpTransactions.AsNoTracking()
+                .AnyAsync(x => x.UserId == msg.UserId && x.Source == XpSource.TestCompleted && x.SourceId == sourceId, token))
+                return;
+            throw;
+        }
 
         // === NOTIFICATION TRIGGERS ===
 
@@ -70,11 +93,16 @@ public class AttemptCompletedConsumer : IConsumer<AttemptCompletedEvent>
         var skillName = string.IsNullOrWhiteSpace(msg.Skill) ? "Reading" : msg.Skill;
         var skillDisplay = CultureInfo.InvariantCulture.TextInfo.ToTitleCase(skillName.ToLowerInvariant());
         var isBandSkill = skillName.Equals("WRITING", StringComparison.OrdinalIgnoreCase)
-            || skillName.Equals("SPEAKING", StringComparison.OrdinalIgnoreCase);
+            || skillName.Equals("SPEAKING", StringComparison.OrdinalIgnoreCase)
+            || skillName.Equals("PLACEMENT", StringComparison.OrdinalIgnoreCase);
+
+        var countDisplay = Math.Abs(msg.Score - Math.Round(msg.Score)) < 1e-9
+            ? ((int)Math.Round(msg.Score)).ToString(CultureInfo.InvariantCulture)
+            : msg.Score.ToString("0.0", CultureInfo.InvariantCulture);
 
         var scoreSummary = isBandSkill
             ? (msg.Score > 0 ? $"Band {msg.Score.ToString("0.0", CultureInfo.InvariantCulture)}" : "completed")
-            : $"{msg.Score} {(msg.Score == 1 ? "correct answer" : "correct answers")}";
+            : $"{countDisplay} {(Math.Abs(msg.Score - 1.0) < 1e-9 ? "correct answer" : "correct answers")}";
 
         var completionMessage = isBandSkill && msg.Score <= 0
             ? $"Your {skillDisplay} test is {scoreSummary}. Keep up the great work!"
@@ -85,7 +113,7 @@ public class AttemptCompletedConsumer : IConsumer<AttemptCompletedEvent>
             Notification.Types.TestCompleted,
             "Test Completed!",
             completionMessage,
-            $"{{\"attemptId\":\"{msg.AttemptId}\",\"skill\":\"{skillName}\",\"score\":{msg.Score}}}"
+            FormattableString.Invariant($"{{\"attemptId\":\"{msg.AttemptId}\",\"skill\":\"{skillName}\",\"score\":{msg.Score}}}")
         );
 
         // 2. Level up notification
@@ -147,13 +175,13 @@ public class AttemptCompletedConsumer : IConsumer<AttemptCompletedEvent>
             if (lastActivity == today.AddDays(-1))
             {
                 stats.CurrentStreak++;
-                if (stats.CurrentStreak > stats.LongestStreak)
-                    stats.LongestStreak = stats.CurrentStreak;
             }
             else
             {
                 stats.CurrentStreak = 1;
             }
+            if (stats.CurrentStreak > stats.LongestStreak)
+                stats.LongestStreak = stats.CurrentStreak;
             stats.LastActivityDate = today;
         }
     }

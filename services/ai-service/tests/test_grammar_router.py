@@ -59,10 +59,15 @@ async def test_post_detect_returns_200_with_valid_payload():
 
 def test_post_detect_returns_422_on_empty_essay():
     from fastapi.testclient import TestClient
+    from app.config import settings
     from app.main import app
 
     client = TestClient(app)
-    response = client.post("/api/v1/grammar/detect", json={"essay": ""})
+    headers = {
+        "X-Gateway-Internal-Secret": settings.gateway_internal_auth_secret or "test-secret",
+        "X-Authenticated-User-Id": "test-user",
+    }
+    response = client.post("/api/v1/grammar/detect", json={"essay": ""}, headers=headers)
     assert response.status_code == 422
 
 
@@ -116,7 +121,12 @@ def test_post_detect_rate_limited_after_10_requests():
             break
         stack = getattr(stack, "app", None)
 
+    from app.config import settings
     client = TestClient(app)
+    headers = {
+        "X-Gateway-Internal-Secret": settings.gateway_internal_auth_secret or "test-secret",
+        "X-Authenticated-User-Id": "rate-limit-user",
+    }
     payload = {"essay": "He go to school yesterday."}
 
     with patch(
@@ -125,7 +135,7 @@ def test_post_detect_rate_limited_after_10_requests():
         return_value=GrammarDetectResponse(errors=[]),
     ):
         statuses = [
-            client.post("/api/v1/grammar/detect", json=payload).status_code
+            client.post("/api/v1/grammar/detect", json=payload, headers=headers).status_code
             for _ in range(11)
         ]
 

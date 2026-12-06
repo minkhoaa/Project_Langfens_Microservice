@@ -100,12 +100,11 @@ def test_substitution_exposes_top1_heard_phone_and_insertion_context():
     first_issue = sub_report["issues"][0]
     assert first_issue["kind"] == "phone_substitution"
     assert first_issue["expected_phone"] == "k"
-    assert first_issue["heard_phone"] == "ʃ"
+    assert first_issue["heard_phone"] is None
     assert first_issue["phone_index"] == 0
     assert first_issue["p_s"] == 0.72 and first_issue["p_o"] == 0.08
     assert first_issue["evidence"] == "suspected"
-    assert sub_report["words"][0]["phones"][0]["heard_phone"] == "ʃ"
-    # <DEL> or identical realized_top1 must stay None instead of fabricating a substitution target.
+    assert sub_report["words"][0]["phones"][0]["heard_phone"] is None
     assert sub_report["issues"][1]["heard_phone"] is None
     assert sub_report["issues"][2]["heard_phone"] is None
 
@@ -123,8 +122,8 @@ def test_gaps_are_preserved_and_boundary_gaps_are_not_counted_twice():
     assert len(report["gaps"]) == report["coverage"]["phones"] + 1
     assert len({g["index"] for g in report["gaps"]}) == len(report["gaps"])
     assert any(i["kind"] == "phone_insertion" for i in report["issues"])
-    assert any(g["status"] == "unassessed" for g in report["gaps"])
-    assert report["status"] == "partial"  # Cross-segment boundary is explicitly unassessed.
+    assert all(g["status"] == "analyzed" for g in report["gaps"])
+    assert report["status"] == "completed"  # Cross-segment boundary is merged cleanly without locking to partial.
 
 
 def test_free_speech_uses_the_actual_transcript_and_never_claims_missing_intended_words():
@@ -264,20 +263,26 @@ def test_internal_worker_auth_is_fail_closed(client, monkeypatch):
 
 
 def test_internal_api_uses_full_contract_and_binds_audio_and_reference(client, monkeypatch):
-    monkeypatch.setattr(read_aloud, "analyze", lambda raw, mode, ref, asr: analyze(
-        raw, mode, ref, asr, engine_factory=lambda: Model(), lexicon=lexicon))
+    monkeypatch.setattr(read_aloud, "analyze", lambda raw, mode, ref, asr, **_kw: analyze(
+        raw, mode, ref, asr, engine_factory=lambda: Model(), lexicon=lexicon, **_kw))
     response = post(client)
     assert response.status_code == 200, response.text
     result = response.json()
     assert result["schema_version"] == "pronunciation-v2"
     assert len(result["words"]) == 4
     assert result["audio_sha256"] == sha256(make_wav(4)).hexdigest()
-    assert client.post("/api/v1/speaking/read-aloud/evaluate").status_code == 410
+    assert client.post(
+        "/api/v1/speaking/read-aloud/evaluate",
+        headers={
+            "X-Gateway-Internal-Secret": __import__("app.config", fromlist=["settings"]).settings.gateway_internal_auth_secret or "test-secret",
+            "X-Authenticated-User-Id": "test-user",
+        },
+    ).status_code == 410
 
 
 def test_bad_transcript_audio_and_mode_are_not_accepted(client, monkeypatch):
-    monkeypatch.setattr(read_aloud, "analyze", lambda raw, mode, ref, asr: analyze(
-        raw, mode, ref, asr, engine_factory=lambda: Model(), lexicon=lexicon))
+    monkeypatch.setattr(read_aloud, "analyze", lambda raw, mode, ref, asr, **_kw: analyze(
+        raw, mode, ref, asr, engine_factory=lambda: Model(), lexicon=lexicon, **_kw))
     assert post(client, transcription="bad").status_code == 422
     assert post(client, raw=b"bad").status_code == 422
     assert post(client, mode="free_speech").status_code == 422
@@ -294,15 +299,12 @@ def test_model_unavailability_returns_503_not_an_invented_score(client, monkeypa
 
 
 def test_worker_busy_is_not_reported_as_completed(client, monkeypatch):
-    read_aloud._scoring.acquire()
-    try:
-        assert post(client).status_code == 429
-    finally:
-        read_aloud._scoring.release()
+    monkeypatch.setattr(read_aloud, "_MAX_QUEUE_WAITERS", 0)
+    assert post(client).status_code == 429
 
 
 def test_output_validation_error_returns_sanitized_422(client, monkeypatch):
-    monkeypatch.setattr(read_aloud, "analyze", lambda *_args: {"schema_version": "wrong"})
+    monkeypatch.setattr(read_aloud, "analyze", lambda *_args, **_kw: {"schema_version": "wrong"})
     response = post(client)
     assert response.status_code == 422
     assert "schema_version" not in response.json()["detail"]

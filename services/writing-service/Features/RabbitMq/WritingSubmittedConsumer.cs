@@ -1,7 +1,10 @@
 using System.Text.Json;
 using MassTransit;
 using Microsoft.EntityFrameworkCore;
+using Shared.ExamDto.Contracts.Exam.Enums;
 using Shared.ExamDto.Contracts.Writing;
+using Shared.PublicContracts.Contracts.Taxonomy;
+using Shared.PublicContracts.Events;
 using writing_service.Contracts;
 using writing_service.Domains.Entities;
 using writing_service.Features.Helper;
@@ -34,7 +37,9 @@ namespace writing_service.Features.RabbitMq
         public async Task Consume(ConsumeContext<WritingGradeRequestMessage> context)
         {
             var request = context.Message;
-            _logger.LogInformation(JsonSerializer.Serialize(request));
+            _logger.LogInformation(
+                "Processing WritingGradeRequestMessage AttemptId={AttemptId} UserId={UserId} SubmissionId={SubmissionId} TaskType={TaskType}",
+                request.AttemptId, request.UserId, request.SubmissionId, request.TaskType);
             var taskText = !string.IsNullOrEmpty(request.TaskText) ? request.TaskText : "";
             var answerText = !string.IsNullOrEmpty(request.AnswerText) ? request.AnswerText : "";
 
@@ -55,11 +60,11 @@ namespace writing_service.Features.RabbitMq
                     return;
                 }
                 response = WritingGradeResponseDto.BuildResponseDtoFromEvaluation(evaluation);
-                taskType = ResolveTaskType(request.TaskType, evaluation.WritingSubmission?.ExamType, taskText);
+                taskType = ResolveTaskType(request.TaskType, evaluation.WritingSubmission?.ExamType);
             }
             else
             {
-                taskType = ResolveTaskType(request.TaskType, null, taskText);
+                taskType = ResolveTaskType(request.TaskType, null);
 
                 // Flow B: create the row from message payload, then grade.
                 var wordCount = answerText.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries).Length;
@@ -94,7 +99,9 @@ namespace writing_service.Features.RabbitMq
                 await _db.SaveChangesAsync(context.CancellationToken);
             }
 
-            _logger.LogInformation(JsonSerializer.Serialize(response));
+            _logger.LogInformation(
+                "Writing evaluation ready SubmissionId={SubmissionId} OverallBand={OverallBand} WordCount={WordCount}",
+                response.SubmissionId, response.OverallBand, response.WordCount);
 
             // Run comparison (same code path for both flows).
             string? comparativeJson = null;
@@ -149,16 +156,33 @@ namespace writing_service.Features.RabbitMq
                     ImprovedParagraph = response.ImprovedParagraph,
                     ComparativeAnalysisJson = comparativeJson
                 };
-                await _bus.Publish(gradingResponse);
+                await _bus.Publish(gradingResponse, context.CancellationToken);
+                await _bus.Publish(new LearningActivityCompletedEvent(
+                    EventId: Guid.NewGuid(),
+                    UserId: request.UserId,
+                    Skill: QuestionSkill.Writing,
+                    ActivityType: taskType,
+                    SourceId: evaluation.SubmissionId,
+                    Score: response.OverallBand,
+                    MaxScore: 9.0,
+                    EvidenceSource: EvidenceSource.LlmRubric,
+                    KcTag: null,
+                    ProvenanceJson: null,
+                    OccurredAtUtc: DateTime.UtcNow
+                ), context.CancellationToken);
             }
         }
 
-        private static string ResolveTaskType(string? requestedTaskType, WritingCategory? examType, string taskText)
+        private static string ResolveTaskType(string? requestedTaskType, WritingCategory? examType)
         {
             if (examType == WritingCategory.WRITING_TASK1) return "TASK_1";
             if (examType == WritingCategory.WRITING_TASK2) return "TASK_2";
-            if (!string.IsNullOrWhiteSpace(requestedTaskType)) return requestedTaskType;
-            return taskText.Length > 300 ? "TASK_2" : "TASK_1";
+            if (!string.IsNullOrWhiteSpace(requestedTaskType))
+            {
+                var normalized = requestedTaskType.Trim().ToUpperInvariant();
+                if (normalized is "TASK_1" or "TASK_2") return normalized;
+            }
+            return "TASK_2";
         }
 
         private async Task<WritingEvaluation?> LoadEvaluationWithRetry(Guid submissionId, CancellationToken ct)

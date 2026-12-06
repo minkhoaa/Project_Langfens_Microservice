@@ -6,7 +6,7 @@ from fastapi.testclient import TestClient
 
 from app.main import app
 from app.schemas import SpeakingGradeRequest
-from app.services import grade_service
+from app.services import speaking_grade_service
 from app.services.pronunciation_band import grade_pronunciation
 
 
@@ -27,23 +27,24 @@ def test_completed_weighted_substitution_omission_and_insertion():
     report = report_with_calls("SOCCCCCC")
     report["gaps"] = [{"index": 2, "status": "analyzed", "call": "I"}]
     band, summary = grade_pronunciation(report)
-    assert band == 4.0
+    assert band is None
+    assert summary["diagnostic_only"] is True
+    assert summary["calibrated_ielts_band"] is None
     assert summary["weighted_error_rate"] == .375
     assert summary["counts"] == {"S": 1, "O": 1, "I": 1}
     assert {example["word"] for example in summary["examples"]} == {"think"}
     assert summary["status"] == "completed"
 
 
-def test_strict_band_curve_caps_9_on_errors_and_partial_coverage():
+def test_uncalibrated_weighted_per_never_maps_to_ielts_band():
     clean = report_with_calls("C" * 100, "completed")
-    assert grade_pronunciation(clean)[0] == 9.0
-    # Even 1 error in 200 phones cannot receive a perfect 9.0.
+    band, summary = grade_pronunciation(clean)
+    assert band is None
+    assert summary["calibrated_ielts_band"] is None
+    assert summary["weighted_error_rate"] == 0.0
     one_err = report_with_calls("S" + "C" * 199, "completed")
-    assert grade_pronunciation(one_err)[0] == 8.5
-    # ~2% weighted PER (~8 errors in 400 phones) maps to 7.5, ~5% to 7.0, ~11% to 6.0.
-    assert grade_pronunciation(report_with_calls("S" * 8 + "C" * 392))[0] == 7.5
-    assert grade_pronunciation(report_with_calls("S" * 20 + "C" * 380))[0] == 7.0
-    assert grade_pronunciation(report_with_calls("S" * 11 + "C" * 89))[0] == 6.0
+    assert grade_pronunciation(one_err)[0] is None
+    assert grade_pronunciation(report_with_calls("S" * 8 + "C" * 392))[0] is None
 
 
 def test_partial_excludes_uncertain_words_phones_gaps_and_returns_coverage_notes():
@@ -60,7 +61,8 @@ def test_partial_excludes_uncertain_words_phones_gaps_and_returns_coverage_notes
     report["segments"] = [{"reason": reason} for reason in ("asr_segment_too_long", "asr_uncertain")]
     report["untranscribed_regions"] = [{"reason": "no_asr_text"}]
     band, summary = grade_pronunciation(report)
-    assert band == 8.5
+    assert band is None
+    assert summary["calibrated_ielts_band"] is None
     assert summary["phones_assessed"] == 5
     assert summary["status"] == "partial"
     assert summary["coverage_notes"] == [
@@ -96,7 +98,7 @@ def test_coverage_threshold_uses_eligible_targets():
 
 
 @pytest.mark.asyncio
-async def test_groq_default_locks_pronunciation_and_recomputes_overall(monkeypatch):
+async def test_groq_default_does_not_overwrite_pronunciation_with_ens3_band(monkeypatch):
     report = report_with_calls("SOCC")
     model_result = {
         "ob": 9, "fc": {"b": 6.5, "c": "Fluent"}, "lr": {"b": 7, "c": "Good vocabulary"},
@@ -104,22 +106,22 @@ async def test_groq_default_locks_pronunciation_and_recomputes_overall(monkeypat
     }
     groq = AsyncMock(return_value=model_result)
     local = AsyncMock()
-    monkeypatch.setattr(grade_service.settings, "use_local_lora", False)
-    monkeypatch.setattr(grade_service.llm_service, "generate", groq)
-    monkeypatch.setattr(grade_service.qwen_service, "qwen_generate", local)
+    monkeypatch.setattr(speaking_grade_service.settings, "use_local_lora", False)
+    monkeypatch.setattr(speaking_grade_service.llm_service, "generate", groq)
+    monkeypatch.setattr(speaking_grade_service.qwen_service, "qwen_generate", local)
     request = SpeakingGradeRequest(task="Talk about reading.", transcript="I think about books.", word_count=4,
                                    pronunciation_analysis=report)
 
-    response = await grade_service.grade_speaking(request)
+    response = await speaking_grade_service.grade_speaking(request)
 
     local.assert_not_awaited()
     assert response.model_provider == "groq"
-    assert response.pr.b == 3.0
-    assert response.ob == 6.0
+    assert response.pr.b == 8.0
+    assert response.ob == 7.5  # (6.5 + 7.0 + 7.5 + 8.0) / 4 = 7.25 -> 7.5
     assert response.pr.c == model_result["pr"]["c"]
     assert response.raw_llm_json == ""
     evidence = groq.await_args.args[1]["prompt"]
-    assert '"pronunciation_band": 3.0' in evidence
+    assert '"calibrated_ielts_band": null' in evidence
     assert '"word": "think"' in evidence
     assert "θ" in evidence
 

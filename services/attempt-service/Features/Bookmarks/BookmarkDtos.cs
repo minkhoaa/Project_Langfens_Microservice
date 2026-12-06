@@ -9,7 +9,9 @@ public record BookmarkDto(
     string? Skill,
     string? Note,
     DateTime CreatedAt,
-    DateTime? UpdatedAt
+    DateTime? UpdatedAt,
+    string? AttemptStatus = null,
+    string? ExamTitle = null
 );
 
 public record CreateBookmarkRequest(

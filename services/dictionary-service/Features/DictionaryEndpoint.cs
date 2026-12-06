@@ -20,6 +20,21 @@ namespace dictionary_service.Features
                .WithMetadata(new DisableRequestSizeLimitAttribute())
                .Accepts<IFormFile>("multipart/form-data")
                .WithMetadata(new ConsumesAttribute("multipart/form-data"));
+
+            var admin = app.MapGroup("/admin")
+                .RequireAuthorization(Roles.Admin);
+            admin.MapGet("/words", DictionaryHandler.ListWordsAdminHandler);
+            admin.MapGet("/words/{id:long}", DictionaryHandler.GetWordAdminHandler);
+            admin.MapPost("/words", DictionaryHandler.CreateWordAdminHandler);
+            admin.MapPut("/words/{id:long}", DictionaryHandler.UpdateWordAdminHandler);
+            admin.MapDelete("/words/{id:long}", DictionaryHandler.DeleteWordAdminHandler);
+            admin.MapGet("/import-jobs", DictionaryHandler.ListImportJobsAdminHandler);
+            admin.MapGet("/import-jobs/{id:guid}", DictionaryHandler.GetImportJobAdminHandler);
+            admin.MapPost("/import-jobs", DictionaryHandler.ImportHandler)
+               .DisableAntiforgery()
+               .WithMetadata(new DisableRequestSizeLimitAttribute())
+               .Accepts<IFormFile>("multipart/form-data")
+               .WithMetadata(new ConsumesAttribute("multipart/form-data"));
         }
     }
 }

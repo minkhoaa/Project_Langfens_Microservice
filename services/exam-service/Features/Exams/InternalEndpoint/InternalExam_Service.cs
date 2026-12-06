@@ -75,6 +75,6 @@ public class InternalExamService : IInternalExamService
             showAnswer ? question.OrderCorrects : null,
             showAnswer ? question.ShortAnswerAcceptTexts : null,
             showAnswer ? question.ShortAnswerAcceptRegex : null,
-            question.GroupId, showAnswer ? question.ModelAnswers : null, question.WordList);
+            question.GroupId, showAnswer ? question.ModelAnswers : null, question.WordList, question.KcTag);
     }
 }

@@ -1,4 +1,5 @@
 import asyncio
+from difflib import SequenceMatcher
 import json
 import logging
 import re
@@ -74,7 +75,10 @@ def _parse_category(category: object) -> str:
 
 
 def _parse_grammar_response(
-    raw_result: object, citations: list[Evidence], evidence_status: GrammarEvidenceStatus,
+    raw_result: object,
+    citations: list[Evidence],
+    evidence_status: GrammarEvidenceStatus,
+    inferred_category: str | None = None,
 ) -> GrammarExplainResponse:
     # Groq can return a text wrapper when its JSON retry fails.
     invalid = "Grammar explanation could not be parsed; please retry."
@@ -90,6 +94,9 @@ def _parse_grammar_response(
         if isinstance(raw_examples, list) else []
     )
     category = _parse_category(raw_result.get("category"))
+    # Reconcile high-confidence structural tags when LLM mislabels preposition/conjunction edits as tense/other.
+    if inferred_category in ("preposition", "word-order") and category in ("tense", "other"):
+        category = inferred_category
     return GrammarExplainResponse(
         explanation=explanation,
         rule_description=rule_description,
@@ -101,12 +108,252 @@ def _parse_grammar_response(
     )
 
 
-async def _retrieve_grammar_evidence(error_text: str) -> tuple[list[Evidence], GrammarEvidenceStatus]:
+_CONCESSION_PREP_WORDS = frozenset({"despite", "spite", "due", "owing", "during"})
+_SUBORDINATOR_WORDS = frozenset({
+    "although", "though", "whereas", "while", "because", "since", "unless", "until",
+})
+_PREP_PHRASE_MARKERS = ("in spite of", "because of", "due to", "owing to", "despite")
+_SUBORDINATOR_PHRASE_MARKERS = ("even though", "although", "though", "because", "while", "whereas")
+_CONCESSION_RAG_KEYWORDS = (
+    "despite", "spite", "although", "though", "conjunction", "subordinat",
+    "clause", "because", "due to", "during", "while", "whereas",
+)
+_PLURAL_QUANTIFIERS = frozenset({
+    "many", "several", "two", "three", "four", "five", "few", "some", "all", "most", "these", "those",
+})
+_SV_PAIRS = frozenset({
+    frozenset({"is", "are"}),
+    frozenset({"was", "were"}),
+    frozenset({"has", "have"}),
+    frozenset({"do", "does"}),
+})
+_TENSE_AUX_PAIRS = frozenset({
+    frozenset({"is", "was"}),
+    frozenset({"are", "were"}),
+    frozenset({"has", "had"}),
+    frozenset({"have", "had"}),
+    frozenset({"do", "did"}),
+    frozenset({"does", "did"}),
+    frozenset({"will", "would"}),
+    frozenset({"can", "could"}),
+})
+_ARTICLE_TOKENS = frozenset({"a", "an", "the"})
+_PREPOSITION_TOKENS = frozenset({
+    "in", "on", "at", "to", "for", "of", "by", "with", "from", "into", "onto",
+    "during", "since", "about", "between", "among", "despite", "over", "under", "through",
+})
+_PRONOUN_TOKENS = frozenset({
+    "i", "me", "my", "myself", "you", "yourself", "yourselves",
+    "he", "him", "his", "himself", "she", "her", "hers", "herself",
+    "it", "its", "it's", "itself", "we", "us", "our", "ourselves",
+    "they", "them", "their", "themselves",
+    "who", "whom", "which", "that", "whose", "this", "these", "those",
+})
+_COLLOCATION_VERBS = frozenset({
+    "do", "did", "make", "made", "take", "took", "give", "gave",
+    "have", "had", "get", "got", "conduct", "conducted", "pose", "posed",
+    "draw", "drew", "reach", "reached", "meet", "met", "cause", "caused",
+})
+
+
+def _diff_span_tokens(error_text: str, correct_form: str) -> tuple[list[str], list[str]]:
+    """Return lowercased tokens that actually changed between error_text and correct_form."""
+    err_tokens = re.findall(r"[a-z']+", (error_text or "").lower())
+    cor_tokens = re.findall(r"[a-z']+", (correct_form or "").lower())
+    if not err_tokens or not cor_tokens:
+        return err_tokens, cor_tokens
+    matcher = SequenceMatcher(None, err_tokens, cor_tokens)
+    removed: list[str] = []
+    added: list[str] = []
+    for tag, i1, i2, j1, j2 in matcher.get_opcodes():
+        if tag in ("replace", "delete"):
+            removed.extend(err_tokens[i1:i2])
+        if tag in ("replace", "insert"):
+            added.extend(cor_tokens[j1:j2])
+    return removed, added
+
+
+def _is_concession_subordinator_error(
+    err: str, cor: str, err_tokens: list[str], removed: set[str], added: set[str],
+) -> bool:
+    changed = removed | added
+    if not changed:
+        return False
+    prep_to_sub = (
+        ((removed & _CONCESSION_PREP_WORDS) or any(p in err for p in _PREP_PHRASE_MARKERS))
+        and ((added & _SUBORDINATOR_WORDS) or any(s in cor for s in _SUBORDINATOR_PHRASE_MARKERS))
+        and bool(changed & (_CONCESSION_PREP_WORDS | _SUBORDINATOR_WORDS | {"of", "to", "even", "in"}))
+    )
+    sub_to_prep = bool((removed & _SUBORDINATOR_WORDS) and (added & _CONCESSION_PREP_WORDS))
+    despite_of = "despite" in err_tokens and "of" in removed
+    return prep_to_sub or sub_to_prep or despite_of
+
+
+def _infer_grammar_analysis(error_text: str, context: str, correct_form: str) -> tuple[str | None, str, bool]:
+    """Deterministic (category, retrieval_hint, is_concession_subordinator) based on changed span tokens."""
+    err = (error_text or "").strip().lower()
+    cor = (correct_form or "").strip().lower()
+    ctx = (context or "").strip().lower()
+    err_tokens = re.findall(r"[a-z']+", err)
+    cor_tokens = re.findall(r"[a-z']+", cor)
+    removed_list, added_list = _diff_span_tokens(error_text, correct_form)
+    removed, added = set(removed_list), set(added_list)
+    changed = removed | added
+
+    # 1. Preposition vs subordinating conjunction (e.g., despite + clause -> although; because of -> because)
+    if _is_concession_subordinator_error(err, cor, err_tokens, removed, added):
+        return (
+            "preposition",
+            "preposition vs subordinating conjunction despite in spite of takes noun phrase although takes subject and verb clause",
+            True,
+        )
+
+    # 1b. Double conjunction (although...but / because...so)
+    if (
+        (("although" in err_tokens or "though" in err_tokens) and "but" in removed)
+        or (("because" in err_tokens or "since" in err_tokens) and "so" in removed)
+    ):
+        return (
+            "word-order",
+            "double conjunction do not pair although with but or because with so",
+            False,
+        )
+
+    # 2. Word order / embedded indirect question
+    if err_tokens and sorted(err_tokens) == sorted(cor_tokens) and err_tokens != cor_tokens:
+        return ("word-order", "word-order embedded indirect question statement order adverb position", False)
+    if (
+        removed
+        and removed <= {"do", "does", "did"}
+        and not added
+        and any(w in ctx for w in ("why ", "how ", "where ", "what ", "when ", "whether "))
+    ):
+        return ("word-order", "word-order embedded indirect question statement order", False)
+
+    # 3. Articles (only when changed tokens are articles)
+    if changed and changed <= _ARTICLE_TOKENS:
+        return ("article", "article definite indefinite a an the countable uncountable noun", False)
+
+    # 4. Prepositions (only when changed tokens are prepositions, or prep + gerund)
+    if changed and changed <= _PREPOSITION_TOKENS:
+        return ("preposition", "preposition time place dependent at on in of to for about between among", False)
+    if len(removed_list) == 1 and len(added_list) == 1 and added_list[0].endswith("ing"):
+        try:
+            idx = err_tokens.index(removed_list[0])
+        except ValueError:
+            idx = -1
+        if idx > 0 and err_tokens[idx - 1] in _PREPOSITION_TOKENS:
+            return ("preposition", "preposition followed by gerund -ing verb form", False)
+
+    # 5. Pronouns (only when changed tokens are pronouns — never triggered by unchanged pronouns in the span)
+    if changed and changed <= _PRONOUN_TOKENS:
+        return ("pronoun", "pronoun subject object reflexive relative demonstrative who whom which that its myself", False)
+
+    # 6. Subject-verb agreement (pure SV pair or -s/-es/-ies present inflection, excluding plural nouns)
+    if len(removed_list) == 1 and len(added_list) == 1:
+        r, a = removed_list[0], added_list[0]
+        if frozenset({r, a}) in _SV_PAIRS:
+            return ("subject-verb", "subject-verb agreement singular plural subject number of", False)
+        is_s_inflection = (
+            r + "s" == a
+            or r + "es" == a
+            or a + "s" == r
+            or a + "es" == r
+            or (r.endswith("y") and r[:-1] + "ies" == a)
+            or (a.endswith("y") and a[:-1] + "ies" == r)
+        )
+        if is_s_inflection:
+            try:
+                idx = err_tokens.index(r)
+            except ValueError:
+                idx = -1
+            if idx > 0 and err_tokens[idx - 1] in _PLURAL_QUANTIFIERS:
+                return ("other", "plural countable noun suffix -s after quantifier", False)
+            return ("subject-verb", "subject-verb agreement singular plural subject number of", False)
+
+    # 7. Tense (only when verb/auxiliary actually changed)
+    if ("since" in ctx or "for " in ctx) and ({"has", "have"} & added):
+        return ("tense", "tense present perfect with since and for state continuing to present", False)
+    if "had" in changed and (removed_list or added_list):
+        return ("tense", "tense past perfect earlier event had past participle", False)
+    if len(removed_list) == 1 and len(added_list) == 1:
+        r, a = removed_list[0], added_list[0]
+        if (
+            frozenset({r, a}) in _TENSE_AUX_PAIRS
+            or r + "ed" == a
+            or r + "d" == a
+            or a + "ed" == r
+            or a + "d" == r
+            or (r.endswith("s") and a.endswith("ed"))
+        ):
+            return ("tense", "tense past simple completed event finished time marker", False)
+    if (
+        changed
+        and any(m in ctx for m in ("yesterday", "last ", "ago", "in 19", "in 20", "previous"))
+        and not (changed & (_CONCESSION_PREP_WORDS | _SUBORDINATOR_WORDS | _ARTICLE_TOKENS | _PREPOSITION_TOKENS | _PRONOUN_TOKENS))
+    ):
+        return ("tense", "tense past simple completed event finished time marker", False)
+
+    # 8. Collocations
+    if (removed & _COLLOCATION_VERBS) and (added & _COLLOCATION_VERBS):
+        return ("collocation", "collocation verb noun make do take conduct pose draw", False)
+
+    return (None, "", False)
+
+
+def _infer_grammar_hint(error_text: str, context: str, correct_form: str) -> str:
+    """Deterministic sub-rule hint for structured grammar KB retrieval."""
+    _, hint, _ = _infer_grammar_analysis(error_text, context, correct_form)
+    return hint
+
+
+def _hit_matches_analysis(
+    hit: SearchResult,
+    inferred_category: str | None,
+    is_concession_subordinator: bool,
+) -> bool:
+    if inferred_category:
+        hit_cat = str((hit.metadata or {}).get("category") or "").strip().lower()
+        if hit_cat and hit_cat != inferred_category:
+            return False
+    if is_concession_subordinator:
+        lower_text = (hit.text or "").lower()
+        if not any(kw in lower_text for kw in _CONCESSION_RAG_KEYWORDS):
+            return False
+    return True
+
+
+async def _retrieve_grammar_evidence(
+    error_text: str,
+    context: str = "",
+    correct_form: str = "",
+) -> tuple[list[Evidence], GrammarEvidenceStatus]:
     citations: list[Evidence] = []
+    inferred_category, inferred_hint, is_concession_subordinator = _infer_grammar_analysis(
+        error_text, context, correct_form,
+    )
+    removed_tokens, added_tokens = _diff_span_tokens(error_text, correct_form)
+    query_parts = []
+    if inferred_category:
+        query_parts.append(f"Category: {inferred_category}")
+    if inferred_hint:
+        query_parts.append(f"Rule: {inferred_hint}")
+    if removed_tokens or added_tokens:
+        wrong_part = " ".join(removed_tokens) or "(missing)"
+        fixed_part = " ".join(added_tokens) or "(omit)"
+        query_parts.append(f"Change: {wrong_part} -> {fixed_part}")
+    query_parts.append(f"Error: {error_text.strip()}")
+    if correct_form and correct_form.strip():
+        query_parts.append(f"Correction: {correct_form.strip()}")
+    # Only include full sentence context for tiny unclassified spans so unrelated clauses do not pollute RAG.
+    if not inferred_category and context and context.strip() and len(error_text.strip().split()) <= 2:
+        query_parts.append(f"Sentence: {context.strip()}")
+    query = "\n".join(query_parts)
+
     try:
         hits = await search_service.search(
             collection=settings.qdrant_collection_grammar,
-            query=error_text,
+            query=query,
             top_k=3,
             filters={},
         )
@@ -121,7 +368,10 @@ async def _retrieve_grammar_evidence(error_text: str) -> tuple[list[Evidence], G
             relevance=min(1.0, hit.score),
         )
         for hit in hits
-        if hit.id and hit.text.strip() and hit.score >= settings.min_grammar_rag_score
+        if hit.id
+        and hit.text.strip()
+        and hit.score >= settings.min_grammar_rag_score
+        and _hit_matches_analysis(hit, inferred_category, is_concession_subordinator)
     ]
     return citations, ("grounded" if citations else "insufficient_evidence")
 
@@ -129,7 +379,12 @@ async def _retrieve_grammar_evidence(error_text: str) -> tuple[list[Evidence], G
 async def explain_single(request: GrammarExplainRequest) -> GrammarExplainResponse:
     """Explain a single grammar error."""
     t0 = time.time()
-    citations, evidence_status = await _retrieve_grammar_evidence(request.error_text)
+    inferred_category, _, _ = _infer_grammar_analysis(
+        request.error_text, request.context, request.correct_form,
+    )
+    citations, evidence_status = await _retrieve_grammar_evidence(
+        request.error_text, request.context, request.correct_form,
+    )
     t_search = time.time()
     logger.info("grammar: search took %.1fms", (t_search - t0) * 1000)
 
@@ -158,7 +413,7 @@ async def explain_single(request: GrammarExplainRequest) -> GrammarExplainRespon
 
     t_llm = time.time()
     logger.info("grammar: llm took %.1fms, total %.1fms", (t_llm - t_search) * 1000, (t_llm - t0) * 1000)
-    return _parse_grammar_response(result, citations, evidence_status)
+    return _parse_grammar_response(result, citations, evidence_status, inferred_category=inferred_category)
 
 
 async def _explain_one(
@@ -247,7 +502,12 @@ async def _explain_chunk(
         raw_item = by_id.get(edit_id)
         if raw_item is not None:
             try:
-                parsed = _parse_grammar_response(raw_item, citations, evidence_status)
+                inferred_category, _, _ = _infer_grammar_analysis(
+                    req.error_text, req.context, req.correct_form,
+                )
+                parsed = _parse_grammar_response(
+                    raw_item, citations, evidence_status, inferred_category=inferred_category,
+                )
                 resolved[pos] = GrammarBatchItemResult(
                     edit_id=edit_id, error_text=req.error_text, status="ok", result=parsed
                 )
@@ -285,7 +545,7 @@ async def explain_batch(
     else:
         async def _fetch(req: GrammarExplainRequest):
             async with semaphore:
-                return await _retrieve_grammar_evidence(req.error_text)
+                return await _retrieve_grammar_evidence(req.error_text, req.context, req.correct_form)
 
         evidence_list = await asyncio.gather(*(_fetch(req) for req in requests))
         records = [

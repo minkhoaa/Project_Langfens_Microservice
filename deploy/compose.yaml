@@ -1,30 +1,45 @@
 services:
   gateway-service:
     image: ${DOCKERHUB_USER}/langfens-gateway:${TAG}
+    env_file:
+      - path: ./envs/gateway.env
+        required: false
     environment:
       - ASPNETCORE_ENVIRONMENT=Production
       - GATEWAY_INTERNAL_AUTH_SECRET=${GATEWAY_INTERNAL_AUTH_SECRET:?Set the shared gateway-to-AI secret}
+      - Gateway__InternalAuthSecret=${GATEWAY_INTERNAL_AUTH_SECRET:?Set the shared gateway-to-AI secret}
+      - KB_ADMIN_KEY=${PRONUNCIATION_INTERNAL_KEY:-8022a78145c59669f811e34ee109bfc5082366f3dd34df79a1c74accd7691323}
+      - JwtSettings__JwksUrl=http://auth-service:8080/api/auth/.well-known/jwks.json
+      - OTEL_SERVICE_NAME=api-gateway
+      - OTEL_EXPORTER_OTLP_ENDPOINT=http://otel-collector:4317
     ports:
-      - 5000:8080
-
+      - "5000:8080"
     networks:
       - backend
-        
     depends_on:
       - auth-service
       - attempt-service
       - exam-service
       - course-service
+      - vocabulary-service
+      - speaking-service
+      - writing-service
+      - email-service
       - gamification-service
       - dictionary-service
-
-
+      - ai-service
+      - generation-harness
 
   auth-service:
     image: ${DOCKERHUB_USER}/langfens-auth:${TAG}
     env_file:
       - path: ./envs/auth.env
         required: false
+    environment:
+      - OTEL_SERVICE_NAME=auth-service
+      - OTEL_EXPORTER_OTLP_ENDPOINT=http://otel-collector:4317
+    expose:
+      - "8080"
     depends_on:
       auth-database:
         condition: service_healthy
@@ -34,18 +49,25 @@ services:
         condition: service_healthy
     networks:
       - backend
-    ports:
-      - "8080:8080"
 
   attempt-service:
     image: ${DOCKERHUB_USER}/langfens-attempt:${TAG}
-
     env_file:
       - path: ./envs/attempt.env
         required: false
-
-    ports:
-      - "8081:8080"
+    environment:
+      - EXAMSERVICE__EXAM__ADDRESS=http://exam-service:8080
+      - ExamService__GrpcAddress=http://exam-service:8081
+      - EXAMSERVICE__INTERNAL__API__KEY=${EXAMSERVICE__INTERNAL__API__KEY:-internal-get-exam-snapshot}
+      - AI_SERVICE_URL=http://ai-service:8080
+      - GATEWAY_INTERNAL_AUTH_SECRET=${GATEWAY_INTERNAL_AUTH_SECRET:?Set the shared gateway-to-AI secret}
+      - JwtSettings__Issuer=${JwtSettings__Issuer:-IssuerName}
+      - JwtSettings__Audience=${JwtSettings__Audience:-AudienceName}
+      - JwtSettings__JwksUrl=http://auth-service:8080/api/auth/.well-known/jwks.json
+      - OTEL_SERVICE_NAME=attempt-service
+      - OTEL_EXPORTER_OTLP_ENDPOINT=http://otel-collector:4317
+    expose:
+      - "8080"
     networks:
       - backend
     depends_on:
@@ -53,20 +75,31 @@ services:
         condition: service_healthy
       rabbitmq-service:
         condition: service_healthy
+      exam-service:
+        condition: service_started
+      ai-service:
+        condition: service_started
 
   exam-service:
     image: ${DOCKERHUB_USER}/langfens-exam:${TAG}
     env_file:
       - path: ./envs/exam.env
         required: false
+    environment:
+      - EXAMSERVICE__INTERNAL__API__KEY=${EXAMSERVICE__INTERNAL__API__KEY:-internal-get-exam-snapshot}
+      - Kestrel__HttpPort=8080
+      - Kestrel__GrpcPort=8081
+      - JwtSettings__Issuer=${JwtSettings__Issuer:-IssuerName}
+      - JwtSettings__Audience=${JwtSettings__Audience:-AudienceName}
+      - JwtSettings__JwksUrl=http://auth-service:8080/api/auth/.well-known/jwks.json
+      - OTEL_SERVICE_NAME=exam-service
+      - OTEL_EXPORTER_OTLP_ENDPOINT=http://otel-collector:4317
     expose:
+      - "8080"
       - "8081"
-    ports:
-      - "8082:8080"
-
     depends_on:
       exam-database:
-        condition: "service_healthy"
+        condition: service_healthy
     networks:
       - backend
 
@@ -75,6 +108,18 @@ services:
     env_file:
       - path: ./envs/course.env
         required: false
+    environment:
+      - RABBITMQ__HOST=rabbitmq-service
+      - RABBITMQ__USERNAME=appuser
+      - RABBITMQ__PASSWORD=apppassword
+      - RABBITMQ__VHOST=/
+      - RABBITMQ__PORT=5672
+      - RABBITMQ__USESSL=false
+      - JwtSettings__Issuer=${JwtSettings__Issuer:-IssuerName}
+      - JwtSettings__Audience=${JwtSettings__Audience:-AudienceName}
+      - JwtSettings__JwksUrl=http://auth-service:8080/api/auth/.well-known/jwks.json
+      - OTEL_SERVICE_NAME=course-service
+      - OTEL_EXPORTER_OTLP_ENDPOINT=http://otel-collector:4317
     expose:
       - "8080"
     networks:
@@ -82,19 +127,39 @@ services:
     depends_on:
       course-database:
         condition: service_healthy
+      rabbitmq-service:
+        condition: service_healthy
 
   vocabulary-service:
     image: ${DOCKERHUB_USER}/langfens-vocabulary:${TAG}
     env_file:
       - path: ./envs/vocabulary.env
         required: false
-    ports:
-      - "8093:8080"
+    environment:
+      - AI_SERVICE_URL=http://ai-service:8080
+      - GATEWAY_INTERNAL_AUTH_SECRET=${GATEWAY_INTERNAL_AUTH_SECRET:?Set the shared gateway-to-AI secret}
+      - JwtSettings__Issuer=${JwtSettings__Issuer:-IssuerName}
+      - JwtSettings__Audience=${JwtSettings__Audience:-AudienceName}
+      - JwtSettings__JwksUrl=http://auth-service:8080/api/auth/.well-known/jwks.json
+      - RABBITMQ__HOST=rabbitmq-service
+      - RABBITMQ__USERNAME=appuser
+      - RABBITMQ__PASSWORD=apppassword
+      - RABBITMQ__VHOST=/
+      - RABBITMQ__PORT=5672
+      - RABBITMQ__USESSL=false
+      - OTEL_SERVICE_NAME=vocabulary-service
+      - OTEL_EXPORTER_OTLP_ENDPOINT=http://otel-collector:4317
+    expose:
+      - "8080"
     networks:
       - backend
     depends_on:
       vocabulary-database:
         condition: service_healthy
+      rabbitmq-service:
+        condition: service_healthy
+      ai-service:
+        condition: service_started
 
   speaking-service:
     image: ${DOCKERHUB_USER}/langfens-speaking:${TAG}
@@ -102,33 +167,55 @@ services:
       - path: ./envs/speaking.env
         required: false
     environment:
-      AI_SERVICE_URL: http://ai-service:8080
-      Pronunciation__WorkerUrl: http://ai-service:8080
-      Pronunciation__ApiKey: ${PRONUNCIATION_INTERNAL_KEY:-}
-      Pronunciation__StoragePath: /app/.pronunciation-data
+      - AI_SERVICE_URL=http://ai-service:8080
+      - GATEWAY_INTERNAL_AUTH_SECRET=${GATEWAY_INTERNAL_AUTH_SECRET:?Set the shared gateway-to-AI secret}
+      - Pronunciation__WorkerUrl=http://ai-service:8080
+      - Pronunciation__ApiKey=${PRONUNCIATION_INTERNAL_KEY:-8022a78145c59669f811e34ee109bfc5082366f3dd34df79a1c74accd7691323}
+      - Pronunciation__StoragePath=/app/.pronunciation-data
+      - Minio__Endpoint=http://minio:9000
+      - Minio__AccessKey=${MINIO_ROOT_USER:-langfensminio}
+      - Minio__SecretKey=${MINIO_ROOT_PASSWORD:-langfensminiosecret}
+      - Minio__Bucket=langfens-audio
+      - JwtSettings__Issuer=${JwtSettings__Issuer:-IssuerName}
+      - JwtSettings__Audience=${JwtSettings__Audience:-AudienceName}
+      - JwtSettings__JwksUrl=http://auth-service:8080/api/auth/.well-known/jwks.json
+      - OTEL_SERVICE_NAME=speaking-service
+      - OTEL_EXPORTER_OTLP_ENDPOINT=http://otel-collector:4317
     volumes:
       - speaking_pronunciation:/app/.pronunciation-data
-
     expose:
       - "8080"
-    ports:
-      - "8090:8080"
+    networks:
+      - backend
     depends_on:
       rabbitmq-service:
         condition: service_healthy
       speaking-database:
         condition: service_healthy
-    networks:
-      - backend
+      minio:
+        condition: service_healthy
 
   writing-service:
     image: ${DOCKERHUB_USER}/langfens-writing:${TAG}
     env_file:
       - path: ./envs/writing.env
         required: false
-
-    ports:
-      - "8091:8080"
+    environment:
+      - AI_SERVICE_URL=http://ai-service:8080
+      - GATEWAY_INTERNAL_AUTH_SECRET=${GATEWAY_INTERNAL_AUTH_SECRET:?Set the shared gateway-to-AI secret}
+      - JwtSettings__Issuer=${JwtSettings__Issuer:-IssuerName}
+      - JwtSettings__Audience=${JwtSettings__Audience:-AudienceName}
+      - JwtSettings__JwksUrl=http://auth-service:8080/api/auth/.well-known/jwks.json
+      - RABBITMQ__HOST=rabbitmq-service
+      - RABBITMQ__USERNAME=appuser
+      - RABBITMQ__PASSWORD=apppassword
+      - RABBITMQ__VHOST=/
+      - RABBITMQ__PORT=5672
+      - RABBITMQ__USESSL=false
+      - OTEL_SERVICE_NAME=writing-service
+      - OTEL_EXPORTER_OTLP_ENDPOINT=http://otel-collector:4317
+    expose:
+      - "8080"
     networks:
       - backend
     depends_on:
@@ -142,8 +229,14 @@ services:
     env_file:
       - path: ./envs/dictionary.env
         required: false
-    ports:
-      - "8094:8080"
+    environment:
+      - JwtSettings__Issuer=${JwtSettings__Issuer:-IssuerName}
+      - JwtSettings__Audience=${JwtSettings__Audience:-AudienceName}
+      - JwtSettings__JwksUrl=http://auth-service:8080/api/auth/.well-known/jwks.json
+      - OTEL_SERVICE_NAME=dictionary-service
+      - OTEL_EXPORTER_OTLP_ENDPOINT=http://otel-collector:4317
+    expose:
+      - "8080"
     networks:
       - backend
     depends_on:
@@ -155,7 +248,9 @@ services:
     env_file:
       - path: ./envs/email.env
         required: false
-
+    environment:
+      - OTEL_SERVICE_NAME=email-service
+      - OTEL_EXPORTER_OTLP_ENDPOINT=http://otel-collector:4317
     expose:
       - "8080"
     networks:
@@ -169,8 +264,14 @@ services:
     env_file:
       - path: ./envs/gamification.env
         required: false
-    ports:
-      - "8096:8080"
+    environment:
+      - JwtSettings__Issuer=${JwtSettings__Issuer:-IssuerName}
+      - JwtSettings__Audience=${JwtSettings__Audience:-AudienceName}
+      - JwtSettings__JwksUrl=http://auth-service:8080/api/auth/.well-known/jwks.json
+      - OTEL_SERVICE_NAME=gamification-service
+      - OTEL_EXPORTER_OTLP_ENDPOINT=http://otel-collector:4317
+    expose:
+      - "8080"
     networks:
       - backend
     depends_on:
@@ -178,10 +279,6 @@ services:
         condition: service_healthy
       rabbitmq-service:
         condition: service_healthy
-
-
-
-
 
   frontend-service:
     image: ${DOCKERHUB_USER}/langfens-frontend:${TAG}
@@ -204,7 +301,6 @@ services:
     environment:
       - RABBITMQ_DEFAULT_USER=appuser
       - RABBITMQ_DEFAULT_PASS=apppassword
-
     healthcheck:
       test: ["CMD", "rabbitmq-diagnostics", "-q", "ping"]
       interval: 5s
@@ -212,7 +308,6 @@ services:
       retries: 20
     networks:
       - backend
-
 
   exam-database:
     image: postgres:16-alpine
@@ -222,15 +317,14 @@ services:
       POSTGRES_PASSWORD: exam
     networks:
       - backend
-    volumes: ["pgdata:/var/lib/postgresql/exam-data"]
+    volumes:
+      - exam_pgdata:/var/lib/postgresql/data
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U exam -d exam-db -h 127.0.0.1"]
       interval: 5s
       timeout: 5s
       retries: 20
       start_period: 10s
-    ports:
-      - 5433:5432
 
   auth-database:
     image: postgres:16-alpine
@@ -240,16 +334,14 @@ services:
       POSTGRES_PASSWORD: auth
     networks:
       - backend
-    volumes: ["pgdata:/var/lib/postgresql/auth-data"]
+    volumes:
+      - auth_pgdata:/var/lib/postgresql/data
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U auth -d auth-db -h 127.0.0.1"]
       interval: 5s
       timeout: 5s
       retries: 20
       start_period: 10s
-
-    ports:
-      - 5434:5432
 
   attempt-database:
     image: postgres:16-alpine
@@ -259,15 +351,14 @@ services:
       POSTGRES_PASSWORD: attempt
     networks:
       - backend
-    volumes: ["pgdata:/var/lib/postgresql/attempt-data"]
+    volumes:
+      - attempt_pgdata:/var/lib/postgresql/data
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U attempt -d attempt-db -h 127.0.0.1"]
       interval: 5s
       timeout: 5s
       retries: 20
       start_period: 10s
-    ports:
-      - 5435:5432
 
   course-database:
     image: postgres:16-alpine
@@ -277,7 +368,8 @@ services:
       POSTGRES_PASSWORD: course
     networks:
       - backend
-    volumes: ["pgdata:/var/lib/postgresql/course-data"]
+    volumes:
+      - course_pgdata:/var/lib/postgresql/data
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U course -d course-db -h 127.0.0.1"]
       interval: 5s
@@ -291,13 +383,12 @@ services:
       POSTGRES_DB: vocabulary-db
       POSTGRES_USER: vocabulary
       POSTGRES_PASSWORD: vocabulary
-
     networks:
       - backend
-    volumes: ["pgdata:/var/lib/postgresql/vocabulary-data"]
+    volumes:
+      - vocabulary_pgdata:/var/lib/postgresql/data
     healthcheck:
-      test:
-        ["CMD-SHELL", "pg_isready -U vocabulary -d vocabulary-db -h 127.0.0.1"]
+      test: ["CMD-SHELL", "pg_isready -U vocabulary -d vocabulary-db -h 127.0.0.1"]
       interval: 5s
       timeout: 5s
       retries: 20
@@ -309,17 +400,10 @@ services:
       - POSTGRES_DB=writing-db
       - POSTGRES_USER=writing
       - POSTGRES_PASSWORD=writing
-      - RABBITMQ__HOST=rabbitmq-service
-      - RABBITMQ__USERNAME=appuser
-      - RABBITMQ__PASSWORD=apppassword
-      - RABBITMQ__VHOST=/
-      - RABBITMQ__PORT=5672
-      - RABBITMQ__USESSL=false
-    ports:
-      - 5440:5432
     networks:
       - backend
-    volumes: ["pgdata:/var/lib/postgresql/writing-data"]
+    volumes:
+      - writing_pgdata:/var/lib/postgresql/data
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U writing -d writing-db -h 127.0.0.1"]
       interval: 5s
@@ -333,11 +417,10 @@ services:
       POSTGRES_DB: speaking-db
       POSTGRES_USER: speaking
       POSTGRES_PASSWORD: speaking
-    ports:
-      - 5441:5432
     networks:
       - backend
-    volumes: ["pgdata:/var/lib/postgresql/speaking-data"]
+    volumes:
+      - speaking_pgdata:/var/lib/postgresql/data
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U speaking -d speaking-db -h 127.0.0.1"]
       interval: 5s
@@ -351,11 +434,10 @@ services:
       POSTGRES_DB: dictionary-db
       POSTGRES_USER: dictionary
       POSTGRES_PASSWORD: dictionary
-    ports:
-      - 5443:5432
     networks:
       - backend
-    volumes: ["pgdata:/var/lib/postgresql/dictionary-data"]
+    volumes:
+      - dictionary_pgdata:/var/lib/postgresql/data
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U dictionary -d dictionary-db -h 127.0.0.1"]
       interval: 5s
@@ -369,11 +451,10 @@ services:
       POSTGRES_DB: gamification-db
       POSTGRES_USER: gamification
       POSTGRES_PASSWORD: gamification
-    ports:
-      - 5444:5432
     networks:
       - backend
-    volumes: ["pgdata:/var/lib/postgresql/gamification-data"]
+    volumes:
+      - gamification_pgdata:/var/lib/postgresql/data
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U gamification -d gamification-db -h 127.0.0.1"]
       interval: 5s
@@ -383,38 +464,101 @@ services:
 
   redis:
     image: redis:7.4-alpine
-    command: [
-        "redis-server",
-        "--save",
-        "", # tắt RDB
-        "--appendonly",
-        "no", # tắt AOF
-        "--maxmemory",
-        "128mb", # giới hạn bộ nhớ Redis
-        "--maxmemory-policy",
-        "allkeys-lru",
-        "--databases",
-        "1", # 1 DB là đủ cho hầu hết case
-        "--port",
-        "6379",
-      ]
+    command:
+      - "redis-server"
+      - "--appendonly"
+      - "yes"
+      - "--save"
+      - "60"
+      - "1"
+      - "--maxmemory"
+      - "256mb"
+      - "--maxmemory-policy"
+      - "noeviction"
+      - "--databases"
+      - "1"
+      - "--port"
+      - "6379"
+    volumes:
+      - redis_data:/data
     networks:
       - backend
-    tmpfs:
-      - /data:size=64m
-
     healthcheck:
       test: ["CMD", "redis-cli", "ping"]
       interval: 10s
       timeout: 2s
       retries: 5
-      
+
+  qdrant:
+    image: qdrant/qdrant:latest
+    restart: unless-stopped
+    expose:
+      - "6333"
+      - "6334"
+    volumes:
+      - qdrant_data:/qdrant/storage
+    networks:
+      - backend
+
+  minio:
+    image: bitnamilegacy/minio:latest
+    user: "0"
+    environment:
+      MINIO_ROOT_USER: ${MINIO_ROOT_USER:-langfensminio}
+      MINIO_ROOT_PASSWORD: ${MINIO_ROOT_PASSWORD:-langfensminiosecret}
+      MINIO_API_PORT_NUMBER: "9000"
+      MINIO_CONSOLE_PORT_NUMBER: "9001"
+    expose:
+      - "9000"
+      - "9001"
+    volumes:
+      - minio_data:/bitnami/minio/data
+    networks:
+      - backend
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://127.0.0.1:9000/minio/health/live"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+
+  minio-init:
+    image: bitnamilegacy/minio-client:latest
+    depends_on:
+      minio:
+        condition: service_healthy
+    entrypoint:
+      - /bin/sh
+      - -c
+      - |
+        mc alias set myminio http://minio:9000 "$${MINIO_ROOT_USER:-langfensminio}" "$${MINIO_ROOT_PASSWORD:-langfensminiosecret}" &&
+        mc mb --ignore-existing myminio/langfens-audio &&
+        mc anonymous set none myminio/langfens-audio &&
+        (mc ilm rule ls myminio/langfens-audio | grep -qiE "Expiration|Enabled" || mc ilm rule add --expire-days 1 myminio/langfens-audio)
+    environment:
+      MC_CONFIG_DIR: /tmp/.mc
+      MINIO_ROOT_USER: ${MINIO_ROOT_USER:-langfensminio}
+      MINIO_ROOT_PASSWORD: ${MINIO_ROOT_PASSWORD:-langfensminiosecret}
+    restart: "no"
+    networks:
+      - backend
+
+  otel-collector:
+    image: otel/opentelemetry-collector:latest
+    command: ["--config=/etc/otelcol/config.yaml"]
+    volumes:
+      - ./otel-collector-config.yaml:/etc/otelcol/config.yaml:ro
+    expose:
+      - "4317"
+      - "4318"
+    networks:
+      - backend
+
   ollama:
     image: ollama/ollama:latest
     container_name: ollama
     restart: unless-stopped
-    ports:
-      - "11434:11434"
+    expose:
+      - "11434"
     environment:
       - OLLAMA_HOST=0.0.0.0
       - OLLAMA_KEEP_ALIVE=5m
@@ -430,10 +574,6 @@ services:
       retries: 12
       start_period: 20s
 
-  # One-shot: pulls the embedding model into the ollama_data volume on first boot,
-  # then exits. bge-m3 is required for ALL RAG features (writing compare, grammar
-  # explain/search) regardless of USE_OLLAMA, because embeddings are always served
-  # by Ollama. ai-service waits for this so query embeddings never 404.
   ollama-init:
     image: ollama/ollama:latest
     container_name: ollama-init
@@ -455,10 +595,21 @@ services:
     environment:
       GATEWAY_INTERNAL_AUTH_SECRET: ${GATEWAY_INTERNAL_AUTH_SECRET:?Set the shared gateway-to-AI secret}
       REQUIRE_GATEWAY_AUTH: "true"
-      PRONUNCIATION_INTERNAL_KEY: ${PRONUNCIATION_INTERNAL_KEY:-}
+      PRONUNCIATION_INTERNAL_KEY: ${PRONUNCIATION_INTERNAL_KEY:-8022a78145c59669f811e34ee109bfc5082366f3dd34df79a1c74accd7691323}
       ENS3_MODEL_DIR: /app/models/koel-ens3
       HF_HUB_OFFLINE: "1"
       TRANSFORMERS_OFFLINE: "1"
+      QDRANT_HOST: qdrant
+      QDRANT_PORT: "6333"
+      QDRANT_ENDPOINT: ""
+      QDRANT_API_KEY: ""
+      OLLAMA_BASE_URL: http://ollama:11434
+      MINIO_ENDPOINT: http://minio:9000
+      MINIO_ACCESS_KEY: ${MINIO_ROOT_USER:-langfensminio}
+      MINIO_SECRET_KEY: ${MINIO_ROOT_PASSWORD:-langfensminiosecret}
+      MINIO_BUCKET: langfens-audio
+      OTEL_SERVICE_NAME: ai-service
+      OTEL_EXPORTER_OTLP_ENDPOINT: http://otel-collector:4318
     volumes:
       - type: bind
         source: ../services/ai-service/data
@@ -472,16 +623,39 @@ services:
         read_only: true
         bind:
           create_host_path: false
-    ports:
-      - "8092:8080"
+    expose:
+      - "8080"
     networks:
       - backend
     depends_on:
       redis:
         condition: service_healthy
+      qdrant:
+        condition: service_started
       ollama-init:
         condition: service_completed_successfully
 
+  generation-harness:
+    image: node:24-alpine
+    working_dir: /app
+    env_file:
+      - path: ./envs/gateway.env
+        required: false
+    environment:
+      PORT: "5050"
+      HOST: "0.0.0.0"
+      GENERATION_SERVER_MODE: ${GENERATION_SERVER_MODE:-evidence}
+      GENERATION_HARNESS_OFFLINE: ${GENERATION_HARNESS_OFFLINE:-1}
+      JwtSettings__JwksUrl: http://auth-service:8080/api/auth/.well-known/jwks.json
+      OTEL_SERVICE_NAME: generation-harness
+      OTEL_EXPORTER_OTLP_ENDPOINT: http://otel-collector:4318
+    volumes:
+      - ../services/generation-harness:/app
+    command: ["node", "scripts/server.mjs"]
+    expose:
+      - "5050"
+    networks:
+      - backend
 
 networks:
   backend:
@@ -489,6 +663,17 @@ networks:
 
 volumes:
   speaking_pronunciation:
-  pgdata:
+  exam_pgdata:
+  auth_pgdata:
+  attempt_pgdata:
+  course_pgdata:
+  vocabulary_pgdata:
+  writing_pgdata:
+  speaking_pgdata:
+  dictionary_pgdata:
+  gamification_pgdata:
   rabbitmq_data:
+  redis_data:
+  qdrant_data:
+  minio_data:
   ollama_data:

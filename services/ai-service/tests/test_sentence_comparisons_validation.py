@@ -147,23 +147,51 @@ class TestCompareEssayValidationIntegration:
 
     @pytest.mark.asyncio
     async def test_compare_essay_present_sentence_comparisons_accepted(self):
-        """When sentence_comparisons is present (even empty), result is accepted."""
-        req = CompareRequest(essay_text="A" * 100, topic="Education", task_type="TASK_2", student_band=6.0)
-        
+        """When sentence_comparisons is present (grounded or empty), result is accepted without warnings."""
+        essay_text = (
+            "I think education is very important for every society because it helps young people develop critical thinking and practical skills. "
+            "When students attend school consistently, they learn how to solve difficult problems, work cooperatively with classmates, and express complex arguments clearly. "
+            "Furthermore, well-funded universities encourage scientific research and innovation, which strengthens long-term economic growth and improves public health across communities. "
+            "Although some people argue that practical experience matters more than formal degrees, both forms of learning complement each other effectively in modern careers. "
+            "Therefore, governments should invest steadily in qualified teachers, updated classrooms, and accessible digital learning resources for every student."
+        )
+        req = CompareRequest(essay_text=essay_text, topic="Education", task_type="TASK_2", student_band=6.0)
+
         llm_result_with_field = {
-            "overall_analysis": "Analysis with sentence comparisons",
-            "vocabulary_feedback": "Some feedback",
+            "overall_analysis": "Clear essay with room for lexical precision.",
+            "vocabulary_feedback": "Good range overall.",
             "sentence_comparisons": [
-                {"original": "I think", "improved": "I believe", "explanation": "More formal", "category": "vocabulary"}
-            ]
+                {
+                    "original": "I think education is very important for every society because it helps young people develop critical thinking and practical skills.",
+                    "improved": "Education plays a pivotal role in every society by fostering critical thinking and practical competence among young people.",
+                    "explanation": "Replaces informal phrasing with more academic collocations.",
+                    "category": "vocabulary",
+                    "severity": "medium",
+                }
+            ],
         }
 
         with patch("app.services.compare_service.search_service.search_and_reassemble", new_callable=AsyncMock, return_value=MOCK_SEARCH_RESULTS), \
              patch("app.services.compare_service.llm_service.generate", new_callable=AsyncMock, return_value=llm_result_with_field):
             result = await compare_essay(req)
 
-        assert result.overall_analysis == "Analysis with sentence comparisons"
+        assert result.overall_analysis == "Clear essay with room for lexical precision."
         assert len(result.sentence_comparisons) == 1
+        assert result.sentence_comparisons[0].category == "vocabulary"
+        assert result.validation_warnings == []
+
+        llm_result_empty_list = {
+            "overall_analysis": "Solid essay with minimal sentence-level rewrites needed.",
+            "vocabulary_feedback": "Accurate vocabulary.",
+            "sentence_comparisons": [],
+        }
+
+        with patch("app.services.compare_service.search_service.search_and_reassemble", new_callable=AsyncMock, return_value=MOCK_SEARCH_RESULTS), \
+             patch("app.services.compare_service.llm_service.generate", new_callable=AsyncMock, return_value=llm_result_empty_list):
+            empty_result = await compare_essay(req)
+
+        assert empty_result.sentence_comparisons == []
+        assert empty_result.validation_warnings == []
 
 
 class TestCompareExemplarValidationIntegration:
@@ -197,20 +225,48 @@ class TestCompareExemplarValidationIntegration:
 
     @pytest.mark.asyncio
     async def test_compare_exemplar_present_sentence_comparisons_accepted(self):
-        """When sentence_comparisons is present in exemplar mode, result is accepted."""
-        req = CompareRequest(essay_text="A" * 100, topic="Education", task_type="TASK_2", student_band=6.0)
-        
+        """When sentence_comparisons is present in exemplar mode, result is accepted without warnings."""
+        essay_text = (
+            "I think education is very important for every society because it enables citizens to evaluate evidence carefully and participate responsibly in civic life. "
+            "When universities receive sustained public funding, researchers can pursue long-term scientific breakthroughs in medicine, clean energy, and environmental conservation. "
+            "Moreover, equitable access to secondary schooling narrows socioeconomic disparities by equipping learners from disadvantaged backgrounds with transferable analytical abilities. "
+            "While vocational training provides valuable pathways into specialized trades, foundational literacy and numeracy remain indispensable prerequisites for lifelong adaptability. "
+            "Consequently, national policymakers ought to prioritize curriculum quality alongside equitable infrastructure investments."
+        )
+        req = CompareRequest(essay_text=essay_text, topic="Education", task_type="TASK_2", student_band=8.5)
+
         llm_result_with_field = {
-            "overall_analysis": "Exemplar analysis with sentence comparisons",
-            "vocabulary_feedback": "Some feedback",
+            "overall_analysis": "Strong Band 8.5 response with cohesive argumentation.",
+            "vocabulary_feedback": "Sophisticated lexical control.",
             "sentence_comparisons": [
-                {"original": "I think", "improved": "I believe", "explanation": "More formal", "category": "vocabulary"}
-            ]
+                {
+                    "original": "I think education is very important for every society because it enables citizens to evaluate evidence carefully and participate responsibly in civic life.",
+                    "improved": "Education underpins modern democratic societies by cultivating citizens' capacity to scrutinize evidence and engage responsibly in civic life.",
+                    "explanation": "Eliminates conversational opener and tightens register.",
+                    "category": "vocabulary",
+                    "severity": "low",
+                }
+            ],
         }
 
         with patch("app.services.compare_service.search_service.search_and_reassemble", new_callable=AsyncMock, return_value=MOCK_SEARCH_RESULTS), \
              patch("app.services.compare_service.llm_service.generate", new_callable=AsyncMock, return_value=llm_result_with_field):
             result = await _compare_exemplar(req, 8.5)
 
-        assert result.overall_analysis == "Exemplar analysis with sentence comparisons"
+        assert result.overall_analysis == "Strong Band 8.5 response with cohesive argumentation."
         assert len(result.sentence_comparisons) == 1
+        assert result.sentence_comparisons[0].severity == "low"
+        assert result.validation_warnings == []
+
+        llm_result_empty_list = {
+            "overall_analysis": "Exemplar-level control throughout.",
+            "vocabulary_feedback": "Precise and idiomatic.",
+            "sentence_comparisons": [],
+        }
+
+        with patch("app.services.compare_service.search_service.search_and_reassemble", new_callable=AsyncMock, return_value=MOCK_SEARCH_RESULTS), \
+             patch("app.services.compare_service.llm_service.generate", new_callable=AsyncMock, return_value=llm_result_empty_list):
+            empty_result = await _compare_exemplar(req, 8.5)
+
+        assert empty_result.sentence_comparisons == []
+        assert empty_result.validation_warnings == []

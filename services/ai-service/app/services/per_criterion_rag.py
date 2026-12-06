@@ -12,7 +12,11 @@ on explicit rules rather than only on essay examples. The returned
 a "Grammar rules" subsection inside the `gr` evidence block.
 """
 import asyncio
+import json
 import logging
+import re
+from functools import lru_cache
+from pathlib import Path
 from typing import Literal
 
 from app.config import settings
@@ -40,9 +44,79 @@ GRAMMAR_RULES_QUERY = "IELTS writing common grammatical errors subject verb agre
 # budget on purpose: 1-2 rules is enough to anchor the LLM and avoids
 # diluting the per-criterion essay evidence with rule prose.
 GRAMMAR_RULES_TOP_K = 2
-ESSAY_EXCERPT_LIMIT = 600
+ESSAY_EXCERPT_LIMIT = 2500
 GRAMMAR_RULE_EXCERPT_LIMIT = 400
 BUILTIN_FALLBACK = "builtin_fallback"
+
+_CONTENT_STOPWORDS = frozenset({
+    "the", "and", "for", "that", "with", "this", "from", "are", "was", "were",
+    "have", "has", "had", "not", "but", "can", "will", "would", "could",
+    "should", "may", "might", "also", "more", "most", "some", "many", "such",
+    "into", "about", "than", "then", "they", "their", "them", "there", "these",
+    "those", "which", "when", "where", "while", "what", "who", "how", "essay",
+    "student", "writing", "band", "use", "used", "using",
+})
+
+
+def _essay_excerpt_limit() -> int:
+    return max(ESSAY_EXCERPT_LIMIT, int(getattr(settings, "essay_excerpt_limit", ESSAY_EXCERPT_LIMIT)))
+
+
+@lru_cache(maxsize=1)
+def load_k1_descriptors() -> list[dict]:
+    """Load K1 IELTS Band Descriptors from packaged JSONL if present."""
+    candidates = [
+        Path(settings.data_dir) / "rag" / "k1_band_descriptors.jsonl",
+        Path(__file__).resolve().parents[2] / "data" / "rag" / "k1_band_descriptors.jsonl",
+    ]
+    for path in candidates:
+        if path.is_file():
+            rows = []
+            for line in path.read_text(encoding="utf-8").splitlines():
+                if line.strip():
+                    try:
+                        rows.append(json.loads(line))
+                    except json.JSONDecodeError:
+                        continue
+            return rows
+    return []
+
+
+def get_k1_descriptor(criterion: str, task_type: str, band_estimate: float | None) -> str:
+    """Return the closest K1 IELTS Band Descriptor line for (criterion, task_type, band)."""
+    rows = load_k1_descriptors()
+    if not rows:
+        return ""
+    target_band = round(max(4.0, min(9.0, float(band_estimate or 6.0))))
+    best = None
+    best_dist = 99.0
+    for row in rows:
+        meta = row.get("metadata") or {}
+        if meta.get("criterion") != criterion:
+            continue
+        row_task = meta.get("task_type", "ALL")
+        if row_task not in ("ALL", task_type):
+            continue
+        dist = abs(float(meta.get("band", 0)) - target_band)
+        # Prefer task-specific descriptor (e.g. TASK_1 vs TASK_2 for 'ta') on tie
+        if dist < best_dist or (dist == best_dist and row_task == task_type):
+            best = row.get("text", "")
+            best_dist = dist
+    return best or ""
+
+
+def check_citation_entailment(claim_text: str, evidence_text: str, min_overlap: float = 0.08) -> tuple[bool, float]:
+    """Deterministic lexical entailment gate between a claim/comment and cited evidence."""
+    def _tokens(text: str) -> set[str]:
+        words = set(re.findall(r"[a-z0-9]{3,}", (text or "").lower()))
+        return words - _CONTENT_STOPWORDS
+
+    claim_tokens = _tokens(claim_text)
+    ev_tokens = _tokens(evidence_text)
+    if not claim_tokens or not ev_tokens:
+        return False, 0.0
+    overlap = len(claim_tokens & ev_tokens) / max(1, min(len(claim_tokens), len(ev_tokens)))
+    return overlap >= min_overlap, round(overlap, 4)
 
 # Built-in fallback rule set. Used when the `grammar_knowledge` Qdrant
 # collection is empty (data file missing on disk, ingestion skipped, or
@@ -171,12 +245,13 @@ def build_writing_evidence(
 ) -> tuple[dict[str, list[Evidence]], list[Evidence]]:
     """Share one excerpt and the best observed relevance per document ID."""
     catalog: dict[str, Evidence] = {}
+    essay_limit = _essay_excerpt_limit()
 
     def collect(items: list[ReassembledEssay] | list[SearchResult]) -> list[str]:
         group: dict[str, None] = {}
         for item in items:
             if isinstance(item, ReassembledEssay):
-                evidence_id, source, limit = item.parent_id, "writing_samples", ESSAY_EXCERPT_LIMIT
+                evidence_id, source, limit = item.parent_id, "writing_samples", essay_limit
             else:
                 source = (
                     BUILTIN_FALLBACK
@@ -185,7 +260,9 @@ def build_writing_evidence(
                 )
                 evidence_id, limit = item.id, GRAMMAR_RULE_EXCERPT_LIMIT
 
-            text = item.text.strip()[:limit].rstrip()
+            # Evidence schema caps wire excerpts at 2000 chars; prompt rendering
+            # uses the full essay_limit (>= 2500) directly from ReassembledEssay.
+            text = item.text.strip()[: min(limit, 2000)].rstrip()
             if not evidence_id or not text:
                 continue
             evidence = catalog.get(evidence_id)

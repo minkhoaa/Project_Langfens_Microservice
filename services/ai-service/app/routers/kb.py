@@ -4,22 +4,74 @@ import logging
 import os
 from typing import Annotated
 
-from fastapi import APIRouter, Depends, Header, HTTPException, Response
+from fastapi import APIRouter, Depends, Header, HTTPException, Request, Response
 from pydantic import BaseModel
 from qdrant_client.http.exceptions import ApiException
 
-from app.config import settings
+from app import config as app_config
 from app.services import ingestion_service
 
 logger = logging.getLogger(__name__)
 
+_ALLOWED_GATEWAY_ROLES = frozenset({"ADMIN", "CONTENT_REVIEWER", "CONTENTREVIEWER"})
 
-def _require_admin_key(key: Annotated[str | None, Header(alias="X-Internal-Key")] = None) -> None:
-    expected = settings.kb_admin_key or os.getenv("PRONUNCIATION_INTERNAL_KEY")
-    if not expected:
+
+def _get_settings():
+    getter = getattr(app_config, "get_settings", None)
+    return getter() if callable(getter) else app_config.settings
+
+
+def _require_admin_key(
+    request: Request,
+    key: Annotated[str | None, Header(alias="X-Internal-Key")] = None,
+    gateway_secret: Annotated[str | None, Header(alias="X-Gateway-Internal-Secret")] = None,
+    user_role: Annotated[str | None, Header(alias="X-Authenticated-User-Role")] = None,
+) -> None:
+    if getattr(request.state, "kb_authorized", False):
+        return
+
+    cfg = _get_settings()
+    expected_key = (
+        getattr(cfg, "kb_admin_key", "")
+        or os.getenv("KB_ADMIN_KEY", "")
+        or os.getenv("PRONUNCIATION_INTERNAL_KEY", "")
+    )
+    expected_gateway_secret = (
+        getattr(cfg, "gateway_internal_auth_secret", "")
+        or os.getenv("GATEWAY_INTERNAL_AUTH_SECRET", "")
+        or os.getenv("GATEWAY_INTERNAL_SECRET", "")
+    )
+
+    if expected_gateway_secret:
+        supplied_secrets = request.headers.getlist("X-Gateway-Internal-Secret")
+        if (
+            len(supplied_secrets) == 1
+            and gateway_secret
+            and hmac.compare_digest(gateway_secret.encode("latin-1"), expected_gateway_secret.encode("utf-8"))
+        ):
+            role_headers = list(request.headers.getlist("X-Authenticated-User-Role"))
+            if user_role:
+                role_headers.append(user_role)
+            roles = {
+                part.strip().upper()
+                for hdr in role_headers
+                for part in hdr.split(",")
+                if part.strip()
+            }
+            if roles & _ALLOWED_GATEWAY_ROLES:
+                return
+            if roles:
+                raise HTTPException(status_code=403, detail="KB admin authentication required.")
+        elif supplied_secrets:
+            raise HTTPException(status_code=403, detail="KB admin authentication required.")
+
+    if expected_key and key and hmac.compare_digest(key.encode("latin-1"), expected_key.encode("utf-8")):
+        return
+
+    if not expected_key:
         raise HTTPException(status_code=503, detail="KB admin authentication is not configured.")
-    if not hmac.compare_digest((key or "").encode("latin-1"), expected.encode("utf-8")):
-        raise HTTPException(status_code=403, detail="KB admin authentication required.")
+
+    raise HTTPException(status_code=403, detail="KB admin authentication required.")
 
 
 router = APIRouter(prefix="/v1/kb", tags=["knowledge base"], dependencies=[Depends(_require_admin_key)])

@@ -39,7 +39,7 @@ namespace course_service.Features.UserEndpoint
         {
             var principal = httpContextAccessor?.HttpContext?.User;
             if (principal?.Identity?.IsAuthenticated != true)
-                return true;
+                return false;
 
             if (principal.IsInRole(Roles.Admin))
                 return true;
@@ -80,14 +80,15 @@ namespace course_service.Features.UserEndpoint
                 CompletedAt = DateTime.UtcNow,
             };
             context.LessonCompletions.Add(record);
-            await context.SaveChangesAsync(token);
-            
-            // Publish gamification event
+
+            // Publish gamification event (staged in EF Core Outbox atomically with LessonCompletion)
             await publishEndpoint.Publish(new LessonCompletedEvent(
                 userId,
                 lessonId,
                 lesson.CourseId
             ), token);
+
+            await context.SaveChangesAsync(token);
             
             return Results.Ok(new ApiResultDto(true, "Success",
                 new CompleteResponse(record.Id, record.CompletedAt)));
@@ -120,30 +121,27 @@ namespace course_service.Features.UserEndpoint
                 })
                 .ToListAsync(token);
             // Completed lessons per course
-            var completedPerCourse = await context.LessonCompletions
+            var completedLessons = await context.LessonCompletions
                 .AsNoTracking()
                 .Where(x => x.UserId == userId)
                 .Join(context.Lessons.AsNoTracking(),
                     comp => comp.LessonId,
                     les => les.Id,
-                    (comp, les) => new { les.CourseId })
+                    (comp, les) => new { les.CourseId, comp.LessonId })
                 .Where(x => existedEnrollmentIds.Contains(x.CourseId))
-                .GroupBy(x => x.CourseId)
-                .Select(x => new
-                {
-                    CourseId = x.Key,
-                    Completed = x.Count()
-                })
                 .ToListAsync(token);
             var totalMap = lessonPerCourse.ToDictionary(x => x.CourseId, x => x.Total);
-            var doneMap = completedPerCourse.ToDictionary(x => x.CourseId, x => x.Completed);
+            var completedIdsMap = completedLessons
+                .GroupBy(x => x.CourseId)
+                .ToDictionary(g => g.Key, g => (IReadOnlyList<Guid>)g.Select(x => x.LessonId).Distinct().ToList());
 
             var items = courseInfo.Select(x =>
             {
                 totalMap.TryGetValue(x.Id, out var total);
-                doneMap.TryGetValue(x.Id, out var done);
+                var completedIds = completedIdsMap.TryGetValue(x.Id, out var ids) ? ids : Array.Empty<Guid>();
+                var done = completedIds.Count;
                 var percent = total == 0 ? 0 : Math.Round(done * 100.0 / total, 2);
-                return new CourseProgressItem(x.Id, x.Slug, x.Title, total, done, percent);
+                return new CourseProgressItem(x.Id, x.Slug, x.Title, total, done, percent, completedIds);
             })
             .OrderBy(x => x.Title)
             .ToList();

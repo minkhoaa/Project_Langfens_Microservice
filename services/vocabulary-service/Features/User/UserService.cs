@@ -13,6 +13,7 @@ namespace vocabulary_service.Features.User;
 public interface IUserService
 {
     Task<IResult> SubscribeDecks(Guid deckId, Guid userId, CancellationToken token);
+    Task<IResult> UnsubscribeDeck(Guid deckId, Guid userId, CancellationToken token);
     Task<IResult> GetSubscribedDeck(Guid userId, CancellationToken token);
     Task<IResult> GetUserDeck(Guid userId, CancellationToken token);
     
@@ -32,7 +33,7 @@ public class UserService(
     {
         var principal = httpContextAccessor?.HttpContext?.User;
         if (principal?.Identity?.IsAuthenticated != true)
-            return true;
+            return false;
 
         return principal.IsOwnerOrAdmin(targetUserId);
     }
@@ -69,6 +70,61 @@ public class UserService(
         return Results.Ok(new SubscribeResponse(sub.Id, sub.DeckId, exists.Title, sub.Status));
     }
 
+    public async Task<IResult> UnsubscribeDeck(Guid deckId, Guid userId, CancellationToken token)
+    {
+        if (!IsAuthorizedForUser(userId))
+            return Results.StatusCode(StatusCodes.Status403Forbidden);
+
+        var sub = await context.UserDecks
+            .FirstOrDefaultAsync(x => x.UserId == userId && x.DeckId == deckId, token);
+        if (sub is null)
+            return Results.NotFound(new ApiResultDto(false, "Subscription not found", null!));
+
+        context.UserDecks.Remove(sub);
+        await context.SaveChangesAsync(token);
+        return Results.Ok(new ApiResultDto(true, "Unsubscribed successfully", null!));
+    }
+
+    private sealed record DeckStats(int CardCount, int DueCount, int MasteredCount, int Mastery, DateTime? LastStudied);
+
+    private async Task<Dictionary<Guid, DeckStats>> LoadDeckStatsAsync(
+        Guid userId,
+        IReadOnlyCollection<Guid> deckIds,
+        CancellationToken token)
+    {
+        if (deckIds.Count == 0)
+            return [];
+
+        var today = DateTime.UtcNow.Date;
+        var cardCounts = await context.Cards.AsNoTracking()
+            .Where(c => deckIds.Contains(c.DeckId))
+            .GroupBy(c => c.DeckId)
+            .Select(g => new { DeckId = g.Key, Count = g.Count() })
+            .ToDictionaryAsync(x => x.DeckId, x => x.Count, token);
+
+        var reviews = await context.UserCardReviews.AsNoTracking()
+            .Join(context.Cards.AsNoTracking(), r => r.CardId, c => c.Id, (r, c) => new { r, c.DeckId })
+            .Where(x => x.r.UserId == userId && deckIds.Contains(x.DeckId))
+            .Select(x => new { x.DeckId, x.r.Repetition, x.r.DueAt, x.r.LastReviewedAt })
+            .ToListAsync(token);
+
+        var reviewsByDeck = reviews.GroupBy(x => x.DeckId).ToDictionary(g => g.Key, g => g.ToList());
+        var result = new Dictionary<Guid, DeckStats>(deckIds.Count);
+        foreach (var deckId in deckIds)
+        {
+            cardCounts.TryGetValue(deckId, out var total);
+            reviewsByDeck.TryGetValue(deckId, out var deckReviews);
+            var reviewedCount = deckReviews?.Count ?? 0;
+            var reviewedDueCount = deckReviews?.Count(r => r.DueAt <= today) ?? 0;
+            var dueCount = Math.Max(0, total - reviewedCount) + reviewedDueCount;
+            var masteredCount = deckReviews?.Count(r => r.Repetition >= 1) ?? 0;
+            var mastery = total == 0 ? 0 : (int)Math.Round(masteredCount * 100.0 / total);
+            var lastStudied = deckReviews?.Max(r => r.LastReviewedAt);
+            result[deckId] = new DeckStats(total, dueCount, masteredCount, mastery, lastStudied);
+        }
+        return result;
+    }
+
     public async Task<IResult> GetSubscribedDeck(Guid userId, CancellationToken token)
     {
         if (!IsAuthorizedForUser(userId))
@@ -76,17 +132,41 @@ public class UserService(
 
         try
         {
-            var subscribedDeck = await context.UserDecks.AsNoTracking().Where(x => x.UserId == userId)
-                .Include(x=>x.Deck)
-                .Select(x => new 
+            var rows = await context.UserDecks.AsNoTracking()
+                .Where(x => x.UserId == userId && x.Status == UserDeckStatus.Active)
+                .Select(x => new
                 {
                     SubscriptionId = x.Id,
-                    deckId = x.DeckId, 
-                    title = x.Deck.Title,
+                    DeckId = x.DeckId,
+                    Title = x.Deck.Title,
+                    Slug = x.Deck.Slug,
+                    DescriptionMd = x.Deck.DescriptionMd,
+                    Category = x.Deck.Category,
                     x.Status,
                     x.SubscribeAt
-                    
                 }).ToListAsync(token);
+
+            var stats = await LoadDeckStatsAsync(userId, rows.Select(r => r.DeckId).Distinct().ToList(), token);
+            var subscribedDeck = rows.Select(x =>
+            {
+                stats.TryGetValue(x.DeckId, out var s);
+                return new
+                {
+                    x.SubscriptionId,
+                    deckId = x.DeckId,
+                    title = x.Title,
+                    slug = x.Slug,
+                    descriptionMd = x.DescriptionMd,
+                    category = x.Category,
+                    x.Status,
+                    x.SubscribeAt,
+                    cardCount = s?.CardCount ?? 0,
+                    dueCount = s?.DueCount ?? 0,
+                    masteredCount = s?.MasteredCount ?? 0,
+                    mastery = s?.Mastery ?? 0,
+                    lastStudied = s?.LastStudied
+                };
+            }).ToList();
             return Results.Ok(new ApiResultDto(true, "Success", subscribedDeck));
         }
         catch (Exception e)
@@ -103,7 +183,7 @@ public class UserService(
 
         try
         {
-            var userDecks = await context.Decks.AsNoTracking()
+            var rows = await context.Decks.AsNoTracking()
                 .Where(x => x.UserId == userId)
                 .Select(x => new
                 {
@@ -117,6 +197,29 @@ public class UserService(
                     x.CreatedAt,
                     x.UpdatedAt,
                 }).ToListAsync(token);
+
+            var stats = await LoadDeckStatsAsync(userId, rows.Select(r => r.Id).ToList(), token);
+            var userDecks = rows.Select(x =>
+            {
+                stats.TryGetValue(x.Id, out var s);
+                return new
+                {
+                    x.Id,
+                    x.UserId,
+                    x.Title,
+                    x.Slug,
+                    x.DescriptionMd,
+                    x.Status,
+                    x.Category,
+                    x.CreatedAt,
+                    x.UpdatedAt,
+                    cardCount = s?.CardCount ?? 0,
+                    dueCount = s?.DueCount ?? 0,
+                    masteredCount = s?.MasteredCount ?? 0,
+                    mastery = s?.Mastery ?? 0,
+                    lastStudied = s?.LastStudied
+                };
+            }).ToList();
             return Results.Ok(new ApiResultDto(true, "Success", userDecks));
         }
         catch (Exception e)
@@ -189,12 +292,36 @@ public class UserService(
         var now = DateTime.UtcNow;
         var grade = Math.Clamp(request.Grade, 0, 5);
         var card = await context.Cards.AsNoTracking().Where(c => c.Id == cardId)
-            .Select(c => new { c.Id, c.DeckId })
+            .Select(c => new { c.Id, c.DeckId, c.FrontMd, DeckStatus = c.Deck.Status, DeckOwnerId = c.Deck.UserId })
             .FirstOrDefaultAsync(token);
         if (card is null) return Results.NotFound();
-        var active = await context.UserDecks.AsNoTracking()
-            .AnyAsync(x => x.UserId == userId && x.DeckId == card.DeckId && x.Status == "ACTIVE", token);
-        if (!active) return Results.StatusCode(403);
+
+        var userDeck = await context.UserDecks
+            .FirstOrDefaultAsync(x => x.UserId == userId && x.DeckId == card.DeckId, token);
+        if (userDeck is null || userDeck.Status != UserDeckStatus.Active)
+        {
+            var canAutoSubscribe =
+                string.Equals(card.DeckStatus, FlashCardStatus.Published, StringComparison.OrdinalIgnoreCase) ||
+                card.DeckOwnerId == userId;
+            if (!canAutoSubscribe) return Results.StatusCode(StatusCodes.Status403Forbidden);
+
+            // ponytail: idempotent auto-subscribe on first SM-2 review of a public or owned deck
+            if (userDeck is null)
+            {
+                context.UserDecks.Add(new UserDeck
+                {
+                    Id = Guid.NewGuid(),
+                    UserId = userId,
+                    DeckId = card.DeckId,
+                    Status = UserDeckStatus.Active,
+                    SubscribeAt = now
+                });
+            }
+            else
+            {
+                userDeck.Status = UserDeckStatus.Active;
+            }
+        }
         var st = await context.UserCardReviews.FirstOrDefaultAsync(x => x.UserId == userId && x.CardId == cardId, token);
         if (st is null)
         {
@@ -213,6 +340,7 @@ public class UserService(
             context.UserCardReviews.Add(st);
         }
 
+        var wasMastered = st.Repetition >= 3 && st.EaseFactor >= 2.0 && st.IntervalDays >= 6;
         var (rep, ef, interval, nextDue) = Sm2Scheduler.Apply(st.Repetition, st.EaseFactor, st.IntervalDays , grade, now);
         st.Repetition = rep;
         st.EaseFactor = ef;
@@ -231,9 +359,8 @@ public class UserService(
             IntervalDays = interval,
             Repetition = rep
         });
-        await context.SaveChangesAsync(token);
-        
-        // Publish gamification event
+
+        // Publish gamification + vocabulary activation events before SaveChangesAsync for EF Core Outbox atomicity
         var isCorrect = grade >= 3; // SM-2: grade >= 3 means correct recall
         await publishEndpoint.Publish(new CardReviewedEvent(
             userId,
@@ -241,7 +368,22 @@ public class UserService(
             grade,
             isCorrect
         ), token);
-        
+
+        var isNowMastered = st.Repetition >= 3 && st.EaseFactor >= 2.0 && st.IntervalDays >= 6;
+        if (!wasMastered && isNowMastered)
+        {
+            await publishEndpoint.Publish(new VocabularyActivatedEvent(
+                Guid.NewGuid(),
+                userId,
+                card.FrontMd,
+                null,
+                null,
+                now
+            ), token);
+        }
+
+        await context.SaveChangesAsync(token);
+
         return Results.Ok(new ReviewResponse(cardId, st.Repetition, st.EaseFactor, st.IntervalDays, st.DueAt));
     }
 

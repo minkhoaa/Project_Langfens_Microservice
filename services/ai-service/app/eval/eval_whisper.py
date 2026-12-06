@@ -1,8 +1,9 @@
 #!/usr/bin/env python3
-"""Measure standalone Whisper ASR WER and CER using the production speech_eval_service."""
+"""Measure standalone Whisper ASR WER and CER using the production speech_eval_service (SHA-256 deduplicated)."""
 from __future__ import annotations
 
 import argparse
+import hashlib
 import json
 import re
 import sys
@@ -26,7 +27,6 @@ def normalize_text(text: str) -> str:
 def edit_counts(ref: Sequence[str], hyp: Sequence[str]) -> tuple[int, int, int]:
     """Return (substitutions, deletions, insertions) via standard Levenshtein DP."""
     n, m = len(ref), len(hyp)
-    # dp[i][j] = (distance, sub, del, ins)
     dp = [[(0, 0, 0, 0)] * (m + 1) for _ in range(n + 1)]
     for i in range(1, n + 1):
         dp[i][0] = (i, 0, i, 0)
@@ -59,12 +59,30 @@ def _percentile(sorted_vals: list[float], p: float) -> float | None:
     return sorted_vals[lo] + (idx - lo) * (sorted_vals[hi] - sorted_vals[lo])
 
 
+def deduplicate_rows_by_audio(rows: list[dict], root: Path) -> tuple[list[tuple[dict, bytes, str]], int]:
+    """Deduplicate manifest rows by SHA-256 digest of audio bytes, preserving first occurrence order."""
+    unique: list[tuple[dict, bytes, str]] = []
+    seen_hashes: set[str] = set()
+    duplicates_skipped = 0
+    for row in rows:
+        audio_path = root / row["audio_file"]
+        audio_bytes = audio_path.read_bytes()
+        digest = hashlib.sha256(audio_bytes).hexdigest()
+        if digest in seen_hashes:
+            duplicates_skipped += 1
+            continue
+        seen_hashes.add(digest)
+        unique.append((row, audio_bytes, digest))
+    return unique, duplicates_skipped
+
+
 def evaluate_manifest(manifest_path: Path, *, limit: int | None = None) -> dict:
     from app.services import speech_eval_service
 
     root = manifest_path.parent
     raw_rows = [json.loads(line) for line in manifest_path.read_text(encoding="utf-8").splitlines() if line.strip()]
-    rows = raw_rows[:limit] if limit else raw_rows
+    deduped, duplicates_skipped = deduplicate_rows_by_audio(raw_rows, root)
+    selected = deduped[:limit] if limit else deduped
 
     results = []
     tot_w_ref = tot_w_sub = tot_w_del = tot_w_ins = 0
@@ -72,10 +90,9 @@ def evaluate_manifest(manifest_path: Path, *, limit: int | None = None) -> dict:
     latencies: list[float] = []
     empty_count = 0
 
-    for row in rows:
+    for row, audio_bytes, digest in selected:
         audio_path = root / row["audio_file"]
         ref_raw = row["prompt_sentence"]
-        audio_bytes = audio_path.read_bytes()
 
         t0 = time.perf_counter()
         hyp_raw = speech_eval_service.transcribe_audio(audio_bytes, language="en")
@@ -103,6 +120,7 @@ def evaluate_manifest(manifest_path: Path, *, limit: int | None = None) -> dict:
 
         results.append({
             "id": row.get("review_id") or audio_path.stem,
+            "audio_sha256": digest,
             "reference": ref_norm,
             "hypothesis": hyp_norm,
             "ref_words": len(ref_words),
@@ -122,6 +140,10 @@ def evaluate_manifest(manifest_path: Path, *, limit: int | None = None) -> dict:
         "compute_type": "int8",
         "beam_size": 5,
         "vad_filter": True,
+        "deduplicated": True,
+        "raw_manifest_rows": len(raw_rows),
+        "unique_audio_count": len(deduped),
+        "duplicates_skipped": duplicates_skipped,
         "normalization": "lowercase ASCII words + apostrophes, punctuation stripped",
         "utterance_count": len(results),
         "empty_transcripts": empty_count,
@@ -142,9 +164,10 @@ def evaluate_manifest(manifest_path: Path, *, limit: int | None = None) -> dict:
 def render_markdown(report: dict) -> str:
     wer_pct = f"{report['wer'] * 100:.2f}%" if report["wer"] is not None else "n/a"
     cer_pct = f"{report['cer'] * 100:.2f}%" if report["cer"] is not None else "n/a"
-    return f"""# Whisper STT evaluation report (RQ1-05)
+    return f"""# Whisper STT evaluation report (RQ1-05, SHA-256 Deduplicated)
 
 - **Model:** `{report['model']}` (`device={report['device']}`, `compute_type={report['compute_type']}`, `beam_size={report['beam_size']}`, `vad_filter={report['vad_filter']}`)
+- **Deduplication:** SHA-256 audio digest (`raw_rows={report.get('raw_manifest_rows', report['utterance_count'])}`, `unique_wavs={report.get('unique_audio_count', report['utterance_count'])}`, `duplicates_skipped={report.get('duplicates_skipped', 0)}`)
 - **Normalization:** {report['normalization']}
 - **Utterances evaluated:** {report['utterance_count']} (empty transcripts: {report['empty_transcripts']})
 - **Reference word denominator:** {report['reference_word_count']} words
@@ -156,14 +179,14 @@ def render_markdown(report: dict) -> str:
 | **P50 latency** | {report['latency_ms']['p50']} ms | Single-utterance CPU transcription |
 | **P95 latency** | {report['latency_ms']['p95']} ms | Single-utterance CPU transcription |
 
-> Scope note: This measures standalone ASR transcription accuracy (WER/CER) on L2-English read speech using the exact production `speech_eval_service.transcribe_audio` configuration. WER is NOT a pronunciation diagnosis metric and does not replace ENS3 phoneme evaluation.
+> Scope note: This measures standalone ASR transcription accuracy (WER/CER) on SHA-256-deduplicated L2-English read speech using the exact production `speech_eval_service.transcribe_audio` configuration. WER is NOT a pronunciation diagnosis metric and does not replace ENS3 phoneme evaluation.
 """
 
 
 def main(argv: Sequence[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--manifest", type=Path, default=DEFAULT_MANIFEST)
-    parser.add_argument("--limit", type=int, default=50, help="Number of utterances to evaluate (0 = all)")
+    parser.add_argument("--limit", type=int, default=0, help="Number of unique utterances to evaluate (0 = all unique)")
     parser.add_argument("--out-dir", type=Path, default=DEFAULT_OUT_DIR)
     args = parser.parse_args(argv)
 
@@ -174,7 +197,10 @@ def main(argv: Sequence[str] | None = None) -> int:
     (args.out_dir / "whisper_wer_results.json").write_text(
         json.dumps(report, indent=2, ensure_ascii=False) + "\n", encoding="utf-8"
     )
-    print(f"Whisper WER={report['wer']:.4f} CER={report['cer']:.4f} on {report['utterance_count']} utterances -> {args.out_dir}")
+    print(
+        f"Whisper WER={report['wer']:.4f} CER={report['cer']:.4f} on {report['utterance_count']} unique utterances "
+        f"(skipped {report['duplicates_skipped']} duplicate WAVs) -> {args.out_dir}"
+    )
     return 0
 
 

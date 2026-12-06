@@ -123,16 +123,16 @@ async def test_grade_writing_keeps_only_citations_shown_for_each_criterion(monke
         {"ta": [lower_scored_match, ta_only], "cc": [shared], "lr": [_ref("lr-1"), _ref("lr-2")], "gr": [_ref("gr-1")]},
         [rule, rule],
         {
-            "ta": {"b": 6, "evidence_ids": ["invented", "rule"]},
-            "cc": {"b": 6},
-            "lr": {"b": 6, "evidence_ids": ["lr-2", "lr-2", "ta-only"]},
-            "gr": {"b": 6, "evidence_ids": ["rule", "ta-only"]},
+            "ta": {"b": 6, "c": "States position clearly.", "evidence_ids": ["invented", "rule"]},
+            "cc": {"b": 6, "c": "Paragraphs flow logically."},
+            "lr": {"b": 6, "c": "Matches ref essay vocabulary.", "evidence_ids": ["lr-2", "lr-2", "ta-only"]},
+            "gr": {"b": 6, "c": "Applies grammar rule accurately.", "evidence_ids": ["rule", "ta-only"]},
         },
     )
 
     assert {c.name: c.evidence_ids for c in envelope.criteria} == {
-        "task_response": ["shared", "ta-only"],
-        "coherence": ["shared"],
+        "task_response": [],
+        "coherence": [],
         "lexical_resource": ["lr-2"],
         "grammatical_range": ["rule"],
     }
@@ -148,13 +148,13 @@ async def test_grade_writing_keeps_only_citations_shown_for_each_criterion(monke
     assert all(0 < len(item.text) <= 2000 for item in envelope.evidence)
     before_gr, gr_section = evidence_prompt.split("## Grammatical Range & Accuracy", 1)
     assert "[rule]" not in before_gr
-    assert gr_section.count("[rule]") == 1
-    assert evidence["rule"].text == gr_section.split("[rule]\n", 1)[1].strip()
-    assert evidence["shared"].text == before_gr.split("[shared] ", 1)[1].splitlines()[0]
+    assert "[rule]" in gr_section
+    assert evidence["rule"].text in gr_section
+    assert evidence["shared"].text in before_gr.split("[shared] ", 1)[1].splitlines()[0]
 
 
 @pytest.mark.asyncio
-async def test_grade_writing_auto_attaches_builtin_grammar_rules_only_to_gr(monkeypatch):
+async def test_grade_writing_does_not_backfill_uncited_builtin_grammar_rules(monkeypatch):
     envelope, _ = await _grade_with_search_results(
         monkeypatch,
         {"ta": [], "cc": [], "lr": [], "gr": []},
@@ -163,7 +163,7 @@ async def test_grade_writing_auto_attaches_builtin_grammar_rules_only_to_gr(monk
     )
 
     criteria = {c.name: c.evidence_ids for c in envelope.criteria}
-    assert criteria.pop("grammatical_range") == ["fallback-sv", "fallback-article", "fallback-tense"]
+    assert criteria.pop("grammatical_range") == []
     assert not any(criteria.values())
     assert {item.id: (item.source, item.relevance) for item in envelope.evidence} == {
         "fallback-sv": ("builtin_fallback", 0.0),

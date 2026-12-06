@@ -71,7 +71,17 @@ public static class VocabularyEndpoint
 
             var maxWords = request.MaxWords > 0 ? Math.Clamp(request.MaxWords, 1, 30) : 10;
             var result = await service.ExtractFromPassage(request.PassageText, maxWords, token);
-            return Results.Ok(result);
+            if (!result.IsSuccess)
+            {
+                var statusCode = result.IsUnavailable
+                    ? StatusCodes.Status503ServiceUnavailable
+                    : StatusCodes.Status502BadGateway;
+                return Results.Json(
+                    new ApiResultDto(false, result.ErrorMessage ?? "AI vocabulary extraction service is unavailable", null!),
+                    statusCode: statusCode);
+            }
+
+            return Results.Ok(result.Data);
         });
     }
 
@@ -83,6 +93,7 @@ public static class VocabularyEndpoint
             .RequireAuthorization(Roles.User);
 
         users.MapPost("/{userId}/subscribe/{deckId}", UserHandler.SubscribeDecksHandler);
+        users.MapDelete("/{userId}/subscribe/{deckId}", UserHandler.UnsubscribeDeckHandler);
         users.MapGet("/{userId}/subscribe", UserHandler.GetSubscribedDecksHandler);
         users.MapGet("/{userId}/own", UserHandler.GetUserDecksHandler);
         users.MapGet("/{userId}/flashcard/due", UserHandler.GetDueFlashcardHandler);
@@ -95,7 +106,7 @@ public static class VocabularyEndpoint
         users.MapPost("/deck/{deckId}/cards", AdminHandler.CreateBulkCardsHandler);
         users.MapPut("/deck/card/{cardId}", AdminHandler.UpdateCardHandler);
         users.MapDelete("/deck/card/{cardId}", AdminHandler.DeleteCardHandler);
-        users.MapDelete("/deck/{deckId}/publish", AdminHandler.PublishDeckHandler);
+        users.MapPost("/deck/{deckId}/publish", AdminHandler.PublishDeckHandler);
     }
 
 }

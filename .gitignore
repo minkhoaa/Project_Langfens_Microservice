@@ -34,7 +34,6 @@ WATCHDOG.yml
 *.pem
 *.key
 *.cert
-/docs/*
 !/docs/sprint*/
 # ------------------------------
 # Node / JS / TS
@@ -211,6 +210,10 @@ models/**/*.bin
 
 # Private pronunciation recordings and temporary decoder files.
 **/.pronunciation-data/
+*.wav
+*.mp3
+*.webm
+**/auth.json
 
 # Tool caches, local agent scratch, and intermediate LoRA training checkpoints
 /.superpowers/

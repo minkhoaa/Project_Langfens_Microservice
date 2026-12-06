@@ -25,6 +25,7 @@ builder.Services.AddLangfensAuth(key => Environment.GetEnvironmentVariable(key))
 builder.Services.AddExamAuthorization();
 builder.Services.AddLangfensCors();
 builder.Services.AddLangfensSwagger("Exam Service");
+builder.Services.AddHttpContextAccessor();
 
 // ── Database ───────────────────────────────────────────────────────────────
 // Npgsql 8+ requires explicit opt-in for jsonb → CLR type mapping (Dictionary, List, etc.)
@@ -49,7 +50,10 @@ builder.Services.AddScoped<IQuestionBankService, QuestionBankService>();
 // (HTTP/1.1 + HTTP/2 multiplexed on the same port). Only configure explicit
 // HTTP/gRPC ports when running outside Aspire (compose path).
 var aspireUrls = Environment.GetEnvironmentVariable("ASPNETCORE_URLS");
-if (string.IsNullOrEmpty(aspireUrls))
+var hasExplicitKestrelPorts =
+    !string.IsNullOrEmpty(Environment.GetEnvironmentVariable("Kestrel__HttpPort")) ||
+    !string.IsNullOrEmpty(Environment.GetEnvironmentVariable("Kestrel__GrpcPort"));
+if (string.IsNullOrEmpty(aspireUrls) || hasExplicitKestrelPorts)
 {
     var httpPort = int.TryParse(Environment.GetEnvironmentVariable("Kestrel__HttpPort"), out var hp) ? hp : 8080;
     var grpcPort = int.TryParse(Environment.GetEnvironmentVariable("Kestrel__GrpcPort"), out var gp) ? gp : 8081;
@@ -85,8 +89,7 @@ app.MapDefaultEndpoints();
 var webRoot = app.Environment.WebRootPath ?? Path.Combine(app.Environment.ContentRootPath, "wwwroot");
 Directory.CreateDirectory(Path.Combine(webRoot, "uploads", "images"));
 
-app.UseSwagger();
-app.UseSwaggerUI();
+app.UseLangfensSwagger();
 app.UseStaticFiles();
 app.UseCors("FE");
 app.UseAuthentication();

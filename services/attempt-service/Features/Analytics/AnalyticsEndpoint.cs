@@ -1,4 +1,5 @@
 using attempt_service.Features.Helpers;
+using Shared.Security.Roles;
 
 namespace attempt_service.Features.Analytics;
 
@@ -41,6 +42,11 @@ public static class AnalyticsEndpoint
         group.MapGet("/recommendations", Handler.GetRecommendations)
             .WithName("GetRecommendations")
             .WithDescription("Get personalized exam recommendations based on weaknesses");
+
+        group.MapGet("/admin/telemetry", Handler.GetAdminTelemetry)
+            .RequireAuthorization(Roles.Admin)
+            .WithName("GetAdminTelemetry")
+            .WithDescription("Get aggregated attempt-db and ai-service telemetry for Admin");
     }
 
     private static class Handler
@@ -53,10 +59,11 @@ public static class AnalyticsEndpoint
 
         public static Task<IResult> GetScoreTrend(
             int days = 30,
+            int? tzOffsetMin = null,
             CancellationToken token = default,
             IAnalyticsService service = default!,
             IUserContext userContext = default!
-        ) => service.GetScoreTrend(userContext.UserId, days, token);
+        ) => service.GetScoreTrend(userContext.UserId, days, token, tzOffsetMin);
 
         public static Task<IResult> GetStrengthsWeaknesses(
             CancellationToken token,
@@ -97,12 +104,12 @@ public static class AnalyticsEndpoint
             var service = serviceProvider.GetService<IAiInsightsService>();
             if (service == null)
             {
-                return Results.Ok(new
+                return Results.Json(new
                 {
                     isSuccess = false,
                     message = "AI insights are currently unavailable.",
                     data = (object?)null
-                });
+                }, statusCode: StatusCodes.Status503ServiceUnavailable);
             }
             return await service.GetAiInsights(userContext.UserId, token);
         }
@@ -113,6 +120,13 @@ public static class AnalyticsEndpoint
             IRecommendationService service = default!,
             IUserContext userContext = default!
         ) => service.GetRecommendations(userContext.UserId, limit, token);
+
+        public static Task<IResult> GetAdminTelemetry(
+            int limit = 50,
+            CancellationToken token = default,
+            IAdminTelemetryService service = default!,
+            IUserContext userContext = default!
+        ) => service.GetAdminTelemetry(userContext.UserId, limit, token);
     }
 }
 

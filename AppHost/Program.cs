@@ -26,6 +26,27 @@ var redis = builder.AddRedis("redis");
 var qdrant = builder.AddContainer("qdrant", "qdrant/qdrant", "latest")
     .WithHttpEndpoint(targetPort: 6333, name: "http");
 
+var minioUser = builder.AddParameter("minio-root-user", "langfensminio");
+var minioPass = builder.AddParameter("minio-root-password", "langfensminiosecret", secret: true);
+var minio = builder.AddContainer("minio", "bitnamilegacy/minio", "latest")
+    .WithHttpEndpoint(targetPort: 9000, name: "http")
+    .WithContainerRuntimeArgs("--user", "0")
+    .WithEnvironment("MINIO_ROOT_USER", minioUser)
+    .WithEnvironment("MINIO_ROOT_PASSWORD", minioPass)
+    .WithEnvironment("MINIO_API_PORT_NUMBER", "9000")
+    .WithEnvironment("MINIO_CONSOLE_PORT_NUMBER", "9001")
+    .WithVolume("minio-data", "/bitnami/minio/data")
+    .WithLifetime(ContainerLifetime.Persistent);
+
+var minioInit = builder.AddContainer("minio-init", "bitnamilegacy/minio-client", "latest")
+    .WithEnvironment("MC_CONFIG_DIR", "/tmp/.mc")
+    .WithEnvironment("MINIO_ENDPOINT", minio.GetEndpoint("http"))
+    .WithEnvironment("MINIO_ROOT_USER", minioUser)
+    .WithEnvironment("MINIO_ROOT_PASSWORD", minioPass)
+    .WithEntrypoint("/bin/sh")
+    .WithArgs("-c", "i=0; until mc alias set myminio \"$MINIO_ENDPOINT\" \"$MINIO_ROOT_USER\" \"$MINIO_ROOT_PASSWORD\" >/dev/null 2>&1 || [ $i -ge 30 ]; do i=$((i+1)); sleep 1; done; mc mb --ignore-existing myminio/langfens-audio && mc anonymous set none myminio/langfens-audio && (mc ilm rule ls myminio/langfens-audio | grep -qiE 'Expiration|Enabled' || mc ilm rule add --expire-days 1 myminio/langfens-audio)")
+    .WaitFor(minio);
+
 // Ollama: chat/grading default to Groq (USE_OLLAMA=false), but EMBEDDINGS are
 // always served by Ollama, so bge-m3 must be present or all RAG features
 // (writing compare, grammar explain/search) 404. Persist the volume and pull
@@ -65,6 +86,10 @@ var aiService = builder.AddDockerfile("ai-service", "../", "services/ai-service/
     .WithEnvironment("REDIS_SSL", "false")
     .WithEnvironment("QDRANT_HOST", qdrant.GetEndpoint("http").Property(EndpointProperty.Host))
     .WithEnvironment("QDRANT_PORT", qdrant.GetEndpoint("http").Property(EndpointProperty.Port))
+    .WithEnvironment("MINIO_ENDPOINT", minio.GetEndpoint("http"))
+    .WithEnvironment("MINIO_ACCESS_KEY", minioUser)
+    .WithEnvironment("MINIO_SECRET_KEY", minioPass)
+    .WithEnvironment("MINIO_BUCKET", "langfens-audio")
     .WithEnvironment("OLLAMA_BASE_URL", ollama.GetEndpoint("http"))
     .WithComposeEnvFile("ai")
     .WithEnvironment("GATEWAY_INTERNAL_AUTH_SECRET", gatewayAuthSecret)
@@ -75,6 +100,7 @@ var aiService = builder.AddDockerfile("ai-service", "../", "services/ai-service/
     .WithEnvironment("TRANSFORMERS_OFFLINE", "1")
     .WaitFor(redis)
     .WaitFor(qdrant)
+    .WaitFor(minio)
     .WaitForCompletion(ollamaInit);
 
 // ── Postgres servers (host ports kept for developer DX: psql/pgAdmin) ────
@@ -214,6 +240,15 @@ var auth = builder.AddProject("auth-service", "../services/auth-service/auth-ser
     .WaitFor(redis)
     .WaitFor(rabbitmq);
 
+var authJwksUrl = ReferenceExpression.Create($"{auth.GetEndpoint("http")}/api/auth/.well-known/jwks.json");
+exam.WithEnvironment("JwtSettings__JwksUrl", authJwksUrl);
+gamification.WithEnvironment("JwtSettings__JwksUrl", authJwksUrl);
+course.WithEnvironment("JwtSettings__JwksUrl", authJwksUrl);
+dictionary.WithEnvironment("JwtSettings__JwksUrl", authJwksUrl);
+vocabulary.WithEnvironment("JwtSettings__JwksUrl", authJwksUrl);
+writing.WithEnvironment("JwtSettings__JwksUrl", authJwksUrl);
+speaking.WithEnvironment("JwtSettings__JwksUrl", authJwksUrl);
+
 // ── attempt-service ──────────────────────────────────────────────────────
 // EXAMSERVICE__INTERNAL__API__KEY is required (attempt-service throws on
 // startup without it). Share the configured secret with exam-service.
@@ -226,16 +261,27 @@ var attempt = builder.AddProject("attempt-service", "../services/attempt-service
     .WithEnvironment("ExamService__GrpcAddress", exam.GetEndpoint("grpc"))
     .WithEnvironment("EXAMSERVICE__INTERNAL__API__KEY", examInternalApiKey)
     .WithEnvironment("AI_SERVICE_URL", aiService.GetEndpoint("http"))
+    .WithEnvironment("GATEWAY_INTERNAL_AUTH_SECRET", gatewayAuthSecret)
+    .WithEnvironment("JwtSettings__JwksUrl", authJwksUrl)
     .WaitFor(aiService)
     .WaitFor(attemptDb)
     .WaitFor(rabbitmq)
     .WaitFor(exam);
 
-// AI URL injection into writing & speaking (aiService declared above infra section)
-writing.WithEnvironment("AI_SERVICE_URL", aiService.GetEndpoint("http"));
+// AI URL + internal gateway auth secret injection into writing, speaking, and vocabulary
+writing.WithEnvironment("AI_SERVICE_URL", aiService.GetEndpoint("http"))
+    .WithEnvironment("GATEWAY_INTERNAL_AUTH_SECRET", gatewayAuthSecret);
+vocabulary.WithEnvironment("AI_SERVICE_URL", aiService.GetEndpoint("http"))
+    .WithEnvironment("GATEWAY_INTERNAL_AUTH_SECRET", gatewayAuthSecret);
 speaking.WithEnvironment("AI_SERVICE_URL", aiService.GetEndpoint("http"))
+    .WithEnvironment("GATEWAY_INTERNAL_AUTH_SECRET", gatewayAuthSecret)
     .WithEnvironment("Pronunciation__WorkerUrl", aiService.GetEndpoint("http"))
-    .WithEnvironment("Pronunciation__ApiKey", pronunciationKey);
+    .WithEnvironment("Pronunciation__ApiKey", pronunciationKey)
+    .WithEnvironment("Minio__Endpoint", minio.GetEndpoint("http"))
+    .WithEnvironment("Minio__AccessKey", minioUser)
+    .WithEnvironment("Minio__SecretKey", minioPass)
+    .WithEnvironment("Minio__Bucket", "langfens-audio")
+    .WaitFor(minio);
 
 // ── API Gateway ──────────────────────────────────────────────────────────
 // Reference every downstream so service discovery works, and override every
@@ -256,6 +302,8 @@ var gateway = builder.AddProject("api-gateway", "../gateway/api-gateway/api-gate
     .WithReference(email)
     .WithComposeEnvFile("gateway")
     .WithEnvironment("GATEWAY_INTERNAL_AUTH_SECRET", gatewayAuthSecret)
+    .WithEnvironment("KB_ADMIN_KEY", pronunciationKey)
+    .WithEnvironment("JwtSettings__JwksUrl", ReferenceExpression.Create($"{auth.GetEndpoint("http")}/api/auth/.well-known/jwks.json"))
     .WithEnvironment("ReverseProxy__Clusters__auth-cluster__Destinations__d1__Address", auth.GetEndpoint("http"))
     .WithEnvironment("ReverseProxy__Clusters__exam-cluster__Destinations__d1__Address", exam.GetEndpoint("http"))
     .WithEnvironment("ReverseProxy__Clusters__attempt-cluster__Destinations__d1__Address", attempt.GetEndpoint("http"))
@@ -285,7 +333,9 @@ if (builder.Environment.IsDevelopment() && builder.Configuration.GetValue<bool>(
             .WithEnvironment("GENERATION_SERVER_MODEL", builder.Configuration["LangfensDemo:GenerationModel"]
                 ?? throw new InvalidOperationException("Set LangfensDemo:GenerationModel to the approved model"));
     }
-    gateway.WithEnvironment("ASPNETCORE_ENVIRONMENT", "Development");
+    generation.WithEnvironment("JwtSettings__JwksUrl", ReferenceExpression.Create($"{auth.GetEndpoint("http")}/api/auth/.well-known/jwks.json"));
+    gateway.WithEnvironment("ASPNETCORE_ENVIRONMENT", "Development")
+        .WithEnvironment("ReverseProxy__Clusters__generation-cluster__Destinations__d1__Address", generation.GetEndpoint("http"));
 }
 
 // ── Frontend ─────────────────────────────────────────────────────────────
@@ -430,13 +480,16 @@ internal static class AppHostExtensions
                 key == "EXAMSERVICE__EXAM__ADDRESS" ||
                 key == "EXAMSERVICE__INTERNAL__API__KEY" ||
                 key == "AI_SERVICE_URL" ||
-                key is "GATEWAY_INTERNAL_AUTH_SECRET" or "Gateway__InternalAuthSecret" or "REQUIRE_GATEWAY_AUTH" ||
+                key == "JwtSettings__JwksUrl" ||
+                key is "Gateway__InternalAuthSecret" or "REQUIRE_GATEWAY_AUTH" ||
                 key is "PRONUNCIATION_INTERNAL_KEY" or "Pronunciation__WorkerUrl" or "Pronunciation__ApiKey"
                     or "ENS3_MODEL_DIR" or "HF_HUB_OFFLINE" or "TRANSFORMERS_OFFLINE" ||
                 key == "REDIS_HOST" ||
                 key == "REDIS_PORT" ||
                 key == "QDRANT_HOST" ||
-                key == "QDRANT_PORT")
+                key == "QDRANT_PORT" ||
+                key == "QDRANT_ENDPOINT" ||
+                key == "QDRANT_API_KEY")
             {
                 continue;
             }

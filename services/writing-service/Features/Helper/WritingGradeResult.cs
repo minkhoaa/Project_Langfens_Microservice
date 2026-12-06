@@ -1,4 +1,6 @@
+using System.Text.Json;
 using System.Text.Json.Serialization;
+using Shared.PublicContracts.Contracts.Ai;
 using writing_service.Domains.Entities;
 
 namespace writing_service.Contracts;
@@ -44,12 +46,24 @@ public class WritingGradeResponseDto
     [JsonPropertyName("grammar_errors")]
     public List<GrammarErrorDto> GrammarErrors { get; set; } = new();
 
+    [JsonPropertyName("envelope")]
+    public AiRagFeedbackEnvelopeDto? Envelope { get; set; }
+
     // Essay data (populated from submission, not from LLM response)
     public Guid SubmissionId { get; set; }
+    public Guid? ParentSubmissionId { get; set; }
+    public int RevisionNumber { get; set; } = 1;
     public string EssayRaw { get; set; } = string.Empty;
     public string EssayNormalized { get; set; } = string.Empty;
     public int WordCount { get; set; }
     public string? TaskText { get; set; }
+    public RagFeedbackEnvelope? EnvelopeContract { get; set; }
+
+    [JsonPropertyName("revisionDiff")]
+    public WritingRevisionDiffDto? RevisionDiff { get; set; }
+
+    [JsonPropertyName("task1ArithmeticCheck")]
+    public Task1ArithmeticCheckDto? Task1ArithmeticCheck { get; set; }
 
     public static WritingGradeResponseDto BuildResponseDtoFromEvaluation(WritingEvaluation eval)
     {
@@ -58,10 +72,19 @@ public class WritingGradeResponseDto
         {
             try
             {
-                suggestions = System.Text.Json.JsonSerializer.Deserialize<List<string>>(eval.SuggestionsJson)
+                suggestions = JsonSerializer.Deserialize<List<string>>(eval.SuggestionsJson)
                     ?? new List<string>();
             }
-            catch (System.Text.Json.JsonException) { /* keep empty */ }
+            catch (JsonException) { /* keep empty */ }
+        }
+        RagFeedbackEnvelope? envelopeContract = null;
+        if (!string.IsNullOrWhiteSpace(eval.RagFeedbackJson))
+        {
+            try
+            {
+                envelopeContract = JsonSerializer.Deserialize<RagFeedbackEnvelope>(eval.RagFeedbackJson);
+            }
+            catch (JsonException) { /* keep null */ }
         }
         return new WritingGradeResponseDto
         {
@@ -79,7 +102,8 @@ public class WritingGradeResponseDto
             ImprovedParagraph = eval.ImprovedParagraph ?? string.Empty,
             RawLlmJson = null,
             GrammarRules = ParseGrammarRules(eval.GrammarRulesJson),
-            GrammarErrors = ParseGrammarErrors(eval.GrammarErrorsJson)
+            GrammarErrors = ParseGrammarErrors(eval.GrammarErrorsJson),
+            EnvelopeContract = envelopeContract
         };
     }
 
@@ -143,4 +167,80 @@ public class CriterionDto
     {
         return new Shared.ExamDto.Contracts.Writing.CriterionScore { Band = Band, Comment = Comment };
     }
+}
+
+public class AiRagFeedbackEvidenceDto
+{
+    [JsonPropertyName("id")]
+    public string Id { get; set; } = string.Empty;
+
+    [JsonPropertyName("text")]
+    public string Text { get; set; } = string.Empty;
+
+    [JsonPropertyName("source")]
+    public string Source { get; set; } = string.Empty;
+
+    [JsonPropertyName("relevance")]
+    public double Relevance { get; set; }
+}
+
+public class AiRagFeedbackCriterionDto
+{
+    [JsonPropertyName("name")]
+    public string Name { get; set; } = string.Empty;
+
+    [JsonPropertyName("band")]
+    public double Band { get; set; }
+
+    [JsonPropertyName("comment")]
+    public string Comment { get; set; } = string.Empty;
+
+    [JsonPropertyName("evidence_ids")]
+    public List<string> EvidenceIds { get; set; } = new();
+}
+
+public class AiRagFeedbackSuggestionDto
+{
+    [JsonPropertyName("text")]
+    public string Text { get; set; } = string.Empty;
+
+    [JsonPropertyName("target")]
+    public string Target { get; set; } = string.Empty;
+}
+
+public class AiRagFeedbackEnvelopeDto
+{
+    [JsonPropertyName("item_id")]
+    public string ItemId { get; set; } = string.Empty;
+
+    [JsonPropertyName("domain")]
+    public string Domain { get; set; } = "writing";
+
+    [JsonPropertyName("overall_band")]
+    public double? OverallBand { get; set; }
+
+    [JsonPropertyName("criteria")]
+    public List<AiRagFeedbackCriterionDto> Criteria { get; set; } = new();
+
+    [JsonPropertyName("evidence")]
+    public List<AiRagFeedbackEvidenceDto> Evidence { get; set; } = new();
+
+    [JsonPropertyName("suggestions")]
+    public List<AiRagFeedbackSuggestionDto> Suggestions { get; set; } = new();
+
+    [JsonPropertyName("raw_llm_json")]
+    public string? RawLlmJson { get; set; }
+
+    public RagFeedbackEnvelope ToContract() => new(
+        ItemId: ItemId,
+        Domain: Domain,
+        OverallBand: OverallBand,
+        Criteria: Criteria.Select(c => new Shared.PublicContracts.Contracts.Ai.CriterionScore(
+            c.Name, c.Band, c.Comment, c.EvidenceIds)).ToList(),
+        Evidence: Evidence.Select(e => new Shared.PublicContracts.Contracts.Ai.Evidence(
+            e.Id, e.Text, e.Source, e.Relevance)).ToList(),
+        Suggestions: Suggestions.Select(s => new Shared.PublicContracts.Contracts.Ai.Suggestion(
+            s.Text, s.Target)).ToList(),
+        RawLlmJson: string.IsNullOrEmpty(RawLlmJson) ? null : RawLlmJson
+    );
 }

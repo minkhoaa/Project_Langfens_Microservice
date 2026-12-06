@@ -7,6 +7,7 @@ public class RoleplaySession
     public Guid UserId { get; set; }
     public string ScenarioSlug { get; set; } = null!;
     public string ScenarioTitle { get; set; } = null!;
+    public string Mode { get; set; } = "roleplay";
     public DateTimeOffset StartedAt { get; set; }
     public DateTimeOffset UpdatedAt { get; set; }
     public DateTimeOffset? CompletedAt { get; set; }
@@ -15,6 +16,7 @@ public class RoleplaySession
     public double? AvgGrammarScore { get; set; }
     public double? AvgLexicalScore { get; set; }
     public double? AvgFluencyScore { get; set; }
+    public string? Summary { get; set; }
     public string? SummaryJson { get; set; }
     public List<RoleplayTurn> Turns { get; set; } = [];
 }

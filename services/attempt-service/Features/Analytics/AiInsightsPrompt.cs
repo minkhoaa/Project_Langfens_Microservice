@@ -26,6 +26,12 @@ RESPONSE FORMAT (JSON only):
 }
 
 GUIDELINES:
+- Address the learner directly in the second person ("You...", "Your...") — never refer to them in the third person ("the student", "the learner")
+- STRICT FACTUAL GROUNDING: NEVER contradict the exact per-skill bands or per-skill trend directions provided in STUDENT DATA. If two skills have different bands (for example Writing 4.5 vs Speaking 3.5), NEVER state or imply they are equal or match; cite the exact band numbers
+- NEVER contradict a skill's computed chronological trend (improving, stable, declining, or insufficient data)
+- NEVER classify Placement tests or placement results under Reading — Placement is a separate multi-skill diagnostic test
+- Always refer to the Confidence field explicitly as "prediction confidence" (e.g., "The prediction confidence is currently low because..."); NEVER write "Your confidence is low" or imply the learner lacks personal self-confidence
+- If prediction confidence is "Low", NEVER claim predictions are certain; note that completing more tests will improve prediction accuracy
 - Be encouraging but honest
 - Give specific, actionable recommendations (not generic advice)
 - Focus on 2-4 priority areas maximum
@@ -42,7 +48,8 @@ GUIDELINES:
         string confidence,
         int sampleSize,
         List<(string type, decimal accuracy)>? strengths,
-        List<(string type, decimal accuracy)>? weaknesses)
+        List<(string type, decimal accuracy)>? weaknesses,
+        IReadOnlyDictionary<string, string>? skillTrends = null)
     {
         var strengthsStr = strengths != null && strengths.Count > 0
             ? string.Join(", ", strengths.Select(s => $"{s.type}: {s.accuracy:F0}%"))
@@ -52,19 +59,46 @@ GUIDELINES:
             ? string.Join(", ", weaknesses.Select(w => $"{w.type}: {w.accuracy:F0}%"))
             : "No data";
 
+        string FormatSkillLine(string label, string key, decimal? band)
+        {
+            var bandStr = band.HasValue ? $"Band {band.Value:F1}" : "N/A";
+            var trend = skillTrends != null && skillTrends.TryGetValue(key, out var t) && !string.IsNullOrWhiteSpace(t)
+                ? t
+                : "no data";
+            return $"- {label}: {bandStr} (chronological trend: {trend})";
+        }
+
+        var scoredSkills = new (string Name, decimal? Band)[]
+        {
+            ("Reading", readingBand),
+            ("Listening", listeningBand),
+            ("Writing", writingBand),
+            ("Speaking", speakingBand),
+        }
+        .Where(s => s.Band.HasValue)
+        .Select(s => (s.Name, Band: s.Band!.Value))
+        .OrderByDescending(s => s.Band)
+        .ToList();
+
+        var skillRankingLine = scoredSkills.Count >= 2
+            ? $"- Highest skill: {scoredSkills[0].Name} (Band {scoredSkills[0].Band:F1}); Lowest skill: {scoredSkills[^1].Name} (Band {scoredSkills[^1].Band:F1})"
+            : scoredSkills.Count == 1
+                ? $"- Only scored skill so far: {scoredSkills[0].Name} (Band {scoredSkills[0].Band:F1})"
+                : "- Skill ranking: No individual skill bands yet";
+
         return $"""
-STUDENT DATA:
+STUDENT DATA (EXACT VALUES — DO NOT CONTRADICT):
 - Overall Predicted Band: {overallBand:F1}
-- Reading: {(readingBand.HasValue ? readingBand.Value.ToString("F1") : "N/A")}
-- Listening: {(listeningBand.HasValue ? listeningBand.Value.ToString("F1") : "N/A")}
-- Writing: {(writingBand.HasValue ? writingBand.Value.ToString("F1") : "N/A")}
-- Speaking: {(speakingBand.HasValue ? speakingBand.Value.ToString("F1") : "N/A")}
-- Confidence: {confidence}
-- Tests Completed: {sampleSize}
+- Prediction Confidence: {confidence} (based on {sampleSize} completed attempts — refer to this as "prediction confidence", NOT learner self-confidence)
+{FormatSkillLine("Reading", "READING", readingBand)}
+{FormatSkillLine("Listening", "LISTENING", listeningBand)}
+{FormatSkillLine("Writing", "WRITING", writingBand)}
+{FormatSkillLine("Speaking", "SPEAKING", speakingBand)}
+{skillRankingLine}
 - Strengths: {strengthsStr}
 - Weaknesses: {weaknessesStr}
 
-Generate insights and recommendations for this student.
+Generate insights and recommendations strictly grounded in these exact bands and chronological trends.
 """;
     }
 }

@@ -1,4 +1,5 @@
 using auth_service.Data;
+using Microsoft.EntityFrameworkCore;
 
 namespace auth_service.Infrastructure.Persistence;
 
@@ -6,6 +7,7 @@ public interface ISessionRepository
 {
     Task<SessionEntity?> FindAsync(string userId, string deviceId, CancellationToken ct);
     Task<SessionEntity> UpsertAsync(SessionEntity entity, CancellationToken ct);
+    Task RevokeAllForUserAsync(string userId, CancellationToken ct);
     Task SaveChangesAsync(CancellationToken ct);
 }
 
@@ -40,6 +42,18 @@ public class SessionRepository : ISessionRepository
         existing.Ip = entity.Ip;
         existing.RevokedAt = null;
         return existing;
+    }
+
+    public async Task RevokeAllForUserAsync(string userId, CancellationToken ct)
+    {
+        var now = DateTime.UtcNow;
+        var active = await _dbContext.Sessions
+            .Where(x => x.UserId == userId && x.RevokedAt == null)
+            .ToListAsync(ct);
+        foreach (var s in active)
+        {
+            s.RevokedAt = now;
+        }
     }
 
     public Task SaveChangesAsync(CancellationToken ct) => _dbContext.SaveChangesAsync(ct);

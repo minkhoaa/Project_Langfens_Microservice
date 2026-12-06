@@ -91,7 +91,9 @@ public class AdminOptionService(ExamDbContext db) : IAdminOptionService
                 o.QuestionId,
                 o.Idx,
                 o.ContentMd,
-                o.IsCorrect
+                o.IsCorrect,
+                o.ImageUrl,
+                o.AltText
             })
             .ToListAsync(token);
 

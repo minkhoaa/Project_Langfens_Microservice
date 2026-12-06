@@ -182,8 +182,9 @@ async def _grade_essay(essay: GoldenEssay) -> EssayResult:
         request = WritingGradeRequest(
             task=essay.topic,
             answer=essay.essay_text,
-            task_type=TASK_TYPE,
+            task_type=essay.task_type,
             word_count=len(essay.essay_text.split()),
+            chart_description=essay.chart_description,
         )
         response = await grade_service.grade_writing(request)
     except HTTPException as exc:
@@ -275,7 +276,7 @@ def _result_payload(result: EssayResult) -> dict:
     envelope = response.envelope if response else None
     return {
         "essay_id": essay.essay_id,
-        "task_type": TASK_TYPE,
+        "task_type": essay.task_type,
         "topic": essay.topic,
         "essay_text": essay.essay_text,
         "reference_bands": {"overall": essay.overall_band, **{code: getattr(essay.breakdown, label) for code, label in CRITERIA.items()}},
@@ -362,15 +363,16 @@ def _markdown(report: dict) -> str:
 
 
 def _review_row(mode: str, row: dict) -> dict:
-    predicted = row["predicted_bands"] or {}
+    # Blinded human review export: strip reference_* and predicted_* gold/model scores
+    # so raters evaluate holistic band & citation faithfulness without anchoring bias.
     return {
         "mode": mode,
         **{key: row[key] for key in ("essay_id", "task_type", "topic", "essay_text")},
-        **{f"reference_{code}": band for code, band in row["reference_bands"].items()},
-        **{f"predicted_{code}": predicted.get(code) for code in row["reference_bands"]},
         **{key: json.dumps(row[key], ensure_ascii=False) for key in ("feedback", "criteria", "evidence")},
         "error": row["error"],
         "reviewer_id": "",
+        "holistic_band": "",
+        "citation_faithfulness_1_to_5": "",
         "correctness_1_to_5": "",
         "clarity_1_to_5": "",
         "usefulness_1_to_5": "",

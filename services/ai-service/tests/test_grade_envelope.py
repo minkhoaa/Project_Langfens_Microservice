@@ -23,10 +23,10 @@ async def test_grade_writing_returns_envelope_with_evidence_ids():
 
     llm_result = {
         "ob": 6.5,
-        "ta": {"b": 6.0, "c": "...", "evidence_ids": ["ref-ta-1"]},
-        "cc": {"b": 6.0, "c": "...", "evidence_ids": []},
-        "lr": {"b": 7.0, "c": "...", "evidence_ids": ["ref-lr-1"]},
-        "gr": {"b": 6.0, "c": "...", "evidence_ids": []},
+        "ta": {"b": 6.0, "c": "Maintains a clear opening position.", "evidence_ids": ["ref-ta-1"]},
+        "cc": {"b": 6.0, "c": "Logical progression across paragraphs.", "evidence_ids": []},
+        "lr": {"b": 7.0, "c": "Uses precise academic vocabulary.", "evidence_ids": ["ref-lr-1"]},
+        "gr": {"b": 6.0, "c": "Accurate sentence structures.", "evidence_ids": []},
         "s": ["tip"],
         "p": "improved",
     }

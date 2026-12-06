@@ -16,7 +16,7 @@ public interface IAdminExamService
     public Task<IResult> ListAllAsync(CancellationToken ct = default);
 }
 
-public sealed class AdminExamService(ExamDbContext db) : IAdminExamService
+public sealed class AdminExamService(ExamDbContext db, IHttpContextAccessor? httpContextAccessor = null) : IAdminExamService
 {
     public async Task<IResult> AddAsync(DtoAdmin.AdminExamCreate dto, CancellationToken ct = default)
     {
@@ -55,9 +55,12 @@ public sealed class AdminExamService(ExamDbContext db) : IAdminExamService
             var exam = await db.Exams.SingleOrDefaultAsync(e => e.Id == id, ct);
             if (exam == null) return Results.Ok(new ApiResultDto(true, "Affected 0 rows", null!));
 
-            var contentChanged = exam.Title != dto.Title || exam.DescriptionMd != dto.DescriptionMd
-                || exam.Category != dto.Category || exam.Level != dto.Level
-                || exam.DurationMin != dto.DurationMin || exam.ImageUrl != dto.ImageUrl;
+            var contentChanged = !string.Equals(exam.Title ?? string.Empty, dto.Title ?? string.Empty, StringComparison.Ordinal)
+                || !string.Equals(exam.DescriptionMd ?? string.Empty, dto.DescriptionMd ?? string.Empty, StringComparison.Ordinal)
+                || !string.Equals(exam.Category ?? string.Empty, dto.Category ?? string.Empty, StringComparison.Ordinal)
+                || !string.Equals(exam.Level ?? string.Empty, dto.Level ?? string.Empty, StringComparison.Ordinal)
+                || exam.DurationMin != dto.DurationMin
+                || !string.Equals(exam.ImageUrl ?? string.Empty, dto.ImageUrl ?? string.Empty, StringComparison.Ordinal);
             if (dto.Status == ExamStatus.Published && ExamRevision.IsImported(exam))
             {
                 if (contentChanged || exam.ApprovedRevisionSha256 == null
@@ -74,6 +77,9 @@ public sealed class AdminExamService(ExamDbContext db) : IAdminExamService
             exam.ImageUrl = dto.ImageUrl;
             exam.UpdatedAt = DateTime.UtcNow;
             if (contentChanged) exam.ApprovedRevisionSha256 = null;
+            var action = dto.Status == ExamStatus.Published ? "PUBLISH" : "UPDATE";
+            AdminExamReview.AddAuditLog(db, httpContextAccessor?.HttpContext, action, exam.Id, "EXAM", exam.Id.ToString(),
+                exam.ApprovedRevisionSha256, new { exam.Status, contentChanged });
             await db.SaveChangesAsync(ct);
             return Results.Ok(new ApiResultDto(true, "Affected 1 rows", null!));
         }, ct);
@@ -81,6 +87,11 @@ public sealed class AdminExamService(ExamDbContext db) : IAdminExamService
     public async Task<IResult> DeleteAsync(Guid id, CancellationToken ct = default)
     {
         var affected = await db.Exams.Where(e => e.Id == id).ExecuteDeleteAsync(ct);
+        if (affected > 0)
+        {
+            AdminExamReview.AddAuditLog(db, httpContextAccessor?.HttpContext, "DELETE", id, "EXAM", id.ToString(), null);
+            await db.SaveChangesAsync(ct);
+        }
         return Results.Ok(new ApiResultDto(true, $"Deleted {affected}", null!));
     }
 
@@ -97,6 +108,7 @@ public sealed class AdminExamService(ExamDbContext db) : IAdminExamService
                 x.Level,
                 x.Status,
                 x.DurationMin,
+                x.VisibilityScope,
                 x.CreatedAt,
                 x.UpdatedAt
             })

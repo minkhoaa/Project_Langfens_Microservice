@@ -427,13 +427,13 @@ async def _probe_qdrant_unavailable() -> dict:
 async def _explain_grammar_batch(cases: Sequence[GrammarCase]) -> dict[str, Generation]:
     if not cases:
         return {}
-    hits_by_query: dict[str, list[SearchResult]] = {}
+    observed_calls: list[tuple[str, list[SearchResult]]] = []
     search = search_service.search
 
     async def observe_search(*args, **kwargs):
         query = kwargs.get("query") if "query" in kwargs else (args[1] if len(args) > 1 else "")
         found = await search(*args, **kwargs)
-        hits_by_query[str(query)] = found
+        observed_calls.append((str(query), found))
         return found
 
     reqs = [
@@ -453,7 +453,13 @@ async def _explain_grammar_batch(cases: Sequence[GrammarCase]) -> dict[str, Gene
             out[case.id] = Generation("generation_error", error="HTTP 502")
             continue
         response = item.result
-        hits = hits_by_query.get(case.query, [])
+        hits = next(
+            (
+                found for q, found in observed_calls
+                if q == case.query or f"Error: {case.query}" in q or case.query in q
+            ),
+            [],
+        )
         excerpts = {hit.id: hit.text[:2000] for hit in hits if hit.id and hit.text.strip()}
         out[case.id] = Generation(
             status=response.evidence_status,

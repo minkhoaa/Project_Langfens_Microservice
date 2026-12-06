@@ -40,6 +40,9 @@ public class WritingEvaluation
 
     public string? ComparativeAnalysisJson { get; set; }  // Progressive band comparison result (nullable, populated async)
 
+    public string? RagFeedbackJson { get; set; }          // Serialized Shared.PublicContracts.Contracts.Ai.RagFeedbackEnvelope
+    public string? ProvenanceJson { get; set; }           // Scoring provenance & deterministic Task 1 arithmetic check
+
     public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
 
     [JsonIgnore]

@@ -8,8 +8,8 @@ public static class WhisperHandler
     [DisableRequestSizeLimit]
     public static async Task<IResult> TranscriptHandler(
         IFormFile request,
-        IWhisperService service,
-        ILoggerFactory loggerFactory,
+        [FromServices] IWhisperService service,
+        [FromServices] ILoggerFactory loggerFactory,
         CancellationToken token)
     {
         try { return Results.Text(await service.Transcript(request, token)); }

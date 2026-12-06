@@ -9,7 +9,8 @@ public record CourseProgressItem(
     string Title,
     int TotalLessons,
     int CompletedLessons,
-    double Percent
+    double Percent,
+    IReadOnlyList<Guid>? CompletedLessonIds = null
 );
 public record MyProgressDto(IReadOnlyList<CourseProgressItem> Courses);
 

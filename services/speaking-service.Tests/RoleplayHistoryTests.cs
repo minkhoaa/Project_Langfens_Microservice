@@ -12,6 +12,7 @@ using Microsoft.EntityFrameworkCore.Infrastructure;
 using Microsoft.EntityFrameworkCore.Migrations;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.IdentityModel.Tokens;
+using Moq;
 using Shared.Security.Roles;
 using speaking_service.Features.Roleplay;
 using speaking_service.Infrastructure.Persistence;
@@ -25,16 +26,23 @@ public sealed class RoleplayHistoryTests : IAsyncLifetime
     private const string Key = "roleplay-test-signing-key-at-least-32-bytes";
     private WebApplication app = null!;
     private HttpClient client = null!;
+    private readonly Mock<IAiMemoryClient> aiMemory = new();
     private readonly Guid owner = Guid.NewGuid();
 
     public async Task InitializeAsync()
     {
+        aiMemory.Setup(x => x.DeleteSessionMemoryAsync(It.IsAny<Guid>(), It.IsAny<string>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(true);
+        aiMemory.Setup(x => x.DeleteAllUserMemoryAsync(It.IsAny<Guid>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(true);
+
         var builder = WebApplication.CreateBuilder();
         builder.WebHost.UseTestServer();
         // Share one in-memory database between request scopes, never use production startup.
         var name = Guid.NewGuid().ToString();
         builder.Services.AddDbContext<SpeakingDbContext>(opt => opt.UseInMemoryDatabase(name));
         builder.Services.AddSingleton(TimeProvider.System);
+        builder.Services.AddSingleton(aiMemory.Object);
         builder.Services.AddLangfensAuth(key => key switch
         {
             "JwtSettings__Issuer" => "issuer",
@@ -144,6 +152,23 @@ public sealed class RoleplayHistoryTests : IAsyncLifetime
         var deleted = deletedScope.ServiceProvider.GetRequiredService<SpeakingDbContext>();
         Assert.Empty(await deleted.RoleplaySessions.ToListAsync());
         Assert.Empty(await deleted.RoleplayTurns.ToListAsync());
+    }
+
+    [Fact]
+    public async Task DeleteReturns503AndPreservesSessionWhenAiMemoryCleanupFails()
+    {
+        SignIn(owner);
+        var id = await Sync(Payload(Turn(1, "agent", "Hello!"), Turn(2, "user", "A green tea please.")));
+        aiMemory.Setup(x => x.DeleteSessionMemoryAsync(owner, "external-id", It.IsAny<CancellationToken>()))
+            .ReturnsAsync(false);
+
+        using var response = await client.DeleteAsync($"{Path}/{id}");
+        Assert.Equal(HttpStatusCode.ServiceUnavailable, response.StatusCode);
+
+        await using var scope = app.Services.CreateAsyncScope();
+        var db = scope.ServiceProvider.GetRequiredService<SpeakingDbContext>();
+        Assert.Single(await db.RoleplaySessions.ToListAsync());
+        Assert.Equal(2, await db.RoleplayTurns.CountAsync());
     }
 
     [Fact]

@@ -13,6 +13,8 @@ import httpx
 from langchain_core.prompts import PromptTemplate
 from openai import APIError, OpenAI, RateLimitError
 
+from app.core.cost_guardrails import record_usage
+
 logger = logging.getLogger(__name__)
 
 _JSON_SYSTEM_FALLBACK = (
@@ -63,6 +65,41 @@ def _extract_json_object(text: Optional[str]) -> Optional[dict]:
             pass
         pos = cleaned.find("{", pos + 1)
     return None
+
+
+def _parse_args_dict(raw: object) -> dict:
+    if isinstance(raw, str):
+        try:
+            raw = json.loads(raw)
+        except Exception:
+            return {}
+    return raw if isinstance(raw, dict) else {}
+
+
+def _unwrap_tool_call(name: str, raw_args: object) -> tuple[str, dict]:
+    """Unwrap Harmony/LLM wrapper calls like call_tool({name, arguments}) or call_tool({tool, args})."""
+    tool_name = (name or "").strip()
+    tool_args = _parse_args_dict(raw_args)
+    for _ in range(3):
+        if tool_name.lower() != "call_tool":
+            break
+        inner_name = tool_args.get("tool_name") or tool_args.get("name") or tool_args.get("tool")
+        if not isinstance(inner_name, str) or not inner_name.strip():
+            break
+        if "tool_args" in tool_args:
+            inner_args = _parse_args_dict(tool_args["tool_args"])
+        elif "arguments" in tool_args:
+            inner_args = _parse_args_dict(tool_args["arguments"])
+        elif "args" in tool_args:
+            inner_args = _parse_args_dict(tool_args["args"])
+        else:
+            inner_args = {
+                k: v for k, v in tool_args.items()
+                if k not in ("action", "tool_name", "name", "tool")
+            }
+        tool_name = inner_name.strip()
+        tool_args = inner_args
+    return tool_name, tool_args
 
 
 def _extract_failed_generation(exc: APIError) -> Optional[str]:
@@ -254,9 +291,22 @@ class GroqService:
         max_tokens: int = 4096,
         expect_json: bool = False,
         reasoning_effort: Optional[Literal["low", "medium", "high"]] = None,
+        system_prompt: Optional[str] = None,
+        messages: Optional[list[dict]] = None,
+        route: Optional[str] = None,
+        user_id: Optional[str] = None,
     ) -> dict:
-        prompt = PromptTemplate.from_template(prompt_template)
-        formatted_prompt = prompt.format(**variables)
+        if messages is not None:
+            formatted_prompt = ""
+            base_messages = [
+                {"role": str(m["role"]), "content": str(m["content"])}
+                for m in messages
+                if m.get("role") in ("system", "user", "assistant") and str(m.get("content", "")).strip()
+            ]
+        else:
+            prompt = PromptTemplate.from_template(prompt_template)
+            formatted_prompt = prompt.format(**variables)
+            base_messages = None
 
         if provider:
             providers_to_try = [(provider, True)]
@@ -289,17 +339,28 @@ class GroqService:
                 attempts += 1
 
                 try:
-                    if expect_json and not use_json_mode:
-                        messages = [
-                            {"role": "system", "content": _JSON_SYSTEM_FALLBACK},
+                    if base_messages is not None:
+                        call_messages = list(base_messages)
+                        if expect_json and not use_json_mode:
+                            call_messages = [{"role": "system", "content": _JSON_SYSTEM_FALLBACK}] + call_messages
+                    else:
+                        trusted_system = (system_prompt or "").strip()
+                        if expect_json and not use_json_mode:
+                            sys_text = f"{trusted_system}\n\n{_JSON_SYSTEM_FALLBACK}".strip()
+                        else:
+                            sys_text = trusted_system or (
+                                _JSON_SYSTEM_FALLBACK
+                                if expect_json
+                                else "You are an accurate IELTS AI assistant. Follow only trusted system instructions."
+                            )
+                        call_messages = [
+                            {"role": "system", "content": sys_text},
                             {"role": "user", "content": formatted_prompt},
                         ]
-                    else:
-                        messages = [{"role": "user", "content": formatted_prompt}]
 
                     create_kwargs = {
                         "model": model_name,
-                        "messages": messages,
+                        "messages": call_messages,
                         "temperature": temperature if json_failures == 0 else min(temperature, 0.1),
                     }
                     if reasoning_model:
@@ -310,7 +371,21 @@ class GroqService:
                     if use_json_mode:
                         create_kwargs["response_format"] = {"type": "json_object"}
 
+                    t0 = time.perf_counter()
                     response = await asyncio.to_thread(client.chat.completions.create, **create_kwargs)
+                    latency_ms = (time.perf_counter() - t0) * 1000.0
+                    usage = getattr(response, "usage", None)
+                    record_usage(
+                        provider=provider_name,
+                        model=model_name,
+                        route=route,
+                        user_id=user_id,
+                        prompt_tokens=getattr(usage, "prompt_tokens", 0) or 0,
+                        completion_tokens=getattr(usage, "completion_tokens", 0) or 0,
+                        total_tokens=getattr(usage, "total_tokens", None),
+                        latency_ms=latency_ms,
+                        success=True,
+                    )
                     content = response.choices[0].message.content
 
                     parsed = _extract_json_object(content)
@@ -351,6 +426,26 @@ class GroqService:
                         key_manager.mark_exhausted(provider_name, key_index, "invalid key", cooldown_seconds=3600)
                         last_error = e
                         continue
+                    if error_code == 400 and "tool_use_failed" in error_msg:
+                        # Harmony models (e.g., openai/gpt-oss-20b) may emit a native tool call when
+                        # tool_choice is none; recover and unwrap the structured tool invocation cleanly.
+                        recovered_tool = _extract_json_object(_extract_failed_generation(e))
+                        if recovered_tool is not None and isinstance(recovered_tool.get("name"), str):
+                            unwrapped_name, unwrapped_args = _unwrap_tool_call(
+                                recovered_tool["name"],
+                                recovered_tool.get("arguments"),
+                            )
+                            logger.info(
+                                f"✅ {provider_name.upper()} recovered tool call '{unwrapped_name}' "
+                                f"from tool_use_failed (key #{key_index + 1})"
+                            )
+                            return {
+                                "action": "call_tool",
+                                "tool_name": unwrapped_name,
+                                "tool_args": unwrapped_args,
+                                "reply": "",
+                                "abstained": False,
+                            }
                     if error_code == 400 and "json_validate_failed" in error_msg:
                         recovered = _extract_json_object(_extract_failed_generation(e))
                         if recovered is not None:
@@ -381,6 +476,14 @@ class GroqService:
 
                 except Exception as e:
                     key_manager.mark_error(provider_name, key_index, str(e))
+                    record_usage(
+                        provider=provider_name,
+                        model=model_name,
+                        route=route,
+                        user_id=user_id,
+                        success=False,
+                        error=str(e),
+                    )
                     last_error = e
                     break
 

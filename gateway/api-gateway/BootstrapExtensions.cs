@@ -1,9 +1,6 @@
 using System.IdentityModel.Tokens.Jwt;
-using System.Text;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
-using Microsoft.IdentityModel.Tokens;
 using Shared.Bootstrap;
-using Shared.Security.Claims;
 
 namespace Microsoft.Extensions.DependencyInjection;
 
@@ -11,41 +8,63 @@ namespace Microsoft.Extensions.DependencyInjection;
 
 public static class GatewayBootstrapExtensions
 {
-    // Config-driven auth (gateway pattern)
+    // Config-driven auth (gateway pattern: supports HS256 SignKey + RS256 JWKS/PublicKeyPem + WS query token)
 
     public static IServiceCollection AddLangfensAuth(
         this IServiceCollection services,
         IConfiguration configuration)
     {
         var section = configuration.GetSection("JwtSettings");
-        var jwt = section.Get<JwtSettings>();
+        var jwt = section.Get<JwtSettings>() ?? new JwtSettings();
 
-        if (jwt is null || string.IsNullOrWhiteSpace(jwt.SignKey) || jwt.SignKey.StartsWith("${", StringComparison.Ordinal))
-            throw new InvalidOperationException("JwtSettings__SignKey is required");
+        if (string.IsNullOrWhiteSpace(jwt.SignKey) || jwt.SignKey.StartsWith("${", StringComparison.Ordinal))
+            jwt.SignKey = configuration["JwtSettings__SignKey"] ?? string.Empty;
+        if (string.IsNullOrWhiteSpace(jwt.JwksUrl))
+            jwt.JwksUrl = configuration["JwtSettings__JwksUrl"];
+        if (string.IsNullOrWhiteSpace(jwt.PublicKeyPem))
+            jwt.PublicKeyPem = configuration["JwtSettings__PublicKeyPem"];
 
-        services.Configure<JwtSettings>(section);
+        if (string.IsNullOrWhiteSpace(jwt.SignKey)
+            && string.IsNullOrWhiteSpace(jwt.JwksUrl)
+            && string.IsNullOrWhiteSpace(jwt.PublicKeyPem))
+        {
+            throw new InvalidOperationException(
+                "One of JwtSettings__SignKey, JwtSettings__JwksUrl, or JwtSettings__PublicKeyPem is required");
+        }
+
+        services.Configure<JwtSettings>(options =>
+        {
+            options.Issuer = jwt.Issuer;
+            options.Audience = jwt.Audience;
+            options.SignKey = jwt.SignKey;
+            options.JwksUrl = jwt.JwksUrl;
+            options.PublicKeyPem = jwt.PublicKeyPem;
+            options.AccessTokenLifetimeSeconds = jwt.AccessTokenLifetimeSeconds;
+        });
 
         services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
             .AddJwtBearer(options =>
             {
                 options.MapInboundClaims = false;
-                options.TokenValidationParameters = new TokenValidationParameters
+                options.TokenValidationParameters = LangfensBootstrapExtensions.BuildTokenValidationParameters(jwt);
+                options.Events = new JwtBearerEvents
                 {
-                    ValidateIssuer = true,
-                    ValidateAudience = true,
-                    ValidateIssuerSigningKey = true,
-                    ValidateLifetime = true,
-                    ValidIssuer = jwt.Issuer,
-                    ValidAudience = jwt.Audience,
-                    IssuerSigningKey = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(jwt.SignKey)),
-                    ClockSkew = TimeSpan.Zero,
-                    NameClaimType = CustomClaims.Sub,
-                    RoleClaimType = CustomClaims.Roles,
+                    OnMessageReceived = context =>
+                    {
+                        var accessToken = context.Request.Query["access_token"];
+                        var path = context.HttpContext.Request.Path;
+                        if (!string.IsNullOrWhiteSpace(accessToken)
+                            && (path.StartsWithSegments("/ws/assistant", StringComparison.OrdinalIgnoreCase)
+                                || path.StartsWithSegments("/ws/speaking", StringComparison.OrdinalIgnoreCase)))
+                        {
+                            context.Token = accessToken;
+                        }
+                        return Task.CompletedTask;
+                    }
                 };
             });
 
         JwtSecurityTokenHandler.DefaultMapInboundClaims = false;
         return services;
     }
-
 }

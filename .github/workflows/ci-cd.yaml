@@ -1,16 +1,272 @@
 name: ci-cd-master
 
 on:
+  pull_request:
+    branches: ["master", "main"]
   push:
     branches: ["master"]
+  workflow_dispatch:
+    inputs:
+      run_staging_gates:
+        description: "Run L4-L6 staging verification gates"
+        type: boolean
+        default: false
 
 concurrency:
-  group: production-master
+  group: ci-cd-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
+  # ── L1: Offline Build & Unit Suites (.NET 10, Python 3.12, Node 24) ──────
+  l1_dotnet_and_offline_units:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Setup .NET 10
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: "10.0.x"
+
+      - name: Setup Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Setup Node 24
+        uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+
+      - name: Build .NET Solution
+        run: dotnet build Project_Langfens_Microservice.sln --configuration Release
+
+      - name: Run .NET Unit Tests
+        run: |
+          dotnet test services/attempt-service.Tests/attempt-service.Tests.csproj --configuration Release
+          dotnet test services/speaking-service.Tests/speaking-service.Tests.csproj --configuration Release
+          dotnet test gateway/api-gateway.Tests/api-gateway.Tests.csproj --configuration Release
+          dotnet test services/platform-security.Tests/platform-security.Tests.csproj --configuration Release
+
+      - name: Run Python AI Service Offline Tests
+        env:
+          DISABLE_INGESTION_ON_STARTUP: "true"
+          ENVIRONMENT: "test"
+        run: |
+          cd services/ai-service
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt
+          python -m pytest -m "not live"
+
+      - name: Run Generation Harness Offline Gates
+        env:
+          GENERATION_HARNESS_OFFLINE: "1"
+        run: |
+          cd services/generation-harness
+          npm ci
+          npm run typecheck
+          npm run build
+          npm test
+
+  # ── L2: Infra, Compose & Secret Hygiene Gates ────────────────────────────
+  l2_compose_and_security_lint:
+    runs-on: ubuntu-latest
+    env:
+      DOCKERHUB_USER: ci-validate
+      TAG: ci
+      GATEWAY_INTERNAL_AUTH_SECRET: ci-validate-secret
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Validate Docker Compose Topologies
+        run: |
+          docker compose -f deploy/compose.yaml config -q
+          docker compose -f deploy/compose.consolidated.yaml config -q
+          docker compose -f deploy/compose.local.yaml config -q
+
+      - name: Check Repo Secret & Media Hygiene
+        run: |
+          if find . -name "auth.json" -not -path "./.git/*" | grep -q .; then
+            echo "ERROR: auth.json found in repository tree"
+            exit 1
+          fi
+          if find . \( -name "*.wav" -o -name "*.mp3" -o -name "*.webm" \) -not -path "./.git/*" | grep -q .; then
+            echo "ERROR: raw audio artifact found in repository tree"
+            exit 1
+          fi
+
+  # ── L3: Contract & Red-Team Offline Gate ─────────────────────────────────
+  l3_contract_and_redteam_offline:
+    runs-on: ubuntu-latest
+    needs: [l1_dotnet_and_offline_units]
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Setup Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Check Prompt Format Gate
+        run: bash scripts/ci/check_prompt_format.sh
+
+      - name: Run VA Red-Team & Privacy Suite
+        env:
+          DISABLE_INGESTION_ON_STARTUP: "true"
+        run: |
+          cd services/ai-service
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt
+          python -m pytest ../../scripts/e2e/test_va_redteam_and_privacy.py -v
+
+  # ── L4: Staging Integration & QA-01 Gate ─────────────────────────────────
+  l4_staging_integration:
+    runs-on: ubuntu-latest
+    if: github.event_name == 'workflow_dispatch' && inputs.run_staging_gates
+    needs: [l1_dotnet_and_offline_units, l2_compose_and_security_lint, l3_contract_and_redteam_offline]
+    environment: staging
+    steps:
+      - uses: actions/checkout@v4
+      - name: Setup Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Run Staging QA-01 Integration Suite
+        env:
+          GATEWAY_URL: ${{ vars.STAGING_GATEWAY_URL }}
+        run: |
+          test -n "${GATEWAY_URL}" || { echo "STAGING_GATEWAY_URL variable is required"; exit 1; }
+          python -m pip install --upgrade pip
+          pip install httpx pytest
+          python scripts/e2e/kltn_qa01_suite.py
+          python -m pytest scripts/e2e/test_kltn_qa01_suite.py -v
+
+  # ── L5: Staging Load (k6) & Chaos Gate ───────────────────────────────────
+  l5_staging_load_chaos:
+    runs-on: ubuntu-latest
+    if: github.event_name == 'workflow_dispatch' && inputs.run_staging_gates
+    needs: [l4_staging_integration]
+    environment: staging
+    steps:
+      - uses: actions/checkout@v4
+      - name: Setup k6
+        uses: grafana/setup-k6-action@v1
+      - name: Setup Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Run k6 Load Gate (15 VUs) & Failure-Flow Chaos Checks
+        env:
+          GATEWAY_URL: ${{ vars.STAGING_GATEWAY_URL }}
+        run: |
+          test -n "${GATEWAY_URL}" || { echo "STAGING_GATEWAY_URL variable is required"; exit 1; }
+          if compgen -G "scripts/k6/*.js" > /dev/null; then
+            for script in scripts/k6/*.js; do
+              k6 run --env GATEWAY_URL="${GATEWAY_URL}" "$script"
+            done
+          else
+            cat <<'EOF' > /tmp/staging-load.js
+          import http from "k6/http";
+          import { check, sleep } from "k6";
+          export const options = {
+            vus: 15,
+            duration: "30s",
+            thresholds: {
+              http_req_failed: ["rate<0.02"],
+              http_req_duration: ["p(95)<1500"]
+            }
+          };
+          export default function () {
+            const base = __ENV.GATEWAY_URL;
+            const aiHealth = http.get(`${base}/api-ai/health`);
+            check(aiHealth, { "ai-health 200": (r) => r.status === 200 });
+            const exams = http.get(`${base}/api-exams/public/exam`);
+            check(exams, { "exams 200": (r) => r.status === 200 });
+            sleep(0.5);
+          }
+          EOF
+            k6 run --env GATEWAY_URL="${GATEWAY_URL}" /tmp/staging-load.js
+          fi
+          python -m pip install --upgrade pip
+          pip install httpx pytest
+          python scripts/e2e/failure_flows.py
+
+  # ── L6: Staging Playwright E2E & WCAG Accessibility Gate ─────────────────
+  l6_staging_e2e_a11y:
+    runs-on: ubuntu-latest
+    if: github.event_name == 'workflow_dispatch' && inputs.run_staging_gates
+    needs: [l4_staging_integration]
+    environment: staging
+    steps:
+      - uses: actions/checkout@v4
+      - name: Setup Node 24
+        uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+      - name: Install Playwright & axe-core
+        run: |
+          mkdir -p /tmp/pw-a11y
+          cd /tmp/pw-a11y
+          npm init -y
+          npm install playwright @axe-core/playwright
+          npx playwright install --with-deps chromium
+      - name: Run Playwright E2E & WCAG 2.1 AA Accessibility Gate
+        env:
+          FRONTEND_URL: ${{ vars.STAGING_FRONTEND_URL }}
+        run: |
+          test -n "${FRONTEND_URL}" || { echo "STAGING_FRONTEND_URL variable is required"; exit 1; }
+          cat <<'EOF' > /tmp/pw-a11y/run-a11y.mjs
+          import { chromium } from "playwright";
+          import AxeBuilder from "@axe-core/playwright";
+          const baseUrl = process.env.FRONTEND_URL.replace(/\/$/, "");
+          const routes = ["/", "/auth/login", "/courses", "/flashcards", "/speaking", "/writing", "/assistant"];
+          const viewports = [
+            { name: "mobile", width: 375, height: 812 },
+            { name: "tablet", width: 768, height: 1024 },
+            { name: "desktop", width: 1280, height: 800 }
+          ];
+          const browser = await chromium.launch();
+          const failures = [];
+          try {
+            for (const vp of viewports) {
+              const context = await browser.newContext({ viewport: { width: vp.width, height: vp.height } });
+              const page = await context.newPage();
+              for (const route of routes) {
+                const consoleErrors = [];
+                const pageErrors = [];
+                page.on("console", (m) => { if (m.type() === "error") consoleErrors.push(m.text()); });
+                page.on("pageerror", (e) => pageErrors.push(String(e)));
+                const resp = await page.goto(`${baseUrl}${route}`, { waitUntil: "networkidle", timeout: 30000 });
+                if (!resp || resp.status() >= 500 || resp.status() === 404) {
+                  failures.push(`${vp.name} ${route}: HTTP ${resp?.status()}`);
+                }
+                if (consoleErrors.length > 0 || pageErrors.length > 0) {
+                  failures.push(`${vp.name} ${route}: console/page errors: ${[...consoleErrors, ...pageErrors].join("; ")}`);
+                }
+                const axe = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa"]).analyze();
+                const critical = axe.violations.filter((v) => v.impact === "critical" || v.impact === "serious");
+                if (critical.length > 0) {
+                  failures.push(`${vp.name} ${route}: axe violations: ${critical.map((v) => `${v.id}(${v.impact})`).join(", ")}`);
+                }
+              }
+              await context.close();
+            }
+          } finally {
+            await browser.close();
+          }
+          if (failures.length > 0) {
+            console.error(failures.join("\n"));
+            process.exit(1);
+          }
+          console.log("Playwright E2E + axe-core WCAG 2.1 AA gate passed.");
+          EOF
+          NODE_PATH=/tmp/pw-a11y/node_modules node /tmp/pw-a11y/run-a11y.mjs
+
+  # ── Build & Push Production Images (master push only) ────────────────────
   build_push:
     runs-on: ubuntu-latest
+    if: github.event_name == 'push' && github.ref == 'refs/heads/master'
+    needs: [l1_dotnet_and_offline_units, l2_compose_and_security_lint, l3_contract_and_redteam_offline]
     env:
       # Compose interpolates runtime variables during build/push; deployment reads the real secret on the host.
       GATEWAY_INTERNAL_AUTH_SECRET: compose-build-only
@@ -29,16 +285,17 @@ jobs:
         run: |
           export DOCKERHUB_USER=${{ secrets.DOCKERHUB_USER }}
           export TAG=${{ github.sha }}
-          docker compose -f deploy/compose.yaml -f deploy/compose.override.yaml build --pull
+          docker compose -f deploy/compose.yaml build --pull
 
       - name: Push
         run: |
           export DOCKERHUB_USER=${{ secrets.DOCKERHUB_USER }}
           export TAG=${{ github.sha }}
-          docker compose -f deploy/compose.yaml -f deploy/compose.override.yaml push -q --include-deps
+          docker compose -f deploy/compose.yaml push -q --include-deps
 
   deploy:
     runs-on: ubuntu-latest
+    if: github.event_name == 'push' && github.ref == 'refs/heads/master'
     needs: build_push
     steps:
       - name: Deploy via SSH

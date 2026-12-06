@@ -3,7 +3,10 @@ using speaking_service.Features.Helper;
 
 namespace speaking_service.Features.Pronunciation;
 
-public sealed record StoredPronunciationAudio(string OriginalSha256, string AudioSha256);
+public sealed record StoredPronunciationAudio(
+    string OriginalSha256,
+    string AudioSha256,
+    AudioQualityReport? AudioQuality = null);
 
 public interface IPronunciationAudioStore
 {
@@ -67,9 +70,9 @@ public sealed class PronunciationAudioStore : IPronunciationAudioStore
             string originalSha;
             await using (var source = File.OpenRead(input))
                 originalSha = Convert.ToHexStringLower(await SHA256.HashDataAsync(source, ct));
-            await AudioNormalizer.NormalizeTo16KWavAsync(input, PathFor(id), ct);
+            var quality = await AudioNormalizer.NormalizeTo16KWavWithQualityAsync(input, PathFor(id), ct);
             await using var normalized = Open(id);
-            return new(originalSha, Convert.ToHexStringLower(await SHA256.HashDataAsync(normalized, ct)));
+            return new(originalSha, Convert.ToHexStringLower(await SHA256.HashDataAsync(normalized, ct)), quality);
         }
         catch { Delete(id); throw; }
         finally { File.Delete(input); }

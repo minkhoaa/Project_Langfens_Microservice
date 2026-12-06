@@ -28,6 +28,8 @@ public class SpeakingExam
     /// </summary>
     public string ImageUrl { get; set; } = string.Empty;
 
+    public string? SourceArtifactSha256 { get; set; }
+
     [JsonIgnore]
     public ICollection<SpeakingSubmission> SpeakingSubmissions { get; set; } = new List<SpeakingSubmission>();
 }

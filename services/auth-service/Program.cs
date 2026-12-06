@@ -81,6 +81,7 @@ builder.AddNpgsqlDbContext<AuthDbContext>("auth-db", configureDbContextOptions: 
 builder.Services.AddIdentityCore<User>(opt =>
     {
         opt.User.RequireUniqueEmail = true;
+        opt.SignIn.RequireConfirmedEmail = true;
         opt.Password.RequireDigit = true;
         opt.Password.RequireUppercase = true;
         opt.Password.RequireLowercase = true;
@@ -95,6 +96,7 @@ builder.Services.AddAuthorization(opts =>
 {
     opts.AddPolicy(Roles.User,  p => p.RequireRole(Roles.User));
     opts.AddPolicy(Roles.Admin, p => p.RequireRole(Roles.Admin));
+    opts.AddPolicy(Roles.ContentReviewer, p => p.RequireRole(Roles.ContentReviewer));
     opts.AddPolicy(UserScope.UserReadAny, p => p.RequireAssertion(ctx =>
         ctx.User.HasAnyScope(UserScope.UserReadAny) || ctx.User.IsInRole(Roles.Admin)));
 });
@@ -128,10 +130,15 @@ builder.Services.AddSingleton<ICookieService,   CookieService>();
 builder.Services.AddSingleton<IJwtTokenFactory,JwtTokenFactory>();
 builder.Services.AddSingleton<IGoogleTokenVerifier, GoogleTokenVerifier>();
 
-// ── MassTransit (RabbitMQ) ────────────────────────────────────────────────────
+// ── MassTransit (RabbitMQ + EF Core Outbox/Inbox) ─────────────────────────────
 builder.Services.AddMassTransit(config =>
 {
     config.SetEndpointNameFormatter(new KebabCaseEndpointNameFormatter("user-registered", includeNamespace: false));
+    config.AddEntityFrameworkOutbox<AuthDbContext>(o =>
+    {
+        o.UsePostgres();
+        o.UseBusOutbox();
+    });
     config.UsingRabbitMq((ctx, cfg) =>
     {
         cfg.Host(rabbitHost, rabbitPort, rabbitVhost, h =>
@@ -150,11 +157,19 @@ var app = builder.Build();
 using (var scope = app.Services.CreateScope())
 {
     var db = scope.ServiceProvider.GetRequiredService<AuthDbContext>();
-    await db.Database.MigrateAsync();
+    if (db.Database.IsRelational())
+    {
+        await db.Database.MigrateAsync();
+        var roleMgr = scope.ServiceProvider.GetRequiredService<RoleManager<Role>>();
+        foreach (var roleName in new[] { Roles.User, Roles.ContentReviewer, Roles.Admin })
+        {
+            if (!await roleMgr.RoleExistsAsync(roleName))
+                await roleMgr.CreateAsync(new Role { Name = roleName });
+        }
+    }
 }
 
-app.UseSwagger();
-app.UseSwaggerUI();
+app.UseLangfensSwagger();
 app.UseCors("FE");
 app.MapDefaultEndpoints();
 app.UseAuthentication();

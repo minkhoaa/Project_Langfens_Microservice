@@ -1,8 +1,9 @@
 import { spawn } from "node:child_process";
-import { existsSync, mkdirSync, readFileSync, readdirSync, realpathSync, statSync, writeFileSync } from "node:fs";
+import { copyFileSync, existsSync, mkdirSync, readFileSync, readdirSync, realpathSync, statSync, writeFileSync } from "node:fs";
 import { dirname, join, resolve, basename } from "node:path";
 import { fileURLToPath } from "node:url";
 import readline from "node:readline";
+import { Compile } from "typebox/compile";
 import { runtimeLaunch, harnessRoot } from "../../scripts/runtime.mjs";
 import { evaluateRuntimeCompletion } from "../../.generation/reading/provenance.ts";
 import { evaluateArtifactGates } from "../../benchmarks/evaluate-rq2-gates.mjs";
@@ -17,9 +18,25 @@ export const domainProfiles = {
   grammar: { questionCount: 10, label: "Grammar" },
 };
 
+export const extendedDomainProfiles = {
+  listening: { questionCount: 10, label: "Listening" },
+  writing: { questionCount: 1, label: "Writing" },
+  speaking: { questionCount: 3, label: "Speaking" },
+};
+
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const RUNS_BASE = resolve(harnessRoot, ".runtime/reading/runs");
 const ARTIFACT_SAMPLE = resolve(harnessRoot, ".generation/reading/test/fixtures/evaluator-13q.v1.json");
+const READING_EXAM_SCHEMA_PATH = resolve(harnessRoot, ".generation/contracts/reading-exam.v1.schema.json");
+const GRAMMAR_SCHEMA_PATH = resolve(harnessRoot, ".generation/grammar/contracts/grammar-types.v1.schema.json");
+
+let compiledReadingExamSchema = null;
+function getReadingExamValidator() {
+  if (!compiledReadingExamSchema) {
+    compiledReadingExamSchema = Compile(JSON.parse(readFileSync(READING_EXAM_SCHEMA_PATH, "utf8")));
+  }
+  return compiledReadingExamSchema;
+}
 
 function nativeArtifact(text, domain) {
   const exam = JSON.parse(text);
@@ -30,6 +47,14 @@ function nativeArtifact(text, domain) {
     }
     return exam;
   }
+  if (domain === "listening" || domain === "writing" || domain === "speaking") {
+    if (!exam || typeof exam !== "object") throw Error(`Invalid ${domain} artifact`);
+    return exam;
+  }
+  const validator = getReadingExamValidator();
+  if (!validator.Check(exam)) {
+    throw Error("Invalid Reading exam artifact against reading-exam.v1.schema.json");
+  }
   const context = getCanonicalContext();
   const shape = validateExam(context, createReport(context), exam, "/exam", true);
   if (shape.pilot?.status !== "PASS" || shape.sectionCount !== 1 || shape.groupCount === 0) {
@@ -39,8 +64,19 @@ function nativeArtifact(text, domain) {
 }
 
 function terminate(child) {
-  child.kill("SIGTERM");
-  const force = setTimeout(() => child.kill("SIGKILL"), 2000).unref();
+  if (!child) return;
+  const pid = child.pid;
+  const killGroup = (signal) => {
+    if (process.platform !== "win32" && pid) {
+      try {
+        process.kill(-pid, signal);
+        return;
+      } catch {}
+    }
+    try { child.kill(signal); } catch {}
+  };
+  killGroup("SIGTERM");
+  const force = setTimeout(() => killGroup("SIGKILL"), 2000).unref();
   child.once("exit", () => clearTimeout(force));
 }
 
@@ -206,19 +242,79 @@ export class GenerationAdapter {
     this.runsDir = options.runsDir || RUNS_BASE;
     this.mockMode = options.mockMode === true;
     this.launchNative = options.launchNative ?? runtimeLaunch;
+    this.maxConcurrent = Math.max(
+      1,
+      Number(options.maxConcurrent ?? process.env.GENERATION_MAX_CONCURRENT ?? 2) || 2
+    );
+    this.maxQueue = Math.max(
+      1,
+      Number(options.maxQueue ?? process.env.GENERATION_MAX_QUEUE ?? 16) || 16
+    );
     this.activeRuns = new Map();
+    this.pendingQueue = [];
     mkdirSync(this.runsDir, { recursive: true, mode: 0o700 });
   }
 
+  get runningCount() {
+    let count = 0;
+    for (const run of this.activeRuns.values()) {
+      if (run.meta.status === "running") count++;
+    }
+    return count;
+  }
+
+  get queuedCount() {
+    return this.pendingQueue.length;
+  }
+
+  finalizeRun(runId) {
+    const run = this.activeRuns.get(runId);
+    if (!run) return;
+    run.listeners.clear();
+    if (["completed", "failed", "cancelled"].includes(run.meta.status)) {
+      this.activeRuns.delete(runId);
+    }
+    this.drainQueue();
+  }
+
+  drainQueue() {
+    while (this.pendingQueue.length > 0 && this.runningCount < this.maxConcurrent) {
+      const next = this.pendingQueue.shift();
+      if (!next) break;
+      const run = this.activeRuns.get(next.runId);
+      if (!run || run.meta.status !== "queued") continue;
+      run.meta.status = "running";
+      run.meta.startedAt = new Date().toISOString();
+      run.startTime = Date.now();
+      run.phase = "initializing";
+      run.message = "Starting queued IELTS generation harness...";
+      this.persistMeta(next.runId);
+      this.broadcast(run);
+      if (this.mockMode) {
+        this.executeMockRun(next.runId, next.req);
+      } else {
+        this.executeNativeRun(next.runId, next.req);
+      }
+    }
+  }
+
   /**
-   * Starts a new generation job.
+   * Starts or queues a new generation job.
    */
   async startRun(req) {
     const domain = req.domain ?? "reading";
-    const profile = Object.hasOwn(domainProfiles, domain) && domainProfiles[domain];
+    const profile = (Object.hasOwn(domainProfiles, domain) && domainProfiles[domain])
+      || (req.allowExtendedDomain && Object.hasOwn(extendedDomainProfiles, domain) && extendedDomainProfiles[domain]);
     if (!profile || (req.questionCount != null && req.questionCount !== profile.questionCount)) {
       throw Error("Unsupported generation profile");
     }
+    const shouldQueue = !this.mockMode && this.runningCount >= this.maxConcurrent;
+    if (shouldQueue && this.pendingQueue.length >= this.maxQueue) {
+      const err = new Error("Generation queue is full.");
+      err.code = "QUEUE_FULL";
+      throw err;
+    }
+
     const runId = `gen-${Date.now()}-${Math.random().toString(36).substring(2, 9)}`;
     const workspaceDir = join(this.runsDir, runId);
     mkdirSync(workspaceDir, { recursive: true, mode: 0o700 });
@@ -226,9 +322,10 @@ export class GenerationAdapter {
     const runMeta = {
       id: runId,
       domain,
-      status: "running",
+      status: shouldQueue ? "queued" : "running",
       createdAt: new Date().toISOString(),
-      startedAt: new Date().toISOString(),
+      startedAt: shouldQueue ? null : new Date().toISOString(),
+      requestedBy: req.requestedBy || null,
       configuration: {
         domain,
         topic: req.topic,
@@ -247,8 +344,8 @@ export class GenerationAdapter {
     const runState = {
       meta: runMeta,
       workspaceDir,
-      phase: "initializing",
-      message: "Starting native IELTS generation harness...",
+      phase: shouldQueue ? "queued" : "initializing",
+      message: shouldQueue ? "Queued behind active generation jobs..." : "Starting native IELTS generation harness...",
       milestones: createDefaultMilestones(domain),
       childProcess: null,
       listeners: new Set(),
@@ -265,6 +362,11 @@ export class GenerationAdapter {
 
     this.activeRuns.set(runId, runState);
     this.persistMeta(runId);
+
+    if (shouldQueue) {
+      this.pendingQueue.push({ runId, req });
+      return runMeta;
+    }
 
     if (this.mockMode) {
       this.executeMockRun(runId, req);
@@ -323,7 +425,25 @@ export class GenerationAdapter {
    */
   subscribe(runId, listener) {
     const run = this.activeRuns.get(runId);
-    if (!run) return null;
+    if (!run) {
+      const persisted = this.getRun(runId);
+      if (!persisted) return null;
+      listener({
+        runId: persisted.id,
+        status: persisted.status,
+        phase: persisted.status === "completed" ? "completed" : "failed",
+        message: persisted.error || "Run completed.",
+        elapsedMs: persisted.stats?.durationMs ?? 0,
+        milestones: createDefaultMilestones(persisted.domain ?? "reading"),
+        currentStep: persisted.status,
+        tokens: persisted.stats?.tokens ?? { input: 0, output: 0, cacheRead: 0, cacheWrite: 0, total: 0 },
+        cost: persisted.stats?.cost ?? { amount: null, currency: "USD", source: "unknown" },
+        costUsd: persisted.stats?.costUsd ?? 0,
+        logs: persisted.logs ?? [],
+        timestamp: persisted.completedAt ?? new Date().toISOString(),
+      });
+      return () => {};
+    }
 
     run.listeners.add(listener);
     // Send immediate snapshot
@@ -385,29 +505,37 @@ export class GenerationAdapter {
   }
 
   /**
-   * Cancels a running job.
+   * Cancels a running or queued job.
    */
   async cancelRun(runId) {
     const run = this.activeRuns.get(runId);
-    if (!run || run.meta.status !== "running") return false;
+    if (!run || !["running", "queued"].includes(run.meta.status)) return false;
 
+    const wasQueued = run.meta.status === "queued";
     run.meta.status = "cancelled";
     run.meta.completedAt = new Date().toISOString();
     run.phase = "failed";
     run.message = "Generation cancelled by administrator.";
+    if (wasQueued) {
+      const idx = this.pendingQueue.findIndex(item => item.runId === runId);
+      if (idx >= 0) this.pendingQueue.splice(idx, 1);
+    }
 
     if (run.childProcess) {
-      try {
-        run.childProcess.stdin?.write(JSON.stringify({ type: "abort" }) + "\n");
-      } catch {}
       const child = run.childProcess;
+      try {
+        child.stdin?.write(JSON.stringify({ type: "abort" }) + "\n");
+      } catch {}
       setTimeout(() => {
         if (run.childProcess === child) terminate(child);
-      }, 1000).unref();
+      }, 1500).unref();
     }
 
     this.broadcast(run);
     this.persistMeta(runId);
+    if (!run.childProcess) {
+      this.finalizeRun(runId);
+    }
     return true;
   }
 
@@ -529,6 +657,14 @@ export class GenerationAdapter {
     this.addLog(run, "info", `Initializing ${profile.label} harness in workspace: ${runId}`, "runtime");
     this.broadcast(run);
 
+    try {
+      if (domain === "reading" && existsSync(READING_EXAM_SCHEMA_PATH)) {
+        copyFileSync(READING_EXAM_SCHEMA_PATH, join(run.workspaceDir, "schema.json"));
+      } else if (domain === "grammar" && existsSync(GRAMMAR_SCHEMA_PATH)) {
+        copyFileSync(GRAMMAR_SCHEMA_PATH, join(run.workspaceDir, "schema.json"));
+      }
+    } catch {}
+
     const launchArgs = [`--${domain}`, "--mode", "rpc", "--cwd", run.workspaceDir];
     if (req.provider && req.provider !== "default") {
       launchArgs.push("--provider", req.provider);
@@ -545,19 +681,25 @@ export class GenerationAdapter {
       const env = { ...process.env };
       delete env.JwtSettings__SignKey;
       delete env.JWT_SIGN_KEY;
+      if (!env.GENERATION_HARNESS_RUNTIME_DIR && (env.GENERATION_HARNESS_OFFLINE === "1" || this.runsDir !== RUNS_BASE)) {
+        env.GENERATION_HARNESS_RUNTIME_DIR = join(dirname(run.workspaceDir), "runtime");
+      }
       launch = this.launchNative(launchArgs, env);
     } catch {
       run.meta.status = "failed";
       run.meta.error = "Native launcher failed. Check the server profile.";
       run.phase = "failed";
+      run.meta.completedAt = new Date().toISOString();
       this.broadcast(run);
       this.persistMeta(runId);
+      this.finalizeRun(runId);
       return;
     }
 
     const child = spawn(launch.command, launch.args, {
       cwd: launch.cwd,
       env: launch.env,
+      detached: process.platform !== "win32",
       stdio: ["pipe", "pipe", "pipe"],
     });
 
@@ -572,19 +714,26 @@ export class GenerationAdapter {
       this.addLog(run, "error", message, "runtime");
       this.broadcast(run);
       this.persistMeta(runId);
+      if (!run.childProcess) this.finalizeRun(runId);
     };
     const deadline = setTimeout(() => {
       fail("Generation exceeded its 10-minute limit.");
       terminate(child);
-    }, 600_000);
+    }, 600_000).unref();
     let settlement;
     child.stderr.resume(); // Do not relay provider stderr to the browser.
     child.stdin.on("error", () => fail("Native generation connection closed unexpectedly."));
-    child.on("error", () => fail("Could not launch the native generation process."));
+    child.on("error", () => {
+      run.childProcess = null;
+      fail("Could not launch the native generation process.");
+    });
     child.on("close", (code) => {
       clearTimeout(deadline);
       run.childProcess = null;
-      if (run.meta.status !== "running") return;
+      if (run.meta.status !== "running") {
+        this.finalizeRun(runId);
+        return;
+      }
       if (!settlement || code !== 0) return fail("Native generation exited before completing the job.");
       if (!settlement.aborted) {
         try { nativeArtifact(this.readArtifact(runId), domain); }
@@ -793,9 +942,13 @@ export class GenerationAdapter {
         ? event.entry
         : null;
 
-    if (customEntry && customEntry.customType === "reading-completion") {
+    if (customEntry && (customEntry.customType === "reading-completion" || customEntry.customType === "grammar-completion")) {
       run.settleGate = customEntry.details;
-      this.setMilestone(run, "COMPLETION_GATE", "completed", customEntry.content);
+      const isGrammarGate = customEntry.customType === "grammar-completion";
+      const gateStatus = isGrammarGate
+        ? (customEntry.details?.status === "PASS" ? "completed" : "failed")
+        : "completed";
+      this.setMilestone(run, "COMPLETION_GATE", gateStatus, customEntry.content);
       run.message = "Completion gate evaluated: " + (customEntry.content || "Ready");
       this.addLog(run, "gate", `Authoritative completion gate: ${customEntry.content || "Ready"}`, "completion-gate");
       this.broadcast(run);
@@ -864,6 +1017,7 @@ export class GenerationAdapter {
       run.meta.stats.durationMs = Date.now() - run.startTime;
       this.broadcast(run);
       this.persistMeta(run.meta.id);
+      this.finalizeRun(run.meta.id);
     }
   }
 
@@ -929,6 +1083,7 @@ export class GenerationAdapter {
         run.meta.stats.durationMs = Date.now() - run.startTime;
         this.broadcast(run);
         this.persistMeta(runId);
+        this.finalizeRun(runId);
       }
     }, 250);
   }

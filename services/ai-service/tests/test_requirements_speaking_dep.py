@@ -13,6 +13,7 @@ def test_requirements_excludes_gemini_after_groq_migration():
 
 def test_roleplay_chat_uses_groq_and_falls_back_cleanly(monkeypatch):
     import asyncio
+    import pytest
     from app.schemas import RoleplayScenario
     from app.services import llm_service, roleplay_chat_service
 
@@ -53,5 +54,5 @@ def test_roleplay_chat_uses_groq_and_falls_back_cleanly(monkeypatch):
         raise RuntimeError("Groq unavailable")
 
     monkeypatch.setattr(llm_service, "generate", failing_generate)
-    fallback = asyncio.run(roleplay_chat_service.generate_agent_reply(scenario, [], "Hello"))
-    assert "room type" in fallback.agent_reply
+    with pytest.raises(RuntimeError, match="unavailable"):
+        asyncio.run(roleplay_chat_service.generate_agent_reply(scenario, [], "Hello"))

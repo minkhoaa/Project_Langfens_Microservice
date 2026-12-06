@@ -1,3 +1,4 @@
+import asyncio
 import hashlib
 import json
 import logging
@@ -61,7 +62,9 @@ def invalidate_prefix(prefix: str) -> None:
 
 
 def _cache_key(prefix: str, query_vector: list[float], top_k: int, filters: dict) -> str:
-    raw = json.dumps({"q": query_vector[:32], "k": top_k, "f": filters}, sort_keys=True)
+    # Hash the full vector (e.g., 1024-dim bge-m3) so queries that share a prefix
+    # never collide in Redis.
+    raw = json.dumps({"q": query_vector, "k": top_k, "f": filters}, sort_keys=True)
     digest = hashlib.sha256(raw.encode()).hexdigest()[:16]
     return f"{prefix}:{digest}"
 
@@ -93,3 +96,26 @@ def set_cached(
         client.setex(key, ttl_seconds, data)
     except Exception as e:
         logger.warning("Failed to cache: %s", e)
+
+
+async def async_versioned_prefix(prefix: str) -> str | None:
+    return await asyncio.to_thread(versioned_prefix, prefix)
+
+
+async def async_invalidate_prefix(prefix: str) -> None:
+    await asyncio.to_thread(invalidate_prefix, prefix)
+
+
+async def async_get_cached(prefix: str, query_vector: list[float], top_k: int, filters: dict) -> str | None:
+    return await asyncio.to_thread(get_cached, prefix, query_vector, top_k, filters)
+
+
+async def async_set_cached(
+    prefix: str,
+    query_vector: list[float],
+    top_k: int,
+    filters: dict,
+    data: str,
+    ttl_seconds: int = 3600,
+) -> None:
+    await asyncio.to_thread(set_cached, prefix, query_vector, top_k, filters, data, ttl_seconds)

@@ -70,10 +70,38 @@ class Settings(BaseSettings):
     lora_top_p: float = 0.9
     lora_repetition_penalty: float = 1.1
 
-    # --- Local Pronunciation Scorer (Wav2Vec2 fine-tuned) ---
+    # --- Gateway Auth & Internal Services ---
+    gateway_internal_auth_secret: str = ""
+    require_gateway_auth: bool = False
+    speaking_service_url: str = "http://speaking-service:8080"
+    attempt_service_url: str = "http://attempt-service:8080"
+    writing_service_url: str = "http://writing-service:8080"
+    vocabulary_service_url: str = "http://vocabulary-service:8080"
+    dictionary_service_url: str = "http://dictionary-service:8080"
+    assistant_action_secret: str = ""
+
+    # --- Rate Limiting & Telemetry ---
+    rate_limit_enabled: bool = True
+    rate_limit_default_per_minute: int = 60
+    groq_cost_per_1k_input_tokens: float = 0.0001
+    groq_cost_per_1k_output_tokens: float = 0.0002
+
+    # --- Hybrid RAG & Reranker (1D) ---
+    essay_excerpt_limit: int = 2500
+    enable_bm25_hybrid: bool = True
+    reranker_model_path: str = ""
+
+    # --- Local Pronunciation Scorer & Fluency (1B) ---
     pronunciation_scorer_path: str = "/app/models/pronunciation-scorer-v2/best_checkpoint.pt"
     pronunciation_device: str = "cpu"
     ens3_model_dir: Path = Path("/app/models/koel-ens3")
+    enable_multi_accent_g2p: bool = False
+    enable_fluency_metrics: bool = True
+
+    # --- Voice Assistant STT/VAD/TTS (1C M2) ---
+    whisper_model_size: str = "base"
+    vad_model_path: str = ""
+    tts_model_path: str = ""
 
     class Config:
         # Resolve env_file in this order:

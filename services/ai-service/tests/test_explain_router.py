@@ -2,7 +2,15 @@ from unittest.mock import AsyncMock, patch
 
 from fastapi.testclient import TestClient
 
+from app.config import settings
 from app.main import app
+
+
+def _gw_headers(user_id: str = "test-user") -> dict[str, str]:
+    return {
+        "X-Gateway-Internal-Secret": settings.gateway_internal_auth_secret or "test-secret",
+        "X-Authenticated-User-Id": user_id,
+    }
 
 
 def test_reading_explain_item_routes():
@@ -16,6 +24,7 @@ def test_reading_explain_item_routes():
         "user_answer": "A) 7am",
         "correct_answer": "B) 9am",
     }
+    assert client.post("/api/v1/reading/explain-item", json=payload).status_code == 401
     with patch(
         "app.services.reading_feedback_service.llm_service.generate",
         new=AsyncMock(return_value={
@@ -25,7 +34,7 @@ def test_reading_explain_item_routes():
             "suggestions": ["Re-read paragraph 1."],
         }),
     ):
-        resp = client.post("/api/v1/reading/explain-item", json=payload)
+        resp = client.post("/api/v1/reading/explain-item", json=payload, headers=_gw_headers())
     assert resp.status_code == 200, resp.text
     body = resp.json()
     assert body["domain"] == "reading"
@@ -61,7 +70,7 @@ def test_listening_explain_item_routes():
             "suggestions": ["Listen for numbers."],
         }),
     ):
-        resp = client.post("/api/v1/listening/explain-item", json=payload)
+        resp = client.post("/api/v1/listening/explain-item", json=payload, headers=_gw_headers())
     assert resp.status_code == 200, resp.text
     body = resp.json()
     assert body["domain"] == "listening"
@@ -74,4 +83,4 @@ def test_listening_explain_item_routes():
 
 def test_practice_stub_routes_removed():
     client = TestClient(app)
-    assert client.get("/api/practice/hello").status_code == 404
+    assert client.get("/api/practice/hello", headers=_gw_headers()).status_code == 404

@@ -32,12 +32,16 @@ public class PublicService(VocabularyDbContext context, IHttpContextAccessor? ht
             : FlashCardStatus.Published;
         q = q.Where(x => x.Status == effectiveStatus);
 
-        if (!string.IsNullOrWhiteSpace(category)) q = q.Where(x => x.Category == category);
+        if (!string.IsNullOrWhiteSpace(category))
+        {
+            var normalizedCategory = category.Trim().ToLower();
+            q = q.Where(x => x.Category != null && x.Category.ToLower() == normalizedCategory);
+        }
 
         var items = await q.OrderBy(x => x.Title)
             .Skip((page - 1) * size)
             .Take(size)
-            .Select(x => new DeckListItemDto(x.Id, x.Slug, x.Title, x.Category, x.Status))
+            .Select(x => new DeckListItemDto(x.Id, x.Slug, x.Title, x.Category, x.Status, x.DescriptionMd, x.Cards.Count))
             .ToListAsync(token);
         return Results.Ok(items);
     }

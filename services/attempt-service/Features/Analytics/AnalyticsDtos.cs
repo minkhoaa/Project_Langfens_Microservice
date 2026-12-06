@@ -1,3 +1,5 @@
+using System.Text.Json;
+
 namespace attempt_service.Features.Analytics;
 
 // Summary response
@@ -6,7 +8,10 @@ public record AnalyticsSummaryDto(
     int TotalStudyTimeMin,
     decimal AvgScore,
     int CurrentStreak,
-    Dictionary<string, int> TestsBySkill
+    Dictionary<string, int> TestsBySkill,
+    decimal? BestBand = null,
+    decimal? AverageBand = null,
+    string? BestBandSkill = null
 );
 
 // Score trend response
@@ -23,7 +28,8 @@ public record QuestionTypeAccuracyDto(
     string Type,
     double Accuracy,
     int TotalQuestions,
-    int CorrectAnswers
+    int CorrectAnswers,
+    string? Skill = null
 );
 
 public record StrengthsWeaknessesDto(
@@ -38,7 +44,9 @@ public record RecentActivityDto(
     string? ExamTitle,
     decimal? Score,
     DateTime Date,
-    int DurationMin
+    int DurationMin,
+    string? Skill = null,
+    string? ScorerProvenance = null
 );
 
 public record RecentActivitiesDto(List<RecentActivityDto> Activities);
@@ -56,7 +64,8 @@ public record WrongAnswerDto(
     string? Explanation,
     DateTime AttemptDate,
     Guid ExamId,
-    Guid AttemptId
+    Guid AttemptId,
+    JsonElement? RagFeedbackJson = null
 );
 
 public record WrongAnswersResultDto(
@@ -68,6 +77,14 @@ public record WrongAnswersResultDto(
 );
 
 // Band prediction
+public record SkillProvenanceDto(
+    string Skill,
+    decimal? Band,
+    double EwmaMastery,
+    double WeightedSamples,
+    string? ScorerProvenance
+);
+
 public record PredictedBandDto(
     decimal OverallBand,
     string Confidence,
@@ -76,6 +93,8 @@ public record PredictedBandDto(
     decimal? WritingBand,
     decimal? SpeakingBand,
     int SampleSize,
-    DateTime? LatestAttemptDate
+    DateTime? LatestAttemptDate,
+    string? ScorerProvenance = null,
+    List<SkillProvenanceDto>? SkillProvenance = null
 );
 

@@ -119,11 +119,12 @@ async def test_evaluation_keeps_partial_explanations_and_detection_failures_sepa
         }
 
     async def search(*, collection, query, top_k, filters):
-        if query == "new":
+        if "Error: new" in query or query == "new":
             raise ConnectionError("fixture: KB unavailable")
         return [SearchResult(
             id="grammar-sv-fixture", text="A third-person singular subject takes walks.",
-            score=0.95 if query == "walk" else 0.05, metadata={"category": "subject-verb"},
+            score=0.95 if ("Error: walk" in query or query == "walk") else 0.05,
+            metadata={"category": "subject-verb"},
         )]
 
     monkeypatch.setattr(grammar_service.llm_service, "generate", generate)

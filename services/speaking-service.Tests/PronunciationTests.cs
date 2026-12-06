@@ -136,9 +136,9 @@ public sealed class PronunciationTests
         await using var db = Database(); var row = Row(); db.Add(row); await db.SaveChangesAsync();
         var worker = Worker(); var asr = Transcriber();
         worker.Setup(w => w.AnalyzeAsync(It.IsAny<Stream>(), row.Mode, row.Reference, row.AudioSha256,
-            It.IsAny<PronunciationTranscript>(), It.IsAny<CancellationToken>()))
+            It.IsAny<PronunciationTranscript>(), It.IsAny<string>(), It.IsAny<CancellationToken>()))
             .ReturnsAsync(JsonSerializer.Deserialize<JsonElement>("{\"status\":\"partial\",\"issues\":[{\"kind\":\"phone_omission\"}]}"));
-        var consumer = new PronunciationConsumer(db, Store().Object, asr.Object, worker.Object, new Clock(), NullLogger<PronunciationConsumer>.Instance);
+        var consumer = new PronunciationConsumer(db, Store().Object, asr.Object, worker.Object, new Clock(), new Mock<IPublishEndpoint>().Object, NullLogger<PronunciationConsumer>.Instance);
         await consumer.Consume(Message(row.Id)); await consumer.Consume(Message(row.Id));
         Assert.Equal("partial", row.Status); Assert.Contains("phone_omission", row.ResultJson);
         asr.Verify(a => a.TranscribeAsync(It.IsAny<Stream>(), It.IsAny<CancellationToken>()), Times.Once);
@@ -149,7 +149,7 @@ public sealed class PronunciationTests
     {
         await using var db = Database(); var row = Row(); db.Add(row); await db.SaveChangesAsync(); var asr = Transcriber();
         asr.Setup(a => a.TranscribeAsync(It.IsAny<Stream>(), It.IsAny<CancellationToken>())).ThrowsAsync(new Exception("private error"));
-        await new PronunciationConsumer(db, Store().Object, asr.Object, Worker().Object, new Clock(), NullLogger<PronunciationConsumer>.Instance).Consume(Message(row.Id));
+        await new PronunciationConsumer(db, Store().Object, asr.Object, Worker().Object, new Clock(), new Mock<IPublishEndpoint>().Object, NullLogger<PronunciationConsumer>.Instance).Consume(Message(row.Id));
         Assert.Equal("failed", row.Status); Assert.Null(row.ResultJson); Assert.DoesNotContain("private error", row.Error);
     }
 
@@ -159,9 +159,9 @@ public sealed class PronunciationTests
         await using var db = Database(); var row = Row(); db.Add(row); await db.SaveChangesAsync();
         var worker = Worker();
         worker.Setup(w => w.AnalyzeAsync(It.IsAny<Stream>(), It.IsAny<string>(), It.IsAny<string>(), It.IsAny<string>(),
-            It.IsAny<PronunciationTranscript>(), It.IsAny<CancellationToken>()))
+            It.IsAny<PronunciationTranscript>(), It.IsAny<string>(), It.IsAny<CancellationToken>()))
             .ThrowsAsync(SpeakingPipelineException.InvalidAudio("rejected"));
-        await new PronunciationConsumer(db, Store().Object, Transcriber().Object, worker.Object, new Clock(), NullLogger<PronunciationConsumer>.Instance).Consume(Message(row.Id));
+        await new PronunciationConsumer(db, Store().Object, Transcriber().Object, worker.Object, new Clock(), new Mock<IPublishEndpoint>().Object, NullLogger<PronunciationConsumer>.Instance).Consume(Message(row.Id));
         Assert.Equal("failed", row.Status);
         Assert.Contains("could not be analyzed reliably", row.Error);
         Assert.DoesNotContain("timed out", row.Error);
@@ -173,12 +173,12 @@ public sealed class PronunciationTests
         var options = new DbContextOptionsBuilder<SpeakingDbContext>().UseInMemoryDatabase(Guid.NewGuid().ToString()).Options;
         await using var db = Database(options); var row = Row(); db.Add(row); await db.SaveChangesAsync(); var worker = Worker();
         worker.Setup(w => w.AnalyzeAsync(It.IsAny<Stream>(), It.IsAny<string>(), It.IsAny<string>(), It.IsAny<string>(),
-            It.IsAny<PronunciationTranscript>(), It.IsAny<CancellationToken>())).Returns(async () =>
+            It.IsAny<PronunciationTranscript>(), It.IsAny<string>(), It.IsAny<CancellationToken>())).Returns(async () =>
             {
                 await using var other = Database(options); other.Remove((await other.PronunciationAnalyses.FindAsync(row.Id))!); await other.SaveChangesAsync();
                 return JsonSerializer.Deserialize<JsonElement>("{\"status\":\"completed\"}");
             });
-        await new PronunciationConsumer(db, Store().Object, Transcriber().Object, worker.Object, new Clock(), NullLogger<PronunciationConsumer>.Instance).Consume(Message(row.Id));
+        await new PronunciationConsumer(db, Store().Object, Transcriber().Object, worker.Object, new Clock(), new Mock<IPublishEndpoint>().Object, NullLogger<PronunciationConsumer>.Instance).Consume(Message(row.Id));
         Assert.Empty(db.PronunciationAnalyses);
     }
 
@@ -276,7 +276,7 @@ public sealed class PronunciationTests
         builder.Services.AddSingleton<TimeProvider>(new Clock()); builder.Services.AddSingleton(Store().Object);
         var worker = Worker();
         worker.Setup(w => w.AnalyzeAsync(It.IsAny<Stream>(), It.IsAny<string>(), It.IsAny<string>(), It.IsAny<string>(),
-            It.IsAny<PronunciationTranscript>(), It.IsAny<CancellationToken>())).ReturnsAsync(JsonSerializer.Deserialize<JsonElement>("{\"status\":\"partial\",\"issues\":[]}"));
+            It.IsAny<PronunciationTranscript>(), It.IsAny<string>(), It.IsAny<CancellationToken>())).ReturnsAsync(JsonSerializer.Deserialize<JsonElement>("{\"status\":\"partial\",\"issues\":[]}"));
         builder.Services.AddSingleton(worker.Object); builder.Services.AddSingleton(Transcriber().Object);
         builder.Services.AddMassTransit(config =>
         {

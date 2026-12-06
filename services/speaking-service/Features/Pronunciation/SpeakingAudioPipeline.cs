@@ -39,18 +39,23 @@ public sealed class SpeakingAudioPipeline(SpeakingDbContext db, IPronunciationAu
     IPronunciationTranscriber transcriber, IPronunciationWorkerClient worker, ISpeakingGrader grader,
     TimeProvider clock, ILogger<SpeakingAudioPipeline> logger)
 {
+    public Task<SpeakingAudioResult> RunAsync(IFormFile audio, Guid userId, string mode, string reference,
+        string? task, CancellationToken ct) =>
+        RunAsync(audio, userId, mode, reference, task, "us", ct);
+
     public async Task<SpeakingAudioResult> RunAsync(IFormFile audio, Guid userId, string mode, string reference,
-        string? task, CancellationToken ct)
+        string? task, string accent, CancellationToken ct)
     {
         if (userId == Guid.Empty) throw new SpeakingPipelineException(401, "invalid_user", "A user identity is required.");
         if (audio.Length > AudioNormalizer.MaxBytes) throw SpeakingPipelineException.AudioTooLarge();
         if (audio.Length == 0) throw SpeakingPipelineException.InvalidAudio("Provide an audio recording.");
         if (!worker.IsConfigured) throw SpeakingPipelineException.PronunciationUnavailable();
 
+        var normAccent = string.IsNullOrWhiteSpace(accent) ? "us" : accent.Trim().ToLowerInvariant();
         var now = clock.GetUtcNow();
         var row = new PronunciationAnalysis
         {
-            UserId = userId, RequestId = Guid.NewGuid(), Mode = mode, Reference = reference,
+            UserId = userId, RequestId = Guid.NewGuid(), Mode = mode, Accent = normAccent, Reference = reference,
             CreatedAt = now, Deadline = now.AddMinutes(10), ExpiresAt = now.AddHours(24),
         };
         try
@@ -58,11 +63,13 @@ public sealed class SpeakingAudioPipeline(SpeakingDbContext db, IPronunciationAu
             var stored = await store.SaveAsync(row.Id, audio, ct);
             row.AudioSha256 = stored.AudioSha256;
             row.OriginalSha256 = stored.OriginalSha256;
+            if (stored.AudioQuality is not null)
+                row.AudioQualityJson = JsonSerializer.Serialize(stored.AudioQuality);
         }
         catch (InvalidDataException ex)
         {
             logger.LogWarning(ex, "Invalid audio recording rejected during normalization");
-            throw SpeakingPipelineException.InvalidAudio("Invalid or unsupported audio recording.", ex);
+            throw SpeakingPipelineException.InvalidAudio(ex.Message, ex);
         }
         catch (OperationCanceledException ex) when (!ct.IsCancellationRequested)
         { throw SpeakingPipelineException.InvalidAudio("Audio decoding exceeded its time limit.", ex); }
@@ -83,6 +90,7 @@ public sealed class SpeakingAudioPipeline(SpeakingDbContext db, IPronunciationAu
                 await using (var recording = store.Open(row.Id))
                 {
                     try { timed = await transcriber.TranscribeAsync(recording, deadline.Token); }
+                    catch (SpeakingPipelineException) { throw; }
                     catch (InvalidDataException ex)
                     {
                         logger.LogWarning(ex, "Invalid audio recording rejected during transcription");
@@ -92,7 +100,7 @@ public sealed class SpeakingAudioPipeline(SpeakingDbContext db, IPronunciationAu
                 transcript = timed.Text;
 
                 await using var normalized = store.Open(row.Id);
-                report = await worker.AnalyzeAsync(normalized, mode, reference, row.AudioSha256, timed, deadline.Token);
+                report = await worker.AnalyzeAsync(normalized, mode, reference, row.AudioSha256, timed, normAccent, deadline.Token);
                 row.ResultJson = report.GetRawText();
                 row.Status = report.GetProperty("status").GetString()!;
                 EnsureCoverage(report, row.Status);
@@ -110,6 +118,11 @@ public sealed class SpeakingAudioPipeline(SpeakingDbContext db, IPronunciationAu
                     row.Id, failure.Code, failure.InnerException?.GetType().Name);
             }
             db.PronunciationAnalyses.Add(row);
+            if (failure is null && row.Status is "completed" or "partial")
+            {
+                db.PronunciationDiagnosticSummaries.Add(
+                    PronunciationConsumer.BuildDiagnosticSummary(userId, row.Id, null, mode, normAccent, row.Status, report, clock.GetUtcNow()));
+            }
             await db.SaveChangesAsync(ct);
             retained = true;
             if (failure is not null) throw failure.WithAnalysisId(row.Id);

@@ -811,6 +811,177 @@ export function createSourceRetrievalTools(): ToolDefinition<TSchema, SourceRetr
   return [tool];
 }
 
+const ACADEMIC_ALLOWED_HOSTS: Record<'openalex' | 'crossref' | 'wikipedia', string> = {
+  openalex: 'api.openalex.org',
+  crossref: 'api.crossref.org',
+  wikipedia: 'en.wikipedia.org',
+};
+
+function reconstructOpenAlexAbstract(invertedIndex: Record<string, number[]> | null | undefined): string {
+  if (!invertedIndex || typeof invertedIndex !== 'object') return '';
+  const tokens: Array<[number, string]> = [];
+  for (const [word, positions] of Object.entries(invertedIndex)) {
+    if (!Array.isArray(positions)) continue;
+    for (const pos of positions) {
+      if (Number.isInteger(pos) && pos >= 0) tokens.push([pos, word]);
+    }
+  }
+  tokens.sort((a, b) => a[0] - b[0]);
+  return tokens.map((t) => t[1]).join(' ');
+}
+
+export async function retrieveAcademicProvider(
+  provider: 'openalex' | 'crossref' | 'wikipedia',
+  query: string,
+  options: Omit<RetrieveSourceOptions, 'query' | 'url' | 'doi'> = {}
+): Promise<SourceRetrievalResult> {
+  const cleanQuery = String(query || '').trim();
+  const now = new Date().toISOString();
+  const isOffline = process.env.GENERATION_HARNESS_OFFLINE === '1' || process.env.OFFLINE === '1';
+  if (!cleanQuery) {
+    return {
+      sourceId: `${provider}-invalid`,
+      title: '',
+      publisher: provider,
+      url: null,
+      doi: null,
+      retrievedAt: now,
+      excerpt: '',
+      citation: '',
+      contentHash: '',
+      status: 'FAILED',
+      error: 'EMPTY_QUERY',
+      provenance: { mode: 'search', environment: isOffline ? 'offline-fixture' : 'live-network', query: cleanQuery },
+    };
+  }
+
+  if (isOffline && !options.fetchFn && !options.requestFn) {
+    return retrieveSource({ ...options, query: cleanQuery });
+  }
+
+  const host = ACADEMIC_ALLOWED_HOSTS[provider];
+  const encoded = encodeURIComponent(cleanQuery);
+  const url =
+    provider === 'openalex'
+      ? `https://api.openalex.org/works?search=${encoded}&per-page=1`
+      : provider === 'crossref'
+        ? `https://api.crossref.org/works?query=${encoded}&rows=1`
+        : `https://en.wikipedia.org/api/rest_v1/page/summary/${encoded.replace(/%20/g, '_')}`;
+
+  const envAllowed = (process.env.READING_SOURCE_ALLOWED_HOSTS ?? '')
+    .split(',')
+    .map((h) => h.trim().toLowerCase())
+    .filter(Boolean);
+  const allowedHosts = options.allowedHosts ?? (envAllowed.length ? envAllowed : []);
+  if (!options.fetchFn && !allowedHosts.includes(host)) {
+    return {
+      sourceId: `${provider}-blocked`,
+      title: '',
+      publisher: host,
+      url,
+      doi: null,
+      retrievedAt: now,
+      excerpt: '',
+      citation: '',
+      contentHash: '',
+      status: 'UNVERIFIED',
+      error: `SOURCE_HOST_NOT_AUTHORIZED: add '${host}' to READING_SOURCE_ALLOWED_HOSTS for live ${provider} lookup.`,
+      provenance: { mode: 'search', environment: 'live-network', query: cleanQuery },
+    };
+  }
+
+  const fetched = await safeFetch(url, { ...options, allowedHosts: [host] });
+  if (!fetched.ok || !fetched.content) {
+    return {
+      sourceId: `${provider}-failed`,
+      title: '',
+      publisher: host,
+      url,
+      doi: null,
+      retrievedAt: now,
+      excerpt: '',
+      citation: '',
+      contentHash: '',
+      status: 'FAILED',
+      error: fetched.error ?? 'NETWORK_RETRIEVAL_FAILED',
+      provenance: { mode: 'search', environment: options.fetchFn || options.requestFn ? 'injected-mock' : 'live-network', query: cleanQuery },
+    };
+  }
+
+  try {
+    const data = JSON.parse(fetched.content) as Record<string, any>;
+    let title = cleanQuery;
+    let publisher = host;
+    let doi: string | null = null;
+    let excerpt = '';
+    let itemUrl: string | null = url;
+
+    if (provider === 'openalex') {
+      const work = data.results?.[0];
+      if (!work) throw new Error('NO_OPENALEX_RESULTS');
+      title = String(work.title || cleanQuery);
+      publisher = String(work.primary_location?.source?.display_name || 'OpenAlex');
+      doi = work.doi ? String(work.doi).replace(/^https?:\/\/doi\.org\//i, '') : null;
+      itemUrl = work.id ? String(work.id) : url;
+      excerpt = reconstructOpenAlexAbstract(work.abstract_inverted_index) || title;
+    } else if (provider === 'crossref') {
+      const item = data.message?.items?.[0];
+      if (!item) throw new Error('NO_CROSSREF_RESULTS');
+      title = Array.isArray(item.title) ? String(item.title[0] || cleanQuery) : String(item.title || cleanQuery);
+      publisher = String(item.publisher || 'Crossref');
+      doi = item.DOI ? String(item.DOI) : null;
+      itemUrl = item.URL ? String(item.URL) : url;
+      excerpt = String(item.abstract || title).replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim();
+    } else {
+      title = String(data.title || cleanQuery);
+      publisher = 'Wikipedia';
+      itemUrl = data.content_urls?.desktop?.page ? String(data.content_urls.desktop.page) : url;
+      excerpt = String(data.extract || '');
+    }
+
+    const sanitizedExcerpt = sanitizeContent(excerpt, options.maxExcerptLength ?? MAX_EXCERPT_LENGTH);
+    return {
+      sourceId: `${provider}-${computeContentHash(title).slice(0, 12)}`,
+      title,
+      publisher,
+      url: itemUrl,
+      doi,
+      retrievedAt: now,
+      excerpt: sanitizedExcerpt,
+      citation: buildCitation({ title, publisher, doi, url: itemUrl }),
+      contentHash: computeContentHash(fetched.content),
+      status: sanitizedExcerpt ? 'VERIFIED' : 'UNVERIFIED',
+      provenance: {
+        mode: 'search',
+        environment: options.fetchFn || options.requestFn ? 'injected-mock' : 'live-network',
+        query: cleanQuery,
+      },
+    };
+  } catch (err) {
+    return {
+      sourceId: `${provider}-parse-error`,
+      title: '',
+      publisher: host,
+      url,
+      doi: null,
+      retrievedAt: now,
+      excerpt: '',
+      citation: '',
+      contentHash: '',
+      status: 'UNVERIFIED',
+      error: (err as Error).message,
+      provenance: { mode: 'search', environment: options.fetchFn || options.requestFn ? 'injected-mock' : 'live-network', query: cleanQuery },
+    };
+  }
+}
+
+export const retrieveOpenAlex = (query: string, opts?: Omit<RetrieveSourceOptions, 'query' | 'url' | 'doi'>) =>
+  retrieveAcademicProvider('openalex', query, opts);
+export const retrieveCrossref = (query: string, opts?: Omit<RetrieveSourceOptions, 'query' | 'url' | 'doi'>) =>
+  retrieveAcademicProvider('crossref', query, opts);
+export const retrieveWikipedia = (query: string, opts?: Omit<RetrieveSourceOptions, 'query' | 'url' | 'doi'>) =>
+  retrieveAcademicProvider('wikipedia', query, opts);
+
 /**
  * Extension entrypoint for Reading subagent child sessions.
  */

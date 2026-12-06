@@ -1,5 +1,6 @@
 using System.Security.Claims;
 using Microsoft.EntityFrameworkCore;
+using Npgsql;
 using Shared.ExamDto.Contracts;
 using Shared.ExamDto.Contracts.Deck;
 using Shared.ExamDto.Contracts.FlashCard;
@@ -32,18 +33,29 @@ public class AdminService(VocabularyDbContext context, ILogger<AdminService> log
             return Results.StatusCode(StatusCodes.Status403Forbidden);
 
         var slug = SlugHelper.ToSlug(dto.Slug);
+        var now = DateTime.UtcNow;
         var newDeck = new Deck
         {
+            Id = Guid.NewGuid(),
             Slug = slug,
             Category = dto.Category,
             DescriptionMd = dto.DescriptionMd,
             Title = dto.Title,
             UserId = ownerId,
             Status = DeckStatus.Draft,
-            CreatedAt = DateTime.UtcNow,
-            UpdatedAt = DateTime.UtcNow
+            CreatedAt = now,
+            UpdatedAt = now
         };
         context.Decks.Add(newDeck);
+        context.UserDecks.Add(new UserDeck
+        {
+            Id = Guid.NewGuid(),
+            UserId = ownerId,
+            DeckId = newDeck.Id,
+            Deck = newDeck,
+            Status = UserDeckStatus.Active,
+            SubscribeAt = now
+        });
         await context.SaveChangesAsync(token);
         return Results.Ok(new ApiResultDto(true,
             "Created successfully", new DeckCreatedDto(newDeck.Id, newDeck.Slug)));
@@ -136,21 +148,11 @@ public class AdminService(VocabularyDbContext context, ILogger<AdminService> log
         if (!user.IsOwnerOrAdmin(deck.UserId))
             return Results.StatusCode(StatusCodes.Status403Forbidden);
 
-        var nextIdx = await context.Cards.AsNoTracking()
-            .Where(x => x.DeckId == deckId)
-            .Select(x => (int?)x.Idx)
-            .MaxAsync(token) + 1 ?? 1;
-        var newCard = new Card
-        {
-            DeckId = deckId,
-            FrontMd = request.FrontMd,
-            BackMd = request.BackMd,
-            Idx = nextIdx,
-            HintMd = request.HintMd ?? string.Empty
-        };
-        context.Cards.Add(newCard);
-        await context.SaveChangesAsync(token);
-        return Results.Ok(new ApiResultDto(true, "Created successfully", newCard));
+        var inserted = await InsertCardsAsync(
+            deckId,
+            [(request.FrontMd, request.BackMd, request.HintMd)],
+            token);
+        return Results.Ok(new ApiResultDto(true, "Created successfully", inserted[0]));
     }
 
     public async Task<IResult> CreateBulkCards(Guid deckId, CreateBulkCardsRequest request, ClaimsPrincipal user, CancellationToken token)
@@ -166,26 +168,78 @@ public class AdminService(VocabularyDbContext context, ILogger<AdminService> log
         if (request.Cards == null || request.Cards.Count == 0)
             return Results.BadRequest("No cards provided");
 
-        var nextIdx = await context.Cards.AsNoTracking()
-            .Where(x => x.DeckId == deckId)
-            .Select(x => (int?)x.Idx)
-            .MaxAsync(token) + 1 ?? 1;
-
-        var newCards = request.Cards.Select((card, i) => new Card
-        {
-            DeckId = deckId,
-            FrontMd = card.FrontMd,
-            BackMd = card.BackMd,
-            Idx = nextIdx + i,
-            HintMd = card.HintMd ?? string.Empty
-        }).ToList();
-
-        context.Cards.AddRange(newCards);
-        await context.SaveChangesAsync(token);
+        var items = request.Cards
+            .Select(c => (c.FrontMd, c.BackMd, (string?)c.HintMd))
+            .ToList();
+        var newCards = await InsertCardsAsync(deckId, items, token);
 
         return Results.Ok(new ApiResultDto(true, $"Created {newCards.Count} cards successfully",
             new { count = newCards.Count, ids = newCards.Select(c => c.Id) }));
     }
+
+    private async Task<List<Card>> InsertCardsAsync(
+        Guid deckId,
+        IReadOnlyList<(string FrontMd, string BackMd, string? HintMd)> cards,
+        CancellationToken token)
+    {
+        const int maxAttempts = 5;
+        var lockKey = BitConverter.ToInt64(deckId.ToByteArray(), 0);
+
+        for (var attempt = 1; ; attempt++)
+        {
+            var isRelational = context.Database.IsRelational();
+            await using var tx = isRelational
+                ? await context.Database.BeginTransactionAsync(token)
+                : null;
+
+            List<Card> staged = [];
+            try
+            {
+                if (isRelational)
+                {
+                    await context.Database.ExecuteSqlInterpolatedAsync(
+                        $"SELECT pg_advisory_xact_lock({lockKey})", token);
+                }
+
+                var nextIdx = await context.Cards.AsNoTracking()
+                    .Where(x => x.DeckId == deckId)
+                    .Select(x => (int?)x.Idx)
+                    .MaxAsync(token) + 1 ?? 1;
+
+                staged = cards.Select((card, i) => new Card
+                {
+                    DeckId = deckId,
+                    FrontMd = card.FrontMd,
+                    BackMd = card.BackMd,
+                    Idx = nextIdx + i,
+                    HintMd = card.HintMd ?? string.Empty
+                }).ToList();
+
+                context.Cards.AddRange(staged);
+                await context.SaveChangesAsync(token);
+
+                if (tx is not null)
+                    await tx.CommitAsync(token);
+
+                return staged;
+            }
+            catch (DbUpdateException ex) when (attempt < maxAttempts && IsUniqueViolation(ex))
+            {
+                foreach (var card in staged)
+                    context.Entry(card).State = EntityState.Detached;
+
+                if (tx is not null)
+                    await tx.RollbackAsync(token);
+
+                logger.LogWarning(ex,
+                    "Concurrent card index collision for deck {DeckId} on attempt {Attempt}; retrying",
+                    deckId, attempt);
+            }
+        }
+    }
+
+    private static bool IsUniqueViolation(DbUpdateException ex)
+        => ex.InnerException is PostgresException pg && pg.SqlState == PostgresErrorCodes.UniqueViolation;
 
     public async Task<IResult> UpdateCards(Guid cardId, UpdateCardRequest request, ClaimsPrincipal user, CancellationToken token)
     {

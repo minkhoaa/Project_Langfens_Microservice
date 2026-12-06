@@ -81,7 +81,8 @@ def test_production_requires_gateway_but_direct_dev_can_claim_nonblank_identity(
     monkeypatch.delenv("REQUIRE_GATEWAY_AUTH")
     monkeypatch.setenv("ENVIRONMENT", "Production")
     assert client.post(f"{PREFIX}/start", json={**START, "user_id": "dev"}).status_code == 401
-    monkeypatch.delenv("ENVIRONMENT")
+    monkeypatch.setenv("ENVIRONMENT", "development")
+    monkeypatch.setattr("app.config.settings.require_gateway_auth", False)
     assert client.post(f"{PREFIX}/start", json={**START, "user_id": " "}).status_code == 422
     assert client.post(f"{PREFIX}/start", json={**START, "user_id": "dev"}).json()["user_id"] == "dev"
 

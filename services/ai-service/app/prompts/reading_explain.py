@@ -39,15 +39,21 @@ def build_reading_prompt(
     options: list[str],
     user_answer: str,
     correct_answer: str,
+    corpus_hints: str | None = None,
 ) -> str:
     branch = QUESTION_TYPE_BRANCHES.get(question_type, QUESTION_TYPE_BRANCHES["MCQ"])
     options_block = "\n".join(options) if options else "(no options)"
+    corpus_block = (
+        f"\nSTRATEGY HINTS (from curated reading guides):\n{corpus_hints}\n"
+        if corpus_hints
+        else ""
+    )
     return f"""You are an IELTS Reading examiner explaining a single item to a learner.
 
 ITEM TYPE: {question_type}
 PASSAGE:
 {passage}
-
+{corpus_block}
 QUESTION:
 {question}
 

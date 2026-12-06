@@ -107,7 +107,7 @@ def test_cli_defaults_offline_and_exports_production_grading(corpus, tmp_path):
 
     result = json.loads((out_dir / "writing_eval_results.json").read_text(encoding="utf-8"))
     assert result["mode"] == "mock"
-    assert result["anti_leakage"]["golden_checked"] == 20
+    assert result["anti_leakage"]["golden_checked"] == 35
     assert result["metrics"]["completed"] == result["metrics"]["attempted"] == 1
     essay, = result["results"]
     # The model fixture overestimates TA and reports a 9 overall; the actual
@@ -119,25 +119,26 @@ def test_cli_defaults_offline_and_exports_production_grading(corpus, tmp_path):
     assert "notice board" in evidence["harbour-reference"]["text"]
     assert evidence["fixture-kb-rule"]["source"] == "grammar_knowledge"
     assert [criterion["evidence_ids"] for criterion in essay["criteria"]] == [
-        ["harbour-reference"],
-        ["harbour-reference"],
-        ["harbour-reference"],
-        ["harbour-reference", "fixture-kb-rule"],
+        [],
+        [],
+        [],
+        [],
     ]
-    assert result["metrics"]["citations"]["retrieved_resolved"] == 5
-    assert result["metrics"]["citations"]["total"] == 5
+    assert result["metrics"]["citations"]["retrieved_resolved"] == 0
+    assert result["metrics"]["citations"]["total"] == 0
 
     markdown = (out_dir / "WRITING_EVAL_REPORT.md").read_text(encoding="utf-8")
     assert "not evidence of grading quality" in markdown
-    assert "5/5" in markdown
+    assert "0/0" in markdown
     assert "1/1" in markdown
 
     with (out_dir / "writing_human_review.csv").open(encoding="utf-8", newline="") as stream:
         review, = csv.DictReader(stream)
     assert review["essay_id"] == "band6_education_01"
-    assert review["predicted_ta"] == "7.5"
+    assert "predicted_ta" not in review and "reference_overall" not in review
     assert review["essay_text"] == GOLDEN_DATASET[0].essay_text
     assert "fixture-kb-rule" in review["evidence"]
+    assert review["holistic_band"] == review["citation_faithfulness_1_to_5"] == ""
     assert review["correctness_1_to_5"] == review["clarity_1_to_5"] == review["usefulness_1_to_5"] == ""
 
 
@@ -179,7 +180,8 @@ def test_live_option_records_partial_failure_without_leaking_provider_details(co
 def test_limited_cli_rejects_a_normalized_prompt_from_the_twentieth_essay(field, label, corpus, tmp_path, capsys):
     from app.eval import eval_writing
 
-    prompt = label + GOLDEN_DATASET[-1].topic.partition(":")[2].upper().replace(" ", "\u2003").replace(".", "!")
+    twentieth = GOLDEN_DATASET[19]
+    prompt = label + twentieth.topic.partition(":")[2].upper().replace(" ", "\u2003").replace(".", "!")
     _write_jsonl(corpus, [_writing_record(
         "duplicated-prompt", "intro", "ta", "This unrelated passage does not appear in any golden essay.",
         **{field: prompt},
@@ -190,7 +192,7 @@ def test_limited_cli_rejects_a_normalized_prompt_from_the_twentieth_essay(field,
 
     assert exc.value.code != 0
     diagnostic = capsys.readouterr().err
-    assert GOLDEN_DATASET[-1].essay_id in diagnostic
+    assert twentieth.essay_id in diagnostic
     assert "duplicated-prompt" in diagnostic
     assert not (tmp_path / "reports").exists()
 

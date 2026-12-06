@@ -1,10 +1,13 @@
 using Shared.ExamDto.Contracts.Writing;
+using RagFeedbackEnvelope = Shared.PublicContracts.Contracts.Ai.RagFeedbackEnvelope;
 
 namespace writing_service.Contracts;
 
 public class WritingGradeResponse
 {
     public Guid SubmissionId { get; set; }
+    public Guid? ParentSubmissionId { get; set; }
+    public int RevisionNumber { get; set; } = 1;
 
     // Task info
     public string TaskText { get; set; } = string.Empty;
@@ -42,5 +45,14 @@ public class WritingGradeResponse
     // User-essay-specific grammar issues the LLM grader identified
     [System.Text.Json.Serialization.JsonPropertyName("grammarErrors")]
     public List<GrammarErrorDto> GrammarErrors { get; set; } = new();
+
+    [System.Text.Json.Serialization.JsonPropertyName("envelope")]
+    public RagFeedbackEnvelope? Envelope { get; set; }
+
+    [System.Text.Json.Serialization.JsonPropertyName("revisionDiff")]
+    public WritingRevisionDiffDto? RevisionDiff { get; set; }
+
+    [System.Text.Json.Serialization.JsonPropertyName("task1ArithmeticCheck")]
+    public Task1ArithmeticCheckDto? Task1ArithmeticCheck { get; set; }
 }
 

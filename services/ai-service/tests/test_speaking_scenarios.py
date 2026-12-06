@@ -90,6 +90,10 @@ def test_start_roleplay_session_returns_opening_prompt(tmp_path, monkeypatch):
             response = client.post(
                 "/api/v1/speaking/roleplay/start",
                 json={"user_id": "user-123", "scenario_slug": "hotel-check-in"},
+                headers={
+                    "X-Gateway-Internal-Secret": settings.gateway_internal_auth_secret or "test-secret",
+                    "X-Authenticated-User-Id": "user-123",
+                },
             )
     finally:
         settings.roleplay_scenarios_dir = original_dir
@@ -123,9 +127,14 @@ def test_turn_endpoint_appends_user_and_agent_turns(tmp_path, monkeypatch):
 
     try:
         with TestClient(app) as client:
+            headers = {
+                "X-Gateway-Internal-Secret": settings.gateway_internal_auth_secret or "test-secret",
+                "X-Authenticated-User-Id": "user-456",
+            }
             start_resp = client.post(
                 "/api/v1/speaking/roleplay/start",
                 json={"user_id": "user-456", "scenario_slug": "airport-help-desk"},
+                headers=headers,
             )
             session_id = start_resp.json()["session_id"]
 
@@ -136,6 +145,7 @@ def test_turn_endpoint_appends_user_and_agent_turns(tmp_path, monkeypatch):
                     "user_id": "user-456",
                     "utterance": "My luggage did not arrive on carousel 7.",
                 },
+                headers=headers,
             )
     finally:
         settings.roleplay_scenarios_dir = original_dir
@@ -163,9 +173,18 @@ def test_turn_endpoint_rejects_wrong_user(tmp_path, monkeypatch):
 
     try:
         with TestClient(app) as client:
+            owner_headers = {
+                "X-Gateway-Internal-Secret": settings.gateway_internal_auth_secret or "test-secret",
+                "X-Authenticated-User-Id": "owner",
+            }
+            intruder_headers = {
+                "X-Gateway-Internal-Secret": settings.gateway_internal_auth_secret or "test-secret",
+                "X-Authenticated-User-Id": "intruder",
+            }
             start_resp = client.post(
                 "/api/v1/speaking/roleplay/start",
                 json={"user_id": "owner", "scenario_slug": "restaurant-ordering"},
+                headers=owner_headers,
             )
             session_id = start_resp.json()["session_id"]
             turn_resp = client.post(
@@ -175,6 +194,7 @@ def test_turn_endpoint_rejects_wrong_user(tmp_path, monkeypatch):
                     "user_id": "intruder",
                     "utterance": "I want to order pasta.",
                 },
+                headers=intruder_headers,
             )
     finally:
         settings.roleplay_scenarios_dir = original_dir

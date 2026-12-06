@@ -1,7 +1,10 @@
 using System.Text.Json;
+using MassTransit;
 using Microsoft.EntityFrameworkCore;
 using Shared.ExamDto.Contracts;
 using Shared.ExamDto.Contracts.Speaking;
+using Shared.PublicContracts.Contracts.Taxonomy;
+using Shared.PublicContracts.Events;
 using speaking_service.Contracts;
 using speaking_service.Domains.Entities;
 using speaking_service.Features.Pronunciation;
@@ -24,7 +27,8 @@ public interface ISpeakingService
 }
 
 public class SpeakingService(SpeakingDbContext context, IUserContext user,
-    ISpeakingGrader grader, SpeakingAudioPipeline pipeline, TimeProvider clock) : ISpeakingService
+    ISpeakingGrader grader, SpeakingAudioPipeline pipeline, TimeProvider clock,
+    IPublishEndpoint? bus = null) : ISpeakingService
 {
     public async Task<IResult> SpeakingSubmit(SpeakingSubmitForm submitForm, CancellationToken token)
     {
@@ -32,7 +36,7 @@ public class SpeakingService(SpeakingDbContext context, IUserContext user,
         try
         {
             var result = await FinalizeAsync(submitForm.Speech, submitForm.ExamId, "free_speech", "",
-                submitForm.TimeSpentSeconds, grade: true, token);
+                submitForm.TimeSpentSeconds, grade: true, submitForm.Accent ?? "us", token);
             return Results.Ok(new ApiResultDto(true, "Submitted", new
             {
                 id = result.SubmissionId,
@@ -54,8 +58,12 @@ public class SpeakingService(SpeakingDbContext context, IUserContext user,
         }
     }
 
+    public Task<SpeakingFinalResult> FinalizeAsync(IFormFile audio, Guid? examId, string mode, string reference,
+        int? timeSpentSeconds, bool grade, CancellationToken token) =>
+        FinalizeAsync(audio, examId, mode, reference, timeSpentSeconds, grade, "us", token);
+
     public async Task<SpeakingFinalResult> FinalizeAsync(IFormFile audio, Guid? examId, string mode, string reference,
-        int? timeSpentSeconds, bool grade, CancellationToken token)
+        int? timeSpentSeconds, bool grade, string accent, CancellationToken token)
     {
         SpeakingExam? exam = null;
         if (examId.HasValue)
@@ -68,7 +76,7 @@ public class SpeakingService(SpeakingDbContext context, IUserContext user,
         if (task is null && grade)
             task = mode == "read_aloud" ? "Read the supplied reference aloud." : "Speak in English about a topic of your choice.";
 
-        var result = await pipeline.RunAsync(audio, user.UserId, mode, reference, task, token);
+        var result = await pipeline.RunAsync(audio, user.UserId, mode, reference, task, accent, token);
         Guid? submissionId = null;
         if (exam is not null)
         {
@@ -102,6 +110,28 @@ public class SpeakingService(SpeakingDbContext context, IUserContext user,
                 ModelProvider = result.Grade.ModelProvider,
             }, result.Grade.Compact);
             context.SpeakingEvaluations.Add(evaluation);
+
+            var summary = await context.PronunciationDiagnosticSummaries
+                .SingleOrDefaultAsync(s => s.AnalysisId == result.PronunciationAnalysisId, token);
+            if (summary is not null)
+                summary.SubmissionId = submission.Id;
+
+            if (bus is not null)
+            {
+                await bus.Publish(new LearningActivityCompletedEvent(
+                    Guid.NewGuid(),
+                    user.UserId,
+                    "SPEAKING",
+                    "SPEAKING_EXAM_SUBMISSION",
+                    submission.Id,
+                    score.OverallBand,
+                    9.0,
+                    EvidenceSource.LlmRubric,
+                    LangfensTaxonomy.RubricPrefix + "speaking",
+                    null,
+                    clock.GetUtcNow().UtcDateTime), token);
+            }
+
             await context.SaveChangesAsync(token);
             submissionId = submission.Id;
         }

@@ -1,12 +1,22 @@
+using System.Net;
+using System.Net.Http.Json;
+using System.Security.Claims;
 using System.Text.Json;
-using OpenAI.Chat;
+using Shared.Security.Claims;
 
 namespace vocabulary_service.Application;
 
 public interface IVocabularyExtractionService
 {
-    Task<List<ExtractedWordDto>> ExtractFromPassage(string passageText, int maxWords, CancellationToken token);
+    Task<AiExtractionResult> ExtractFromPassage(string passageText, int maxWords, CancellationToken token);
 }
+
+public record AiExtractionResult(
+    bool IsSuccess,
+    bool IsUnavailable,
+    List<ExtractedWordDto>? Data,
+    string? ErrorMessage
+);
 
 public class ExtractedWordDto
 {
@@ -18,108 +28,94 @@ public class ExtractedWordDto
     public string Example { get; set; } = "";
 }
 
-public class VocabularyExtractionService : IVocabularyExtractionService
+public class VocabularyExtractionService(
+    HttpClient httpClient,
+    ILogger<VocabularyExtractionService> logger,
+    IHttpContextAccessor? httpContextAccessor = null,
+    IConfiguration? configuration = null) : IVocabularyExtractionService
 {
-    private readonly ChatClient? _chatClient;
-    private readonly ILogger<VocabularyExtractionService> _logger;
-
-    public VocabularyExtractionService(ChatClient? chatClient, ILogger<VocabularyExtractionService> logger)
+    private static readonly JsonSerializerOptions JsonOptions = new()
     {
-        _chatClient = chatClient;
-        _logger = logger;
+        PropertyNameCaseInsensitive = true
+    };
+
+    private sealed class ExtractApiResponse
+    {
+        public List<ExtractedWordDto> Words { get; set; } = [];
     }
 
-    public async Task<List<ExtractedWordDto>> ExtractFromPassage(string passageText, int maxWords, CancellationToken token)
+    public async Task<AiExtractionResult> ExtractFromPassage(string passageText, int maxWords, CancellationToken token)
     {
         if (string.IsNullOrWhiteSpace(passageText))
-            return new List<ExtractedWordDto>();
+            return new AiExtractionResult(false, false, null, "passageText is required");
 
         maxWords = Math.Clamp(maxWords, 1, 30);
 
-        if (_chatClient is null)
-        {
-            _logger.LogWarning("ChatClient not available for vocabulary extraction");
-            return new List<ExtractedWordDto>();
-        }
-
-        var prompt = $@"
-Analyze this IELTS reading passage and extract the {maxWords} most important vocabulary words for IELTS learners.
-
-PASSAGE:
-{passageText}
-
-For each word, provide:
-- word: the vocabulary word
-- definition: brief English definition
-- definitionVi: Vietnamese meaning
-- ipa: IPA pronunciation
-- level: CEFR level (B1/B2/C1/C2)
-- example: the sentence from the passage containing this word
-
-Return a valid JSON array:
-[
-  {{
-    ""word"": ""example"",
-    ""definition"": ""English definition"",
-    ""definitionVi"": ""Vietnamese meaning"",
-    ""ipa"": ""/ɪɡˈzæmpəl/"",
-    ""level"": ""B2"",
-    ""example"": ""sentence from passage""
-  }}
-]
-
-Selection criteria:
-1. Focus on academic/IELTS vocabulary
-2. Prefer less common words over basic vocabulary
-3. Include words important for understanding the passage
-4. Skip proper nouns and numbers
-
-Return ONLY the JSON array, no markdown or explanation.
-";
-
         try
         {
-            var messages = new List<ChatMessage>
+            using var request = new HttpRequestMessage(HttpMethod.Post, "/api/v1/vocabulary/extract")
             {
-                new UserChatMessage(prompt)
+                Content = JsonContent.Create(new { passageText, maxWords })
             };
 
-            var options = new ChatCompletionOptions
-            {
-                Temperature = 0.3f,
-                MaxOutputTokenCount = 2000
-            };
+            AttachInternalAuthHeaders(request);
 
-            var completion = await _chatClient.CompleteChatAsync(messages, options, token);
-            var content = completion.Value.Content.FirstOrDefault()?.Text;
-
-            if (string.IsNullOrWhiteSpace(content))
+            using var response = await httpClient.SendAsync(request, token);
+            if (response.StatusCode == HttpStatusCode.ServiceUnavailable || (int)response.StatusCode >= 500)
             {
-                _logger.LogWarning("Azure OpenAI returned empty content for vocabulary extraction");
-                return new List<ExtractedWordDto>();
+                var body = await response.Content.ReadAsStringAsync(token);
+                logger.LogWarning("ai-service returned {StatusCode} for vocabulary extract: {Body}",
+                    (int)response.StatusCode, body);
+                return new AiExtractionResult(false, true, null, "AI vocabulary extraction service is currently unavailable");
             }
 
-            // Clean JSON response
-            var jsonContent = content.Trim();
-            if (jsonContent.StartsWith("```json"))
-                jsonContent = jsonContent[7..];
-            if (jsonContent.StartsWith("```"))
-                jsonContent = jsonContent[3..];
-            if (jsonContent.EndsWith("```"))
-                jsonContent = jsonContent[..^3];
-            jsonContent = jsonContent.Trim();
-
-            var words = JsonSerializer.Deserialize<List<ExtractedWordDto>>(jsonContent, new JsonSerializerOptions
+            if (!response.IsSuccessStatusCode)
             {
-                PropertyNameCaseInsensitive = true
-            });
+                var body = await response.Content.ReadAsStringAsync(token);
+                logger.LogWarning("ai-service vocabulary extract returned {StatusCode}: {Body}",
+                    (int)response.StatusCode, body);
+                return new AiExtractionResult(false, false, null, "AI vocabulary extraction failed");
+            }
 
-            return words ?? new List<ExtractedWordDto>();
+            var payload = await response.Content.ReadFromJsonAsync<ExtractApiResponse>(JsonOptions, token);
+            if (payload is null)
+            {
+                logger.LogWarning("Failed to deserialize AI vocabulary extraction response");
+                return new AiExtractionResult(false, false, null, "Failed to parse AI vocabulary extraction response");
+            }
+
+            return new AiExtractionResult(true, false, payload.Words ?? [], null);
+        }
+        catch (HttpRequestException ex)
+        {
+            logger.LogWarning(ex, "ai-service unreachable during vocabulary extraction");
+            return new AiExtractionResult(false, true, null, "AI vocabulary extraction service is currently unavailable");
+        }
+        catch (TaskCanceledException ex) when (!token.IsCancellationRequested)
+        {
+            logger.LogWarning(ex, "ai-service timed out during vocabulary extraction");
+            return new AiExtractionResult(false, true, null, "AI vocabulary extraction service is currently unavailable");
         }
         catch (Exception ex)
         {
-            _logger.LogError(ex, "Error extracting vocabulary from passage");
-            return new List<ExtractedWordDto>();
+            logger.LogError(ex, "Error extracting vocabulary from passage via ai-service");
+            return new AiExtractionResult(false, false, null, "AI vocabulary extraction failed");
         }
+    }
+
+    private void AttachInternalAuthHeaders(HttpRequestMessage request)
+    {
+        var secret = configuration?["GATEWAY_INTERNAL_AUTH_SECRET"]
+            ?? configuration?["Gateway:InternalAuthSecret"]
+            ?? Environment.GetEnvironmentVariable("GATEWAY_INTERNAL_AUTH_SECRET");
+        if (!string.IsNullOrWhiteSpace(secret))
+            request.Headers.TryAddWithoutValidation("X-Gateway-Internal-Secret", secret);
+
+        var user = httpContextAccessor?.HttpContext?.User;
+        var userId = user?.FindFirstValue(CustomClaims.Sub)
+            ?? user?.FindFirstValue(ClaimTypes.NameIdentifier);
+        request.Headers.TryAddWithoutValidation(
+            "X-Authenticated-User-Id",
+            string.IsNullOrWhiteSpace(userId) ? "system-vocabulary" : userId);
     }
 }

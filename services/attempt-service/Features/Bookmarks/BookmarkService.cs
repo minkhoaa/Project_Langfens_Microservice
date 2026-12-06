@@ -1,4 +1,6 @@
+using System.Text.Json;
 using attempt_service.Domain.Entities;
+using attempt_service.Features.Analytics;
 using attempt_service.Infrastructure.Persistence;
 using Microsoft.EntityFrameworkCore;
 using Shared.ExamDto.Contracts;
@@ -84,25 +86,78 @@ public class BookmarkService(AttemptDbContext db)
         }
 
         var total = await query.CountAsync(ct);
-        
-        var bookmarks = await query
+
+        var rawBookmarks = await query
+            .AsNoTracking()
             .Skip((page - 1) * pageSize)
             .Take(pageSize)
-            .Select(b => new BookmarkDto(
+            .ToListAsync(ct);
+
+        var attemptIds = rawBookmarks
+            .Where(b => b.AttemptId.HasValue)
+            .Select(b => b.AttemptId!.Value)
+            .Distinct()
+            .ToList();
+
+        var attemptMeta = new Dictionary<Guid, (string? Status, string? ExamTitle, string? Skill)>();
+        if (attemptIds.Count > 0)
+        {
+            var attempts = await db.Attempts
+                .AsNoTracking()
+                .Where(a => a.UserId == userId && attemptIds.Contains(a.Id))
+                .Select(a => new { a.Id, a.Status, a.PaperJson })
+                .ToListAsync(ct);
+
+            foreach (var a in attempts)
+            {
+                attemptMeta[a.Id] = (
+                    string.IsNullOrWhiteSpace(a.Status) ? null : a.Status.Trim().ToUpperInvariant(),
+                    ExtractExamTitle(a.PaperJson),
+                    AnalyticsService.ExtractAttemptSkill(a.PaperJson)
+                );
+            }
+        }
+
+        var bookmarks = rawBookmarks.Select(b =>
+        {
+            (string? Status, string? ExamTitle, string? Skill) meta = default;
+            if (b.AttemptId.HasValue)
+                attemptMeta.TryGetValue(b.AttemptId.Value, out meta);
+
+            return new BookmarkDto(
                 b.Id,
                 b.QuestionId,
                 b.AttemptId,
                 b.QuestionContent,
                 b.QuestionType,
-                b.Skill,
+                meta.Skill ?? b.Skill,
                 b.Note,
                 b.CreatedAt,
-                b.UpdatedAt
-            ))
-            .ToListAsync(ct);
+                b.UpdatedAt,
+                meta.Status,
+                meta.ExamTitle
+            );
+        }).ToList();
 
         var result = new BookmarkListResponse(bookmarks, total, page, pageSize);
         return Results.Ok(new ApiResultDto(true, "Bookmarks fetched", result));
+    }
+
+    private static string? ExtractExamTitle(JsonDocument? paperJson)
+    {
+        if (paperJson == null) return null;
+        try
+        {
+            var root = paperJson.RootElement;
+            if ((root.TryGetProperty("title", out var titleEl) || root.TryGetProperty("Title", out titleEl))
+                && titleEl.ValueKind == JsonValueKind.String)
+            {
+                var title = titleEl.GetString()?.Trim();
+                return string.IsNullOrEmpty(title) ? null : title;
+            }
+        }
+        catch { }
+        return null;
     }
 
     public async Task<IResult> DeleteBookmark(

@@ -14,6 +14,7 @@ public class ExamDbContext : DbContext
     public DbSet<ExamQuestion> ExamQuestions => Set<ExamQuestion>();
     public DbSet<ExamQuestionGroup> ExamQuestionGroups => Set<ExamQuestionGroup>();
     public DbSet<ExamOption> ExamOptions => Set<ExamOption>();
+    public DbSet<EditorialAuditLog> EditorialAuditLogs => Set<EditorialAuditLog>();
 
     protected override void OnModelCreating(ModelBuilder mb)
     {
@@ -25,6 +26,10 @@ public class ExamDbContext : DbContext
             e.Property(x => x.Slug).IsRequired();
             e.HasIndex(x => x.Slug).IsUnique();
             e.HasIndex(x => x.ArtifactSha256).IsUnique().HasFilter("\"ArtifactSha256\" IS NOT NULL");
+            e.Property(x => x.VisibilityScope).HasMaxLength(64).HasDefaultValue("PUBLIC");
+            e.Property(x => x.RemedialBlueprintJson).HasColumnType("jsonb");
+            e.HasIndex(x => x.VisibilityScope);
+            e.HasIndex(x => x.OwnerUserId);
             e.Property(x => x.CreatedAt).HasDefaultValueSql("now()");
         });
         mb.Entity<ExamSection>(e =>
@@ -56,6 +61,8 @@ public class ExamDbContext : DbContext
             e.Property(x => x.ShortAnswerAcceptTexts).HasColumnType("text[]");
             e.Property(x => x.ShortAnswerAcceptRegex).HasColumnType("text[]");
             e.Property(x => x.WordList).HasColumnType("text[]");
+            e.Property(x => x.EvidenceJson).HasColumnType("jsonb");
+            e.Property(x => x.KcTag).HasMaxLength(128);
 
             e.HasIndex(x => new { x.SectionId, x.Idx });
 
@@ -92,6 +99,21 @@ public class ExamDbContext : DbContext
             e.HasIndex(x => new { x.QuestionId, x.Idx });
             e.HasOne(x => x.Question).WithMany(x => x.Options).HasForeignKey(x => x.QuestionId)
                 .OnDelete(DeleteBehavior.Cascade).IsRequired();
+        });
+        mb.Entity<EditorialAuditLog>(e =>
+        {
+            e.ToTable("editorial_audit_logs");
+            e.HasKey(x => x.Id);
+            e.Property(x => x.ActorRole).HasMaxLength(64).IsRequired();
+            e.Property(x => x.Action).HasMaxLength(64).IsRequired();
+            e.Property(x => x.TargetType).HasMaxLength(64).IsRequired();
+            e.Property(x => x.TargetId).HasMaxLength(128);
+            e.Property(x => x.RevisionSha256).HasMaxLength(64);
+            e.Property(x => x.DetailsJson).HasColumnType("jsonb");
+            e.Property(x => x.CreatedAtUtc).HasDefaultValueSql("now()");
+            e.HasIndex(x => x.ExamId);
+            e.HasIndex(x => x.Action);
+            e.HasIndex(x => x.CreatedAtUtc);
         });
     }
 }

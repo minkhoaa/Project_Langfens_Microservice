@@ -66,6 +66,8 @@ public static partial class WritingCatalogMapper
         int attemptCount)
     {
         var meta = Resolve(title, slug, examType, rawTags, imageUrl);
+        // ponytail: only list cards fall back to decorative covers; detail/start keep raw DB task chart URL so Task 2 never renders a cover as a chart
+        var taskImageUrl = !string.IsNullOrWhiteSpace(imageUrl) ? imageUrl.Trim() : string.Empty;
         return new WritingExamResponse(
             id,
             title,
@@ -75,7 +77,7 @@ public static partial class WritingCatalogMapper
             level,
             rawTags,
             modelAnswers,
-            meta.ImageUrl,
+            taskImageUrl,
             createdAt,
             createdBy,
             sourceExamId,
@@ -89,6 +91,38 @@ public static partial class WritingCatalogMapper
             meta.SourceName,
             meta.CategoryLabel,
             meta.TagsList);
+    }
+
+    public static StartWritingExamResponse ToStartResponse(
+        Guid id,
+        string title,
+        string slug,
+        string taskText,
+        WritingCategory examType,
+        string? rawTags,
+        string? imageUrl,
+        DateTime createdAt,
+        Guid createdBy,
+        Guid startedBy)
+    {
+        var meta = Resolve(title, slug, examType, rawTags, imageUrl);
+        var taskImageUrl = !string.IsNullOrWhiteSpace(imageUrl) ? imageUrl.Trim() : string.Empty;
+        return new StartWritingExamResponse(
+            id,
+            title,
+            slug,
+            taskText,
+            rawTags,
+            null,
+            taskImageUrl,
+            createdAt,
+            createdBy,
+            startedBy,
+            examType,
+            meta.DurationMin,
+            meta.MinWords,
+            meta.PartNumber,
+            meta.UnitLabel);
     }
 
     private sealed record WritingMeta(

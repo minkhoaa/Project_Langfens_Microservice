@@ -125,7 +125,7 @@ function comparePairs(jobs) {
     if (!requests.has(key)) requests.set(key, {});
     requests.get(key)[job.arm] = job;
   }
-  return Object.fromEntries([['C', 'A'], ['C', 'B'], ['B', 'A']].map(([x, y]) => {
+  return Object.fromEntries([['C', 'A'], ['C', 'B'], ['C', 'B+'], ['B+', 'B'], ['B', 'A']].map(([x, y]) => {
     const compared = [...requests.values()].filter(pair => pair[x] && pair[y]);
     const gates = Object.fromEntries(gateNames.map(gate => {
       const xs = compared.map(pair => pair[x].gates[gate].status === 'PASS');

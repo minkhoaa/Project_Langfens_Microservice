@@ -5,6 +5,7 @@ using Microsoft.Extensions.Diagnostics.HealthChecks;
 using course_service.Features;
 using course_service.Features.AdminEndpoint;
 using course_service.Features.PublicEndpoint;
+using course_service.Features.RabbitMq;
 using course_service.Features.UserEndpoint;
 using course_service.Infrastructure;
 
@@ -38,9 +39,19 @@ builder.AddNpgsqlDbContext<CourseDbContext>("course-db", configureDbContextOptio
     opts.UseNpgsql(npgsqlOpts => npgsqlOpts.ExecutionStrategy(deps => new Microsoft.EntityFrameworkCore.Storage.NonRetryingExecutionStrategy(deps)));
 });
 
-// ── MassTransit (RabbitMQ) ────────────────────────────────────────────────
+// ── MassTransit (RabbitMQ + EF Core Outbox/Inbox) ────────────────────────
 builder.Services.AddMassTransit(x =>
 {
+    x.AddConsumer<UserErasureRequestedConsumer>();
+    x.AddEntityFrameworkOutbox<CourseDbContext>(o =>
+    {
+        o.UsePostgres();
+        o.UseBusOutbox();
+    });
+    x.AddConfigureEndpointsCallback((context, _, endpointCfg) =>
+    {
+        endpointCfg.UseEntityFrameworkOutbox<CourseDbContext>(context);
+    });
     x.UsingRabbitMq((ctx, cfg) =>
     {
         cfg.Host(new Uri($"rabbitmq://{rabbitHost}:{rabbitPort}/{rabbitVhost}"), h =>
@@ -48,6 +59,7 @@ builder.Services.AddMassTransit(x =>
             h.Username(rabbitUser);
             h.Password(rabbitPass);
         });
+        cfg.ConfigureEndpoints(ctx);
     });
 });
 
@@ -68,8 +80,7 @@ using (var scope = app.Services.CreateScope())
 
 app.MapDefaultEndpoints();
 
-app.UseSwagger();
-app.UseSwaggerUI();
+app.UseLangfensSwagger();
 app.UseCors("FE");
 app.UseAuthentication();
 app.UseAuthorization();

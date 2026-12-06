@@ -51,10 +51,16 @@ builder.Services.AddDbContext<WritingDbContext>(o =>
 // (e.g. http://ai-service:8080 — ai-service container listens on 8080
 // internally, mapped to host 8092).
 var aiServiceUrl = EnvOrDefault("AI_SERVICE_URL", "http://localhost:8092");
+var aiGatewaySecret = EnvOrDefault("GATEWAY_INTERNAL_AUTH_SECRET", null);
 var aiClient = new HttpClient {
     BaseAddress = new Uri(aiServiceUrl),
     Timeout = TimeSpan.FromMinutes(10)
 };
+if (!string.IsNullOrWhiteSpace(aiGatewaySecret))
+{
+    aiClient.DefaultRequestHeaders.TryAddWithoutValidation("X-Gateway-Internal-Secret", aiGatewaySecret);
+}
+aiClient.DefaultRequestHeaders.TryAddWithoutValidation("X-Authenticated-User-Id", "service-writing");
 
 builder.Services.AddSingleton<IAiCompareClient>(sp => 
     new AiCompareClient(aiClient, 
@@ -73,6 +79,8 @@ builder.Services.AddSingleton<IWritingGrader>(sp =>
 builder.Services.AddScoped<IWritingService, WritingService>();
 builder.Services.AddScoped<IAdminService, AdminService>();
 builder.Services.AddScoped<IUserContext, UserContext>();
+builder.Services.AddSingleton<WritingGradingJobQueue>();
+builder.Services.AddHostedService<WritingGradingJobWorker>();
 
 // ── RabbitMQ ───────────────────────────────────────────────────────
 var rabbitConfig = new RabbitMqConfig
@@ -88,6 +96,12 @@ var rabbitConfig = new RabbitMqConfig
 builder.Services.AddMassTransit(cfg =>
 {
     cfg.AddConsumer<WritingSubmittedConsumer>();
+    cfg.AddConsumer<UserErasureRequestedConsumer>();
+    cfg.AddEntityFrameworkOutbox<WritingDbContext>(o =>
+    {
+        o.UsePostgres();
+        o.UseBusOutbox();
+    });
     cfg.UsingRabbitMq((ctx, bus) =>
     {
         bus.Host(rabbitConfig.Host, rabbitConfig.Port, rabbitConfig.VirtualHost, h =>
@@ -116,8 +130,11 @@ using (var scope = app.Services.CreateScope())
     var db = scope.ServiceProvider.GetRequiredService<WritingDbContext>();
     await db.Database.MigrateAsync();
 }
-app.UseSwagger();
-app.UseSwaggerUI();
+if (!app.Environment.IsProduction())
+{
+    app.UseSwagger();
+    app.UseSwaggerUI();
+}
 app.MapDefaultEndpoints();
 app.UseCors("FE");
 app.UseAuthentication();

@@ -26,6 +26,7 @@ using speaking_service.Features.Pronunciation;
 using speaking_service.Features.RabbitMq;
 using speaking_service.Features.Services.Helper;
 using speaking_service.Features.Services.User;
+using speaking_service.Features.Storage;
 using speaking_service.Infrastructure.Persistence;
 using Xunit;
 
@@ -264,7 +265,13 @@ public sealed class SpeakingPipelineTests
         builder.WebHost.UseTestServer();
         var databaseName = Guid.NewGuid().ToString();
         builder.Services.AddDbContext<SpeakingDbContext>(options => options.UseInMemoryDatabase(databaseName));
-        builder.Services.AddLangfensAuth(key => key.EndsWith("SignKey") ? SigningKey : "speaking-pipeline-test");
+        builder.Services.AddLangfensAuth(key => key switch
+        {
+            "JwtSettings__Issuer" => "speaking-pipeline-test",
+            "JwtSettings__Audience" => "speaking-pipeline-test",
+            "JwtSettings__SignKey" => SigningKey,
+            _ => null
+        });
         builder.Services.AddSpeakingAuthorization();
         builder.Services.AddSpeakingWebSocketAuthentication();
         builder.Services.AddHttpContextAccessor();
@@ -273,6 +280,8 @@ public sealed class SpeakingPipelineTests
         builder.Services.AddScoped<SpeakingAudioPipeline>();
         builder.Services.AddScoped<ISpeakingService, SpeakingService>();
         builder.Services.AddScoped<IWhisperService, WhisperService>();
+        builder.Services.AddSingleton(new Mock<ISpeakingObjectStorage>().Object);
+        builder.Services.AddSingleton(new Mock<IPublishEndpoint>().Object);
         add(builder.Services);
         var app = builder.Build();
         app.UseWebSockets();
@@ -356,7 +365,7 @@ public sealed class SpeakingPipelineTests
                 .ReturnsAsync(new PronunciationTranscript("test", new string('a', 64), [new("This is a speaking answer.", 0, 1, .9f)]));
             _worker.SetupGet(x => x.IsConfigured).Returns(true);
             var analyze = _worker.Setup(x => x.AnalyzeAsync(It.IsAny<Stream>(), It.IsAny<string>(), It.IsAny<string>(),
-                "normalized", It.IsAny<PronunciationTranscript>(), It.IsAny<CancellationToken>()));
+                "normalized", It.IsAny<PronunciationTranscript>(), It.IsAny<string>(), It.IsAny<CancellationToken>()));
             if (status == "worker_error") analyze.ThrowsAsync(new HttpRequestException("ENS3 offline"));
             else if (status == "invalid_worker_payload") analyze.ThrowsAsync(new InvalidDataException("Recording digest mismatch"));
             else analyze.ReturnsAsync(Report(status));
@@ -385,7 +394,7 @@ public sealed class SpeakingPipelineTests
         {
             _transcriber.Verify(x => x.TranscribeAsync(It.IsAny<Stream>(), It.IsAny<CancellationToken>()), times);
             _worker.Verify(x => x.AnalyzeAsync(It.IsAny<Stream>(), It.IsAny<string>(), It.IsAny<string>(),
-                "normalized", It.IsAny<PronunciationTranscript>(), It.IsAny<CancellationToken>()), times);
+                "normalized", It.IsAny<PronunciationTranscript>(), It.IsAny<string>(), It.IsAny<CancellationToken>()), times);
             VerifyGrade(times);
         }
 

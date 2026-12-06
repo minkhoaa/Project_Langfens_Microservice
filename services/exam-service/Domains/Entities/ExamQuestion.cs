@@ -78,5 +78,18 @@ public class ExamQuestion
     [Column(TypeName = "jsonb")]
     public List<string>? WordList { get; set; }
 
+    /// <summary>
+    /// Passage/source evidence spans and provenance attached during generation/import.
+    /// Stored as JSONB.
+    /// </summary>
+    [Column(TypeName = "jsonb")]
+    public string? EvidenceJson { get; set; }
+
+    /// <summary>
+    /// Canonical Knowledge Component tag (e.g. gram.tense, qtype.tfng).
+    /// </summary>
+    [MaxLength(128)]
+    public string? KcTag { get; set; }
+
     public List<ExamOption> Options { get; set; } = new();
 }

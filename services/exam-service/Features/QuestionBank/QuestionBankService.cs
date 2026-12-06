@@ -51,7 +51,7 @@ public class QuestionBankService(ExamDbContext context) : IQuestionBankService
     public async Task<IResult> GetQuestionTypes(string? skill, CancellationToken token)
     {
         var query = context.ExamQuestions.AsNoTracking()
-            .Where(q => q.Section.Exam.Status == ExamStatus.Published);
+            .Where(q => q.Section.Exam.Status == ExamStatus.Published && q.Section.Exam.VisibilityScope != "PRIVATE_LEARNER");
 
         if (!string.IsNullOrEmpty(skill))
             query = query.Where(q => q.Skill.ToUpper() == skill.ToUpper());
@@ -80,7 +80,7 @@ public class QuestionBankService(ExamDbContext context) : IQuestionBankService
         pageSize = Math.Clamp(pageSize, 1, 100);
 
         var query = context.Exams.AsNoTracking()
-            .Where(e => e.Status == ExamStatus.Published);
+            .Where(e => e.Status == ExamStatus.Published && e.VisibilityScope != "PRIVATE_LEARNER");
 
         if (!string.IsNullOrWhiteSpace(type))
         {
@@ -125,7 +125,7 @@ public class QuestionBankService(ExamDbContext context) : IQuestionBankService
             .Include(q => q.Options)
             .Include(q => q.Section)
             .ThenInclude(s => s.Exam)
-            .Where(q => q.Section.Exam.Status == ExamStatus.Published)
+            .Where(q => q.Section.Exam.Status == ExamStatus.Published && q.Section.Exam.VisibilityScope != "PRIVATE_LEARNER")
             .Where(q => q.Type.ToUpper() == type.ToUpper());
         
         if (!string.IsNullOrEmpty(skill))

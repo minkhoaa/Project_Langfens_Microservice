@@ -18,6 +18,10 @@ public static class RoleBasedScopeProvider
             ExamScope.ExamRead, AttemptScope.AttemptStart, AttemptScope.AttemptSubmit, AttemptScope.AttemptReadOwn,
             VocabScope.VocabRead, WritingScope.WritingViewOwn, WritingScope.WritingStart,
             SpeakingScope.SpeakingViewOwn, SpeakingScope.SpeakingStart
+        ],
+        [Roles.Roles.ContentReviewer] =
+        [
+            ExamScope.ExamRead, ExamScope.ExamManage
         ]
     };
     

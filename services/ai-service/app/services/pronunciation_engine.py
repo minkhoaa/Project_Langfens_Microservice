@@ -28,7 +28,7 @@ class Ens3Engine:
                     raise RuntimeError("ENS3 artifact digest mismatch.")
         from .ens3_runtime.engine import KoelEns3MDDEngine
 
-        self.model = KoelEns3MDDEngine(bundle, weights)
+        self.model = KoelEns3MDDEngine(bundle, weights, device=settings.pronunciation_device)
 
     def score(self, audio, phones: list[str]) -> dict:
         import numpy as np
@@ -38,7 +38,7 @@ class Ens3Engine:
         from .ens3_runtime.features import XLSR_SELECTED_LAYERS
 
         start = time.perf_counter()
-        # Match score_audio_array exactly; retain its frames instead of running Koel a second time.
+        # Match score_audio_array exactly; retain its frames and single Viterbi pass instead of running Koel/Viterbi repeatedly.
         with torch.inference_mode():
             x = torch.from_numpy(np.asarray(audio, dtype=np.float32)).unsqueeze(0).to(self.model.device)
             output = self.model.koel(F.layer_norm(x, x.shape[1:]), output_hidden_states=True)
@@ -47,7 +47,7 @@ class Ens3Engine:
             spans, fallback = ctc_viterbi_align_allophone_aware(lp, phones)
             if fallback:
                 raise ValueError("ctc_alignment_failed")
-            result = self.model.score_frames(h, lp, phones)
+            result = self.model.score_frames(h, lp, phones, spans=spans)
         # XLSR's convolution strides/receptive field, not uniform word-duration guesses.
         stride, receptive = 1, 1
         for kernel, step in zip(self.model.koel.config.conv_kernel, self.model.koel.config.conv_stride, strict=True):

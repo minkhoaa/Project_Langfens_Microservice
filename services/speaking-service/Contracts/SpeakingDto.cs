@@ -41,4 +41,24 @@ public class SpeakingSubmitForm
     [FromForm] public Guid ExamId { get; set; }
     [FromForm] public int TimeSpentSeconds { get; set; }
     [FromForm] public IFormFile Speech { get; set; } = null!;
+    [FromForm] public string? Accent { get; set; }
 }
+
+public record ImportSpeakingExamItem(
+    string Title,
+    string TaskText,
+    SpeakingCategory ExamType = SpeakingCategory.SPEAKING_PART1,
+    string? Level = "B1",
+    string? Tag = null,
+    string? ImageUrl = null,
+    string? SourceArtifactSha256 = null);
+
+public record ImportSpeakingExamsRequest(
+    List<ImportSpeakingExamItem>? Exams = null,
+    string? Title = null,
+    string? TaskText = null,
+    SpeakingCategory? ExamType = null,
+    string? Level = null,
+    string? Tag = null,
+    string? ImageUrl = null,
+    string? SourceArtifactSha256 = null);

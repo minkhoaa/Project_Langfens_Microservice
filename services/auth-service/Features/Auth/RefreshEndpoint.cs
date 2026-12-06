@@ -15,10 +15,22 @@ public static class RefreshEndpoint
 
     private static async Task<IResult> RefreshAsync(HttpContext httpContext,
         [FromServices] IAuthService authService,
+        [FromServices] ICookieService cookieService,
         CancellationToken ct)
     {
         var requestContext = RequestContext.FromHttpContext(httpContext);
         var result = await authService.RefreshAsync(requestContext, ct);
+        if (result.SessionTicket is { } ticket)
+        {
+            var options = cookieService.CreateSessionCookie(ticket.ExpiresAt);
+            httpContext.Response.Cookies.Append("sid", ticket.SessionId, options);
+        }
+        else if (result.ShouldClearSessionCookie)
+        {
+            var options = cookieService.CreateRemovalCookie();
+            httpContext.Response.Cookies.Append("sid", string.Empty, options);
+        }
+
         return result.ToHttpResult();
     }
 }

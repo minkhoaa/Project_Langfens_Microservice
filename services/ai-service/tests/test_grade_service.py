@@ -52,8 +52,8 @@ async def test_grade_writing_rejects_text_fallback_instead_of_scoring_zero():
 async def test_grade_writing_clamps_out_of_range_bands_to_zero_nine():
     req = WritingGradeRequest(
         task="Discuss the advantages and disadvantages of urban public transit.",
-        answer="Public transport plays a vital role in reducing traffic congestion and emissions in modern cities. " * 4,
-        word_count=60,
+        answer="Public transport plays a vital role in reducing traffic congestion and emissions in modern cities. " * 20,
+        word_count=260,
         task_type="TASK_2",
     )
     llm_result = {

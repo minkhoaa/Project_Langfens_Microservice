@@ -49,28 +49,32 @@ public static class GrpcSnapshotSanitizer
     {
         var clone = exam.Clone(); // protobuf implements IDeepCloneable
         foreach (var sec in clone.Sections)
-        foreach (var grp in sec.QuestionGroups)
-        foreach (var q in grp.Questions)
-        foreach (var o in q.Options)
-            if (o.HasIsCorrect)
-                o.ClearIsCorrect(); // unset optional bool
-        foreach (var sec in clone.Sections)
-        foreach (var grp in sec.QuestionGroups)
-        foreach (var q in grp.Questions)
         {
-            q.ExplanationMd = string.Empty;
-            // Slot identities are public rendering metadata; accepted values
-            // and regex patterns must never reach the exam-taking client.
-            foreach (var blank in q.CompletionAccepts)
+            sec.TranscriptMd = string.Empty;
+            foreach (var grp in sec.QuestionGroups)
+            foreach (var q in grp.Questions)
             {
-                blank.AcceptedTexts.Clear();
-                blank.AcceptedRegex.Clear();
+                foreach (var o in q.Options)
+                {
+                    if (o.HasIsCorrect)
+                        o.ClearIsCorrect(); // unset optional bool
+                }
+
+                q.ExplanationMd = string.Empty;
+                q.ModelAnswers.Clear();
+                // Slot identities are public rendering metadata; accepted values
+                // and regex patterns must never reach the exam-taking client.
+                foreach (var blank in q.CompletionAccepts)
+                {
+                    blank.AcceptedTexts.Clear();
+                    blank.AcceptedRegex.Clear();
+                }
+                foreach (var pair in q.MatchPairs)
+                    pair.AcceptedValues.Clear();
+                q.OrderCorrects.Clear();
+                q.ShortAnswerAcceptTexts.Clear();
+                q.ShortAnswerAcceptRegex.Clear();
             }
-            foreach (var pair in q.MatchPairs)
-                pair.AcceptedValues.Clear();
-            q.OrderCorrects.Clear();
-            q.ShortAnswerAcceptTexts.Clear();
-            q.ShortAnswerAcceptRegex.Clear();
         }
         return clone;
     }

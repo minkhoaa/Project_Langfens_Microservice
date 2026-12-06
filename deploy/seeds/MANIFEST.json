@@ -1,0 +1,255 @@
+{
+  "version": "1.0.0",
+  "policy": "clean-room",
+  "bootstrapper": "bootstrap.py",
+  "seeds": [
+    {
+      "order": 1,
+      "id": "auth-users",
+      "path": "seed_auth_users.sql",
+      "database": "auth-db",
+      "description": "Seed Admin, ContentReviewer, and Learner clean-room accounts + roles",
+      "sha256": "7c299315b26d293ae05caf03d74c5e9e457e38a591e9140713f3ecd1372b0bc7"
+    },
+    {
+      "order": 2,
+      "id": "gamification-achievements",
+      "path": "seed_achievements.sql",
+      "database": "gamification-db",
+      "description": "Idempotent upsert of achievement badges across all 4 categories",
+      "sha256": "18ad9df681c3761f589ea9dc2b4ad9eac33422339b37f866e4b17cd565e84a0c"
+    },
+    {
+      "order": 3,
+      "id": "exam-placement",
+      "path": "placement.sql",
+      "database": "exam-db",
+      "description": "4-skill placement exam with self-hosted listening audio",
+      "sha256": "f242f45c4247b49b7aaa6b0ea0caae1f17c1a42cbbae14424b0150036dbcb703"
+    },
+    {
+      "order": 4,
+      "id": "exam-multi-skill",
+      "path": "seed_reading_listening_exams.sql",
+      "database": "exam-db",
+      "description": "Original clean-room Reading, Listening, and Grammar exams",
+      "sha256": "c3a1eb4e4674fc2644f2ee5d0c63ab3f6f13c2ed7a72c5e4dcfc8ffe4d250c0a"
+    },
+    {
+      "order": 5,
+      "id": "exam-fix-matching",
+      "path": "fix-matching-features.sql",
+      "database": "exam-db",
+      "description": "Idempotent repair for MATCHING_FEATURES display labels",
+      "sha256": "9421beb1981839b474252d3e7ee91e09b640c195bd85f9e1a2ca6a2f94b4a0c9"
+    },
+    {
+      "order": 6,
+      "id": "attempt-fix-matching",
+      "path": "fix-matching-features-attempts.sql",
+      "database": "attempt-db",
+      "description": "Idempotent repair for historical MATCHING_FEATURES attempt snapshots",
+      "sha256": "1514fedfe3ead23051656ce31441dca13ee21c56d95070f4a830031367f2ac33"
+    },
+    {
+      "order": 7,
+      "id": "writing-pack",
+      "path": "seed_writing_exams_pack.sql",
+      "database": "writing-db",
+      "description": "16 IELTS Academic & GT Writing prompts",
+      "sha256": "4cdb849920d6bee6fc42e8936d43db25773a6289da3c28e79abffcb40d0b5457"
+    },
+    {
+      "order": 8,
+      "id": "speaking-pack",
+      "path": "seed_speaking_exams.sql",
+      "database": "speaking-db",
+      "description": "15 IELTS Speaking Part 1-3 mock prompts (idempotent)",
+      "sha256": "6e6e15b8b2ccded731a8a31d360bce4428155f428ad51371180437cd5d996253"
+    },
+    {
+      "order": 9,
+      "id": "speaking-images",
+      "path": "seed_speaking_exams_image_urls.sql",
+      "database": "speaking-db",
+      "description": "Idempotent cover ImageUrl updates matching speaking_exams titles",
+      "sha256": "e29787bc6087a920f19d35aac8d2cbcbd1ae9485eafeccf41a64c077b53482ac"
+    },
+    {
+      "order": 10,
+      "id": "courses-core",
+      "path": "seed_courses.sql",
+      "database": "course-db",
+      "description": "6 courses x 4 in-depth lessons",
+      "sha256": "4cf45e485be1bd086567002da4fa54b350b285a54afa5c75276b84f13c106840"
+    },
+    {
+      "order": 11,
+      "id": "vocab-academic-writing",
+      "path": "seed_deck-academic-writing.sql",
+      "database": "vocabulary-db",
+      "description": "Published IELTS Academic Writing vocabulary deck",
+      "sha256": "53b64a3532943d81f60c7bfce06aed29330ac86db38cb072eb4d6014450e6c24"
+    },
+    {
+      "order": 12,
+      "id": "vocab-arts-culture",
+      "path": "seed_deck-arts-culture.sql",
+      "database": "vocabulary-db",
+      "description": "Published Arts & Culture vocabulary deck",
+      "sha256": "a5d074e464bb33c1975fb1c7b760738fa565187b253891e946becee50b8bd2a4"
+    },
+    {
+      "order": 13,
+      "id": "vocab-business-work",
+      "path": "seed_deck-business-work.sql",
+      "database": "vocabulary-db",
+      "description": "Published Business & Work vocabulary deck",
+      "sha256": "4b247e6ce720cf1fb9ffb5f15c25dd9f6d4488a956d2e5f277d6a08d63c8e994"
+    },
+    {
+      "order": 14,
+      "id": "vocab-education-learning",
+      "path": "seed_deck-education-learning.sql",
+      "database": "vocabulary-db",
+      "description": "Published Education & Learning vocabulary deck",
+      "sha256": "f037b5283393de68fc1a754f2dd1e4b7446ce8e149bee1844ae89a678dd076c4"
+    },
+    {
+      "order": 15,
+      "id": "vocab-environment-climate",
+      "path": "seed_deck-environment-climate.sql",
+      "database": "vocabulary-db",
+      "description": "Published Environment & Climate vocabulary deck",
+      "sha256": "778527af1b93770786179678ef3cd69afd5ce9cde517b13b66b477d954304304"
+    },
+    {
+      "order": 16,
+      "id": "vocab-food-nutrition",
+      "path": "seed_deck-food-nutrition.sql",
+      "database": "vocabulary-db",
+      "description": "Published Food & Nutrition vocabulary deck",
+      "sha256": "0bfe205bc4967bdf9b32d160fc66b29d37dacb6265fd65f8c69ca9b70c7c5cdd"
+    },
+    {
+      "order": 17,
+      "id": "vocab-health-lifestyle",
+      "path": "seed_deck-health-lifestyle.sql",
+      "database": "vocabulary-db",
+      "description": "Published Health & Lifestyle vocabulary deck",
+      "sha256": "1a93c11b9101c1b2c3cb030534d3fdb8044745382240bf4d92fd33e36e59cfb6"
+    },
+    {
+      "order": 18,
+      "id": "vocab-speaking-conversations",
+      "path": "seed_deck-speaking-conversations.sql",
+      "database": "vocabulary-db",
+      "description": "Published Speaking Conversations vocabulary deck",
+      "sha256": "4bfe261dffa7b9b58100579005ee14750155ec703df5db4e4983db6e4e91df30"
+    },
+    {
+      "order": 19,
+      "id": "vocab-technology-innovation",
+      "path": "seed_deck-technology-innovation.sql",
+      "database": "vocabulary-db",
+      "description": "Published Technology & Innovation vocabulary deck",
+      "sha256": "f2a28674688accc8c098ba31dcc8bc06ba78949f452d8e9d5a12c3aab32e59f5"
+    },
+    {
+      "order": 20,
+      "id": "vocab-travel-tourism",
+      "path": "seed_deck-travel-tourism.sql",
+      "database": "vocabulary-db",
+      "description": "Published Travel & Tourism vocabulary deck",
+      "sha256": "6371268ffc1cf1f6807e35b015f61c0e7bb9ff0634b84190ab0cafa1a5157044"
+    },
+    {
+      "order": 21,
+      "id": "dictionary-starter",
+      "path": "seed_dictionary_sample.sql",
+      "database": "dictionary-db",
+      "description": "Starter clean-room academic & reading-passage dictionary entries",
+      "sha256": "312922dccecf34da4b2960ddc25146e840cce7cdf15d8ceb26bf8ffd75aebab4"
+    },
+    {
+      "order": 22,
+      "id": "exam-reading-pack-v2",
+      "path": "seed_reading_pack_v2.sql",
+      "database": "exam-db",
+      "description": "6 Academic Reading practice exams (all 19 question types) + Reading Full Mock Test 1 (40Q)",
+      "sha256": "30224c6b08774c3d1c25a4d2b1c944660fff1f8bcf85e2589d665a5df132b49c"
+    },
+    {
+      "order": 23,
+      "id": "exam-micro-bank",
+      "path": "seed_micro_bank.sql",
+      "database": "exam-db",
+      "description": "14 PRE_APPROVED_MICRO_BANK micro-drills (grammar + reading)",
+      "sha256": "fe7c7f5c6f59179c0f360c97311c83e5f2d0ec852d9be60a6c03299b5e001a18"
+    },
+    {
+      "order": 24,
+      "id": "exam-listening-pack-v2",
+      "path": "seed_listening_pack_v2.sql",
+      "database": "exam-db",
+      "description": "4 Listening Part 1-4 practice exams + Listening Full Mock Test 1 (40Q) with self-hosted espeak-ng MP3s",
+      "sha256": "085244d487360c6514610d36572be5d098f8ce8ff6984d53525a7a4563f28bb7"
+    },
+    {
+      "order": 25,
+      "id": "exam-grammar-drills",
+      "path": "seed_grammar_drills.sql",
+      "database": "exam-db",
+      "description": "6 additional B1-C1 grammar drills",
+      "sha256": "e185ff35f94cf967786f622c44b9312044ad86519648f4b79a8600ba98dfd55d"
+    },
+    {
+      "order": 26,
+      "id": "speaking-roleplay-scenarios",
+      "path": "seed_roleplay_scenarios.sql",
+      "database": "speaking-db",
+      "description": "14 roleplay scenarios (10 file scenarios + 4 IELTS)",
+      "sha256": "11b66adc9cd39d5d2d18af75ed59054948ae61755198d48ba73b60c0a50e18d0"
+    },
+    {
+      "order": 27,
+      "id": "dictionary-core",
+      "path": "seed_dictionary_core.sql",
+      "database": "dictionary-db",
+      "description": "5000 core entries from Wiktionary via kaikki.org (CC BY-SA 4.0), NGSL/NAWL/TSL word lists, original Vietnamese glosses",
+      "sha256": "ce8f2d19d26eda6ffb8d997264730725ba2c3ae6bccb2ef460083a83493f4c13"
+    },
+    {
+      "order": 28,
+      "id": "vocab-toeic-office-workplace",
+      "path": "seed_deck-toeic-office-workplace.sql",
+      "database": "vocabulary-db",
+      "description": "TOEIC deck: office and workplace",
+      "sha256": "9e6d754b2768da7d670c62910131400539a43c102295d855ad06cffb3b548f55"
+    },
+    {
+      "order": 29,
+      "id": "vocab-toeic-business-finance",
+      "path": "seed_deck-toeic-business-finance.sql",
+      "database": "vocabulary-db",
+      "description": "TOEIC deck: business and finance",
+      "sha256": "c65f009df57f9b73b235b490cee066123b6097d49e2c30203408a22b078ce0b8"
+    },
+    {
+      "order": 30,
+      "id": "vocab-vstep-argumentative-writing",
+      "path": "seed_deck-vstep-argumentative-writing.sql",
+      "database": "vocabulary-db",
+      "description": "VSTEP deck: argumentative writing",
+      "sha256": "0208d6438b32cba6d14058c15583cf65cb573c7364ca3dcff3cc3a6c6856121d"
+    },
+    {
+      "order": 31,
+      "id": "vocab-vstep-society-speaking",
+      "path": "seed_deck-vstep-society-speaking.sql",
+      "database": "vocabulary-db",
+      "description": "VSTEP deck: society and speaking",
+      "sha256": "de92dfa15b8c02a3f109a6d7b16a5dc9fc3135af1166b12a93d29d11623c41ec"
+    }
+  ]
+}

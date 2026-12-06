@@ -123,7 +123,7 @@ public class LegacySnapshotLifecycleTests
         Assert.Equal(1, result.Answers[0].Idx);
         Assert.Contains("PRIVATE_EXPLANATION", result.PaperWithAnswers.GetRawText());
         Assert.Equal(raw, (await fixture.Db.Attempts.AsNoTracking().SingleAsync()).PaperJson!.RootElement.GetRawText());
-        if (state is "empty" or "clear")
+        if (state == "correct")
         {
             Assert.DoesNotContain(fixture.Rag.Invocations, call => call.Method.Name == "ExplainAsync");
         }
@@ -221,7 +221,10 @@ public class LegacySnapshotLifecycleTests
         using var doc = JsonDocument.Parse(root.ToJsonString());
         var normalized = Normalizer.NormalizeJsonElement(doc.RootElement);
         Assert.False(normalized.GetProperty("sections")[0].TryGetProperty("questions", out _));
-        Assert.Equal(fixture.QuestionId, AttemptSnapshotReader.Read(normalized).Dto!.Sections[0].QuestionGroups[0].Questions[0].Id);
+        var parsed = AttemptSnapshotReader.Read(normalized);
+        var normalizedQid = parsed.Proto?.Sections[0].QuestionGroups[0].Questions[0].Id
+            ?? parsed.Dto!.Sections[0].QuestionGroups[0].Questions[0].Id.ToString();
+        Assert.Equal(fixture.QuestionId.ToString(), normalizedQid);
         var sanitized = SharedDto.SnapshotSanitizer.Sanitize(doc.RootElement.Deserialize<SharedDto.InternalDeliveryExam>()!);
         Assert.DoesNotContain("PRIVATE_MODEL", JsonSerializer.Serialize(sanitized));
         Assert.Contains("PRIVATE_MODEL", doc.RootElement.GetRawText());
@@ -283,14 +286,16 @@ public class LegacySnapshotLifecycleTests
     [Theory]
     [InlineData("wordList")]
     [InlineData("modelAnswers")]
-    public async Task Grouped_rest_only_metadata_is_not_silently_lost_to_proto(string field)
+    public async Task Grouped_proto_metadata_is_preserved_without_loss(string field)
     {
         await using var fixture = await AttemptAnswerFixture.Create(seedAnswer: false);
         var root = await Paper(fixture);
         root["sections"]![0]!["questionGroups"]![0]!["questions"]![0]![field] = new JsonArray("VALUE");
         using var doc = JsonDocument.Parse(root.ToJsonString());
-        var question = AttemptSnapshotReader.Read(doc.RootElement).Dto!.Sections[0].QuestionGroups[0].Questions[0];
-        Assert.Equal("VALUE", (field == "wordList" ? question.WordList : question.ModelAnswers)![0]);
+        var parsed = AttemptSnapshotReader.Read(doc.RootElement);
+        Assert.NotNull(parsed.Proto);
+        var question = parsed.Proto!.Sections[0].QuestionGroups[0].Questions[0];
+        Assert.Equal("VALUE", (field == "wordList" ? question.WordList : question.ModelAnswers)[0]);
     }
 
     private static void AssertPublic(JsonElement paper, AttemptAnswerFixture fixture, string family)
@@ -301,7 +306,11 @@ public class LegacySnapshotLifecycleTests
         Assert.Equal(fixture.SectionId, section.GetProperty("id").GetGuid());
         Assert.Equal("Public passage", section.GetProperty("passageMd").GetString());
         Assert.Equal("Public instruction", section.GetProperty("instructionsMd").GetString());
-        Assert.Equal("Public transcript", section.GetProperty("transcriptMd").GetString());
+        Assert.True(
+            section.GetProperty("transcriptMd").ValueKind == JsonValueKind.Null
+            || string.IsNullOrEmpty(section.GetProperty("transcriptMd").GetString()),
+            "Active exam snapshot must strip Listening transcriptMd.");
+        Assert.DoesNotContain("Public transcript", paper.GetRawText());
         Assert.Equal("https://example.invalid/audio.mp3", section.GetProperty("audioUrl").GetString());
         var group = Assert.Single(section.GetProperty("questionGroups").EnumerateArray());
         var question = Assert.Single(group.GetProperty("questions").EnumerateArray());

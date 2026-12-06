@@ -6,6 +6,10 @@ import { fileURLToPath } from 'node:url';
 import { Compile } from 'typebox/compile';
 import type { TSchema } from 'typebox';
 import { evaluateGrammarArtifact } from '../grammar/evaluator.ts';
+import { createBlindSolverTools } from '../verifier/blind-solver.ts';
+import { createRfc6902PatchTool } from '../verifier/repair-budget.ts';
+import { createPsychometricTools } from '../verifier/psychometric-gates.ts';
+import { createComplexityRouterTool } from '../verifier/complexity-router.ts';
 
 type RecordObj = Record<string, unknown>;
 
@@ -141,6 +145,12 @@ const validateGrammarTool: ToolDefinition<TSchema, RecordObj> = {
 
 export default function grammar(api: ExtensionAPI): void {
   api.registerTool(validateGrammarTool);
+  for (const tool of [
+    ...createBlindSolverTools('grammar'),
+    createRfc6902PatchTool(),
+    ...createPsychometricTools(),
+    createComplexityRouterTool(),
+  ]) api.registerTool(tool);
 
   api.on?.('agent_before_settle', (_event, ctx) => {
     const examPath = resolve(ctx.cwd, 'exam.json');

@@ -1,5 +1,6 @@
 using System.Security.Claims;
 using System.Text.Json;
+using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using Npgsql;
 using Shared.Security.Claims;
@@ -25,6 +26,8 @@ public static class RoleplayHistoryFeature
         sessions.MapPost("/{id:guid}/complete", Complete).AddEndpointFilter(RetryConflictingWrite);
         sessions.MapDelete("/{id:guid}", Delete).AddEndpointFilter(RetryConflictingWrite);
     }
+
+    private static readonly string[] ValidModes = ["roleplay", "socratic", "ielts_mock"];
 
     private static Guid UserId(ClaimsPrincipal user) => Guid.TryParse(
         user.FindFirstValue(ClaimTypes.NameIdentifier) ?? user.FindFirstValue(CustomClaims.Sub), out var id) ? id : Guid.Empty;
@@ -52,8 +55,11 @@ public static class RoleplayHistoryFeature
     private static async Task<IResult> Sync(SyncInput input, ClaimsPrincipal user, SpeakingDbContext db,
         TimeProvider clock, CancellationToken ct)
     {
+        var normalizedMode = string.IsNullOrWhiteSpace(input.Mode) ? "roleplay" : input.Mode.Trim().ToLowerInvariant();
         if (!ValidText(input.ExternalSessionId, 128) || !ValidText(input.ScenarioSlug, 128) ||
-            !ValidText(input.ScenarioTitle, 256) || input.Turns is null || input.Turns.Length > 1000 ||
+            !ValidText(input.ScenarioTitle, 256) || !ValidModes.Contains(normalizedMode) ||
+            (input.Summary is not null && (input.Summary.Length > 4_000 || input.Summary.Contains('\0'))) ||
+            input.Turns is null || input.Turns.Length > 1000 ||
             input.Turns.Any(t => t is null || !t.IsValid()) ||
             input.Turns.Select(t => t.TurnIndex).Distinct().Count() != input.Turns.Length)
             return Results.BadRequest("Invalid roleplay session or turns.");
@@ -73,6 +79,9 @@ public static class RoleplayHistoryFeature
         }
         row.ScenarioSlug = input.ScenarioSlug;
         row.ScenarioTitle = input.ScenarioTitle;
+        row.Mode = normalizedMode;
+        if (input.Summary is not null)
+            row.Summary = input.Summary;
         row.UpdatedAt = now;
         if (db.Entry(row).State != EntityState.Added)
             db.Entry(row).Property(s => s.UpdatedAt).IsModified = true;
@@ -111,8 +120,8 @@ public static class RoleplayHistoryFeature
     private static async Task<IResult> List(int? limit, ClaimsPrincipal user, SpeakingDbContext db, CancellationToken ct) =>
         Results.Ok(await Owned(db, user).OrderByDescending(s => s.UpdatedAt).ThenBy(s => s.Id)
             .Take(Math.Clamp(limit ?? 20, 1, 50))
-            .Select(s => new { s.Id, s.ExternalSessionId, s.ScenarioSlug, s.ScenarioTitle, s.StartedAt, s.UpdatedAt,
-                s.CompletedAt, s.TurnCount, s.AvgContentScore, s.AvgGrammarScore, s.AvgLexicalScore, s.AvgFluencyScore })
+            .Select(s => new { s.Id, s.ExternalSessionId, s.ScenarioSlug, s.ScenarioTitle, s.Mode, s.StartedAt, s.UpdatedAt,
+                s.CompletedAt, s.TurnCount, s.AvgContentScore, s.AvgGrammarScore, s.AvgLexicalScore, s.AvgFluencyScore, s.Summary })
             .ToListAsync(ct));
 
     private static async Task<IResult> Detail(Guid id, ClaimsPrincipal user, SpeakingDbContext db, CancellationToken ct)
@@ -136,10 +145,21 @@ public static class RoleplayHistoryFeature
         return Details(row);
     }
 
-    private static async Task<IResult> Delete(Guid id, ClaimsPrincipal user, SpeakingDbContext db, CancellationToken ct)
+    private static async Task<IResult> Delete(Guid id, ClaimsPrincipal user, [FromServices] SpeakingDbContext db,
+        [FromServices] IAiMemoryClient aiMemory, CancellationToken ct)
     {
         var row = await Owned(db, user).Include(s => s.Turns).SingleOrDefaultAsync(s => s.Id == id, ct);
         if (row is null) return Results.NotFound();
+
+        var userId = UserId(user);
+        // Cascade-delete Qdrant speaking_memory vectors BEFORE committing PostgreSQL delete
+        // so we never leave orphaned vectors if ai-service fails.
+        var memoryDeleted = await aiMemory.DeleteSessionMemoryAsync(userId, row.ExternalSessionId, ct);
+        if (!memoryDeleted)
+            return Results.Problem(
+                "Speaking memory cleanup failed; session was not deleted.",
+                statusCode: StatusCodes.Status503ServiceUnavailable);
+
         db.RoleplaySessions.Remove(row);
         await db.SaveChangesAsync(ct);
         return Results.NoContent();
@@ -147,7 +167,7 @@ public static class RoleplayHistoryFeature
 
     private static IResult Details(RoleplaySession s) => Results.Ok(new
     {
-        s.Id, s.ExternalSessionId, s.ScenarioSlug, s.ScenarioTitle, s.StartedAt, s.UpdatedAt, s.CompletedAt, s.TurnCount,
+        s.Id, s.ExternalSessionId, s.ScenarioSlug, s.ScenarioTitle, s.Mode, s.Summary, s.StartedAt, s.UpdatedAt, s.CompletedAt, s.TurnCount,
         s.AvgContentScore, s.AvgGrammarScore, s.AvgLexicalScore, s.AvgFluencyScore,
         Turns = s.Turns.OrderBy(t => t.TurnIndex).Select(t => new
         {
@@ -179,7 +199,7 @@ public static class RoleplayHistoryFeature
     private static bool ValidScore(double? value) => value is null or (>= 0 and <= 1);
 
     private sealed record SyncInput(string ExternalSessionId, string ScenarioSlug, string ScenarioTitle,
-        TurnInput[] Turns, Guid? ExpectedUserId);
+        TurnInput[] Turns, Guid? ExpectedUserId, string? Mode = null, string? Summary = null);
     private sealed record TurnInput(int TurnIndex, string Speaker, string Text, DateTimeOffset? CreatedAt,
         Feedback? Feedback, double? ContentScore, double? GrammarScore, double? LexicalScore, double? FluencyScore, bool? OffTopic)
     {

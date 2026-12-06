@@ -1,7 +1,48 @@
 import http from "node:http";
-import { createHmac, timingSafeEqual } from "node:crypto";
+import { createHmac, createPublicKey, createVerify, timingSafeEqual } from "node:crypto";
+import { context, SpanStatusCode, trace } from "@opentelemetry/api";
 import { domainProfiles, GenerationAdapter } from "./adapter.mjs";
 import { readMidtermEvidence } from "../../benchmarks/midterm-evidence.mjs";
+
+const SERVICE_NAME = process.env.OTEL_SERVICE_NAME || "generation-harness";
+let telemetryProviderPromise = null;
+
+/**
+ * Initialize OpenTelemetry OTLP/HTTP tracing when OTEL_EXPORTER_OTLP_ENDPOINT is set.
+ * Safe no-op when unset so offline tests run with zero exporter/timer overhead.
+ */
+export async function initTelemetry(endpoint = process.env.OTEL_EXPORTER_OTLP_ENDPOINT) {
+  const normalized = typeof endpoint === "string" ? endpoint.trim() : "";
+  if (!normalized) return { enabled: false, shutdown: async () => {} };
+  if (!telemetryProviderPromise) {
+    telemetryProviderPromise = (async () => {
+      if (!process.env.OTEL_SERVICE_NAME) process.env.OTEL_SERVICE_NAME = SERVICE_NAME;
+      const [{ NodeTracerProvider, BatchSpanProcessor }, { OTLPTraceExporter }] = await Promise.all([
+        import("@opentelemetry/sdk-trace-node"),
+        import("@opentelemetry/exporter-trace-otlp-http"),
+      ]);
+      const base = normalized.replace(/\/+$/, "");
+      const url = base.endsWith("/v1/traces") ? base : `${base}/v1/traces`;
+      const provider = new NodeTracerProvider({
+        spanProcessors: [new BatchSpanProcessor(new OTLPTraceExporter({ url }))],
+      });
+      provider.register();
+      return {
+        enabled: true,
+        provider,
+        shutdown: async () => {
+          telemetryProviderPromise = null;
+          await provider.shutdown().catch(() => {});
+        },
+      };
+    })().catch((err) => {
+      telemetryProviderPromise = null;
+      console.warn("OTLP telemetry initialization skipped:", err?.message || err);
+      return { enabled: false, shutdown: async () => {} };
+    });
+  }
+  return telemetryProviderPromise;
+}
 
 function json(res, status, body) {
   res.writeHead(status, { "Content-Type": "application/json" });
@@ -10,8 +51,123 @@ function json(res, status, body) {
 
 const failure = (res, status, message) => json(res, status, { success: false, message });
 
+const jwksCache = new Map();
+const JWKS_TTL_MS = 5 * 60_000;
+const JWKS_MIN_REFRESH_MS = 30_000;
+const ALLOWED_ROLES = new Set(["ADMIN", "CONTENT_REVIEWER"]);
+
+function parsePublicKeyFromJwk(jwk) {
+  if (!jwk || jwk.kty !== "RSA") return null;
+  try {
+    return createPublicKey({ key: jwk, format: "jwk" });
+  } catch {
+    return null;
+  }
+}
+
+async function resolveJwksKeys(jwksUrl, kid) {
+  const now = Date.now();
+  const cached = jwksCache.get(jwksUrl);
+  if (cached) {
+    const age = now - cached.fetchedAt;
+    const hasKid = !kid || cached.keys.some((k) => k.kid === kid);
+    if (age < JWKS_TTL_MS && (hasKid || age < JWKS_MIN_REFRESH_MS)) {
+      return cached.keys;
+    }
+  }
+  try {
+    const resp = await fetch(jwksUrl, { signal: AbortSignal.timeout(5000) });
+    if (!resp.ok) throw new Error(`JWKS HTTP ${resp.status}`);
+    const body = await resp.json();
+    const keys = (Array.isArray(body?.keys) ? body.keys : [])
+      .map((jwk) => ({ kid: jwk.kid || null, key: parsePublicKeyFromJwk(jwk) }))
+      .filter((entry) => entry.key !== null);
+    jwksCache.set(jwksUrl, { keys, fetchedAt: now });
+    return keys;
+  } catch {
+    return cached ? cached.keys : [];
+  }
+}
+
+function verifyTokenClaimsAndSignature(parts, header, payload, signKey, rsaKeys) {
+  const signingInput = `${parts[0]}.${parts[1]}`;
+  const signature = Buffer.from(parts[2], "base64url");
+
+  if (header.alg === "HS256") {
+    if (!signKey) return { authorized: false, reason: "HS256 signing key is not configured on server" };
+    const expected = createHmac("sha256", signKey).update(signingInput).digest();
+    if (signature.length !== expected.length || !timingSafeEqual(expected, signature)) {
+      return { authorized: false, reason: "JWT signature mismatch" };
+    }
+  } else if (header.alg === "RS256") {
+    if (!rsaKeys.length) return { authorized: false, reason: "RS256 verification key is not configured on server" };
+    const candidates = header.kid
+      ? rsaKeys.filter((k) => !k.kid || k.kid === header.kid)
+      : rsaKeys;
+    const keysToTry = candidates.length ? candidates : rsaKeys;
+    const verified = keysToTry.some(({ key }) => {
+      try {
+        const verifier = createVerify("RSA-SHA256");
+        verifier.update(signingInput);
+        verifier.end();
+        return verifier.verify(key, signature);
+      } catch {
+        return false;
+      }
+    });
+    if (!verified) return { authorized: false, reason: "JWT RS256 signature mismatch" };
+  } else {
+    return { authorized: false, reason: "Invalid JWT algorithm" };
+  }
+
+  const now = Math.floor(Date.now() / 1000);
+  if (!Number.isFinite(payload?.exp) || payload.exp <= now || (payload.nbf != null && (!Number.isFinite(payload.nbf) || payload.nbf > now))) {
+    return { authorized: false, reason: "Invalid JWT lifetime" };
+  }
+  const { JwtSettings__Issuer: issuer, JwtSettings__Audience: audience } = process.env;
+  if ((issuer && payload.iss !== issuer) || (audience && ![payload.aud].flat().includes(audience))) {
+    return { authorized: false, reason: "Invalid JWT issuer or audience" };
+  }
+
+  const rolesClaim =
+    payload.roles ||
+    payload.role ||
+    payload["http://schemas.microsoft.com/ws/2008/06/identity/claims/role"];
+
+  const roles = (Array.isArray(rolesClaim) ? rolesClaim : typeof rolesClaim === "string" ? [rolesClaim] : [])
+    .map((r) => String(r).toUpperCase());
+  const hasAllowedRole = roles.some((r) => ALLOWED_ROLES.has(r));
+
+  if (!hasAllowedRole) {
+    return { authorized: false, reason: "User does not have Administrator privileges (ADMIN or CONTENT_REVIEWER required)" };
+  }
+
+  return {
+    authorized: true,
+    user: payload,
+    roles,
+    isAdmin: roles.includes("ADMIN"),
+    isContentReviewer: roles.includes("CONTENT_REVIEWER"),
+  };
+}
+
+function getConfiguredRsaKeys(jwksUrl, jwksKeys = []) {
+  const keys = [...jwksKeys];
+  const publicKeyPem = process.env.JwtSettings__PublicKeyPem || process.env.JWT_PUBLIC_KEY;
+  if (publicKeyPem) {
+    try {
+      keys.push({ kid: null, key: createPublicKey(publicKeyPem) });
+    } catch {}
+  }
+  if (jwksUrl && jwksKeys.length === 0) {
+    const cached = jwksCache.get(jwksUrl);
+    if (cached) keys.push(...cached.keys);
+  }
+  return keys;
+}
+
 /**
- * Validate JWT token from Authorization header for the local prototype.
+ * Validate JWT token from Authorization header (HS256 and RS256/PEM or cached JWKS).
  */
 export function verifyAdminAuth(req) {
   const authHeader = req.headers["authorization"] || req.headers["Authorization"];
@@ -25,55 +181,61 @@ export function verifyAdminAuth(req) {
     return { authorized: false, reason: "Malformed JWT token" };
   }
 
-  // Fail-closed if signing key is not configured on server
   const signKey = process.env.JwtSettings__SignKey || process.env.JWT_SIGN_KEY;
-  if (!signKey) {
-    return { authorized: false, reason: "JWT signing key is not configured on server (fail-closed)" };
+  const publicKeyPem = process.env.JwtSettings__PublicKeyPem || process.env.JWT_PUBLIC_KEY;
+  const jwksUrl = process.env.JwtSettings__JwksUrl || process.env.JWT_JWKS_URL;
+  if (!signKey && !publicKeyPem && !jwksUrl) {
+    return { authorized: false, reason: "JWT signing/verification key is not configured on server (fail-closed)" };
   }
 
+  let header, payload;
   try {
-    const header = JSON.parse(Buffer.from(parts[0], "base64url").toString("utf8"));
-    if (header.alg !== "HS256") return { authorized: false, reason: "Invalid JWT algorithm" };
-    const expected = createHmac("sha256", signKey).update(`${parts[0]}.${parts[1]}`).digest();
-    const signature = Buffer.from(parts[2], "base64url");
-    if (signature.length !== expected.length || !timingSafeEqual(expected, signature)) {
-      return { authorized: false, reason: "JWT signature mismatch" };
-    }
+    header = JSON.parse(Buffer.from(parts[0], "base64url").toString("utf8"));
+    payload = JSON.parse(Buffer.from(parts[1], "base64url").toString("utf8"));
   } catch {
-    return { authorized: false, reason: "Signature verification error" };
+    return { authorized: false, reason: "Invalid JWT header or payload" };
   }
 
-  let payload;
+  const rsaKeys = getConfiguredRsaKeys(jwksUrl);
+  return verifyTokenClaimsAndSignature(parts, header, payload, signKey, rsaKeys);
+}
+
+/**
+ * Async JWT verification supporting live RS256 JWKS key resolution alongside HS256/PEM.
+ */
+export async function verifyAdminAuthAsync(req) {
+  const authHeader = req.headers["authorization"] || req.headers["Authorization"];
+  if (!authHeader || typeof authHeader !== "string" || !authHeader.startsWith("Bearer ")) {
+    return { authorized: false, reason: "Missing or invalid Authorization header" };
+  }
+
+  const token = authHeader.slice(7).trim();
+  const parts = token.split(".");
+  if (parts.length !== 3) {
+    return { authorized: false, reason: "Malformed JWT token" };
+  }
+
+  const signKey = process.env.JwtSettings__SignKey || process.env.JWT_SIGN_KEY;
+  const publicKeyPem = process.env.JwtSettings__PublicKeyPem || process.env.JWT_PUBLIC_KEY;
+  const jwksUrl = process.env.JwtSettings__JwksUrl || process.env.JWT_JWKS_URL;
+  if (!signKey && !publicKeyPem && !jwksUrl) {
+    return { authorized: false, reason: "JWT signing/verification key is not configured on server (fail-closed)" };
+  }
+
+  let header, payload;
   try {
-    const rawPayload = Buffer.from(parts[1], "base64url").toString("utf8");
-    payload = JSON.parse(rawPayload);
+    header = JSON.parse(Buffer.from(parts[0], "base64url").toString("utf8"));
+    payload = JSON.parse(Buffer.from(parts[1], "base64url").toString("utf8"));
   } catch {
-    return { authorized: false, reason: "Invalid JWT payload" };
+    return { authorized: false, reason: "Invalid JWT header or payload" };
   }
 
-  const now = Math.floor(Date.now() / 1000);
-  if (!Number.isFinite(payload?.exp) || payload.exp <= now || (payload.nbf != null && (!Number.isFinite(payload.nbf) || payload.nbf > now))) {
-    return { authorized: false, reason: "Invalid JWT lifetime" };
+  let jwksKeys = [];
+  if (header.alg === "RS256" && jwksUrl) {
+    jwksKeys = await resolveJwksKeys(jwksUrl, header.kid);
   }
-  const { JwtSettings__Issuer: issuer, JwtSettings__Audience: audience } = process.env;
-  if ((issuer && payload.iss !== issuer) || (audience && ![payload.aud].flat().includes(audience))) {
-    return { authorized: false, reason: "Invalid JWT issuer or audience" };
-  }
-
-  // Verify Admin role claim
-  const rolesClaim =
-    payload.roles ||
-    payload.role ||
-    payload["http://schemas.microsoft.com/ws/2008/06/identity/claims/role"];
-
-  const roles = Array.isArray(rolesClaim) ? rolesClaim : typeof rolesClaim === "string" ? [rolesClaim] : [];
-  const isAdmin = roles.some((r) => String(r).toUpperCase() === "ADMIN");
-
-  if (!isAdmin) {
-    return { authorized: false, reason: "User does not have Administrator privileges" };
-  }
-
-  return { authorized: true, user: payload };
+  const rsaKeys = getConfiguredRsaKeys(jwksUrl, jwksKeys);
+  return verifyTokenClaimsAndSignature(parts, header, payload, signKey, rsaKeys);
 }
 
 /**
@@ -85,8 +247,10 @@ export function createServer(adapterOptions = {}) {
   const mode = adapter.mockMode ? "mock" : profile ? "native" : "evidence";
   const evidenceRunDir = adapterOptions.evidenceRunDir ?? process.env.GENERATION_EVIDENCE_RUN_DIR;
   const getEvidence = adapterOptions.getEvidence ?? (() => readMidtermEvidence(evidenceRunDir));
+  void initTelemetry(adapterOptions.otlpEndpoint ?? process.env.OTEL_EXPORTER_OTLP_ENDPOINT);
+  const tracer = trace.getTracer(SERVICE_NAME);
 
-  const server = http.createServer(async (req, res) => {
+  const server = http.createServer((req, res) => {
     // Browser traffic and CORS go through YARP. This service listens on loopback.
     let pathname;
     try { pathname = new URL(req.url, "http://localhost").pathname; }
@@ -98,6 +262,29 @@ export function createServer(adapterOptions = {}) {
     } else if (pathname === "/api-generation") {
       pathname = "/";
     }
+
+    const span = tracer.startSpan(`${req.method ?? "GET"} ${pathname}`, {
+      attributes: {
+        "http.request.method": req.method ?? "GET",
+        "url.path": pathname,
+        "generation.mode": mode,
+      },
+    });
+    let spanEnded = false;
+    const endSpan = () => {
+      if (!spanEnded) {
+        spanEnded = true;
+        span.end();
+      }
+    };
+    res.once("finish", () => {
+      span.setAttribute("http.response.status_code", res.statusCode);
+      if (res.statusCode >= 500) span.setStatus({ code: SpanStatusCode.ERROR });
+      endSpan();
+    });
+    res.once("close", endSpan);
+
+    Promise.resolve(context.with(trace.setSpan(context.active(), span), async () => {
 
     // Health check
     if (pathname === "/health" || pathname === "/api/generation/health") {
@@ -125,7 +312,7 @@ export function createServer(adapterOptions = {}) {
     }
 
     // Auth verification for all job operations
-    const auth = verifyAdminAuth(req);
+    const auth = await verifyAdminAuthAsync(req);
     if (!auth.authorized) {
       res.writeHead(401, { "Content-Type": "application/json" });
       res.end(JSON.stringify({ success: false, message: auth.reason || "Unauthorized" }));
@@ -190,16 +377,30 @@ export function createServer(adapterOptions = {}) {
       if (!domainProfile || (body.questionCount != null && body.questionCount !== domainProfile.questionCount)) {
         return failure(res, 400, "Choose Reading (13 questions) or Grammar (10 questions).");
       }
-      if (mode === "native" && [...adapter.activeRuns.values()].some(run => run.meta.status === "running" || run.childProcess)) {
-        return failure(res, 409, "Wait for the running job to finish.");
+      const requestedBy = auth.user?.sub ? String(auth.user.sub) : null;
+      const maxPerAdmin = Math.max(1, Number(adapterOptions.maxPerAdmin ?? process.env.GENERATION_MAX_PER_ADMIN ?? 4) || 4);
+      if (requestedBy) {
+        const adminActiveCount = [...adapter.activeRuns.values()].filter(
+          (r) => ["running", "queued"].includes(r.meta.status) && r.meta.requestedBy === requestedBy
+        ).length;
+        if (adminActiveCount >= maxPerAdmin) {
+          return failure(res, 429, "Per-admin generation slot limit reached. Wait for active jobs to finish.");
+        }
+      }
+      if (adapter.queuedCount >= adapter.maxQueue && adapter.runningCount >= adapter.maxConcurrent) {
+        return failure(res, 429, "Generation queue is full. Wait for active jobs to finish.");
       }
       try {
         const run = await adapter.startRun({
           domain, topic, questionCount: domainProfile.questionCount,
           provider: profile?.provider ?? "default", model: profile?.model ?? "default",
+          requestedBy,
         });
         return json(res, 201, { data: run });
-      } catch {
+      } catch (err) {
+        if (err?.code === "QUEUE_FULL") {
+          return failure(res, 429, "Generation queue is full. Wait for active jobs to finish.");
+        }
         return failure(res, 503, "Could not start generation.");
       }
     }
@@ -295,6 +496,13 @@ export function createServer(adapterOptions = {}) {
 
     res.writeHead(404, { "Content-Type": "application/json" });
     res.end(JSON.stringify({ success: false, message: "Endpoint not found" }));
+    })).catch((err) => {
+      span.recordException(err);
+      span.setStatus({ code: SpanStatusCode.ERROR });
+      if (!res.headersSent) failure(res, 500, "Internal server error.");
+      else if (!res.writableEnded) res.end();
+      endSpan();
+    });
   });
 
   return { server, adapter };

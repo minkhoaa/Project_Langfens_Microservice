@@ -16,6 +16,16 @@ public static class UserHandler
             ? Task.FromResult(Results.StatusCode(StatusCodes.Status403Forbidden))
             : service.SubscribeDecks(deckId, userId, token);
 
+    public static Task<IResult> UnsubscribeDeckHandler(
+        Guid deckId,
+        Guid userId,
+        ClaimsPrincipal user,
+        CancellationToken token,
+        IUserService service)
+        => !user.IsOwnerOrAdmin(userId)
+            ? Task.FromResult(Results.StatusCode(StatusCodes.Status403Forbidden))
+            : service.UnsubscribeDeck(deckId, userId, token);
+
     public static Task<IResult> GetSubscribedDecksHandler(
         Guid userId,
         ClaimsPrincipal user,

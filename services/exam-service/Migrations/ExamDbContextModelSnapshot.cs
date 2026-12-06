@@ -23,6 +23,60 @@ namespace exam_service.Migrations
 
             NpgsqlModelBuilderExtensions.UseIdentityByDefaultColumns(modelBuilder);
 
+            modelBuilder.Entity("exam_service.Domains.Entities.EditorialAuditLog", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Action")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)");
+
+                    b.Property<string>("ActorRole")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)");
+
+                    b.Property<Guid?>("ActorUserId")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTime>("CreatedAtUtc")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("timestamp with time zone")
+                        .HasDefaultValueSql("now()");
+
+                    b.Property<string>("DetailsJson")
+                        .HasColumnType("jsonb");
+
+                    b.Property<Guid?>("ExamId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("RevisionSha256")
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)");
+
+                    b.Property<string>("TargetId")
+                        .HasMaxLength(128)
+                        .HasColumnType("character varying(128)");
+
+                    b.Property<string>("TargetType")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("Action");
+
+                    b.HasIndex("CreatedAtUtc");
+
+                    b.HasIndex("ExamId");
+
+                    b.ToTable("editorial_audit_logs", (string)null);
+                });
+
             modelBuilder.Entity("exam_service.Domains.Entities.Exam", b =>
                 {
                     b.Property<Guid>("Id")
@@ -59,6 +113,12 @@ namespace exam_service.Migrations
                         .IsRequired()
                         .HasColumnType("text");
 
+                    b.Property<Guid?>("OwnerUserId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("RemedialBlueprintJson")
+                        .HasColumnType("jsonb");
+
                     b.Property<string>("Slug")
                         .IsRequired()
                         .HasColumnType("text");
@@ -78,14 +138,25 @@ namespace exam_service.Migrations
                     b.Property<DateTime?>("UpdatedAt")
                         .HasColumnType("timestamp with time zone");
 
+                    b.Property<string>("VisibilityScope")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)")
+                        .HasDefaultValue("PUBLIC");
+
                     b.HasKey("Id");
 
                     b.HasIndex("ArtifactSha256")
                         .IsUnique()
                         .HasFilter("\"ArtifactSha256\" IS NOT NULL");
 
+                    b.HasIndex("OwnerUserId");
+
                     b.HasIndex("Slug")
                         .IsUnique();
+
+                    b.HasIndex("VisibilityScope");
 
                     b.ToTable("exams", (string)null);
                 });
@@ -137,6 +208,9 @@ namespace exam_service.Migrations
                     b.Property<int>("Difficulty")
                         .HasColumnType("integer");
 
+                    b.Property<string>("EvidenceJson")
+                        .HasColumnType("jsonb");
+
                     b.Property<string>("ExplanationMd")
                         .HasColumnType("text");
 
@@ -148,6 +222,10 @@ namespace exam_service.Migrations
 
                     b.Property<string>("ImageUrl")
                         .HasColumnType("text");
+
+                    b.Property<string>("KcTag")
+                        .HasMaxLength(128)
+                        .HasColumnType("character varying(128)");
 
                     b.Property<Dictionary<string, string[]>>("MatchPairs")
                         .HasColumnType("jsonb");

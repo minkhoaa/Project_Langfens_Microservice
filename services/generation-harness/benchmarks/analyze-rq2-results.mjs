@@ -39,8 +39,18 @@ const T_CRIT_95 = {
 export function getTCrit(df) {
   if (df <= 0) return 1.96;
   const keys = Object.keys(T_CRIT_95).map(Number).sort((a, b) => a - b);
-  for (const k of keys) {
-    if (df <= k) return T_CRIT_95[k];
+  if (df <= keys[0]) return T_CRIT_95[keys[0]];
+  if (df >= keys[keys.length - 1]) return T_CRIT_95[keys[keys.length - 1]];
+  for (let i = 0; i < keys.length; i++) {
+    const k = keys[i];
+    if (df === k) return T_CRIT_95[k];
+    if (df < k) {
+      const k0 = keys[i - 1];
+      const t0 = T_CRIT_95[k0];
+      const t1 = T_CRIT_95[k];
+      const frac = (df - k0) / (k - k0);
+      return Number((t0 + frac * (t1 - t0)).toFixed(6));
+    }
   }
   return 1.96;
 }
@@ -235,23 +245,32 @@ export function normalizeRequests(rawPairedData, manifest = null) {
   return Object.values(byReq);
 }
 
-function analyzePairedMetric(requests, extractor) {
+function analyzePairedMetric(requests, extractor, hasBPlus = false) {
   const valsA = [];
   const valsB = [];
+  const valsBPlus = [];
   const valsC = [];
   const diffsCA = [];
   const diffsCB = [];
+  const diffsCBPlus = [];
   const diffsBA = [];
+  const diffsBPlusB = [];
 
   for (const r of requests) {
     const a = extractor(r.arms.A);
     const b = extractor(r.arms.B);
+    const bp = hasBPlus && r.arms['B+'] ? extractor(r.arms['B+']) : 0;
     const c = extractor(r.arms.C);
     valsA.push(a);
     valsB.push(b);
+    if (hasBPlus) valsBPlus.push(bp);
     valsC.push(c);
     diffsCA.push(c - a);
     diffsCB.push(c - b);
+    if (hasBPlus) {
+      diffsCBPlus.push(c - bp);
+      diffsBPlusB.push(bp - b);
+    }
     diffsBA.push(b - a);
   }
 
@@ -274,12 +293,15 @@ function analyzePairedMetric(requests, extractor) {
     n: requests.length,
     meanA: mean(valsA),
     meanB: mean(valsB),
+    ...(hasBPlus ? { 'meanB+': mean(valsBPlus) } : {}),
     meanC: mean(valsC),
     sdA: stdDev(valsA),
     sdB: stdDev(valsB),
+    ...(hasBPlus ? { 'sdB+': stdDev(valsBPlus) } : {}),
     sdC: stdDev(valsC),
     ca: summarizeDiff(diffsCA),
     cb: summarizeDiff(diffsCB),
+    ...(hasBPlus ? { cbPlus: summarizeDiff(diffsCBPlus), bPlusB: summarizeDiff(diffsBPlusB) } : {}),
     ba: summarizeDiff(diffsBA),
   };
 }
@@ -314,48 +336,57 @@ export function analyzeStratum(requests, label) {
   const n = requests.length;
   if (n === 0) return null;
 
+  const hasBPlus = requests.some(r => Boolean(r.arms['B+']));
   const passA = requests.map(r => r.arms.A.evaluation?.verdict === 'PASS');
   const passB = requests.map(r => r.arms.B.evaluation?.verdict === 'PASS');
+  const passBPlus = hasBPlus ? requests.map(r => r.arms['B+']?.evaluation?.verdict === 'PASS') : [];
   const passC = requests.map(r => r.arms.C.evaluation?.verdict === 'PASS');
 
   const passRateA = (passA.filter(Boolean).length / n) * 100;
   const passRateB = (passB.filter(Boolean).length / n) * 100;
+  const passRateBPlus = hasBPlus ? (passBPlus.filter(Boolean).length / n) * 100 : 0;
   const passRateC = (passC.filter(Boolean).length / n) * 100;
 
   const mcnemarCA = mcnemarTest(passA, passC);
   const mcnemarCB = mcnemarTest(passB, passC);
   const mcnemarBA = mcnemarTest(passA, passB);
+  const mcnemarCBPlus = hasBPlus ? mcnemarTest(passBPlus, passC) : null;
 
-  const scoreStats = analyzePairedMetric(requests, arm => arm.evaluation?.score ?? 0);
-  const initialScoreStats = analyzePairedMetric(requests, arm => arm.correctionEffectiveness?.initialScore ?? arm.evaluation?.score ?? 0);
-  const scoreGainStats = analyzePairedMetric(requests, arm => arm.correctionEffectiveness?.scoreGain ?? 0);
-  const repairRoundsStats = analyzePairedMetric(requests, arm => arm.correctionEffectiveness?.repairRoundsUsed ?? arm.generationStats?.repairRoundsUsed ?? 0);
+  const scoreStats = analyzePairedMetric(requests, arm => arm.evaluation?.score ?? 0, hasBPlus);
+  const initialScoreStats = analyzePairedMetric(requests, arm => arm.correctionEffectiveness?.initialScore ?? arm.evaluation?.score ?? 0, hasBPlus);
+  const scoreGainStats = analyzePairedMetric(requests, arm => arm.correctionEffectiveness?.scoreGain ?? 0, hasBPlus);
+  const repairRoundsStats = analyzePairedMetric(requests, arm => arm.correctionEffectiveness?.repairRoundsUsed ?? arm.generationStats?.repairRoundsUsed ?? 0, hasBPlus);
 
   const dimensions = {
-    correctness: analyzePairedMetric(requests, arm => arm.evaluation?.dimensions?.correctness ?? (arm.evaluation?.verdict === 'PASS' ? 100 : 0)),
-    clarity: analyzePairedMetric(requests, arm => arm.evaluation?.dimensions?.clarity ?? (arm.evaluation?.verdict === 'PASS' ? 100 : 0)),
-    answerability: analyzePairedMetric(requests, arm => arm.evaluation?.dimensions?.answerability ?? (arm.evaluation?.verdict === 'PASS' ? 100 : 0)),
-    grounding: analyzePairedMetric(requests, arm => arm.evaluation?.dimensions?.grounding ?? (arm.evaluation?.verdict === 'PASS' ? 100 : 0)),
-    ambiguity: analyzePairedMetric(requests, arm => arm.evaluation?.dimensions?.ambiguity ?? (arm.evaluation?.verdict === 'PASS' ? 100 : 0)),
+    correctness: analyzePairedMetric(requests, arm => arm.evaluation?.dimensions?.correctness ?? (arm.evaluation?.verdict === 'PASS' ? 100 : 0), hasBPlus),
+    clarity: analyzePairedMetric(requests, arm => arm.evaluation?.dimensions?.clarity ?? (arm.evaluation?.verdict === 'PASS' ? 100 : 0), hasBPlus),
+    answerability: analyzePairedMetric(requests, arm => arm.evaluation?.dimensions?.answerability ?? (arm.evaluation?.verdict === 'PASS' ? 100 : 0), hasBPlus),
+    grounding: analyzePairedMetric(requests, arm => arm.evaluation?.dimensions?.grounding ?? (arm.evaluation?.verdict === 'PASS' ? 100 : 0), hasBPlus),
+    ambiguity: analyzePairedMetric(requests, arm => arm.evaluation?.dimensions?.ambiguity ?? (arm.evaluation?.verdict === 'PASS' ? 100 : 0), hasBPlus),
   };
 
-  const costStats = analyzePairedMetric(requests, arm => arm.generationStats?.costUsd ?? 0);
-  const tokenStats = analyzePairedMetric(requests, arm => arm.generationStats?.tokens?.total ?? 0);
-  const latencyStats = analyzePairedMetric(requests, arm => (arm.wallMs ?? 0) / 1000);
-  const modelCallsStats = analyzePairedMetric(requests, arm => arm.generationStats?.modelCalls ?? arm.generationStats?.turns ?? 0);
-  const retriesStats = analyzePairedMetric(requests, arm => arm.generationStats?.retries ?? 0);
+  const costStats = analyzePairedMetric(requests, arm => arm.generationStats?.costUsd ?? 0, hasBPlus);
+  const tokenStats = analyzePairedMetric(requests, arm => arm.generationStats?.tokens?.total ?? 0, hasBPlus);
+  const latencyStats = analyzePairedMetric(requests, arm => (arm.wallMs ?? 0) / 1000, hasBPlus);
+  const modelCallsStats = analyzePairedMetric(requests, arm => arm.generationStats?.modelCalls ?? arm.generationStats?.turns ?? 0, hasBPlus);
+  const retriesStats = analyzePairedMetric(requests, arm => arm.generationStats?.retries ?? 0, hasBPlus);
 
   const reliability = {
     A: summarizeArmReliability(requests, 'A'),
     B: summarizeArmReliability(requests, 'B'),
+    ...(hasBPlus ? { 'B+': summarizeArmReliability(requests, 'B+') } : {}),
     C: summarizeArmReliability(requests, 'C'),
   };
 
   return {
     label,
     n,
-    passRate: { A: passRateA, B: passRateB, C: passRateC, deltaCA: passRateC - passRateA, deltaCB: passRateC - passRateB, deltaBA: passRateB - passRateA },
-    mcnemar: { CA: mcnemarCA, CB: mcnemarCB, BA: mcnemarBA },
+    hasBPlus,
+    passRate: {
+      A: passRateA, B: passRateB, ...(hasBPlus ? { 'B+': passRateBPlus, deltaCBPlus: passRateC - passRateBPlus } : {}),
+      C: passRateC, deltaCA: passRateC - passRateA, deltaCB: passRateC - passRateB, deltaBA: passRateB - passRateA,
+    },
+    mcnemar: { CA: mcnemarCA, CB: mcnemarCB, ...(hasBPlus ? { CBPlus: mcnemarCBPlus } : {}), BA: mcnemarBA },
     scoreStats,
     initialScoreStats,
     scoreGainStats,
@@ -476,7 +507,8 @@ ${observations.join('\n')}
   // Generate CSV tables
   const armCsvRows = ['stratum,arm,n,passed,failed,timed_out,crashed,incomplete,pass_rate_pct,mean_score,sd_score,mean_cost_usd,cost_per_pass_usd,mean_latency_s,mean_tokens,mean_model_calls,mean_retries,repaired_to_pass'];
   for (const s of [overall, byDomain.reading, byDomain.grammar].filter(Boolean)) {
-    for (const arm of ['A', 'B', 'C']) {
+    const stratumArms = s.hasBPlus ? ['A', 'B', 'B+', 'C'] : ['A', 'B', 'C'];
+    for (const arm of stratumArms) {
       const rel = s.reliability[arm];
       const meanScore = s.scoreStats[`mean${arm}`];
       const sdScore = s.scoreStats[`sd${arm}`];

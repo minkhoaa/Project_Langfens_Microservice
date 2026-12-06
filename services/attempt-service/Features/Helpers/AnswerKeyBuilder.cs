@@ -80,7 +80,8 @@ public class AnswerKeyBuilder(IAnswerValidator answerValidator) : IAnswerKeyBuil
             {
                 var type = question.Type ?? string.Empty;
                 HashSet<(Guid id, string content)>? correct = null;
-                if (answerValidator.IsSingleChoice(type) || type == QuestionType.MultipleChoiceMultiple)
+                if (answerValidator.IsSingleChoice(type) ||
+                    string.Equals(type, QuestionType.MultipleChoiceMultiple, StringComparison.OrdinalIgnoreCase))
                     correct = (question.Options ?? [])
                         .Where(x => x.HasIsCorrect && x.IsCorrect)
                         .Select(x => (Guid.Parse(x.Id), x.ContentMd ?? string.Empty))
@@ -108,6 +109,7 @@ public class AnswerKeyBuilder(IAnswerValidator answerValidator) : IAnswerKeyBuil
                 var order = question.OrderCorrects?.ToList() ?? new List<string>();
                 var shortTexts = question.ShortAnswerAcceptTexts?.ToList() ?? new List<string>();
                 var shortRegex = question.ShortAnswerAcceptRegex?.ToList() ?? new List<string>();
+                var wordList = question.WordList?.Where(x => !string.IsNullOrWhiteSpace(x)).ToList() ?? new List<string>();
 
                 var points = 1;
                 total += points;
@@ -122,7 +124,8 @@ public class AnswerKeyBuilder(IAnswerValidator answerValidator) : IAnswerKeyBuil
                     matchPairs.Count > 0 ? matchPairs : null,
                     order.Count > 0 ? order : null,
                     shortTexts.Count > 0 ? shortTexts : null,
-                    shortRegex.Count > 0 ? shortRegex : null);
+                    shortRegex.Count > 0 ? shortRegex : null,
+                    wordList.Count > 0 ? wordList : null);
             }
         }
         return new AnswerKeyCompiled(map, total);
@@ -138,7 +141,8 @@ public class AnswerKeyBuilder(IAnswerValidator answerValidator) : IAnswerKeyBuil
             {
                 var type = question.Type ?? string.Empty;
                 HashSet<(Guid id, string content)>? correct = null;
-                if (answerValidator.IsSingleChoice(type) || type == QuestionType.MultipleChoiceMultiple)
+                if (answerValidator.IsSingleChoice(type) ||
+                    string.Equals(type, QuestionType.MultipleChoiceMultiple, StringComparison.OrdinalIgnoreCase))
                     correct = (question.Options ?? [])
                         .Where(x => x.IsCorrect == true)
                         .Select(x => (x.Id, x.ContentMd ?? string.Empty))
@@ -158,6 +162,8 @@ public class AnswerKeyBuilder(IAnswerValidator answerValidator) : IAnswerKeyBuil
                     .Where(x => !string.IsNullOrWhiteSpace(x)).ToList();
                 var shortRegex = (question.ShortAnswerAcceptRegex ?? Array.Empty<string>())
                     .Where(x => !string.IsNullOrWhiteSpace(x)).ToList();
+                var wordList = (question.WordList ?? Array.Empty<string>())
+                    .Where(x => !string.IsNullOrWhiteSpace(x)).ToList();
                 var points = 1m;
                 total += points;
                 keys[question.Id] = new QuestionKey(
@@ -170,7 +176,8 @@ public class AnswerKeyBuilder(IAnswerValidator answerValidator) : IAnswerKeyBuil
                     matchPairs.Count > 0 ? matchPairs : null,
                     order.Count > 0 ? order : null,
                     shortTexts.Count > 0 ? shortTexts : null,
-                    shortRegex.Count > 0 ? shortRegex : null);
+                    shortRegex.Count > 0 ? shortRegex : null,
+                    wordList.Count > 0 ? wordList : null);
             }
         }
         return new AnswerKeyCompiled(keys, total);

@@ -4,27 +4,167 @@
   "snapshot": "working-tree; per-file hashes are authoritative",
   "contractHash": "6345070a86b3271bc2ae348a0afcb33c928b42a1b55346809cb566a21c6478c5",
   "sources": [
-    {"id":"hierarchy","path":"services/_shared/Shared.PublicContracts/Contracts/Exam/InternalExamDto/SharedInternalExamDto.cs","symbols":["InternalExamDto"],"sha256":"eba58a24177847eeb5af940a4919c2fd7c441a15eb90513af2a573726248538a"},
-    {"id":"shared-normalizer","path":"services/_shared/Shared.PublicContracts/Contracts/Exam/InternalExamDto/PaperWideNormalizer.cs","symbols":["Normalize","NormalizeJsonElement"],"sha256":"3a0d90cb4cd862184403eacb8f68746befedb148590beb2368b83b01ea6a9dbe"},
-    {"id":"exam-normalizer","path":"services/exam-service/Application/Common/PaperWideNormalizer.ExamService.cs","symbols":["Normalize"],"sha256":"9f032a9fb8ad77502e31cffbfa9c130f0852b3acb0ec157f81e5331dbf3df8fa"},
-    {"id":"admin-dto","path":"services/exam-service/Contracts/Exams/Dto.Admin.cs","symbols":["AdminQuestionUpsert","AdminQuestionUpdate"],"sha256":"75a3d4ea51ef57f4a97db7fb7aa18c11ab9cf04b44e0eca618e3a7943a7200a3"},
-    {"id":"internal-dto","path":"services/exam-service/Contracts/Exams/Dto.Internal.cs","symbols":["InternalExamDto"],"sha256":"4684db0ff83e46720267fc7d9908f46fe817254d704b6f60acb66cc2c1e60948"},
-    {"id":"public-dto","path":"services/exam-service/Contracts/Exams/Dto.Public.cs","symbols":["PublicQuestionRecord","PublicFlowChartNode"],"sha256":"954eabd643302fb1bb38d0b8ddf64a3c5f62079cd78c9a79de182d3b641b02ec"},
-    {"id":"grader","path":"services/attempt-service/Features/Helpers/Grader.cs","symbols":["CompletionGrader","MatchingHeadingGrader","FlowChartGrader"],"sha256":"e425824a519886755121546dda8aac09f47f2ae4a3992bedddaea0c3fa6d1be5"},
-    {"id":"normalization","path":"services/attempt-service/Features/Helpers/GraderHelper.cs","symbols":["TextNorm","AnswerValidator"],"sha256":"e9faefa724d514afa3a681a41d9ca02822763f80eeb12f894ab473be353ec6b9"},
-    {"id":"key-builder","path":"services/attempt-service/Features/Helpers/BuildQuestionIdSet.cs","symbols":["BuildQuestionIdSet"],"sha256":"83d49686b7af0969f6292d229a6f3ce4b2265bf1e5b28dffdd663c1fbedf9694"},
-    {"id":"grader-registration","path":"services/attempt-service/Features/Helpers/QuestionGraderRegistration.cs","symbols":["QuestionGraderRegistration"],"sha256":"8f7f0d87b352cb8a6f7c00c0811de178b435c3be325c9e10457ba05532cea68e"},
-    {"id":"submission-dto","path":"services/attempt-service/Contracts/Attempt/AttemptDtos.cs","symbols":["AnswerItem","SubmitRequest"],"sha256":"4f364e72feb3197c019ad7200b4d38ce6a96160f2e3e494fafc429d6762bb464"},
-    {"id":"delivery-membership","path":"services/exam-service/Application/Common/ExamDeliveryLayout.cs","symbols":["Groups","FlowKeys"],"sha256":"6d9c2fdebeefe08eaf56c6b91bff06faabfbc064569771bd51b67495be97e7aa"},
-    {"id":"proto-mapper","path":"services/exam-service/Application/Common/ProtoHelper.cs","symbols":["MapToProto"],"sha256":"a44ccf7c8b2a35feb05f57195400b559e1b051961bffec5a660345d70fc8d308"},
-    {"id":"snapshot-reader","path":"services/attempt-service/Features/Helpers/AttemptSnapshotReader.cs","symbols":["AttemptSnapshotReader"],"sha256":"ea8620272990d3dc62e406af7580fd746eb7a3ee05555227dc4f490974a2c8eb"},
-    {"id":"admin-service","path":"services/exam-service/Features/Exams/AdminEndpoint/QuestionEndpoint/AdminQuestion_Service.cs","symbols":["AdminQuestionService"],"sha256":"c18437d6cfd0d3b7f712758ef2f4d3640cf8b165260d7e0c01a5cc7a3294f606"},
-    {"id":"public-service","path":"services/exam-service/Features/Exams/PublicEndpoint/ExamService.cs","symbols":["GetBySlugAsync"],"sha256":"d8ed311651618fcaa8882048030f5ebfeccb5e2865460eb9ab6f4f1c1247e358"},
-    {"id":"autosave","path":"services/attempt-service/Features/Attempt/AttemptEndpoint/AttemptService.cs","symbols":["Autosave"],"sha256":"4f761da0ff0b9d672749c48f77f8488cca64acdaa9f1f6832147613ea7c11b18"}
+    {
+      "id": "hierarchy",
+      "path": "services/_shared/Shared.PublicContracts/Contracts/Exam/InternalExamDto/SharedInternalExamDto.cs",
+      "symbols": [
+        "InternalExamDto"
+      ],
+      "sha256": "5a72c9c294625be19e269232f4b8d775845bc527085fda4a6a1857582b59a3c3"
+    },
+    {
+      "id": "shared-normalizer",
+      "path": "services/_shared/Shared.PublicContracts/Contracts/Exam/InternalExamDto/PaperWideNormalizer.cs",
+      "symbols": [
+        "Normalize",
+        "NormalizeJsonElement"
+      ],
+      "sha256": "3a0d90cb4cd862184403eacb8f68746befedb148590beb2368b83b01ea6a9dbe"
+    },
+    {
+      "id": "exam-normalizer",
+      "path": "services/exam-service/Application/Common/PaperWideNormalizer.ExamService.cs",
+      "symbols": [
+        "Normalize"
+      ],
+      "sha256": "9f032a9fb8ad77502e31cffbfa9c130f0852b3acb0ec157f81e5331dbf3df8fa"
+    },
+    {
+      "id": "admin-dto",
+      "path": "services/exam-service/Contracts/Exams/Dto.Admin.cs",
+      "symbols": [
+        "AdminQuestionUpsert",
+        "AdminQuestionUpdate"
+      ],
+      "sha256": "c9648b896e5cf5317da46885fce03e0f08843f4953ff0efcc9c3c6f5b2f6e2b8"
+    },
+    {
+      "id": "internal-dto",
+      "path": "services/exam-service/Contracts/Exams/Dto.Internal.cs",
+      "symbols": [
+        "InternalExamDto"
+      ],
+      "sha256": "3dafe018e1ea0bb2389704a81758f80c9635db191679b1c2ab5e782937ba2df5"
+    },
+    {
+      "id": "public-dto",
+      "path": "services/exam-service/Contracts/Exams/Dto.Public.cs",
+      "symbols": [
+        "PublicQuestionRecord",
+        "PublicFlowChartNode"
+      ],
+      "sha256": "08d05fe1cdb1c77d767cd64f19c86dad7726fb55b4da50590f9c7c6c3153101f"
+    },
+    {
+      "id": "grader",
+      "path": "services/attempt-service/Features/Helpers/Grader.cs",
+      "symbols": [
+        "CompletionGrader",
+        "MatchingHeadingGrader",
+        "FlowChartGrader"
+      ],
+      "sha256": "553cff151f8586a1bac485adc22bec3037aaee8fcb35ab1d3bef481e3ce41381"
+    },
+    {
+      "id": "normalization",
+      "path": "services/attempt-service/Features/Helpers/GraderHelper.cs",
+      "symbols": [
+        "TextNorm",
+        "AnswerValidator"
+      ],
+      "sha256": "d0ec5e1755dbac2f3538f97a308e520243d0f6e49f2bf59c167a664ff561ed4e"
+    },
+    {
+      "id": "key-builder",
+      "path": "services/attempt-service/Features/Helpers/AnswerKeyBuilder.cs",
+      "symbols": [
+        "IndexBuilder",
+        "AnswerKeyBuilder"
+      ],
+      "sha256": "82f2e460546a743a853ee2d1436d7d8089c842652966496b361b754758b94f75"
+    },
+    {
+      "id": "grader-registration",
+      "path": "services/attempt-service/Features/Helpers/QuestionGraderRegistration.cs",
+      "symbols": [
+        "QuestionGraderRegistration"
+      ],
+      "sha256": "8f7f0d87b352cb8a6f7c00c0811de178b435c3be325c9e10457ba05532cea68e"
+    },
+    {
+      "id": "submission-dto",
+      "path": "services/attempt-service/Contracts/Attempt/AttemptDtos.cs",
+      "symbols": [
+        "AnswerItem",
+        "SubmitRequest"
+      ],
+      "sha256": "78d3d3e2b67b6a037b15a1a13cafed01e0c03fe5c659841ef65fbd307ee4cde8"
+    },
+    {
+      "id": "delivery-membership",
+      "path": "services/exam-service/Application/Common/ExamDeliveryLayout.cs",
+      "symbols": [
+        "Groups",
+        "FlowKeys"
+      ],
+      "sha256": "6d9c2fdebeefe08eaf56c6b91bff06faabfbc064569771bd51b67495be97e7aa"
+    },
+    {
+      "id": "proto-mapper",
+      "path": "services/exam-service/Application/Common/ProtoHelper.cs",
+      "symbols": [
+        "MapToProto"
+      ],
+      "sha256": "8294ff6e3123fbe580a36716b2de3d1d753b1e223243ee5e3b119a53eae6cafe"
+    },
+    {
+      "id": "snapshot-reader",
+      "path": "services/attempt-service/Features/Helpers/AttemptSnapshotReader.cs",
+      "symbols": [
+        "AttemptSnapshotReader"
+      ],
+      "sha256": "dab68ffd8372388914247e3bdff877477ada60ae4dadce0bbf0a0f2f50ef4460"
+    },
+    {
+      "id": "admin-service",
+      "path": "services/exam-service/Features/Exams/AdminEndpoint/QuestionEndpoint/AdminQuestion_Service.cs",
+      "symbols": [
+        "AdminQuestionService"
+      ],
+      "sha256": "2cacc786d85feb22f143b5c64e484fbf0d06c2bed5bdf1b7a01a973b2266e964"
+    },
+    {
+      "id": "public-service",
+      "path": "services/exam-service/Features/Exams/PublicEndpoint/ExamService.cs",
+      "symbols": [
+        "GetBySlugAsync"
+      ],
+      "sha256": "82aec013b41468bd16367bfeb414606a7029cfc0b20c4a1e273a63b240f04a48"
+    },
+    {
+      "id": "autosave",
+      "path": "services/attempt-service/Features/Attempt/AttemptEndpoint/AttemptService.cs",
+      "symbols": [
+        "Autosave"
+      ],
+      "sha256": "c7f2b63d269ec505b2fd8af09849c02772bf4f52c70a3a6a51f241f8645d7255"
+    }
   ],
   "divergences": [
-    {"code":"CANONICAL_BACKEND_CLEAR_DIFFERENCE","source":"submission-dto","detail":"Canonical clear requires empty selections and textAnswer as an empty string. Backend REST additionally treats explicit textAnswer:null as text clearing and omission as preserving text. Tools keep the unchanged canonical policy."} ,
-    {"code":"SOURCE_CONTRACT_DIVERGENCE","source":"grader","detail":"Canonical metadata describes historical case-sensitive Steps/Labels; inspected FlowChartGrader accepts case-insensitive legacy properties. Canonical flow answers remain arrays."},
-    {"code":"TRANSPORT_ORDER_DIFFERENCE","source":"shared-normalizer","detail":"Typed normalization sorts by idx; JSON snapshot normalization traverses supplied array order. No transport round-trip has been executed here."}
+    {
+      "code": "CANONICAL_BACKEND_CLEAR_DIFFERENCE",
+      "source": "submission-dto",
+      "detail": "Canonical clear requires empty selections and textAnswer as an empty string. Backend REST additionally treats explicit textAnswer:null as text clearing and omission as preserving text. Tools keep the unchanged canonical policy."
+    },
+    {
+      "code": "SOURCE_CONTRACT_DIVERGENCE",
+      "source": "grader",
+      "detail": "Canonical metadata describes historical case-sensitive Steps/Labels; inspected FlowChartGrader accepts case-insensitive legacy properties. Canonical flow answers remain arrays."
+    },
+    {
+      "code": "TRANSPORT_ORDER_DIFFERENCE",
+      "source": "shared-normalizer",
+      "detail": "Typed normalization sorts by idx; JSON snapshot normalization traverses supplied array order. No transport round-trip has been executed here."
+    }
   ]
 }

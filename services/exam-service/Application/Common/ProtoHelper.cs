@@ -79,8 +79,12 @@ public static class ProtoHelper
             PromptMd = q.PromptMd ?? string.Empty,
             ImageUrl = q.ImageUrl ?? string.Empty,
             Skill = q.Skill ?? string.Empty,
-            Type = q.Type ?? string.Empty
+            Type = q.Type ?? string.Empty,
+            KcTag = q.KcTag ?? string.Empty
         };
+
+        if (q.WordList is { Count: > 0 })
+            pQ.WordList.AddRange(q.WordList.Where(x => !string.IsNullOrWhiteSpace(x)));
 
         var flowChartNodes = BuildFlowChartNodes(q.OrderCorrects);
         if (flowChartNodes.Count > 0)
@@ -119,7 +123,7 @@ public static class ProtoHelper
             {
                 if (string.IsNullOrWhiteSpace(pair.Key) || pair.Value is not { Length: > 0 }) continue;
                 var mp = new InternalMatchPair { PromptKey = pair.Key };
-                mp.AcceptedValues.AddRange(pair.Value);
+                mp.AcceptedValues.AddRange(pair.Value.Where(v => v is not null)!);
                 pQ.MatchPairs.Add(mp);
             }
 
@@ -129,6 +133,8 @@ public static class ProtoHelper
                 pQ.ShortAnswerAcceptTexts.AddRange(q.ShortAnswerAcceptTexts.Where(x => !string.IsNullOrWhiteSpace(x)));
             if (q.ShortAnswerAcceptRegex is { Count: > 0 })
                 pQ.ShortAnswerAcceptRegex.AddRange(q.ShortAnswerAcceptRegex.Where(x => !string.IsNullOrWhiteSpace(x)));
+            if (q.ModelAnswers is { Count: > 0 })
+                pQ.ModelAnswers.AddRange(q.ModelAnswers.Where(x => !string.IsNullOrWhiteSpace(x)));
         }
 
         return pQ;

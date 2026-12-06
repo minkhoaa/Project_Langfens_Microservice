@@ -19,19 +19,27 @@ logger = logging.getLogger(__name__)
 async def _corpus_hints(question: str, question_type: str, section: int) -> str:
     """1-2 retrieved listening_samples entries as inline hints. Empty on failure."""
     try:
+        query = f"{question_type} section {section} {question}".strip()
         results = await search_service.search(
             collection=settings.qdrant_collection_listening,
-            query=f"{question_type} section {section} {question}",
+            query=query,
             top_k=2,
             filters={"section": str(section)},
         )
+        if not results:
+            results = await search_service.search(
+                collection=settings.qdrant_collection_listening,
+                query=query,
+                top_k=2,
+                filters={},
+            )
         if not results:
             return ""
         parts: list[str] = []
         for r in results:
             meta = r.metadata or {}
             topic = meta.get("topic", "unknown")
-            parts.append(f"--- {r.id} (topic: {topic}) ---\n{(r.text or '')[:400]}")
+            parts.append(f"--- {r.id} (topic: {topic}) ---\n{(r.text or '')[:500]}")
         return "\n\n".join(parts)
     except Exception as exc:
         logger.warning("listening corpus RAG failed, continuing without hints: %s", exc)

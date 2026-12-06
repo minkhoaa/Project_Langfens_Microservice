@@ -14,10 +14,19 @@ public sealed record PronunciationRequested(Guid AnalysisId);
 public sealed class PronunciationService(SpeakingDbContext db, IPronunciationAudioStore audioStore,
     IPronunciationWorkerClient worker, IPublishEndpoint bus, TimeProvider clock, ILogger<PronunciationService> logger)
 {
-    public async Task<IResult> SubmitAsync(Guid userId, Guid requestId, IFormFile audio, string mode, string? reference, CancellationToken ct)
+    private static readonly string[] ValidAccents = ["us", "uk", "au"];
+
+    public Task<IResult> SubmitAsync(Guid userId, Guid requestId, IFormFile audio, string mode, string? reference, CancellationToken ct) =>
+        SubmitAsync(userId, requestId, audio, mode, reference, "us", ct);
+
+    public async Task<IResult> SubmitAsync(Guid userId, Guid requestId, IFormFile audio, string mode, string? reference,
+        string? accent, CancellationToken ct)
     {
         if (userId == Guid.Empty) return Results.Unauthorized();
         reference = (reference ?? "").Trim();
+        var normAccent = string.IsNullOrWhiteSpace(accent) ? "us" : accent.Trim().ToLowerInvariant();
+        if (!ValidAccents.Contains(normAccent))
+            return Results.Problem("Choose an accent from us, uk, or au.", statusCode: 422);
         if (requestId == Guid.Empty || mode is not ("read_aloud" or "free_speech") || reference.Length > 6000 ||
             reference.Any(c => char.IsLetter(c) && c > 127) ||
             (mode == "read_aloud" && string.IsNullOrWhiteSpace(reference)) || (mode == "free_speech" && reference.Length != 0))
@@ -30,19 +39,21 @@ public sealed class PronunciationService(SpeakingDbContext db, IPronunciationAud
             await db.PronunciationAnalyses.CountAsync(a => a.UserId == userId && a.RequestId != requestId && a.Deadline > now &&
                 (a.Status == "queued" || a.Status == "processing"), ct) >= 3)
             return Results.Problem("Wait for your pending analyses or delete an older recording before uploading more.", statusCode: 429);
-        var row = new PronunciationAnalysis { UserId = userId, RequestId = requestId, Mode = mode, Reference = reference,
+        var row = new PronunciationAnalysis { UserId = userId, RequestId = requestId, Mode = mode, Accent = normAccent, Reference = reference,
             CreatedAt = clock.GetUtcNow(), Deadline = clock.GetUtcNow().AddMinutes(10), ExpiresAt = clock.GetUtcNow().AddHours(24) };
         StoredPronunciationAudio stored;
         try { stored = await audioStore.SaveAsync(row.Id, audio, ct); }
         catch (InvalidDataException exc)
         {
             logger.LogWarning(exc, "Invalid pronunciation audio upload for user {UserId}", userId);
-            return Results.Problem("Invalid or unsupported audio recording.", statusCode: 422);
+            return Results.Problem(exc.Message, statusCode: 422);
         }
         catch (OperationCanceledException) when (!ct.IsCancellationRequested)
         { return Results.Problem("Audio decoding exceeded its time limit.", statusCode: 422); }
         row.OriginalSha256 = stored.OriginalSha256;
         row.AudioSha256 = stored.AudioSha256;
+        if (stored.AudioQuality is not null)
+            row.AudioQualityJson = JsonSerializer.Serialize(stored.AudioQuality);
         var retained = false;
         try
         {
@@ -60,7 +71,7 @@ public sealed class PronunciationService(SpeakingDbContext db, IPronunciationAud
                 return Duplicate(existing, row);
             }
             retained = true;
-            try { await bus.Publish(new PronunciationRequested(row.Id), ct); }
+            try { await bus.Publish(new PronunciationRequested(row.Id), ct); await db.SaveChangesAsync(ct); }
             catch (Exception exc) when (!ct.IsCancellationRequested)
             {
                 logger.LogWarning("Pronunciation dispatch failed ({ErrorType})", exc.GetType().Name);
@@ -95,8 +106,37 @@ public sealed class PronunciationService(SpeakingDbContext db, IPronunciationAud
         await ExpireOverdueAsync(db, clock.GetUtcNow(), ct);
         var rows = await db.PronunciationAnalyses.AsNoTracking().Where(a => a.UserId == userId && a.ExpiresAt > clock.GetUtcNow())
             .OrderByDescending(a => a.CreatedAt).Take(20)
-            .Select(a => new { a.Id, a.Status, a.Mode, a.CreatedAt, a.ExpiresAt, a.Error }).ToListAsync(ct);
+            .Select(a => new { a.Id, a.Status, a.Mode, a.Accent, a.CreatedAt, a.ExpiresAt, a.Error }).ToListAsync(ct);
         return Results.Ok(new { data = rows });
+    }
+
+    public async Task<IResult> ListSummariesAsync(Guid userId, CancellationToken ct)
+    {
+        if (userId == Guid.Empty) return Results.Unauthorized();
+        var rows = await db.PronunciationDiagnosticSummaries.AsNoTracking()
+            .Where(s => s.UserId == userId)
+            .OrderByDescending(s => s.CreatedAt)
+            .Take(50)
+            .ToListAsync(ct);
+        var data = rows.Select(s => new
+        {
+            s.Id,
+            s.AnalysisId,
+            s.SubmissionId,
+            s.Mode,
+            s.Accent,
+            s.Status,
+            s.PhonesTotal,
+            s.PhonesAnalyzed,
+            s.SubstitutionsCount,
+            s.OmissionsCount,
+            s.InsertionsCount,
+            s.WeightedErrorRate,
+            fluencyMetrics = s.FluencyMetricsJson is null ? (JsonElement?)null : JsonSerializer.Deserialize<JsonElement>(s.FluencyMetricsJson),
+            topIssues = JsonSerializer.Deserialize<JsonElement>(s.TopIssuesJson),
+            s.CreatedAt,
+        });
+        return Results.Ok(new { data });
     }
 
     public async Task<IResult> AudioAsync(Guid userId, Guid id, CancellationToken ct)
@@ -124,12 +164,20 @@ public sealed class PronunciationService(SpeakingDbContext db, IPronunciationAud
         return Results.NoContent();
     }
 
-    public static object View(PronunciationAnalysis row) => new
+    public static object View(PronunciationAnalysis row)
     {
-        row.Id, row.Mode, row.Reference, row.Status, row.CreatedAt, row.Deadline, row.ExpiresAt,
-        row.AudioSha256, row.OriginalSha256, row.Error,
-        result = row.ResultJson is null ? (JsonElement?)null : JsonSerializer.Deserialize<JsonElement>(row.ResultJson)
-    };
+        JsonElement? result = row.ResultJson is null ? null : JsonSerializer.Deserialize<JsonElement>(row.ResultJson);
+        JsonElement? fluencyMetrics = result.HasValue && result.Value.TryGetProperty("fluency_metrics", out var fm) ? fm : null;
+        JsonElement? audioQuality = row.AudioQualityJson is null ? null : JsonSerializer.Deserialize<JsonElement>(row.AudioQualityJson);
+        return new
+        {
+            row.Id, row.Mode, row.Accent, row.Reference, row.Status, row.CreatedAt, row.Deadline, row.ExpiresAt,
+            row.AudioSha256, row.OriginalSha256, row.Error,
+            audioQuality,
+            fluencyMetrics,
+            result,
+        };
+    }
 
     public static async Task ExpireOverdueAsync(SpeakingDbContext db, DateTimeOffset now, CancellationToken ct)
     {
@@ -155,11 +203,13 @@ public static class PronunciationFeature
         group.AddEndpointFilter(async (context, next) =>
         { context.HttpContext.Response.Headers.CacheControl = "no-store"; return await next(context); });
         group.MapPost("", ([FromForm] IFormFile audio, [FromForm] string mode, [FromForm] string? reference,
-                [FromForm] Guid requestId, IUserContext user, PronunciationService service, CancellationToken ct) =>
-            service.SubmitAsync(user.UserId, requestId, audio, mode, reference, ct))
+                [FromForm] Guid requestId, [FromForm] string? accent, [FromServices] IUserContext user,
+                [FromServices] PronunciationService service, CancellationToken ct) =>
+            service.SubmitAsync(user.UserId, requestId, audio, mode, reference, accent, ct))
             .DisableAntiforgery().WithMetadata(new RequestSizeLimitAttribute(PronunciationAudioStore.MaxBytes + 65536),
                 new RequestFormLimitsAttribute { MultipartBodyLengthLimit = PronunciationAudioStore.MaxBytes + 65536, ValueLengthLimit = 6000 });
         group.MapGet("", (IUserContext user, PronunciationService service, CancellationToken ct) => service.ListAsync(user.UserId, ct));
+        group.MapGet("/summaries", (IUserContext user, PronunciationService service, CancellationToken ct) => service.ListSummariesAsync(user.UserId, ct));
         group.MapGet("/{id:guid}", (Guid id, IUserContext user, PronunciationService service, CancellationToken ct) => service.GetAsync(user.UserId, id, ct));
         group.MapGet("/{id:guid}/audio", async (Guid id, IUserContext user, PronunciationService service, HttpContext context, CancellationToken ct) =>
         { context.Response.Headers.CacheControl = "no-store"; return await service.AudioAsync(user.UserId, id, ct); });

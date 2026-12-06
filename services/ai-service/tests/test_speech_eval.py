@@ -96,10 +96,10 @@ def test_missing_audio_or_language_criteria_cannot_create_a_roleplay_band():
 async def test_missing_grading_criteria_cannot_fall_back_to_band_six(monkeypatch, model_result):
     from fastapi import HTTPException
     from app.schemas import SpeakingGradeRequest
-    from app.services import grade_service
+    from app.services import speaking_grade_service
     from unittest.mock import AsyncMock
-    monkeypatch.setattr(grade_service.settings, "use_local_lora", True)
-    monkeypatch.setattr(grade_service.qwen_service, "qwen_generate", AsyncMock(return_value=model_result))
+    monkeypatch.setattr(speaking_grade_service.settings, "use_local_lora", True)
+    monkeypatch.setattr(speaking_grade_service.qwen_service, "qwen_generate", AsyncMock(return_value=model_result))
     report = {
         "schema_version": "pronunciation-v2", "status": "completed",
         "coverage": {"phones": 1, "phones_analyzed": 1},
@@ -110,7 +110,7 @@ async def test_missing_grading_criteria_cannot_fall_back_to_band_six(monkeypatch
     request = SpeakingGradeRequest(task="Describe a book.", transcript="I read a book about animals.",
                                    word_count=7, pronunciation_analysis=report)
     with pytest.raises(HTTPException) as exc:
-        await grade_service.grade_speaking(request)
+        await speaking_grade_service.grade_speaking(request)
     assert exc.value.status_code == 502
 
 

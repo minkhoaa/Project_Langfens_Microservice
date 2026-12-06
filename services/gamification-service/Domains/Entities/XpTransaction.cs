@@ -15,6 +15,7 @@ public static class XpSource
     public const string TestCompleted = "TEST_COMPLETED";
     public const string CardReviewed = "CARD_REVIEWED";
     public const string LessonCompleted = "LESSON_COMPLETED";
+    public const string LearningActivityCompleted = "LEARNING_ACTIVITY_COMPLETED";
     public const string DailyLogin = "DAILY_LOGIN";
     public const string StreakBonus = "STREAK_BONUS";
     public const string AchievementUnlocked = "ACHIEVEMENT_UNLOCKED";
@@ -26,6 +27,10 @@ public static class XpRewards
     public const int ListeningTest = 50;
     public const int WritingTest = 75;
     public const int SpeakingTest = 75;
+    public const int PronunciationPractice = 30;
+    public const int RoleplaySession = 40;
+    public const int GrammarDrill = 25;
+    public const int DefaultActivity = 30;
     public const int CardReviewedCorrect = 5;
     public const int CardReviewedWrong = 2;
     public const int LessonCompleted = 30;

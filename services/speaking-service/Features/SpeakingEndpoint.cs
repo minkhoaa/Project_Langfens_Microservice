@@ -2,8 +2,6 @@ using Microsoft.AspNetCore.Authentication.JwtBearer;
 using speaking_service.Contracts;
 using speaking_service.Features.Handler;
 using Shared.Security.Roles;
-using CloudinaryDotNet;
-using CloudinaryDotNet.Actions;
 
 namespace speaking_service.Features;
 
@@ -43,8 +41,6 @@ public static class SpeakingEndpoint
             .RequireAuthorization(Roles.User);
         app.MapPost("/start/{examId}", SpeakingHandler.StartSpeakingExamHandler)
             .RequireAuthorization(Roles.User);
-
-
     }
 
     public static void MapWebsocketSpeaking(this IEndpointRouteBuilder route)
@@ -55,12 +51,31 @@ public static class SpeakingEndpoint
 
     public static void MapSpeakingAdminEndpoint(this IEndpointRouteBuilder route)
     {
-        var app = route.MapGroup("/api/admin/speaking");
-        app.MapGet("/exams", SpeakingHandler.GetAdminExamsHandler).RequireAuthorization(Roles.Admin);
-        app.MapPost("/exams", SpeakingHandler.CreateExamHandler).RequireAuthorization(Roles.Admin);
-        app.MapPut("/exams/{examId:guid}", SpeakingHandler.UpdateExamHandler).RequireAuthorization(Roles.Admin);
-        app.MapDelete("/exams/{examId:guid}", SpeakingHandler.DeleteExamHandler).RequireAuthorization(Roles.Admin);
+        var legacy = route.MapGroup("/api/admin/speaking");
+        legacy.MapGet("/exams", SpeakingHandler.GetAdminExamsHandler)
+            .RequireAuthorization(policy => policy.RequireRole(Roles.Admin, Roles.ContentReviewer));
+        legacy.MapPost("/exams", SpeakingHandler.CreateExamHandler)
+            .RequireAuthorization(policy => policy.RequireRole(Roles.Admin, Roles.ContentReviewer));
+        legacy.MapPost("/exams/import", SpeakingHandler.ImportExamsHandler)
+            .RequireAuthorization(policy => policy.RequireRole(Roles.Admin, Roles.ContentReviewer));
+        legacy.MapPut("/exams/{examId:guid}", SpeakingHandler.UpdateExamHandler)
+            .RequireAuthorization(policy => policy.RequireRole(Roles.Admin, Roles.ContentReviewer));
+        legacy.MapDelete("/exams/{examId:guid}", SpeakingHandler.DeleteExamHandler)
+            .RequireAuthorization(Roles.Admin);
+
+        var canonical = route.MapGroup("/api/speaking/admin");
+        canonical.MapGet("/exams", SpeakingHandler.GetAdminExamsHandler)
+            .RequireAuthorization(policy => policy.RequireRole(Roles.Admin, Roles.ContentReviewer));
+        canonical.MapPost("/exams", SpeakingHandler.CreateExamHandler)
+            .RequireAuthorization(policy => policy.RequireRole(Roles.Admin, Roles.ContentReviewer));
+        canonical.MapPost("/exams/import", SpeakingHandler.ImportExamsHandler)
+            .RequireAuthorization(policy => policy.RequireRole(Roles.Admin, Roles.ContentReviewer));
+        canonical.MapPut("/exams/{examId:guid}", SpeakingHandler.UpdateExamHandler)
+            .RequireAuthorization(policy => policy.RequireRole(Roles.Admin, Roles.ContentReviewer));
+        canonical.MapDelete("/exams/{examId:guid}", SpeakingHandler.DeleteExamHandler)
+            .RequireAuthorization(Roles.Admin);
     }
+
     public static void MapUploadEndpoint(this IEndpointRouteBuilder route)
     {
         var app = route.MapGroup("/api/upload");

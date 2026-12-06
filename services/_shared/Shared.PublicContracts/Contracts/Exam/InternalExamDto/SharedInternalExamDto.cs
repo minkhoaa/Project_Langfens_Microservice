@@ -73,6 +73,7 @@ public class InternalExamDto
         [JsonPropertyName("groupId")] public Guid? GroupId { get; init; }
         [JsonPropertyName("modelAnswers")] public IReadOnlyList<string>? ModelAnswers { get; init; }
         [JsonPropertyName("wordList")] public IReadOnlyList<string>? WordList { get; init; }
+        [JsonPropertyName("kcTag")] public string? KcTag { get; init; }
     }
 
     public record InternalFlowChartNode
@@ -97,6 +98,7 @@ public class InternalExamDto
         {
             Sections = exam.Sections.Select(sec => sec with
             {
+                TranscriptMd = null,
                 Questions = sec.Questions?.Select(SanitizeQuestion).ToList(),
                 QuestionGroups = sec.QuestionGroups.Select(grp => grp with
                 {

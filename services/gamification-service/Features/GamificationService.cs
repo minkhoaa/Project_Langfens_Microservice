@@ -106,8 +106,11 @@ public class GamificationService : IGamificationService
         var previousStreak = stats.CurrentStreak;
 
         // Check if already checked in today
+        var todayKey = today.ToString("yyyy-MM-dd");
         var alreadyCheckedIn = await _context.XpTransactions
-            .AnyAsync(x => x.UserId == userId && x.Source == XpSource.DailyLogin && x.CreatedAt.Date == today, token);
+            .AnyAsync(x => x.UserId == userId
+                && x.Source == XpSource.DailyLogin
+                && (x.SourceId == todayKey || x.CreatedAt.Date == today), token);
 
         if (alreadyCheckedIn)
         {
@@ -115,7 +118,7 @@ public class GamificationService : IGamificationService
         }
 
         // Add daily XP
-        AddXpInternal(stats, XpRewards.DailyLogin, XpSource.DailyLogin, null);
+        AddXpInternal(stats, XpRewards.DailyLogin, XpSource.DailyLogin, todayKey);
 
         // Update streak
         RecordActivityInternal(stats);
@@ -243,10 +246,6 @@ public class GamificationService : IGamificationService
         {
             // Consecutive day
             stats.CurrentStreak++;
-            if (stats.CurrentStreak > stats.LongestStreak)
-            {
-                stats.LongestStreak = stats.CurrentStreak;
-            }
 
             // Streak bonuses
             if (stats.CurrentStreak == 7)
@@ -262,6 +261,11 @@ public class GamificationService : IGamificationService
         {
             // Streak broken or first activity
             stats.CurrentStreak = 1;
+        }
+
+        if (stats.CurrentStreak > stats.LongestStreak)
+        {
+            stats.LongestStreak = stats.CurrentStreak;
         }
 
         stats.LastActivityDate = today;

@@ -13,13 +13,15 @@ public static class AdminExamEndpoint
     public static void MapAdminExamEndpoint(this IEndpointRouteBuilder app)
     {
         var adminGroup = app.MapGroup("/api/admin/exam/");
-        adminGroup.MapPost("/import-draft", AdminDraftImport.ImportDraftAsync).RequireAuthorization(Roles.Admin);
-        adminGroup.MapPost("/{id:guid}/approve", AdminExamReview.ApproveAsync).RequireAuthorization(Roles.Admin);
-        adminGroup.MapGet("/{id:guid}/review-status", AdminExamReview.ReviewStatusAsync).RequireAuthorization(Roles.Admin);
+        adminGroup.MapPost("/import-draft", AdminDraftImport.ImportDraftAsync).RequireAuthorization(ExamScope.ExamManage);
+        adminGroup.MapPost("/{id:guid}/approve", AdminExamReview.ApproveAsync).RequireAuthorization(ExamScope.ExamManage);
+        adminGroup.MapGet("/{id:guid}/review-status", AdminExamReview.ReviewStatusAsync).RequireAuthorization(ExamScope.ExamManage);
+        adminGroup.MapPost("/micro-bank/batch-approve", AdminExamReview.BatchApproveMicroBankAsync).RequireAuthorization(ExamScope.ExamManage);
+        adminGroup.MapGet("/audit-logs", AdminExamReview.GetAuditLogsAsync).RequireAuthorization(ExamScope.ExamManage);
         adminGroup.MapPost("/addexam", AdminExamHandler.AddExamHandler).RequireAuthorization(Roles.Admin)
             .Produces(StatusCodes.Status401Unauthorized)
             .Produces(StatusCodes.Status200OK);
-        adminGroup.MapGet("/all", AdminExamHandler.GetAllExamHandler).RequireAuthorization(Roles.Admin)
+        adminGroup.MapGet("/all", AdminExamHandler.GetAllExamHandler).RequireAuthorization(ExamScope.ExamManage)
             .Produces(StatusCodes.Status401Unauthorized)
             .Produces(StatusCodes.Status200OK);
         adminGroup.MapPut("/update/{id}", AdminExamHandler.UpdateExamHandler).RequireAuthorization(Roles.Admin)
@@ -50,10 +52,11 @@ public static class AdminExamEndpoint
     //question
     public static void MapAdminQuestionEndpoint(this IEndpointRouteBuilder app)
     {
-        var adminQuestion = app.MapGroup("/api/admin/question/").RequireAuthorization(Roles.Admin);
+        var adminQuestion = app.MapGroup("/api/admin/question/").RequireAuthorization(ExamScope.ExamManage);
         adminQuestion.MapPost("/add", AdminQuestionHandler.AddQuestionHandler);
         adminQuestion.MapPut("/update/{id}", AdminQuestionHandler.UpdateQuestionHandler);
-        adminQuestion.MapDelete("/delete/{id}", AdminQuestionHandler.DeleteQuestionHandler);
+        adminQuestion.MapDelete("/delete/{id}", AdminQuestionHandler.DeleteQuestionHandler)
+            .RequireAuthorization(Roles.Admin);
         adminQuestion.MapGet("/by-section/{sectionId:guid}", AdminQuestionHandler.GetQuestionsBySectionHandler)
             .Produces(StatusCodes.Status200OK)
             .Produces(StatusCodes.Status400BadRequest);
@@ -62,10 +65,11 @@ public static class AdminExamEndpoint
     //option
     public static void MapAdminOptionEndpoint(this IEndpointRouteBuilder app)
     {
-        var adminOption = app.MapGroup("/api/admin/option/").RequireAuthorization(Roles.Admin);
+        var adminOption = app.MapGroup("/api/admin/option/").RequireAuthorization(ExamScope.ExamManage);
         adminOption.MapPost("/add", AdminOptionHandler.AddOptionHandler);
         adminOption.MapPut("/update/{id}", AdminOptionHandler.UpdateOptionHandler);
-        adminOption.MapDelete("/delete/{id}", AdminOptionHandler.DeleteOptionHandler);
+        adminOption.MapDelete("/delete/{id}", AdminOptionHandler.DeleteOptionHandler)
+            .RequireAuthorization(Roles.Admin);
         adminOption.MapGet("/by-question/{questionId:guid}", AdminOptionHandler.GetOptionsByQuestionHandler)
             .Produces(StatusCodes.Status200OK)
             .Produces(StatusCodes.Status400BadRequest);

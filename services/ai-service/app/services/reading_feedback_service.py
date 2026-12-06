@@ -3,6 +3,7 @@ import time
 
 from fastapi import HTTPException
 
+from app.config import settings
 from app.prompts.reading_explain import build_reading_prompt
 from app.schemas.rag_feedback import (
     CriterionScore,
@@ -11,14 +12,47 @@ from app.schemas.rag_feedback import (
     Suggestion as EnvelopeSuggestion,
 )
 from app.schemas.reading import ReadingExplainRequest
-from app.services import llm_service
+from app.services import llm_service, search_service
 
 logger = logging.getLogger(__name__)
+
+
+async def _corpus_hints(question: str, question_type: str) -> str:
+    """1-2 retrieved reading_samples strategy guides. Empty on failure."""
+    try:
+        query = f"{question_type} {question}".strip()
+        results = await search_service.search(
+            collection=settings.qdrant_collection_reading,
+            query=query,
+            top_k=2,
+            filters={"question_type": question_type} if question_type else {},
+        )
+        if not results and question_type:
+            results = await search_service.search(
+                collection=settings.qdrant_collection_reading,
+                query=query,
+                top_k=2,
+                filters={},
+            )
+        if not results:
+            return ""
+        parts: list[str] = []
+        for r in results:
+            meta = r.metadata or {}
+            skill = meta.get("skill", "reading")
+            parts.append(f"--- {r.id} (skill: {skill}) ---\n{(r.text or '')[:500]}")
+        return "\n\n".join(parts)
+    except Exception as exc:
+        logger.warning("reading corpus RAG failed, continuing without hints: %s", exc)
+        return ""
+
 
 async def explain_item(req: ReadingExplainRequest) -> RagFeedbackEnvelope:
     t0 = time.time()
     if not req.passage_text or len(req.passage_text.strip()) < 20:
         raise HTTPException(status_code=422, detail="passage_text is required and must be >= 20 chars")
+
+    corpus_hints = await _corpus_hints(req.question, req.question_type)
 
     prompt = build_reading_prompt(
         question_type=req.question_type,
@@ -27,6 +61,7 @@ async def explain_item(req: ReadingExplainRequest) -> RagFeedbackEnvelope:
         options=req.options,
         user_answer=req.user_answer,
         correct_answer=req.correct_answer,
+        corpus_hints=corpus_hints or None,
     )
 
     try:

@@ -8,6 +8,7 @@ using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.Configuration;
 using Moq;
+using speaking_service.Features.Helper;
 using speaking_service.Features.Pronunciation;
 using Whisper.net;
 using Whisper.net.LibraryLoader;
@@ -26,6 +27,19 @@ public sealed class LocalPronunciationFactAttribute : FactAttribute
 
 public sealed class PronunciationLocalModelTests
 {
+    private static IWhisperModelProvider MockProvider(WhisperFactory factory, string modelPath)
+    {
+        var meta = new PronunciationWhisperModel(modelPath);
+        var provider = new Mock<IWhisperModelProvider>();
+        provider.SetupGet(p => p.IsReady).Returns(true);
+        provider.SetupGet(p => p.Status).Returns("ready");
+        provider.SetupGet(p => p.ModelName).Returns(meta.Name);
+        provider.SetupGet(p => p.ModelPath).Returns(meta.Path);
+        provider.SetupGet(p => p.ModelSha256).Returns(() => meta.Sha256);
+        provider.Setup(p => p.GetFactoryAsync(It.IsAny<CancellationToken>())).ReturnsAsync(factory);
+        return provider.Object;
+    }
+
     private static string Required(string key) => Environment.GetEnvironmentVariable(key)
         ?? throw new InvalidOperationException($"Set {key} explicitly.");
 
@@ -53,7 +67,7 @@ public sealed class PronunciationLocalModelTests
             var stored = await store.SaveAsync(id, new FormFile(source, 0, source.Length, "audio", "new-recording.wav"), default);
             RuntimeOptions.RuntimeLibraryOrder = [RuntimeLibrary.Cpu, RuntimeLibrary.CpuNoAvx];
             using var factory = WhisperFactory.FromPath(modelPath);
-            var transcriber = new PronunciationTranscriber(factory, new PronunciationWhisperModel(modelPath));
+            var transcriber = new PronunciationTranscriber(MockProvider(factory, modelPath));
             PronunciationTranscript transcript;
             await using (var wav = store.Open(id)) transcript = await transcriber.TranscribeAsync(wav, default);
             Assert.NotEmpty(transcript.Segments);
@@ -102,7 +116,7 @@ public sealed class PronunciationLocalModelTests
             {
                 services.AddSingleton<IPronunciationAudioStore>(sp =>
                     new PronunciationAudioStore(config, sp.GetRequiredService<IWebHostEnvironment>()));
-                services.AddSingleton<IPronunciationTranscriber>(new PronunciationTranscriber(whisper, new PronunciationWhisperModel(modelPath)));
+                services.AddSingleton<IPronunciationTranscriber>(new PronunciationTranscriber(MockProvider(whisper, modelPath)));
                 services.AddSingleton<IPronunciationWorkerClient>(new PronunciationWorkerClient(aiHttp, config));
                 services.AddSingleton<ISpeakingGrader>(new AiSpeakingGrader(aiHttp, config));
             });

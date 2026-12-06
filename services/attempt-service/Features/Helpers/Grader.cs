@@ -61,13 +61,11 @@ public sealed class SingleChoiceGrader : IQuestionGrader
         var selection = (answer.SelectedOptionIds ?? new List<Guid>()).ToHashSet();
         var correct = key.CorrectOptionIds ?? new HashSet<(Guid id, string content)>();
         var correctIds = correct.Select(t => t.id).ToHashSet();
-        // Accept match if EITHER:
-        //   1. The user's SelectedOptionIds UUID is in the correct set
-        //   2. TextAnswer holds a GUID that's in the correct set (older FE
-        //      builds routed the option UUID into TextAnswer instead)
-        //   3. TextAnswer equals a correct option's text content
-        var ok = (selection.Count == 1 && correctIds.Contains(selection.First()))
-            || (!string.IsNullOrWhiteSpace(answer.TextAnswer) && (
+        // Accept match via SelectedOptionIds when present; only fall back to
+        // legacy TextAnswer when no option IDs were submitted (selection.Count == 0).
+        var ok = selection.Count > 0
+            ? (selection.Count == 1 && correctIds.Contains(selection.First()))
+            : (!string.IsNullOrWhiteSpace(answer.TextAnswer) && (
                 (Guid.TryParse(answer.TextAnswer, out var tGuid) && correctIds.Contains(tGuid))
                 || correct.Any(c => !string.IsNullOrEmpty(c.content)
                     && string.Equals(c.content.Trim(), answer.TextAnswer.Trim(), StringComparison.OrdinalIgnoreCase))
@@ -87,8 +85,8 @@ public sealed class MultipleChoiceGrader : IQuestionGrader
             .Select(t => t.id)
             .ToHashSet();
 
-        // Set equality - order doesn't matter, just need to match all correct options
-        var isCorrect = selection.SetEquals(correctIds);
+        // Set equality - order doesn't matter, just need to match all correct options (and key must be non-empty)
+        var isCorrect = correctIds.Count > 0 && selection.SetEquals(correctIds);
         return new GradeResult(isCorrect ? key.QuestionPoints : 0m, isCorrect);
     }
 }
@@ -137,8 +135,7 @@ public sealed class CompletionGrader : IQuestionGrader
                 total += 1;
 
                 map.TryGetValue(blankId, out var userRaw);
-                var userNorm = TextNorm.Normalize(userRaw);
-                var matched = hasText && accepted!.Any(x => TextNorm.Normalize(x) == userNorm);
+                var matched = hasText && MatchesCompletionText(userRaw, accepted!, key.WordList);
                 if (!matched && hasRegex)
                     foreach (var rx in patterns!)
                     {
@@ -146,7 +143,7 @@ public sealed class CompletionGrader : IQuestionGrader
                         try
                         {
                             var pat = rx.StartsWith('^') || rx.EndsWith('$') ? rx : $"^{rx}$";
-                            if (Regex.IsMatch(userRaw ?? "",
+                            if (Regex.IsMatch((userRaw ?? "").Trim(),
                                     pat, RegexOptions.IgnoreCase
                                          | RegexOptions.CultureInvariant))
                             {
@@ -168,20 +165,18 @@ public sealed class CompletionGrader : IQuestionGrader
             return new GradeResult(GraderScoring.ScoreFor(isAllMatched, key.QuestionPoints), isAllMatched);
         }
         // Non-JSON payload: fall back to plaintext matching
-        var blankCount = texts.Count + regs.Count;
+        var blankIds = GraderScoring.SortedUnionKeys(texts, regs).ToList();
+        var blankCount = blankIds.Count;
         if (blankCount == 0)
         {
             return new GradeResult(0, false, Feedback: "No answer key");
         }
         if (blankCount == 1)
         {
-            var userRaw = answer.TextAnswer ?? string.Empty;
-            var userNorm = TextNorm.Normalize(userRaw);
+            var userRaw = (answer.TextAnswer ?? string.Empty).Trim();
             var allAcceptTexts = texts.Values.SelectMany(k => k ?? Array.Empty<string>())
-                        .Where(k => !string.IsNullOrWhiteSpace(k))
-                        .Select(TextNorm.Normalize)
-                        .ToHashSet();
-            var matched = allAcceptTexts.Contains(userNorm);
+                        .Where(k => !string.IsNullOrWhiteSpace(k));
+            var matched = MatchesCompletionText(userRaw, allAcceptTexts, key.WordList);
             if (!matched)
             {
                 var allPatterns = regs.Values.SelectMany(k => k ?? Array.Empty<string>());
@@ -219,7 +214,6 @@ public sealed class CompletionGrader : IQuestionGrader
         var userParts = raw.Split('\n')
             .Select(p => p.Trim())
             .ToArray();
-        var blankIds = GraderScoring.SortedUnionKeys(texts, regs).ToList();
         decimal positionalGet = 0m, positionalTotal = 0m;
         for (var i = 0; i < blankIds.Count; i++)
         {
@@ -232,8 +226,7 @@ public sealed class CompletionGrader : IQuestionGrader
             positionalTotal += 1;
 
             var userRaw = i < userParts.Length ? userParts[i] : string.Empty;
-            var userNorm = TextNorm.Normalize(userRaw);
-            var matched = hasText && accepted!.Any(x => TextNorm.Normalize(x) == userNorm);
+            var matched = hasText && MatchesCompletionText(userRaw, accepted!, key.WordList);
             if (!matched && hasRegex)
             {
                 foreach (var rx in patterns!)
@@ -260,6 +253,36 @@ public sealed class CompletionGrader : IQuestionGrader
         }
         var isPositionalAllMatched = positionalTotal > 0 && positionalGet == positionalTotal;
         return new GradeResult(GraderScoring.ScoreFor(isPositionalAllMatched, key.QuestionPoints), isPositionalAllMatched);
+    }
+
+    // ponytail: map "A. erosion" <-> "A" / "erosion" when WordList uses letter prefixes
+    private static readonly Regex WordListPrefixRegex = new(@"^([A-Z0-9]+)[.)]\s+(.+)$", RegexOptions.IgnoreCase | RegexOptions.Compiled);
+
+    private static bool MatchesCompletionText(string? userRaw, IEnumerable<string?> accepted, IReadOnlyList<string>? wordList)
+    {
+        var userNorm = TextNorm.Normalize(userRaw);
+        if (string.IsNullOrEmpty(userNorm)) return false;
+
+        var candidates = new HashSet<string>(StringComparer.OrdinalIgnoreCase) { userNorm };
+        if (wordList is { Count: > 0 })
+        {
+            foreach (var entry in wordList)
+            {
+                if (string.IsNullOrWhiteSpace(entry)) continue;
+                var m = WordListPrefixRegex.Match(entry.Trim());
+                if (!m.Success) continue;
+                var keyNorm = TextNorm.Normalize(m.Groups[1].Value);
+                var wordNorm = TextNorm.Normalize(m.Groups[2].Value);
+                if (userNorm == wordNorm && !string.IsNullOrEmpty(keyNorm)) candidates.Add(keyNorm);
+                if (userNorm == keyNorm && !string.IsNullOrEmpty(wordNorm)) candidates.Add(wordNorm);
+            }
+        }
+
+        return accepted.Any(x =>
+        {
+            var norm = TextNorm.Normalize(x);
+            return !string.IsNullOrEmpty(norm) && candidates.Contains(norm);
+        });
     }
 }
 
@@ -293,8 +316,10 @@ public sealed class MatchingHeadingGrader : IQuestionGrader
         {
             try
             {
-                map = JsonSerializer.Deserialize<Dictionary<string, string>>(raw)
-                      ?? new Dictionary<string, string>();
+                var parsed = JsonSerializer.Deserialize<Dictionary<string, string>>(raw);
+                map = parsed is not null
+                    ? new Dictionary<string, string>(parsed, StringComparer.OrdinalIgnoreCase)
+                    : new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
             }
             catch
             {
@@ -307,8 +332,11 @@ public sealed class MatchingHeadingGrader : IQuestionGrader
             foreach (var (left, right) in pairs)
             {
                 map.TryGetValue(left, out var userRight);
-                if (right is { Length: > 0 } &&
-                    right.Any(r => string.Equals(r, userRight, StringComparison.OrdinalIgnoreCase)))
+                var trimmedUser = (userRight ?? string.Empty).Trim();
+                // ponytail: MatchPairs[k][0] is the sole authoritative grading key; [1] holds display/prompt stem metadata
+                var acceptedKey = right is { Length: > 0 } ? right[0]?.Trim() : null;
+                if (!string.IsNullOrEmpty(acceptedKey) &&
+                    string.Equals(acceptedKey, trimmedUser, StringComparison.OrdinalIgnoreCase))
                 {
                     got++;
                 }
@@ -322,8 +350,9 @@ public sealed class MatchingHeadingGrader : IQuestionGrader
         if (pairs.Count == 1)
         {
             var (_, accepted) = pairs.First();
-            var matched = accepted is { Length: > 0 } &&
-                          accepted.Any(k => string.Equals(k, raw, StringComparison.OrdinalIgnoreCase));
+            var acceptedKey = accepted is { Length: > 0 } ? accepted[0]?.Trim() : null;
+            var matched = !string.IsNullOrEmpty(acceptedKey) &&
+                          string.Equals(acceptedKey, raw, StringComparison.OrdinalIgnoreCase);
             return new GradeResult(
                 GraderScoring.ScoreFor(matched, key.QuestionPoints),
                 matched,
@@ -456,14 +485,42 @@ public sealed class ShortAnswerGrader : IQuestionGrader
 {
     public GradeResult Grade(AttemptAnswer answer, QuestionKey key)
     {
-        var input = answer.TextAnswer ?? string.Empty;
+        var input = (answer.TextAnswer ?? string.Empty).Trim();
+        // ponytail: unwrap single-blank JSON payload (e.g. {"1":"three"}) if FE submitted map form
+        if (input.StartsWith("{") && input.EndsWith("}"))
+        {
+            try
+            {
+                var map = JsonSerializer.Deserialize<Dictionary<string, string>>(input);
+                if (map is { Count: 1 })
+                    input = (map.Values.First() ?? string.Empty).Trim();
+            }
+            catch
+            {
+                // Keep raw input as plaintext
+            }
+        }
+
         var normalized = TextNorm.Normalize(input);
-        var accepts = key.ShortAnswerAcceptTexts ?? Array.Empty<string>();
-        var regexes = key.ShortAnswerAcceptRegex ?? Array.Empty<string>();
+        var accepts = key.ShortAnswerAcceptTexts is { Count: > 0 }
+            ? key.ShortAnswerAcceptTexts
+            // ponytail: fall back to BlankAcceptTexts when a SHORT_ANSWER item stores its key in BlankAcceptTexts
+            : (key.BlankAcceptTexts?.Values
+                .Where(v => v is { Length: > 0 })
+                .SelectMany(v => v!)
+                .Where(s => !string.IsNullOrWhiteSpace(s))
+                .ToArray() ?? Array.Empty<string>());
+        var regexes = key.ShortAnswerAcceptRegex is { Count: > 0 }
+            ? key.ShortAnswerAcceptRegex
+            : (key.BlankAcceptRegex?.Values
+                .Where(v => v is { Length: > 0 })
+                .SelectMany(v => v!)
+                .Where(s => !string.IsNullOrWhiteSpace(s))
+                .ToArray() ?? Array.Empty<string>());
 
-        var matched = accepts.Any(x => TextNorm.Normalize(x) == normalized);
+        var matched = !string.IsNullOrEmpty(normalized) && accepts.Any(x => TextNorm.Normalize(x) == normalized);
 
-        if (!matched)
+        if (!matched && !string.IsNullOrEmpty(input))
         {
             foreach (var rx in regexes)
             {
@@ -471,7 +528,7 @@ public sealed class ShortAnswerGrader : IQuestionGrader
                 try
                 {
                     var pat = rx.StartsWith('^') || rx.EndsWith('$') ? rx : $"^{rx}$";
-                    if (Regex.IsMatch(input, pat, RegexOptions.IgnoreCase | RegexOptions.CultureInvariant))
+                    if (Regex.IsMatch(input, pat, RegexOptions.IgnoreCase | RegexOptions.CultureInvariant | RegexOptions.Singleline))
                     {
                         matched = true;
                         break;

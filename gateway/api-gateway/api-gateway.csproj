@@ -26,6 +26,7 @@
     <ItemGroup>
         <ProjectReference Include="..\..\services\_shared\Shared.Bootstrap\Shared.Bootstrap.csproj" />
         <ProjectReference Include="..\..\services\_shared\Shared.Security\Shared.Security.csproj" />
+        <ProjectReference Include="..\..\services\_shared\Shared.ServiceDefaults\Shared.ServiceDefaults.csproj" />
     </ItemGroup>
 
     <ItemGroup>

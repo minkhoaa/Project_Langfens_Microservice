@@ -14,7 +14,9 @@ using Shared.ExamDto.Contracts.Exam.Enums;
 using Shared.ExamDto.Contracts.Exam.InternalExamDto;
 using Shared.ExamDto.Contracts.Writing;
 using Shared.Grpc.ExamInternal;
+using Shared.PublicContracts.Contracts.Taxonomy;
 using Shared.PublicContracts.Events;
+using attempt_service.Features.Analytics;
 
 namespace attempt_service.Features.Attempt.AttemptEndpoint;
 
@@ -46,7 +48,8 @@ public class AttemptService(
     IQuestionGraderFactory questionGraderFactory,
     ISkillRagExplainer ragExplainer,
     ISectionContextLookup sectionContext,
-    ILogger<AttemptService>? logger = null
+    ILogger<AttemptService>? logger = null,
+    IDiagnosticProfileService? diagnosticProfileService = null
 ) : IAttemptService
 {
     public async Task<IResult> StartAttempt(
@@ -336,7 +339,27 @@ public class AttemptService(
 
     private static bool IsNotBlank(string? s) => !string.IsNullOrWhiteSpace(s);
 
-    private static string? BuildCorrectText(QuestionKey key)
+    private static bool IsSubjectivePlacementSkill(string? skill) =>
+        string.Equals(skill, QuestionSkill.Writing, StringComparison.OrdinalIgnoreCase) ||
+        string.Equals(skill, QuestionSkill.Speaking, StringComparison.OrdinalIgnoreCase);
+
+    private static string? ResolveOptionLabel(string key, QMeta? meta)
+    {
+        if (meta is null || meta.OptionIds.Count == 0 || string.IsNullOrWhiteSpace(key)) return null;
+        var k = key.Trim();
+        return meta.OptionIds
+            .Select(o => o.content)
+            .FirstOrDefault(content =>
+                !string.IsNullOrWhiteSpace(content) &&
+                (content.StartsWith(k + ".", StringComparison.OrdinalIgnoreCase) ||
+                 content.StartsWith(k + ")", StringComparison.OrdinalIgnoreCase) ||
+                 content.StartsWith(k + " ", StringComparison.OrdinalIgnoreCase) ||
+                 content.StartsWith(k + " —", StringComparison.OrdinalIgnoreCase) ||
+                 content.StartsWith(k + " –", StringComparison.OrdinalIgnoreCase) ||
+                 content.Equals(k, StringComparison.OrdinalIgnoreCase)));
+    }
+
+    private static string? BuildCorrectText(QuestionKey key, QMeta? meta = null)
     {
         if (key.CorrectOptionIds is { Count: > 0 })
         {
@@ -348,10 +371,24 @@ public class AttemptService(
 
         if (key.BlankAcceptTexts is { Count: > 0 } || key.BlankAcceptRegex is { Count: > 0 })
         {
+            var sortedBlankIds = GraderScoring.SortedUnionKeys(
+                key.BlankAcceptTexts ?? new Dictionary<string, string[]?>(),
+                key.BlankAcceptRegex ?? new Dictionary<string, string[]?>()).ToList();
+
+            // ponytail: SHORT_ANSWER falling back to BlankAcceptTexts renders "a / b" without "1: " prefix
+            if (string.Equals(key.QuestionType, QuestionType.ShortAnswer, StringComparison.OrdinalIgnoreCase)
+                && sortedBlankIds.Count == 1)
+            {
+                var parts = new List<string>();
+                if (key.BlankAcceptTexts?.TryGetValue(sortedBlankIds[0], out var st) == true && st is { Length: > 0 })
+                    parts.AddRange(st.Where(IsNotBlank));
+                if (key.BlankAcceptRegex?.TryGetValue(sortedBlankIds[0], out var sr) == true && sr is { Length: > 0 })
+                    parts.AddRange(sr.Where(IsNotBlank).Select(r => $"/{r}/"));
+                if (parts.Count > 0) return string.Join(" / ", parts);
+            }
+
             var blanks = new List<string>();
-            var blankIds = (key.BlankAcceptTexts?.Keys ?? Enumerable.Empty<string>())
-                .Union(key.BlankAcceptRegex?.Keys ?? Enumerable.Empty<string>(), StringComparer.OrdinalIgnoreCase);
-            foreach (var blankId in blankIds)
+            foreach (var blankId in sortedBlankIds)
             {
                 string[]? acceptTexts = null;
                 string[]? acceptRegex = null;
@@ -369,19 +406,20 @@ public class AttemptService(
             if (blanks.Count > 0) return string.Join("; ", blanks);
         }
 
-        // Matching: render the display label (MatchPairs value[1]) rather than
-        // slash-joining the entire ["letter", "label"] array. Fall back to
-        // value[0] (the accepted letter) when no display label is stored.
+        // Matching: MatchPairs[k][0] is the authoritative answer key (value[1] may be a prompt stem on
+        // MATCHING_INFORMATION/FEATURES/ENDINGS). Resolve value[0] against Options when available.
         if (key.MatchPairs is { Count: > 0 })
         {
-            var pairs = key.MatchPairs
-                .Where(p => p.Value is { Length: > 0 })
-                .Select(p => $"{p.Key}: " +
-                    (p.Value!.Length >= 2 && !string.IsNullOrWhiteSpace(p.Value[1])
-                        ? p.Value[1]
-                        : p.Value![0]))
-                .Where(IsNotBlank)
-                .ToList();
+            var sortedPairKeys = GraderScoring.SortedUnionKeys(key.MatchPairs, new Dictionary<string, string[]?>());
+            var pairs = new List<string>();
+            foreach (var pairKey in sortedPairKeys)
+            {
+                if (!key.MatchPairs.TryGetValue(pairKey, out var vals) || vals is not { Length: > 0 }) continue;
+                var answerKey = vals[0]?.Trim();
+                if (string.IsNullOrWhiteSpace(answerKey)) continue;
+                var display = ResolveOptionLabel(answerKey, meta) ?? answerKey;
+                pairs.Add($"{pairKey}: {display}");
+            }
             if (pairs.Count > 0) return string.Join("; ", pairs);
         }
 
@@ -464,9 +502,11 @@ public class AttemptService(
             if (rejected.Count > 0)
                 return Results.UnprocessableEntity(new ApiResultDto(false, "Invalid payload", rejected));
         }
+        var ragCandidates = new List<(AttemptAnswer Answer, string Skill, Guid SectionId, Guid QuestionId, string QuestionType, string ContextText, List<string> Options, string UserAnswerText, string CorrectAnswerText, int SectionNum, string? PromptMd)>();
         var strategy = context.Database.CreateExecutionStrategy();
-        return await strategy.ExecuteAsync(async () =>
+        var submitOutcome = await strategy.ExecuteAsync(async () =>
         {
+            ragCandidates.Clear();
             await using var transaction = await context.Database.BeginTransactionAsync(token);
             try
             {
@@ -541,6 +581,10 @@ public class AttemptService(
                     UpsertAnswer(saved, finalAnswer, meta.SectionId);
                 }
 
+                var examCategory = proto?.Category ?? dto?.Category ?? "";
+                var isPlacement = string.Equals(examCategory, ExamCategory.PLACEMENT, StringComparison.OrdinalIgnoreCase);
+                decimal objectiveTotalPoints = 0m;
+
                 foreach (var (qid, key) in compiled.Keys)
                 {
                     if (!index.TryGetValue(qid, out var meta)) continue;
@@ -558,6 +602,17 @@ public class AttemptService(
                         context.AttemptAnswers.Add(ans);
                         answerByQid[qid] = ans;
                     }
+
+                    questionSkillByQid.TryGetValue(qid, out var ansSkill);
+                    // ponytail: Placement Writing/Speaking are graded asynchronously by AI pipelines, not objective ShortAnswerGrader
+                    if (isPlacement && IsSubjectivePlacementSkill(ansSkill))
+                    {
+                        ans.AwardedPoints = 0m;
+                        ans.IsCorrect = null;
+                        continue;
+                    }
+
+                    objectiveTotalPoints += key.QuestionPoints;
                     var grader = questionGraderFactory.Resolve(meta.Type);
                     var result = grader.Grade(ans, key);
                     ans.AwardedPoints = result.AwardedPoints;
@@ -566,53 +621,39 @@ public class AttemptService(
                     awardedTotal += result.AwardedPoints;
                     if (result.IsCorrect ?? false) correctCount++;
 
-                    // ── RAG feedback (reading + listening only, answered items only) ──
-                    questionSkillByQid.TryGetValue(qid, out var ansSkill);
-                    if (string.Equals(ansSkill, "READING", StringComparison.OrdinalIgnoreCase)
-                        || string.Equals(ansSkill, "LISTENING", StringComparison.OrdinalIgnoreCase))
+                    // Queue RAG feedback ONLY for wrong/blank Reading & Listening items.
+                    // Actual HTTP calls run bounded-parallel post-commit outside the DB transaction.
+                    if ((string.Equals(ansSkill, "READING", StringComparison.OrdinalIgnoreCase)
+                            || string.Equals(ansSkill, "LISTENING", StringComparison.OrdinalIgnoreCase))
+                        && result.IsCorrect != true)
                     {
                         var userAnswerText = MapUserAnswerToText(ans, meta);
-                        if (!string.IsNullOrWhiteSpace(userAnswerText))
-                        {
-                            sectionByQid.TryGetValue(qid, out var secId);
-                            if (secId == Guid.Empty) secId = meta.SectionId;
-                            var contextText = GetSectionContext(secId, ansSkill);
+                        if (string.IsNullOrWhiteSpace(userAnswerText))
+                            userAnswerText = "(blank)";
 
-                            var optionTexts = meta.OptionIds.Select(o => o.content).ToList();
-                            var correctAnswerText = BuildCorrectText(key) ?? string.Empty;
-                            var sectionNum = sectionIdxByQid.TryGetValue(qid, out var rawSectionIdx)
-                                ? Math.Clamp(rawSectionIdx, 1, 4)
-                                : 1;
-                            questionPromptByQid.TryGetValue(qid, out var promptMd);
+                        sectionByQid.TryGetValue(qid, out var secId);
+                        if (secId == Guid.Empty) secId = meta.SectionId;
+                        var contextText = GetSectionContext(secId, ansSkill!);
 
-                            // 3-second overall timeout, then we move on with null.
-                            using var cts = CancellationTokenSource.CreateLinkedTokenSource(token);
-                            cts.CancelAfter(TimeSpan.FromSeconds(3));
-                            try
-                            {
-                                var envelope = await ragExplainer.ExplainAsync(
-                                    skill: ansSkill,
-                                    sectionId: secId,
-                                    questionId: qid,
-                                    questionType: meta.Type,
-                                    passageOrTranscript: contextText,
-                                    options: optionTexts,
-                                    userAnswerText: userAnswerText,
-                                    correctAnswerText: correctAnswerText,
-                                    section: sectionNum,
-                                    ct: cts.Token,
-                                    questionPrompt: promptMd);
-                                if (envelope is not null)
-                                {
-                                    envelope.RawLlmJson = "";
-                                    ans.RagFeedbackJson = JsonSerializer.SerializeToDocument(envelope);
-                                }
-                            }
-                            catch (OperationCanceledException) when (cts.IsCancellationRequested && !token.IsCancellationRequested)
-                            {
-                                // 3s timeout — envelope stays null, grading continues
-                            }
-                        }
+                        var optionTexts = meta.OptionIds.Select(o => o.content).ToList();
+                        var correctAnswerText = BuildCorrectText(key, meta) ?? string.Empty;
+                        var sectionNum = sectionIdxByQid.TryGetValue(qid, out var rawSectionIdx)
+                            ? Math.Clamp(rawSectionIdx, 1, 4)
+                            : 1;
+                        questionPromptByQid.TryGetValue(qid, out var promptMd);
+
+                        ragCandidates.Add((
+                            ans,
+                            ansSkill!,
+                            secId,
+                            qid,
+                            meta.Type,
+                            contextText,
+                            optionTexts,
+                            userAnswerText,
+                            correctAnswerText,
+                            sectionNum,
+                            promptMd));
                     }
                 }
 
@@ -621,12 +662,10 @@ public class AttemptService(
                 existedAttempt.SubmittedAt = DateTime.UtcNow;
                 existedAttempt.GradedAt = (manualCount == 0) ? DateTime.UtcNow : existedAttempt.GradedAt;
                 existedAttempt.RawScore = awardedTotal;
-                existedAttempt.ScaledScore = compiled.TotalPoints <= 0
+                existedAttempt.ScaledScore = objectiveTotalPoints <= 0
                     ? 0m
-                    : Math.Round((awardedTotal / compiled.TotalPoints) * 100m, 2);
+                    : Math.Round((awardedTotal / objectiveTotalPoints) * 100m, 2);
 
-                var examCategory = proto?.Category ?? dto?.Category ?? "";
-                var isPlacement = string.Equals(examCategory, ExamCategory.PLACEMENT, StringComparison.OrdinalIgnoreCase);
                 var skillByQuestion = new Dictionary<Guid, string>();
                 Guid? writingQid = null;
                 string? writingTask = null;
@@ -717,16 +756,6 @@ public class AttemptService(
                         totalListening, readingCorrect, totalReading, token);
                 }
 
-                await context.SaveChangesAsync(token);
-                await transaction.CommitAsync(token);
-                deadline = existedAttempt.StartedAt.AddSeconds(existedAttempt.DurationSec);
-                timeLeftSec = (int)Math.Max(0, (deadline - DateTime.UtcNow).TotalSeconds);
-                var timeUsedSec = (int)(existedAttempt.SubmittedAt!.Value - existedAttempt.StartedAt).TotalSeconds;
-
-
-
-                var message = isExpired ? "Auto-submitted (time expired)" : "Submitted";
-                
                 var dominantSkill = isPlacement
                     ? ExamCategory.PLACEMENT
                     : skillByQuestion.Values
@@ -739,15 +768,49 @@ public class AttemptService(
                             ? QuestionSkill.Reading
                             : examCategory.Trim().ToUpperInvariant());
 
-                // Publish gamification event
+                // Publish gamification event inside the same transaction so EF Outbox commits atomically
                 await publishEndpoint.Publish(new AttemptCompletedEvent(
                     userId,
                     existedAttempt.Id,
                     dominantSkill,
                     correctCount
                 ), token);
-                
-                return Results.Ok(new ApiResultDto(true, message, new
+
+                await context.SaveChangesAsync(token);
+                await transaction.CommitAsync(token);
+
+                if (diagnosticProfileService != null && existedAttempt.Status == AttemptStatus.Graded && compiled.TotalPoints > 0)
+                {
+                    try
+                    {
+                        var examSkill = isPlacement ? ExamCategory.PLACEMENT : dominantSkill;
+                        await diagnosticProfileService.RecordActivityAsync(
+                            eventId: existedAttempt.Id,
+                            userId: userId,
+                            skill: examSkill,
+                            activityType: "EXAM_ATTEMPT",
+                            sourceId: existedAttempt.Id,
+                            score: (double)awardedTotal,
+                            maxScore: (double)compiled.TotalPoints,
+                            evidenceSource: EvidenceSource.ObjectiveGrader,
+                            kcTag: $"exam.{examSkill.ToLowerInvariant()}",
+                            provenanceJson: "{\"scorer\":\"attempt-service.objective-grader\"}",
+                            occurredAtUtc: existedAttempt.SubmittedAt ?? DateTime.UtcNow,
+                            token: token);
+                    }
+                    catch (Exception ex)
+                    {
+                        logger?.LogWarning(ex, "Failed to update diagnostic profile for attempt {AttemptId}", existedAttempt.Id);
+                    }
+                }
+
+                deadline = existedAttempt.StartedAt.AddSeconds(existedAttempt.DurationSec);
+                timeLeftSec = (int)Math.Max(0, (deadline - DateTime.UtcNow).TotalSeconds);
+                var timeUsedSec = (int)(existedAttempt.SubmittedAt!.Value - existedAttempt.StartedAt).TotalSeconds;
+
+                var message = isExpired ? "Auto-submitted (time expired)" : "Submitted";
+
+                return (Result: Results.Ok(new ApiResultDto(true, message, new
                 {
                     attemptId = existedAttempt.Id,
                     status = existedAttempt.Status,
@@ -759,16 +822,77 @@ public class AttemptService(
                     totalPoints = compiled.TotalPoints,
                     needsManualReview = manualCount,
                     isExpired
-                }));
+                })), Committed: true);
 
             }
             catch (Exception e)
             {
                 logger?.LogError(e, "Error while grading attempt {AttemptId}", attemptId);
                 await transaction.RollbackAsync(token);
-                return Results.Problem("An error occurred while grading this attempt.", statusCode: 500);
+                return (Result: Results.Problem("An error occurred while grading this attempt.", statusCode: 500), Committed: false);
             }
         });
+
+        if (submitOutcome.Committed && ragCandidates.Count > 0)
+        {
+            using var gate = new SemaphoreSlim(4);
+            var tasks = ragCandidates.Select(async item =>
+            {
+                await gate.WaitAsync(token);
+                try
+                {
+                    using var cts = CancellationTokenSource.CreateLinkedTokenSource(token);
+                    cts.CancelAfter(TimeSpan.FromSeconds(3));
+                    var envelope = await ragExplainer.ExplainAsync(
+                        skill: item.Skill,
+                        sectionId: item.SectionId,
+                        questionId: item.QuestionId,
+                        questionType: item.QuestionType,
+                        passageOrTranscript: item.ContextText,
+                        options: item.Options,
+                        userAnswerText: item.UserAnswerText,
+                        correctAnswerText: item.CorrectAnswerText,
+                        section: item.SectionNum,
+                        ct: cts.Token,
+                        questionPrompt: item.PromptMd);
+                    if (envelope is not null)
+                    {
+                        envelope.RawLlmJson = "";
+                        return (item.Answer, Doc: (JsonDocument?)JsonSerializer.SerializeToDocument(envelope));
+                    }
+                }
+                catch (OperationCanceledException) when (ctsIsCancelledSafe(token))
+                {
+                    // 3s timeout — envelope stays null, grading already committed
+                }
+                catch (Exception ex)
+                {
+                    logger?.LogWarning(ex, "Post-commit RAG explanation failed for question {QuestionId}", item.QuestionId);
+                }
+                finally
+                {
+                    gate.Release();
+                }
+                return (item.Answer, Doc: (JsonDocument?)null);
+            });
+
+            var results = await Task.WhenAll(tasks);
+            var updatedAny = false;
+            foreach (var (answer, feedbackDoc) in results)
+            {
+                if (feedbackDoc is null) continue;
+                answer.RagFeedbackJson = feedbackDoc;
+                updatedAny = true;
+            }
+            if (updatedAny)
+            {
+                await context.SaveChangesAsync(token);
+            }
+        }
+
+        return submitOutcome.Result;
+
+        static bool ctsIsCancelledSafe(CancellationToken outerToken) => !outerToken.IsCancellationRequested;
     }
 
     public async Task<IResult> GetResult(Guid attemptId, CancellationToken token)
@@ -880,15 +1004,28 @@ public class AttemptService(
         }
 
 
+        string examCategory = proto?.Category ?? dto?.Category ?? "";
+        bool isPlacement = string.Equals(examCategory, ExamCategory.PLACEMENT, StringComparison.OrdinalIgnoreCase);
+
         var awardedPoints = existedAttempt.Answers.Sum(x => x.AwardedPoints ?? 0);
         int correctCount = existedAttempt.Answers.Count(x => x.IsCorrect == true);
-        var totalScore = compiled.TotalPoints;
+        var totalScore = isPlacement
+            ? compiled.Keys
+                .Where(kv => !(skillByQuestion.TryGetValue(kv.Key, out var sk) && IsSubjectivePlacementSkill(sk)))
+                .Sum(kv => kv.Value.QuestionPoints)
+            : compiled.TotalPoints;
 
         // Re-grade all answers in-memory so the result page reflects current
         // grader logic without mutating stored DB rows.
         var regradeMap = new Dictionary<Guid, (bool? IsCorrect, decimal? AwardedPoints)>();
         foreach (var ans in existedAttempt.Answers)
         {
+            if (isPlacement && skillByQuestion.TryGetValue(ans.QuestionId, out var ansSkill)
+                && IsSubjectivePlacementSkill(ansSkill))
+            {
+                regradeMap[ans.QuestionId] = (null, 0m);
+                continue;
+            }
             if (index.TryGetValue(ans.QuestionId, out var rgMeta)
                 && compiled.Keys.TryGetValue(ans.QuestionId, out var rgKey))
             {
@@ -916,9 +1053,6 @@ public class AttemptService(
         // Set below according to exam category (placement vs single-skill)
         decimal? ieltsBand = null;
 
-        string examCategory = proto?.Category ?? dto?.Category ?? "";
-        bool isPlacement = string.Equals(examCategory, ExamCategory.PLACEMENT, StringComparison.OrdinalIgnoreCase);
-
 
         PlacementResult? placementResult;
         string? placementLevel = null;
@@ -931,6 +1065,15 @@ public class AttemptService(
         SpeakingGradeDto? speakingGrade = null;
         if (isPlacement)
         {
+            if (existedAttempt.Status == AttemptStatus.Submitted
+                && await placementWorkflow.TryApplyTimeoutFallbackAsync(attemptId, token))
+            {
+                existedAttempt = await context.Attempts.AsNoTracking()
+                    .Include(attempt => attempt.Answers)
+                    .FirstOrDefaultAsync(attempt => attempt.Id == attemptId && attempt.UserId == userId, token)
+                    ?? existedAttempt;
+            }
+
             placementResult = await context.PlacementResults.AsNoTracking()
                 .Where(x => x.AttemptId == attemptId)
                 .OrderByDescending(x => x.CreatedAt)
@@ -1031,8 +1174,12 @@ public class AttemptService(
                     existedAttempt.Answers.Select(x =>
                     {
                         string? selectedText;
-                        var correctText = compiled.Keys.TryGetValue(x.QuestionId, out var ck)
-                            ? BuildCorrectText(ck)
+                        var isSubjPlacement = isPlacement
+                            && skillByQuestion.TryGetValue(x.QuestionId, out var qSk)
+                            && IsSubjectivePlacementSkill(qSk);
+                        index.TryGetValue(x.QuestionId, out var qMetaForCorrect);
+                        var correctText = !isSubjPlacement && compiled.Keys.TryGetValue(x.QuestionId, out var ck)
+                            ? BuildCorrectText(ck, qMetaForCorrect)
                             : null;
 
                         if (x.SelectedOptionIds is { Count: > 0 } && index.TryGetValue(x.QuestionId, out var meta))
@@ -1184,16 +1331,64 @@ public class AttemptService(
             })
             .ToListAsync(token);
 
+        var attemptIds = rows.Select(x => x.Id).ToList();
+        var placementByAttempt = attemptIds.Count == 0
+            ? new Dictionary<Guid, (decimal Band, string? Level)>()
+            : (await context.PlacementResults.AsNoTracking()
+                .Where(pr => attemptIds.Contains(pr.AttemptId))
+                .OrderByDescending(pr => pr.UpdatedAt)
+                .ThenByDescending(pr => pr.CreatedAt)
+                .Select(pr => new { pr.AttemptId, pr.Band, pr.Level })
+                .ToListAsync(token))
+                .GroupBy(pr => pr.AttemptId)
+                .ToDictionary(
+                    g => g.Key,
+                    g => (Band: g.First().Band, Level: string.IsNullOrWhiteSpace(g.First().Level) ? null : g.First().Level));
+
         var items = rows.Select(x =>
         {
             string? title = null;
+            string? skill = null;
             try
             {
-                if (x.PaperJson != null && x.PaperJson.RootElement.TryGetProperty("title", out var t))
-                    title = t.GetString();
+                if (x.PaperJson != null)
+                {
+                    var root = x.PaperJson.RootElement;
+                    if (root.TryGetProperty("title", out var t) || root.TryGetProperty("Title", out t))
+                        title = t.GetString();
+
+                    string? category = null;
+                    if ((root.TryGetProperty("category", out var c) || root.TryGetProperty("Category", out c))
+                        && c.ValueKind == JsonValueKind.String)
+                        category = c.GetString()?.Trim().ToUpperInvariant();
+
+                    skill = category is "PLACEMENT" or "GRAMMAR"
+                        ? category
+                        : AnalyticsService.ExtractAttemptSkill(x.PaperJson);
+                }
             }
             catch { }
-            return new AttemptListItem(x.Id, x.ExamId, x.Status, x.StartedAt, x.SubmittedAt, x.ScaledScore, title);
+
+            decimal? placementBand = null;
+            string? placementLevel = null;
+            if (placementByAttempt.TryGetValue(x.Id, out var placement))
+            {
+                skill = "PLACEMENT";
+                placementBand = placement.Band;
+                placementLevel = placement.Level;
+            }
+
+            return new AttemptListItem(
+                x.Id,
+                x.ExamId,
+                x.Status,
+                x.StartedAt,
+                x.SubmittedAt,
+                x.ScaledScore,
+                title,
+                skill,
+                placementBand,
+                placementLevel);
         }).ToList();
 
         return Results.Ok(new ApiResultDto(true, successMessage, items));
@@ -1219,6 +1414,23 @@ public class AttemptService(
 
         if (latestPlacement != null)
         {
+            if (await placementWorkflow.TryApplyTimeoutFallbackAsync(latestPlacement.AttemptId, token))
+            {
+                latestPlacement = await context.PlacementResults.AsNoTracking()
+                    .Where(x => x.Id == latestPlacement.Id)
+                    .Select(k => new
+                    {
+                        k.Id,
+                        k.UserId,
+                        k.ExamId,
+                        k.AttemptId,
+                        k.Level,
+                        k.Band,
+                        k.CreatedAt,
+                        k.UpdatedAt
+                    }).FirstOrDefaultAsync(token) ?? latestPlacement;
+            }
+
             var attempt = await context.Attempts.AsNoTracking()
                 .Where(a => a.Id == latestPlacement.AttemptId)
                 .Select(a => new
@@ -1293,7 +1505,13 @@ public class AttemptService(
             .Where(x => x.UserId == userId)
             .OrderByDescending(k => k.UpdatedAt)
             .FirstOrDefaultAsync(token);
-        
+
+        if (placementEntity != null && await placementWorkflow.TryApplyTimeoutFallbackAsync(placementEntity.AttemptId, token))
+        {
+            placementEntity = await context.PlacementResults.AsNoTracking()
+                .FirstOrDefaultAsync(x => x.Id == placementEntity.Id, token) ?? placementEntity;
+        }
+
         if (placementEntity == null)
             return Results.NotFound(new ApiResultDto(false, "Not found any placement", null!));
         

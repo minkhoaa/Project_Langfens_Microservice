@@ -25,7 +25,7 @@ internal static partial class AdminDraftImport
         WriteIndented = true
     };
 
-    public static async Task<IResult> ImportDraftAsync(DraftImportRequest request, ExamDbContext db, CancellationToken ct)
+    public static async Task<IResult> ImportDraftAsync(DraftImportRequest request, ExamDbContext db, HttpContext? httpContext, CancellationToken ct)
     {
         Exam exam;
         try
@@ -36,9 +36,10 @@ internal static partial class AdminDraftImport
             Require(artifactDomain == null || domain == artifactDomain, "The artifact domain does not match the request.");
             exam = domain switch
             {
-                "reading" => ReadReading(artifact),
+                "reading" => ReadReading(artifact, QuestionSkill.Reading),
+                "listening" => ReadReading(artifact, QuestionSkill.Listening),
                 "grammar" => ReadGrammar(artifact),
-                _ => throw new FormatException("Choose the reading or grammar artifact domain.")
+                _ => throw new FormatException("Choose the reading, listening, or grammar artifact domain.")
             };
             var sourceRunId = request.SourceRunId?.Trim();
             Require(sourceRunId is null or { Length: > 0 and <= 128 }, "sourceRunId must contain 1–128 characters.");
@@ -57,6 +58,8 @@ internal static partial class AdminDraftImport
         var slug = SlugHelper.ToSlug(exam.Title);
         exam.Slug = $"{(string.IsNullOrEmpty(slug) ? "generated-exam" : slug)}-{exam.ArtifactSha256}";
         db.Exams.Add(exam);
+        AdminExamReview.AddAuditLog(db, httpContext, "IMPORT_DRAFT", exam.Id, "EXAM", exam.Id.ToString(), exam.ArtifactSha256,
+            new { exam.Category, exam.Level, exam.SourceRunId, Sections = exam.Sections.Count });
         try
         {
             // EF persists the entire graph in the implicit SaveChanges transaction.
@@ -127,7 +130,7 @@ internal static partial class AdminDraftImport
 
     private static Exam ReadGrammar(JsonElement artifact)
     {
-        OnlyProperties(artifact, "version", "domain", "title", "targetCEFR", "theme", "instructions", "itemCount", "items");
+        OnlyProperties(artifact, "version", "domain", "title", "targetCEFR", "theme", "instructions", "itemCount", "items", "kcTag", "evidence");
         Require(Text(artifact, "version") is "1.0.0" or "2.0.0", "Unsupported Grammar artifact version.");
         _ = Text(artifact, "theme", 3, 100);
         var level = Text(artifact, "targetCEFR");
@@ -153,12 +156,12 @@ internal static partial class AdminDraftImport
         for (var i = 0; i < items.Length; i++)
         {
             var item = items[i];
-            OnlyProperties(item, "id", "type", "rule", "prompt", "options", "key", "acceptableAlternatives", "explanation");
+            OnlyProperties(item, "id", "type", "rule", "prompt", "options", "key", "acceptableAlternatives", "explanation", "kcTag", "evidence");
             var id = Text(item, "id");
             Require(GrammarItemId().IsMatch(id) && itemIds.Add(id), "Grammar item IDs must be unique and match q-N.");
             var type = Text(item, "type");
             types.Add(type);
-            var rule = Text(item, "rule", 5, 120);
+            var rule = Text(item, "rule", 5);
             var key = Text(item, "key");
             var prompt = Text(item, "prompt", 10);
             var explanation = Text(item, "explanation", 15);
@@ -166,8 +169,10 @@ internal static partial class AdminDraftImport
                 .Distinct(StringComparer.Ordinal).ToArray();
             var question = new ExamQuestion
             {
-                Idx = i + 1, Skill = QuestionSkill.Reading, Difficulty = 2,
-                PromptMd = prompt, ExplanationMd = $"**Rule**\n\n{rule}\n\n{explanation}"
+                Idx = i + 1, Skill = QuestionSkill.Grammar, Difficulty = 2,
+                PromptMd = prompt, ExplanationMd = $"**Rule**\n\n{rule}\n\n{explanation}",
+                KcTag = OptionalText(item, "kcTag"),
+                EvidenceJson = OptionalJsonRaw(item, "evidence")
             };
 
             switch (type)
@@ -216,28 +221,47 @@ internal static partial class AdminDraftImport
         return exam;
     }
 
-    private static Exam ReadReading(JsonElement artifact)
+    private static Exam ReadReading(JsonElement artifact, string defaultSkill = QuestionSkill.Reading)
     {
         var level = OptionalText(artifact, "level") switch
         {
             "A1" => ExamLevel.A1, "A2" => ExamLevel.A2, "B1" => ExamLevel.B1, "C1" or "C1-C2" => ExamLevel.C1,
             "C2" => ExamLevel.C2, _ => ExamLevel.B2
         };
-        var exam = new Exam { Title = Text(artifact, "title"), Category = ExamCategory.IELTS, Level = level, DurationMin = 20 };
         var sections = Items(artifact, "sections");
-        Require(sections.Length == 1 && artifact.TryGetProperty("complete", out var complete) && complete.GetBoolean(),
-            "Reading imports require one complete section.");
+        Require(sections.Length >= 1 && artifact.TryGetProperty("complete", out var complete) && complete.GetBoolean(),
+            "Exam imports require at least one complete section.");
+        var durationMin = artifact.TryGetProperty("durationMin", out var durEl) && durEl.TryGetInt32(out var dur) && dur > 0
+            ? dur
+            : (sections.Length >= 3 ? 60 : (defaultSkill == QuestionSkill.Listening ? 30 : 20));
+        var exam = new Exam
+        {
+            Title = Text(artifact, "title"),
+            Category = ExamCategory.IELTS,
+            Level = level,
+            DurationMin = durationMin,
+            DescriptionMd = OptionalText(artifact, "descriptionMd"),
+            ImageUrl = OptionalText(artifact, "imageUrl")
+        };
         var next = 1;
         foreach (var source in sections.OrderBy(s => Number(s, "idx")))
         {
+            var audioUrl = OptionalText(source, "audioUrl");
+            var passageMd = OptionalText(source, "passageMd");
+            Require(!string.IsNullOrWhiteSpace(passageMd) || !string.IsNullOrWhiteSpace(audioUrl),
+                "Section requires passageMd or audioUrl.");
             var section = new ExamSection
             {
-                Idx = Number(source, "idx"), Title = Text(source, "title"), PassageMd = Text(source, "passageMd"),
+                Idx = Number(source, "idx"),
+                Title = Text(source, "title"),
+                PassageMd = passageMd,
+                AudioUrl = audioUrl,
+                TranscriptMd = OptionalText(source, "transcriptMd"),
                 InstructionsMd = OptionalText(source, "instructionsMd")
             };
-            Require(section.Idx == exam.Sections.Count + 1, "Reading sections must have consecutive indices.");
+            Require(section.Idx == exam.Sections.Count + 1, "Exam sections must have consecutive indices.");
             Require(!source.TryGetProperty("questions", out var ungrouped) || ungrouped.GetArrayLength() == 0,
-                "Reading questions must belong to groups.");
+                "Questions must belong to groups.");
             exam.Sections.Add(section);
             var groups = Items(source, "questionGroups");
             foreach (var entry in groups.OrderBy(g => Number(g, "idx")))
@@ -247,69 +271,77 @@ internal static partial class AdminDraftImport
                     Idx = Number(entry, "idx"), StartIdx = Number(entry, "startIdx"), EndIdx = Number(entry, "endIdx"),
                     InstructionMd = Text(entry, "instructionMd")
                 };
-                Require(group.Idx == section.QuestionGroups.Count + 1 && group.StartIdx == next, "Invalid Reading group order or bounds.");
+                Require(group.Idx == section.QuestionGroups.Count + 1 && group.StartIdx == next, "Invalid question group order or bounds.");
                 section.QuestionGroups.Add(group);
                 var questions = Items(entry, "questions");
                 foreach (var data in questions.OrderBy(q => Number(q, "idx")))
                 {
-                    var question = ReadReadingQuestion(data);
-                    Require(question.Idx == next++, "Reading question indices must be consecutive across the paper.");
+                    var question = ReadReadingQuestion(data, defaultSkill);
+                    Require(question.Idx == next++, "Question indices must be consecutive across the paper.");
                     group.Questions.Add(question);
                     section.Questions.Add(question);
                 }
-                Require(group.EndIdx == next - 1, "Reading group end index must match its last question.");
+                Require(group.EndIdx == next - 1, "Question group end index must match its last question.");
             }
         }
-        Require(next == 14 && (!artifact.TryGetProperty("expectedQuestionCount", out _) || Number(artifact, "expectedQuestionCount") == 13),
-            "Reading artifacts must contain 13 questions.");
+        var totalQuestions = next - 1;
+        Require(totalQuestions > 0 && (!artifact.TryGetProperty("expectedQuestionCount", out _) || Number(artifact, "expectedQuestionCount") == totalQuestions),
+            "Exam question count does not match expectedQuestionCount.");
         return exam;
     }
 
-    private static ExamQuestion ReadReadingQuestion(JsonElement data)
+    private static ExamQuestion ReadReadingQuestion(JsonElement data, string defaultSkill = QuestionSkill.Reading)
     {
+        var rawSkill = OptionalText(data, "skill");
+        Require(rawSkill is null or QuestionSkill.Reading or QuestionSkill.Listening,
+            $"Question {Number(data, "idx")}: expected Reading or Listening skill.");
         var question = new ExamQuestion
         {
-            Idx = Number(data, "idx"), Type = Text(data, "type"), Skill = QuestionSkill.Reading,
+            Idx = Number(data, "idx"), Type = Text(data, "type"), Skill = rawSkill ?? defaultSkill,
             Difficulty = data.TryGetProperty("difficulty", out _) ? Number(data, "difficulty") : 2,
             PromptMd = Text(data, "promptMd"), ExplanationMd = OptionalText(data, "explanationMd"),
             ImageUrl = OptionalText(data, "imageUrl"),
             BlankAcceptTexts = Map(data, "blankAcceptTexts"), BlankAcceptRegex = Map(data, "blankAcceptRegex"),
             MatchPairs = Map(data, "matchPairs"), OrderCorrects = Texts(data, "orderCorrects"),
             ShortAnswerAcceptTexts = Texts(data, "shortAnswerAcceptTexts"), ShortAnswerAcceptRegex = Texts(data, "shortAnswerAcceptRegex"),
-            ModelAnswers = Texts(data, "modelAnswers"), WordList = Texts(data, "wordList")
+            ModelAnswers = Texts(data, "modelAnswers"), WordList = Texts(data, "wordList"),
+            EvidenceJson = OptionalJsonRaw(data, "evidence"),
+            KcTag = OptionalText(data, "kcTag")
         };
-        Require(OptionalText(data, "skill") is null or QuestionSkill.Reading, $"Question {question.Idx}: expected Reading skill.");
         if (data.TryGetProperty("options", out var options))
             question.Options = options.EnumerateArray().Select(option => new ExamOption
             {
                 Idx = Number(option, "idx"), ContentMd = OptionalText(option, "contentMd") ?? "",
                 IsCorrect = option.TryGetProperty("isCorrect", out var correct)
-                    ? correct.GetBoolean() : throw new FormatException("Reading option isCorrect is required."),
+                    ? correct.GetBoolean() : throw new FormatException("Option isCorrect is required."),
                 ImageUrl = OptionalText(option, "imageUrl"), AltText = OptionalText(option, "altText")
             }).OrderBy(option => option.Idx).ToList();
 
         Require(question.Options.Select(o => o.Idx).SequenceEqual(Enumerable.Range(1, question.Options.Count))
             && question.Options.All(o => !string.IsNullOrWhiteSpace(o.ContentMd) || !string.IsNullOrWhiteSpace(o.ImageUrl)),
-            $"Question {question.Idx}: invalid Reading options.");
+            $"Question {question.Idx}: invalid options.");
         var correctCount = question.Options.Count(o => o.IsCorrect);
         var valid = question.Type switch
         {
             QuestionType.TrueFalseNotGiven => correctCount == 1 && IsTruthSet(question.Options, "True", "False"),
             QuestionType.YesNoNotGiven => correctCount == 1 && IsTruthSet(question.Options, "Yes", "No"),
             QuestionType.MultipleChoiceSingle or QuestionType.MultipleChoiceSingleImage => correctCount == 1 && question.Options.Count >= 2,
+            QuestionType.MultipleChoiceMultiple => correctCount >= 2 && question.Options.Count >= 3 && correctCount < question.Options.Count,
             QuestionType.SummaryCompletion or QuestionType.TableCompletion or QuestionType.NoteCompletion
                 or QuestionType.FormCompletion or QuestionType.SentenceCompletion or QuestionType.DiagramLabel or QuestionType.MapLabel
-                => correctCount == 0 && question.BlankAcceptTexts is { Count: 1 }
+                => correctCount == 0 && question.BlankAcceptTexts is { Count: >= 1 }
                     && question.BlankAcceptTexts.All(pair => NumericBlank(pair.Key) && pair.Value is { Length: > 0 })
                     && (question.BlankAcceptRegex?.Keys.All(question.BlankAcceptTexts.ContainsKey) ?? true),
             QuestionType.MatchingHeading or QuestionType.MatchingInformation or QuestionType.MatchingFeatures
-                or QuestionType.MatchingEndings or QuestionType.Classification => correctCount == 0 && question.MatchPairs is { Count: 1 },
+                or QuestionType.MatchingEndings or QuestionType.Classification => correctCount == 0 && question.MatchPairs is { Count: >= 1 },
+            QuestionType.FlowChart => correctCount == 0 && question.OrderCorrects is { Count: >= 2 },
             QuestionType.ShortAnswer => correctCount == 0,
             _ => false
         };
         Require(valid && AdminQuestionService.ValidatePayload(question.Type, question.PromptMd, question.BlankAcceptTexts,
-            question.MatchPairs, question.OrderCorrects, question.ShortAnswerAcceptTexts) == null,
-            $"Question {question.Idx}: invalid Reading question type or answer key.");
+            question.MatchPairs, question.OrderCorrects, question.ShortAnswerAcceptTexts,
+            blankAcceptRegex: question.BlankAcceptRegex, shortAnswerAcceptRegex: question.ShortAnswerAcceptRegex) == null,
+            $"Question {question.Idx}: invalid question type or answer key.");
         return question;
     }
 
@@ -327,7 +359,12 @@ internal static partial class AdminDraftImport
     }
 
     private static string? OptionalText(JsonElement owner, string name) =>
-        owner.TryGetProperty(name, out var value) ? value.GetString() : null;
+        owner.TryGetProperty(name, out var value) && value.ValueKind != JsonValueKind.Null ? value.GetString() : null;
+
+    private static string? OptionalJsonRaw(JsonElement owner, string name) =>
+        owner.TryGetProperty(name, out var value) && value.ValueKind is not JsonValueKind.Null and not JsonValueKind.Undefined
+            ? value.GetRawText()
+            : null;
 
     private static int Number(JsonElement owner, string name) =>
         owner.TryGetProperty(name, out var value) && value.TryGetInt32(out var number)

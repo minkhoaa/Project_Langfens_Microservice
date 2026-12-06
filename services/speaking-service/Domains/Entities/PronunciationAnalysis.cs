@@ -6,10 +6,13 @@ public sealed class PronunciationAnalysis
     public Guid UserId { get; set; }
     public Guid RequestId { get; set; }
     public string Mode { get; set; } = "";
+    public string Accent { get; set; } = "us";
     public string Reference { get; set; } = "";
     public string Status { get; set; } = "queued";
     public string AudioSha256 { get; set; } = "";
     public string OriginalSha256 { get; set; } = "";
+    public string? StorageObjectKey { get; set; }
+    public string? AudioQualityJson { get; set; }
     public string? ResultJson { get; set; }
     public string? Error { get; set; }
     public DateTimeOffset CreatedAt { get; set; }

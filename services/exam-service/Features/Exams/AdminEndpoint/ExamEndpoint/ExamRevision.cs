@@ -40,7 +40,7 @@ internal static class ExamRevision
                     q.Id, q.GroupId, q.Idx, q.Type, q.Skill, q.Difficulty, q.PromptMd, q.ExplanationMd, q.ImageUrl,
                     BlankAcceptTexts = Ordered(q.BlankAcceptTexts), BlankAcceptRegex = Ordered(q.BlankAcceptRegex),
                     MatchPairs = Ordered(q.MatchPairs), q.OrderCorrects, q.ShortAnswerAcceptTexts, q.ShortAnswerAcceptRegex,
-                    q.ModelAnswers, q.WordList,
+                    q.ModelAnswers, q.WordList, q.KcTag, q.EvidenceJson,
                     Options = q.Options.OrderBy(o => o.Idx).ThenBy(o => o.Id).Select(o => new
                     {
                         o.Id, o.Idx, o.ContentMd, o.IsCorrect, o.ImageUrl, o.AltText

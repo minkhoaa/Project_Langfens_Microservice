@@ -21,6 +21,15 @@ public class LessonCompletedConsumer : IConsumer<LessonCompletedEvent>
     {
         var msg = context.Message;
         var token = context.CancellationToken;
+        var sourceId = msg.LessonId.ToString();
+
+        var alreadyProcessed = await _context.XpTransactions
+            .AsNoTracking()
+            .AnyAsync(x => x.UserId == msg.UserId && x.Source == XpSource.LessonCompleted && x.SourceId == sourceId, token);
+        if (alreadyProcessed)
+        {
+            return;
+        }
 
         var stats = await GetOrCreateUserStats(msg.UserId, token);
         var previousLevel = stats.Level;
@@ -40,14 +49,28 @@ public class LessonCompletedConsumer : IConsumer<LessonCompletedEvent>
             UserId = msg.UserId,
             Amount = XpRewards.LessonCompleted,
             Source = XpSource.LessonCompleted,
-            SourceId = msg.LessonId.ToString(),
+            SourceId = sourceId,
             CreatedAt = DateTime.UtcNow
         });
 
         // Check course achievements
         var newAchievements = await CheckCourseAchievements(msg.UserId, stats, token);
 
-        await _context.SaveChangesAsync(token);
+        try
+        {
+            await _context.SaveChangesAsync(token);
+        }
+        catch (DbUpdateException)
+        {
+            if (_context.Database.CurrentTransaction != null)
+                throw;
+
+            _context.ChangeTracker.Clear();
+            if (await _context.XpTransactions.AsNoTracking()
+                .AnyAsync(x => x.UserId == msg.UserId && x.Source == XpSource.LessonCompleted && x.SourceId == sourceId, token))
+                return;
+            throw;
+        }
 
         // === NOTIFICATION TRIGGERS ===
 
@@ -123,13 +146,13 @@ public class LessonCompletedConsumer : IConsumer<LessonCompletedEvent>
             if (lastActivity == today.AddDays(-1))
             {
                 stats.CurrentStreak++;
-                if (stats.CurrentStreak > stats.LongestStreak)
-                    stats.LongestStreak = stats.CurrentStreak;
             }
             else
             {
                 stats.CurrentStreak = 1;
             }
+            if (stats.CurrentStreak > stats.LongestStreak)
+                stats.LongestStreak = stats.CurrentStreak;
             stats.LastActivityDate = today;
         }
     }

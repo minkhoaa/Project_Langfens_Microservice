@@ -69,8 +69,7 @@ using (var scope = app.Services.CreateScope())
 
 app.MapDefaultEndpoints();
 
-app.UseSwagger();
-app.UseSwaggerUI();
+app.UseLangfensSwagger();
 app.UseAuthentication();
 app.UseAuthorization();
 app.MapDictionaryEndpoint();

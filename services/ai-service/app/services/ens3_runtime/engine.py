@@ -3,7 +3,7 @@
 import json
 from pathlib import Path
 import time
-from typing import Any, Dict, List, Sequence, Tuple
+from typing import Any, Dict, List, Optional, Sequence, Tuple
 
 import numpy as np
 from safetensors.torch import load_file
@@ -91,13 +91,15 @@ class KoelEns3MDDEngine:
         h: np.ndarray,
         lp: np.ndarray,
         canonical_phones: Sequence[str],
+        *,
+        spans: Optional[Sequence[Tuple[int, int, int]]] = None,
     ) -> Dict[str, Any]:
         """Score pre-extracted Koel frames (h: [T,6,1024], lp: [T,79]) with the 3-head ensemble."""
         phones = self._normalize_phones(canonical_phones)
         L = len(phones)
 
         t_pool0 = time.perf_counter()
-        feat = pool_features_with_hvit(h, lp, phones)
+        feat = pool_features_with_hvit(h, lp, phones, spans=spans)
         inp = self._collate_single(feat, L)
         pool_ms = 1000.0 * (time.perf_counter() - t_pool0)
 

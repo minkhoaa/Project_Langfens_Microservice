@@ -14,7 +14,8 @@ public class SpeakingGradingConsumer(IAudioDownloader audioDownloader, SpeakingA
         var ct = context.CancellationToken;
         if (request.Bytes > AudioNormalizer.MaxBytes) throw SpeakingPipelineException.AudioTooLarge();
         var task = string.IsNullOrWhiteSpace(request.Prompt) ? "Respond to the speaking task in English." : request.Prompt;
-        var (file, stream) = await audioDownloader.GetAudioStreamAsync(request.AudioUrl, ct);
+        var audioRef = !string.IsNullOrWhiteSpace(request.PublicId) ? request.PublicId : request.AudioUrl;
+        var (file, stream) = await audioDownloader.GetAudioStreamAsync(audioRef, ct);
         await using (stream)
         {
             var result = await pipeline.RunAsync(file, request.UserId, "free_speech", "", task, ct);

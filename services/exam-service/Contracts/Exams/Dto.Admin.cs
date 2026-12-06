@@ -57,7 +57,10 @@ public class DtoAdmin
         IEnumerable<string>? ShortAnswerAcceptTexts = null,
         IEnumerable<string>? ShortAnswerAcceptRegex = null,
         Guid? GroupId = null,
-        List<string>? WordList = null);
+        List<string>? WordList = null,
+        List<string>? ModelAnswers = null,
+        string? KcTag = null,
+        string? EvidenceJson = null);
 
     public record AdminQuestionUpdate(
         Guid SectionId,
@@ -75,7 +78,15 @@ public class DtoAdmin
         IEnumerable<string>? ShortAnswerAcceptTexts = null,
         IEnumerable<string>? ShortAnswerAcceptRegex = null,
         Guid? GroupId = null,
-        List<string>? WordList = null);
+        List<string>? WordList = null,
+        List<string>? ModelAnswers = null,
+        string? KcTag = null,
+        string? EvidenceJson = null);
+
+    public record BatchApproveMicroBankRequest(
+        List<Guid> ExamIds,
+        string? VisibilityScope = "PRE_APPROVED_MICRO_BANK",
+        string? RemedialBlueprintJson = null);
 
 
     public record AdminOptionUpsert(Guid QuestionId, int? Idx, string ContentMd, bool IsCorrect, string? ImageUrl = null, string? AltText = null);

@@ -25,7 +25,8 @@ public sealed class StartupRegressionTests
             "20260609040344_SyncSnapshotImageUrl",
             "20261130042458_AddPronunciationAnalyses",
             "20261130173316_LinkSpeakingSubmissionToPronunciation",
-            "20261201200723_AddRoleplayHistory"
+            "20261201200723_AddRoleplayHistory",
+            "20261205082701_AddSpeakingM1M2AndRoleplayMemoryOutbox"
         }, db.Database.GetMigrations());
         Assert.False(db.Database.HasPendingModelChanges());
     }

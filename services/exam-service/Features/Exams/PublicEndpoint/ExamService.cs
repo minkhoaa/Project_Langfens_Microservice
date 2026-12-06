@@ -59,7 +59,7 @@ public class ExamService : IExamService
             pageSize = Math.Clamp(pageSize, 1, 100);
 
             var exams = _context.Exams.AsNoTracking()
-                .Where(x => x.Status == ExamStatus.Published);
+                .Where(x => x.Status == ExamStatus.Published && x.VisibilityScope != "PRIVATE_LEARNER");
 
             if (!string.IsNullOrWhiteSpace(category))
                 exams = exams.Where(x => x.Category == category);
@@ -150,7 +150,7 @@ public class ExamService : IExamService
             var exam = await _context.Exams.AsNoTracking()
                 .Include(e => e.Sections).ThenInclude(s => s.Questions).ThenInclude(q => q.Options)
                 .Include(e => e.Sections).ThenInclude(s => s.QuestionGroups)
-                .FirstOrDefaultAsync(x => x.Slug == slug && x.Status == ExamStatus.Published, cancellationToken);
+                .FirstOrDefaultAsync(x => x.Slug == slug && x.Status == ExamStatus.Published && x.VisibilityScope != "PRIVATE_LEARNER", cancellationToken);
             if (exam == null) return Results.NotFound(new ApiResultDto(false, "Not found", null!));
 
             var resolvedSkill = ExamCatalogMapper.ResolveSkill(new ExamCatalogRow(

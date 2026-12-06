@@ -52,6 +52,7 @@ class KBManifest(BaseModel):
     provenance: _NonBlank
     license: _NonBlank
     collections: dict[str, KBManifestEntry]
+    reference_packs: dict[str, KBManifestEntry] = Field(default_factory=dict)
 
 
 class _Document(BaseModel):

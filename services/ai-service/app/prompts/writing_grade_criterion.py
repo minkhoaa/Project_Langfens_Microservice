@@ -20,7 +20,12 @@ from app.prompts.writing_grade import (
     WRITING_GRADE_PROMPT_TASK2,
 )
 from app.services.grammar_service import format_grammar_rules_for_gr_evidence
-from app.services.per_criterion_rag import ESSAY_EXCERPT_LIMIT, GRAMMAR_RULE_EXCERPT_LIMIT
+from app.services.per_criterion_rag import (
+    ESSAY_EXCERPT_LIMIT,
+    GRAMMAR_RULE_EXCERPT_LIMIT,
+    _essay_excerpt_limit,
+    get_k1_descriptor,
+)
 
 CRITERION_HEADERS = {
     "ta": "## Task Response",
@@ -37,8 +42,13 @@ def _render_ref(ref) -> str:
         return getattr(ref, key, default)
 
     band = _get("band")
+    if not band:
+        meta = _get("metadata")
+        if isinstance(meta, dict):
+            band = meta.get("band_overall")
     band_suffix = f" (Band {band})" if band else ""
-    text = (_get("text") or "").strip()[:ESSAY_EXCERPT_LIMIT].rstrip()
+    limit = max(ESSAY_EXCERPT_LIMIT, _essay_excerpt_limit())
+    text = (_get("text") or "").strip()[:limit].rstrip()
     rid = _get("id") or _get("parent_id") or "?"
     return f"[{rid}]{band_suffix} {text}"
 
@@ -62,12 +72,19 @@ def _render_gr_block(refs: list, grammar_rules) -> str:
 
     return "\n".join(parts).rstrip()
 
-def build_criterion_evidence_block(rag_by_criterion: dict) -> str:
+def build_criterion_evidence_block(
+    rag_by_criterion: dict,
+    task_type: str = "TASK_2",
+    band_estimate: float | None = None,
+) -> str:
     parts: list[str] = []
     grammar_rules = rag_by_criterion.get("grammar_rules") or []
     for crit, header in CRITERION_HEADERS.items():
         refs = rag_by_criterion.get(crit) or []
         parts.append(header)
+        k1_line = get_k1_descriptor(crit, task_type, band_estimate) if band_estimate is not None else ""
+        if k1_line:
+            parts.append(f"Rubric Anchor (K1): {k1_line}")
         if crit == "gr":
             parts.append(_render_gr_block(refs, grammar_rules))
         else:
@@ -85,8 +102,11 @@ def build_grade_prompt_criterion(
     rag_by_criterion: dict,
     task_type: str = "TASK_2",
     chart_description: str | None = None,
+    band_estimate: float | None = None,
 ) -> str:
-    evidence = build_criterion_evidence_block(rag_by_criterion)
+    evidence = build_criterion_evidence_block(
+        rag_by_criterion, task_type=task_type, band_estimate=band_estimate,
+    )
     body = WRITING_GRADE_PROMPT_TASK1 if task_type == "TASK_1" else WRITING_GRADE_PROMPT_TASK2
 
     # Strip the original <reference_context>...{rag_context}...</reference_context>

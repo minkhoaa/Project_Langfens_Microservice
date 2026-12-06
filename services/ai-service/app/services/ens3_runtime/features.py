@@ -55,12 +55,13 @@ H_WIN_OFFSETS = np.arange(-2, 3, dtype=np.int32)  # 5 consecutive frames (-40..+
 H_WIN_SIZE = len(H_WIN_OFFSETS)
 
 
-def pool_features_codefix(h: np.ndarray, lp: np.ndarray, phones) -> Dict[str, np.ndarray]:
+def pool_features_codefix(h: np.ndarray, lp: np.ndarray, phones, *, spans=None) -> Dict[str, np.ndarray]:
     """Label-free feature pooling keeping exact V2 Viterbi spans + 5-frame h_win."""
     T, L = len(lp), len(phones)
     if h.ndim != 3 or len(h) != T or not L or not T or lp.shape[1] != 79:
         raise ValueError("Frame/slot shape mismatch")
-    spans, _ = ctc_viterbi_align_allophone_aware(lp, phones)
+    if spans is None:
+        spans, _ = ctc_viterbi_align_allophone_aware(lp, phones)
     s, e, peaks = np.asarray(spans).T
     norm = max(T / L, 1e-3)
     ids = [PHONE_TO_ID[p] for p in phones]
@@ -164,10 +165,11 @@ def scale_lp(lp: torch.Tensor) -> torch.Tensor:
     return torch.cat([lp.exp(), lp.clamp(min=-10.0, max=0.0) * 0.1], dim=-1)
 
 
-def pool_features_with_hvit(h: np.ndarray, lp: np.ndarray, phones) -> Dict[str, np.ndarray]:
-    """Same exact features as pool_features_codefix plus h_vit for iso_no_hwin."""
-    feat = pool_features_codefix(h, lp, phones)
-    spans, _ = ctc_viterbi_align_allophone_aware(lp, phones)
+def pool_features_with_hvit(h: np.ndarray, lp: np.ndarray, phones, *, spans=None) -> Dict[str, np.ndarray]:
+    """Same exact features as pool_features_codefix plus h_vit for iso_no_hwin (runs Viterbi at most once)."""
+    if spans is None:
+        spans, _ = ctc_viterbi_align_allophone_aware(lp, phones)
+    feat = pool_features_codefix(h, lp, phones, spans=spans)
     s, e, _ = np.asarray(spans).T
     feat["h_vit"] = np.stack(
         [h[a : b + 1].astype(np.float32).mean(0).astype(np.float16) for a, b in zip(s, e)]

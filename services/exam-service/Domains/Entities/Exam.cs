@@ -33,6 +33,15 @@ public class Exam
     [MaxLength(64)] public string? ArtifactSha256 { get; set; }
     [MaxLength(64)] public string? ApprovedRevisionSha256 { get; set; }
 
+    /// <summary>
+    /// Visibility scope: PUBLIC | PRIVATE_LEARNER | PRE_APPROVED_MICRO_BANK.
+    /// </summary>
+    [MaxLength(64)] public string VisibilityScope { get; set; } = "PUBLIC";
+    public Guid? OwnerUserId { get; set; }
+
+    [Column(TypeName = "jsonb")]
+    public string? RemedialBlueprintJson { get; set; }
+
     public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
     public DateTime? UpdatedAt { get; set; }
 

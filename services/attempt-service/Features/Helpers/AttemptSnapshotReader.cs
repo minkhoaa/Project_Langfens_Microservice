@@ -63,13 +63,16 @@ public static class AttemptSnapshotReader
         {
             Identity(question, questionIds);
             Names(question, "blankAcceptTexts", "blankAcceptRegex", "matchPairs", "completionAccepts",
-                "orderCorrects", "shortAnswerAcceptTexts", "shortAnswerAcceptRegex", "modelAnswers", "wordList");
+                "orderCorrects", "shortAnswerAcceptTexts", "shortAnswerAcceptRegex", "modelAnswers", "wordList", "kcTag");
             protoAliases |= question.EnumerateObject().Any(property => property.Name is "completion_accepts" or "match_pairs"
-                or "order_corrects" or "short_answer_accept_texts" or "short_answer_accept_regex" or "flow_chart_nodes");
+                or "order_corrects" or "short_answer_accept_texts" or "short_answer_accept_regex" or "flow_chart_nodes"
+                or "word_list" or "model_answers" or "kc_tag");
             CheckOwner(question, "sectionId", sectionId);
             CheckOwner(question, "groupId", groupId);
             foreach (var option in Array(question, "options").EnumerateArray()) Identity(option, optionIds);
-            foreach (var name in new[] { "blankAcceptTexts", "blankAcceptRegex", "modelAnswers", "wordList", "groupId" })
+            // wordList, modelAnswers, and kcTag exist on both REST DTOs and protobuf InternalDeliveryQuestion;
+            // only REST-exclusive dictionary/groupId fields force dtoShape.
+            foreach (var name in new[] { "blankAcceptTexts", "blankAcceptRegex", "groupId" })
                 dtoShape |= question.TryGetProperty(name, out _);
             if (question.TryGetProperty("matchPairs", out var pairs) && pairs.ValueKind == JsonValueKind.Object)
                 dtoShape = true;

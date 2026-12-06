@@ -20,9 +20,10 @@ export function inspectReviewDraft(raw, recoverFromStdout) {
 export async function runSequentialReview({
   initial, maxRepairs, repairInvalidJson, canSpend, runRound, recordRevision,
 }) {
+  const effectiveMaxRepairs = Math.min(2, Math.max(0, Number(maxRepairs) || 0));
   let current = initial;
   const actions = [];
-  for (let round = 1; round <= maxRepairs; round++) {
+  for (let round = 1; round <= effectiveMaxRepairs; round++) {
     const repairSyntax = repairInvalidJson && current.status === 'INVALID_JSON' && current.syntaxError !== undefined;
     if (!repairSyntax && (current.status !== 'SUCCESS' || !current.examData)) break;
     if (!canSpend()) {

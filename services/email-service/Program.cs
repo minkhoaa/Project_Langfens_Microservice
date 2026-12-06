@@ -37,6 +37,12 @@ builder.Services.AddMassTransit(cfg =>
             h.Password(rabbitPass);
         });
 
+        bus.UseMessageRetry(r => r.Exponential(
+            retryLimit: 5,
+            minInterval: TimeSpan.FromSeconds(2),
+            maxInterval: TimeSpan.FromSeconds(30),
+            intervalDelta: TimeSpan.FromSeconds(5)));
+
         bus.ReceiveEndpoint("email-testping", e => e.ConfigureConsumer<TestpingConsumer>(ctx));
         bus.ReceiveEndpoint("user-registered-send-otp", e => e.ConfigureConsumer<UserRegisteredSendOtpConsumer>(ctx));
     });
@@ -50,8 +56,7 @@ builder.Services.AddScoped<IEmailSender, EmailSender>();
 var app = builder.Build();
 
 app.UseCors("FE");
-app.UseSwagger();
-app.UseSwaggerUI();
+app.UseLangfensSwagger();
 
 app.MapDefaultEndpoints();
 

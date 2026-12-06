@@ -11,11 +11,35 @@ namespace writing_service.Features.Handler;
 
 public static class WritingHandler
 {
-    public static Task<IResult> SubmitHandler(WritingSubmissionRequest request,
-        CancellationToken token, IWritingService service)
+    public static Task<IResult> SubmitHandler(
+        HttpContext httpContext,
+        WritingSubmissionRequest request,
+        CancellationToken token,
+        IWritingService service)
     {
-        return service.WritingSubmit(request, token);
+        var asyncQuery = httpContext.Request.Query["async"].ToString();
+        var preferHeader = httpContext.Request.Headers["Prefer"].ToString();
+        var isAsync = string.Equals(asyncQuery, "true", StringComparison.OrdinalIgnoreCase)
+            || preferHeader.Contains("respond-async", StringComparison.OrdinalIgnoreCase);
+        return isAsync
+            ? service.EnqueueAsyncGrade(request, token)
+            : service.WritingSubmit(request, token);
     }
+
+    public static Task<IResult> SubmitAsyncHandler(
+        WritingSubmissionRequest request,
+        CancellationToken token,
+        IWritingService service) => service.EnqueueAsyncGrade(request, token);
+
+    public static Task<IResult> GetJobHandler(
+        Guid jobId,
+        CancellationToken token,
+        IWritingService service) => service.GetGradingJob(jobId, token);
+
+    public static Task<IResult> GetRevisionsHandler(
+        Guid submissionId,
+        CancellationToken token,
+        IWritingService service) => service.GetRevisions(submissionId, token);
 
     public static Task<IResult> StartWritingExamHandler(Guid examId, CancellationToken token,
         IWritingService service
@@ -50,6 +74,9 @@ public static class WritingHandler
 
     public static Task<IResult> DeleteExamHandler(Guid examId, CancellationToken token, IAdminService service) =>
         service.DeleteExam(examId, token);
+
+    public static Task<IResult> ImportExamsHandler(ImportWritingExamsRequest request, CancellationToken token, IAdminService service) =>
+        service.ImportExams(request, token);
 
     public static async Task<IResult> GetComparisonHandler(
         Guid submissionId, WritingDbContext db, IUserContext user, CancellationToken token)

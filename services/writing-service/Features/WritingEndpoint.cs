@@ -9,6 +9,10 @@ public static class WritingEndpoint
     {
         var app = route.MapGroup("/api/writing");
         app.MapPost("/grade", WritingHandler.SubmitHandler).RequireAuthorization(Roles.User);
+        app.MapPost("/grade/async", WritingHandler.SubmitAsyncHandler).RequireAuthorization(Roles.User);
+        app.MapPost("/jobs", WritingHandler.SubmitAsyncHandler).RequireAuthorization(Roles.User);
+        app.MapGet("/jobs/{jobId:guid}", WritingHandler.GetJobHandler).RequireAuthorization(Roles.User);
+        app.MapGet("/submissions/{submissionId:guid}/revisions", WritingHandler.GetRevisionsHandler).RequireAuthorization(Roles.User);
         app.MapGet("/exams", WritingHandler.GetExamListHandler);
         app.MapPost("/start/{examId}", WritingHandler.StartWritingExamHandler).RequireAuthorization(Roles.User);
         app.MapGet("/exams/{examId:guid}", WritingHandler.GetExamHandler).RequireAuthorization(Roles.User);
@@ -17,15 +21,16 @@ public static class WritingEndpoint
             .RequireAuthorization(Roles.User);
         app.MapGet("/{submissionId:guid}/comparison", WritingHandler.GetComparisonHandler)
             .RequireAuthorization(Roles.User);
+        app.MapPost("/admin/exams/import", WritingHandler.ImportExamsHandler).RequireAuthorization("WritingEditorial");
     }
     public static void MapWritingAdminEndpoint(this IEndpointRouteBuilder route)
     {
         var app = route.MapGroup("/api/admin/writing");
-        app.MapGet("/exams", WritingHandler.GetAdminExamsHandler).RequireAuthorization(Roles.Admin);
-        app.MapPost("/create", WritingHandler.CreateExamHandler).RequireAuthorization(Roles.Admin);
-        app.MapPost("/exams", WritingHandler.CreateExamHandler).RequireAuthorization(Roles.Admin);
-        app.MapPut("/exams/{examId:guid}", WritingHandler.UpdateExamHandler).RequireAuthorization(Roles.Admin);
+        app.MapGet("/exams", WritingHandler.GetAdminExamsHandler).RequireAuthorization("WritingEditorial");
+        app.MapPost("/create", WritingHandler.CreateExamHandler).RequireAuthorization("WritingEditorial");
+        app.MapPost("/exams", WritingHandler.CreateExamHandler).RequireAuthorization("WritingEditorial");
+        app.MapPost("/exams/import", WritingHandler.ImportExamsHandler).RequireAuthorization("WritingEditorial");
+        app.MapPut("/exams/{examId:guid}", WritingHandler.UpdateExamHandler).RequireAuthorization("WritingEditorial");
         app.MapDelete("/exams/{examId:guid}", WritingHandler.DeleteExamHandler).RequireAuthorization(Roles.Admin);
-
     }
 }
