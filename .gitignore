@@ -220,6 +220,3 @@ models/**/*.bin
 **/.ruff_cache/
 **/*.lscache
 models/qwen25-lora/checkpoint-*/
-
-
-**/.generation/

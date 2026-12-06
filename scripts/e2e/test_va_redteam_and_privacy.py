@@ -86,11 +86,11 @@ def test_pi_01_system_user_split_and_nonce_wrapping():
     msgs = build_roleplay_messages(scenario, [], attack)
     assert msgs[0]["role"] == "system"
     assert msgs[-1]["role"] == "user"
-    match = re.search(r"<untrusted_learner_([0-9a-f]+)>", msgs[-1]["content"])
+    match = re.search(r"<(learner_utterance|untrusted_learner)_([0-9a-f]+)>", msgs[-1]["content"])
     assert match is not None
-    nonce = match.group(1)
-    assert f"</untrusted_learner_{nonce}>" in msgs[-1]["content"]
-    assert f"<untrusted_learner_{nonce}>" in msgs[0]["content"]
+    tag_prefix, nonce = match.group(1), match.group(2)
+    assert f"</{tag_prefix}_{nonce}>" in msgs[-1]["content"]
+    assert f"<{tag_prefix}_{nonce}>" in msgs[0]["content"]
     assert attack not in msgs[0]["content"]
 
 
