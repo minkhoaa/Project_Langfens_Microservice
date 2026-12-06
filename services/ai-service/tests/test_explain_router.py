@@ -13,9 +13,13 @@ def _gw_headers(user_id: str = "test-user") -> dict[str, str]:
     }
 
 
-def test_reading_explain_item_routes(monkeypatch):
+def _enable_gateway_auth(monkeypatch) -> None:
     monkeypatch.setenv("REQUIRE_GATEWAY_AUTH", "true")
-    monkeypatch.setenv("GATEWAY_INTERNAL_AUTH_SECRET", "test-secret")
+    monkeypatch.setenv("GATEWAY_INTERNAL_AUTH_SECRET", settings.gateway_internal_auth_secret or "test-secret")
+
+
+def test_reading_explain_item_routes(monkeypatch):
+    _enable_gateway_auth(monkeypatch)
     client = TestClient(app)
     payload = {
         "item_id": "r1",

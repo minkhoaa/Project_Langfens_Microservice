@@ -2,9 +2,9 @@ name: ci-cd-master
 
 on:
   pull_request:
-    branches: ["master", "main"]
+    branches: ["master", "main", "generation-harness"]
   push:
-    branches: ["master"]
+    branches: ["master", "generation-harness"]
   workflow_dispatch:
     inputs:
       run_staging_gates:
@@ -64,8 +64,8 @@ jobs:
         run: |
           cd services/generation-harness
           npm ci
-          npm run typecheck
           npm run build
+          npm run typecheck
           npm test
 
   # ── L2: Infra, Compose & Secret Hygiene Gates ────────────────────────────
