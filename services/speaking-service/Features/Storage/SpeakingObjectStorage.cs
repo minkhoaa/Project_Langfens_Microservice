@@ -16,6 +16,8 @@ public sealed record StoredObjectInfo(
 public interface ISpeakingObjectStorage
 {
     bool IsS3Configured { get; }
+    string BucketName => "langfens-audio";
+    string EndpointBasePath => "";
     bool IsAllowedInternalEndpoint(Uri uri);
     bool IsAllowedInternalHostPort(string host, int port) => false;
     Task<StoredObjectInfo> UploadAsync(IFormFile file, Guid userId, CancellationToken ct);
@@ -132,6 +134,7 @@ public sealed partial class SpeakingObjectStorage : ISpeakingObjectStorage
     }
 
     public string BucketName => _bucket;
+    public string EndpointBasePath => _s3Endpoint?.AbsolutePath.TrimEnd('/') ?? "";
     public bool IsServerSideEncryptionEnabled => _enableSseAes256;
 
     private static string? FirstNonEmpty(params string?[] candidates) =>
@@ -210,7 +213,10 @@ public sealed partial class SpeakingObjectStorage : ISpeakingObjectStorage
             using var req = BuildSignedS3Request(HttpMethod.Delete, safeKey, Array.Empty<byte>(), null);
             using var resp = await _http.SendAsync(req, ct);
             if (!resp.IsSuccessStatusCode && resp.StatusCode != System.Net.HttpStatusCode.NotFound)
+            {
                 _logger.LogWarning("S3 delete for {Key} returned HTTP {Status}", safeKey, (int)resp.StatusCode);
+                throw new HttpRequestException($"Private S3/MinIO delete for '{safeKey}' failed with HTTP {(int)resp.StatusCode}.", null, resp.StatusCode);
+            }
             return;
         }
 

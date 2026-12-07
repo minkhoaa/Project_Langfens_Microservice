@@ -15,3 +15,4 @@ Then set `GROQ_API_KEYS` in `deploy/envs/ai.env` (if running live Groq features)
 - `GATEWAY_INTERNAL_AUTH_SECRET`
 - `PRONUNCIATION_INTERNAL_KEY` (32+ chars; shared with `KB_ADMIN_KEY`, `AI_INTERNAL_KEY`, `Pronunciation__ApiKey`)
 - `EXAMSERVICE__INTERNAL__API__KEY`
+- `MINIO_KMS_SECRET_KEY` (format `langfens-audio-key:<base64-of-32-random-bytes>`, required for MinIO AES-256 SSE)

@@ -22,32 +22,43 @@ _MAX_L1_TURNS = 12
 
 _redis_client = None
 _redis_disabled = False
+_redis_ever_connected = False
 _l1_mem: TTLCache = TTLCache(maxsize=5000, ttl=_WINDOW_TTL)
 _l2_mem: TTLCache = TTLCache(maxsize=5000, ttl=_WINDOW_TTL)
 _l3_lock = threading.Lock()
 _l3_fallback_store: dict[str, list[dict[str, Any]]] = {}
 
 
+def _is_remote_redis_configured() -> bool:
+    host = (getattr(settings, "redis_host", "") or "").strip().lower()
+    return bool(host) and host not in ("localhost", "127.0.0.1", "::1")
+
+
+def _connect_redis():
+    import redis
+    client = redis.Redis(
+        host=settings.redis_host,
+        port=settings.redis_port,
+        password=settings.redis_password or None,
+        ssl=settings.redis_ssl,
+        ssl_cert_reqs="none" if settings.redis_ssl else None,
+        decode_responses=True,
+        socket_timeout=0.5,
+        socket_connect_timeout=0.5,
+    )
+    client.ping()
+    return client
+
+
 def _get_redis():
-    global _redis_client, _redis_disabled
+    global _redis_client, _redis_disabled, _redis_ever_connected
     if _redis_disabled:
         return None
     if _redis_client is not None:
         return _redis_client
     try:
-        import redis
-        client = redis.Redis(
-            host=settings.redis_host,
-            port=settings.redis_port,
-            password=settings.redis_password or None,
-            ssl=settings.redis_ssl,
-            ssl_cert_reqs="none" if settings.redis_ssl else None,
-            decode_responses=True,
-            socket_timeout=0.5,
-            socket_connect_timeout=0.5,
-        )
-        client.ping()
-        _redis_client = client
+        _redis_client = _connect_redis()
+        _redis_ever_connected = True
         return _redis_client
     except Exception:
         _redis_disabled = True
@@ -358,8 +369,21 @@ async def wipe_all_assistant_memory(
     Reports truthful per-layer status booleans; never claims success when a backing store fails.
     """
     # 1. Clear L1/L2
+    global _redis_client, _redis_disabled, _redis_ever_connected
     l1_l2_wiped = True
     client = _get_redis()
+    if client is None and (_redis_ever_connected or _is_remote_redis_configured()):
+        # Fail closed for GDPR erasure: if Redis was previously connected or explicitly configured
+        # on a remote host, never claim L1/L2 wiped while Redis is unreachable.
+        try:
+            client = _connect_redis()
+            _redis_client = client
+            _redis_disabled = False
+            _redis_ever_connected = True
+        except Exception as exc:
+            logger.warning("Redis unavailable during GDPR L1/L2 wipe for user=%s: %s", user_id, exc)
+            l1_l2_wiped = False
+
     if client is not None:
         try:
             s_key = _user_sessions_key(user_id)
@@ -372,6 +396,7 @@ async def wipe_all_assistant_memory(
                 client.delete(*keys_to_del)
         except Exception as exc:
             logger.warning("Redis L1/L2 wipe failed for user=%s: %s", user_id, exc)
+            _redis_client = None
             l1_l2_wiped = False
 
     prefix_l1 = f"assistant:l1:{user_id}:"
@@ -384,7 +409,7 @@ async def wipe_all_assistant_memory(
             _l2_mem.pop(k, None)
 
     # 2. Clear L3
-    l3_wiped = True
+    l3_wiped = False if skip_l3 else True
     if not skip_l3:
         base = _speaking_url()
         if base:
@@ -410,7 +435,7 @@ async def wipe_all_assistant_memory(
             _l3_fallback_store.pop(user_id, None)
 
     # 3. Clear Qdrant speaking_memory
-    qdrant_wiped = True
+    qdrant_wiped = False if skip_qdrant else True
     qdrant_deleted = 0
     if not skip_qdrant:
         try:
@@ -423,6 +448,8 @@ async def wipe_all_assistant_memory(
         "user_id": user_id,
         "qdrant_deleted": qdrant_deleted,
         "qdrant_wiped": qdrant_wiped,
+        "qdrant_skipped": skip_qdrant,
         "l3_wiped": l3_wiped,
+        "l3_skipped": skip_l3,
         "l1_l2_wiped": l1_l2_wiped,
     }

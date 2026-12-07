@@ -83,6 +83,54 @@ public sealed class WaveARegressionTests
         Assert.NotNull(result);
     }
 
+    [Fact]
+    public async Task AiInsightsService_FallsBackWhenPrimaryInternalKeyIsEmptyString()
+    {
+        await using var db = new OfflineAttemptDbContext();
+        var userId = Guid.NewGuid();
+        db.Attempts.Add(new Attempt
+        {
+            Id = Guid.NewGuid(),
+            UserId = userId,
+            ExamId = Guid.NewGuid(),
+            Status = AttemptStatus.Graded,
+            ScaledScore = 70m,
+            CreatedAt = DateTime.UtcNow.AddDays(-1),
+            SubmittedAt = DateTime.UtcNow.AddDays(-1),
+            PaperJson = JsonDocument.Parse("""{"category":"IELTS","sections":[{"questions":[{"skill":"READING"}]}]}""")
+        });
+        await db.SaveChangesAsync();
+
+        HttpRequestMessage? captured = null;
+        using var http = new HttpClient(new StubHttpHandler(req =>
+        {
+            captured = req;
+            return new HttpResponseMessage(HttpStatusCode.OK)
+            {
+                Content = new StringContent(
+                    """{"summary":"Ok.","trendAnalysis":"Stable.","recommendations":[],"focusAreas":[]}""",
+                    Encoding.UTF8,
+                    "application/json")
+            };
+        }))
+        {
+            BaseAddress = new Uri("http://ai-service:8080")
+        };
+
+        var cfg = new ConfigurationBuilder().AddInMemoryCollection(new Dictionary<string, string?>
+        {
+            ["AI_INTERNAL_KEY"] = "",
+            ["KB_ADMIN_KEY"] = "   ",
+            ["PRONUNCIATION_INTERNAL_KEY"] = "fallback-pronunciation-key-32-chars",
+        }).Build();
+
+        var service = new AiInsightsService(db, http, NullLogger<AiInsightsService>.Instance, cfg);
+        await service.GetAiInsights(userId, CancellationToken.None);
+
+        Assert.NotNull(captured);
+        Assert.Equal("fallback-pronunciation-key-32-chars", captured!.Headers.GetValues("X-Internal-Key").Single());
+    }
+
     // -----------------------------------------------------------------------
     // A4: PlacementWorkflow emits AttemptCompletedEvent ONLY when all pending
     // async skills finalize (or on timeout fallback)
@@ -229,6 +277,44 @@ public sealed class WaveARegressionTests
         Assert.Equal(ExamCategory.PLACEMENT, ev.Skill);
         Assert.Equal(12, ev.Score);
         Assert.Equal(AttemptStatus.Graded, (await db.Attempts.FindAsync(attemptId))!.Status);
+    }
+
+    [Fact]
+    public async Task PlacementWorkflow_AcceptsStorageObjectKey_InSpeakingAudioMeta()
+    {
+        await using var db = new OfflineAttemptDbContext();
+        var userId = Guid.NewGuid();
+        var attemptId = Guid.NewGuid();
+        var speakingQId = Guid.NewGuid();
+        var key = $"speaking/{userId:N}/20261207/clip.wav";
+
+        db.Attempts.Add(new Attempt
+        {
+            Id = attemptId,
+            UserId = userId,
+            ExamId = Guid.NewGuid(),
+            Status = AttemptStatus.InProgress,
+            CreatedAt = DateTime.UtcNow,
+        });
+        await db.SaveChangesAsync();
+
+        SpeakingGradingRequestMessage? publishedReq = null;
+        var bus = new Mock<IPublishEndpoint>();
+        bus.Setup(b => b.Publish(It.IsAny<SpeakingGradingRequestMessage>(), It.IsAny<CancellationToken>()))
+            .Callback<SpeakingGradingRequestMessage, CancellationToken>((m, _) => publishedReq = m)
+            .Returns(Task.CompletedTask);
+
+        var workflow = new PlacementWorkflow(db, bus.Object, NullLogger<PlacementWorkflow>.Instance);
+        await workflow.OnPlacementSubmittedAsync(
+            attemptId, null, null, null,
+            speakingQId, "Describe your hometown.",
+            $$"""{"storageObjectKey":"{{key}}","format":"wav","durationSec":15,"bytes":2048}""",
+            5, 10, 5, 10, CancellationToken.None);
+
+        Assert.NotNull(publishedReq);
+        Assert.Equal(key, publishedReq!.PublicId);
+        Assert.Equal(key, publishedReq.AudioUrl);
+        Assert.Equal(AttemptStatus.Submitted, (await db.Attempts.FindAsync(attemptId))!.Status);
     }
 
     // -----------------------------------------------------------------------

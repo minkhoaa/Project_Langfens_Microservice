@@ -142,7 +142,9 @@ namespace attempt_service.Features.Helpers
                     _logger.LogError(ex,
                         "Failed to deserialize speaking answer for attempt {AttemptId}", attemptId);
                 }
-                if (audioMeta != null && (!string.IsNullOrWhiteSpace(audioMeta.AudioUrl) || !string.IsNullOrWhiteSpace(audioMeta.PublicId)))
+                var resolvedPublicId = FirstNonEmpty(audioMeta?.PublicId, audioMeta?.StorageObjectKey);
+                var resolvedAudioRef = FirstNonEmpty(audioMeta?.AudioUrl, resolvedPublicId);
+                if (audioMeta != null && !string.IsNullOrWhiteSpace(resolvedAudioRef))
                 {
                     var speakingRequest = new SpeakingGradingRequestMessage(
                         AttemptId: attemptId,
@@ -150,11 +152,11 @@ namespace attempt_service.Features.Helpers
                         QuestionId: speakingQuestionId,
                         Skill: QuestionSkill.Speaking,
                         Prompt: speakingTask,
-                        AudioUrl: audioMeta.AudioUrl ?? audioMeta.PublicId ?? "",
+                        AudioUrl: resolvedAudioRef,
                         Format: audioMeta.Format,
                         Duration: (int)(audioMeta.DurationSec ?? 0),
                         Bytes: audioMeta.Bytes,
-                        PublicId: audioMeta.PublicId
+                        PublicId: resolvedPublicId
                     );
                     _logger.LogInformation("Publishing speaking grade request for attempt {AttemptId}", attemptId);
                     await _bus.Publish(speakingRequest, token);
@@ -195,35 +197,52 @@ namespace attempt_service.Features.Helpers
         public async Task<bool> TryApplyTimeoutFallbackAsync(Guid attemptId, CancellationToken token)
         {
             var timeout = GetPlacementTimeout();
+            var completionEventStaged = false;
             for (var retry = 0; retry < MaxConcurrencyRetries; retry++)
             {
                 if (retry > 0)
-                    _context.ChangeTracker.Clear();
+                    DetachDomainEntities();
 
                 var attempt = await _context.Attempts
                     .FirstOrDefaultAsync(a => a.Id == attemptId, token);
                 if (attempt == null || attempt.Status != AttemptStatus.Submitted)
+                {
+                    if (completionEventStaged)
+                        DiscardStagedCompletionOutboxMessages();
                     return false;
+                }
 
                 var placement = await _context.PlacementResults
                     .FirstOrDefaultAsync(p => p.AttemptId == attemptId, token);
                 if (placement == null)
+                {
+                    if (completionEventStaged)
+                        DiscardStagedCompletionOutboxMessages();
                     return false;
+                }
 
                 var submittedAt = attempt.SubmittedAt ?? placement.CreatedAt;
                 if (DateTime.UtcNow - submittedAt < timeout)
+                {
+                    if (completionEventStaged)
+                        DiscardStagedCompletionOutboxMessages();
                     return false;
+                }
 
                 RecomputePlacementOverall(placement);
                 placement.UpdatedAt = DateTime.UtcNow;
                 attempt.Status = AttemptStatus.Graded;
                 attempt.GradedAt = DateTime.UtcNow;
 
-                await _bus.Publish(new AttemptCompletedEvent(
-                    attempt.UserId,
-                    attempt.Id,
-                    ExamCategory.PLACEMENT,
-                    placement.TotalCorrect), token);
+                if (!completionEventStaged)
+                {
+                    await _bus.Publish(new AttemptCompletedEvent(
+                        attempt.UserId,
+                        attempt.Id,
+                        ExamCategory.PLACEMENT,
+                        placement.TotalCorrect), token);
+                    completionEventStaged = true;
+                }
 
                 try
                 {
@@ -242,6 +261,8 @@ namespace attempt_service.Features.Helpers
                 }
             }
 
+            if (completionEventStaged)
+                DiscardStagedCompletionOutboxMessages();
             return false;
         }
 
@@ -273,10 +294,11 @@ namespace attempt_service.Features.Helpers
             Action<PlacementResult> applyPartial,
             CancellationToken token)
         {
+            var completionEventStaged = false;
             for (var retry = 0; retry < MaxConcurrencyRetries; retry++)
             {
                 if (retry > 0)
-                    _context.ChangeTracker.Clear();
+                    DetachDomainEntities();
 
                 var placement = await _context.PlacementResults
                     .FirstOrDefaultAsync(k => k.AttemptId == attemptId, token);
@@ -308,14 +330,27 @@ namespace attempt_service.Features.Helpers
                     var transitioningToGraded = attempt.Status != AttemptStatus.Graded;
                     attempt.Status = AttemptStatus.Graded;
                     attempt.GradedAt = DateTime.UtcNow;
-                    if (transitioningToGraded)
+                    if (transitioningToGraded && !completionEventStaged)
                     {
                         await _bus.Publish(new AttemptCompletedEvent(
                             attempt.UserId,
                             attempt.Id,
                             ExamCategory.PLACEMENT,
                             placement.TotalCorrect), token);
+                        completionEventStaged = true;
                     }
+                    else if (!transitioningToGraded && completionEventStaged)
+                    {
+                        // A concurrent worker already transitioned this attempt to Graded and emitted
+                        // AttemptCompletedEvent; drop our uncommitted staged copy before persisting the skill band.
+                        DiscardStagedCompletionOutboxMessages();
+                        completionEventStaged = false;
+                    }
+                }
+                else if (completionEventStaged)
+                {
+                    DiscardStagedCompletionOutboxMessages();
+                    completionEventStaged = false;
                 }
 
                 try
@@ -338,6 +373,36 @@ namespace attempt_service.Features.Helpers
                 }
             }
         }
+
+        private void DetachDomainEntities()
+        {
+            // Never call ChangeTracker.Clear() here: MassTransit EF Core Outbox/Inbox tracks
+            // OutboxState, InboxState, and OutboxMessage on this DbContext, and detaching
+            // OutboxState while the scoped BusOutbox retains its OutboxId triggers FK 23503 on retry.
+            foreach (var entry in _context.ChangeTracker.Entries().ToList())
+            {
+                if (entry.Entity is Domain.Entities.Attempt or PlacementResult or AttemptAnswer)
+                    entry.State = EntityState.Detached;
+            }
+        }
+
+        private void DiscardStagedCompletionOutboxMessages()
+        {
+            foreach (var entry in _context.ChangeTracker.Entries().ToList())
+            {
+                if (entry.State != EntityState.Added) continue;
+                if (!string.Equals(entry.Entity.GetType().Name, "OutboxMessage", StringComparison.Ordinal)) continue;
+                var msgType = entry.Property("MessageType").CurrentValue as string;
+                if (!string.IsNullOrEmpty(msgType)
+                    && msgType.Contains(nameof(AttemptCompletedEvent), StringComparison.Ordinal))
+                {
+                    entry.State = EntityState.Detached;
+                }
+            }
+        }
+
+        private static string? FirstNonEmpty(params string?[] candidates) =>
+            candidates.FirstOrDefault(v => !string.IsNullOrWhiteSpace(v))?.Trim();
 
         private static bool IsRetryableConcurrencyException(Exception ex) =>
             ex is DbUpdateConcurrencyException
@@ -382,7 +447,7 @@ namespace attempt_service.Features.Helpers
                     try
                     {
                         var meta = JsonSerializer.Deserialize<SpeakingAudioMeta>(answer.TextAnswer, CaseInsensitiveJson);
-                        if (meta != null && (!string.IsNullOrWhiteSpace(meta.AudioUrl) || !string.IsNullOrWhiteSpace(meta.PublicId)))
+                        if (meta != null && !string.IsNullOrWhiteSpace(FirstNonEmpty(meta.AudioUrl, meta.PublicId, meta.StorageObjectKey)))
                             return true;
                     }
                     catch

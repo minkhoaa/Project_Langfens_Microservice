@@ -30,7 +30,9 @@ public class SpeakingGradingConsumer(
         var audioRef = !string.IsNullOrWhiteSpace(request.PublicId) ? request.PublicId : request.AudioUrl;
         var ownedStorageKey = ValidateTenantOwnershipAndResolveStorageKey(request, audioRef);
 
-        var (file, stream) = await audioDownloader.GetAudioStreamAsync(audioRef, ct);
+        // When an internal storage key was resolved (including from an internal MinIO HTTP URL),
+        // pass the validated storage key so AudioDownloader uses SigV4-authenticated storage.OpenAsync.
+        var (file, stream) = await audioDownloader.GetAudioStreamAsync(ownedStorageKey ?? audioRef!, ct);
         await using (stream)
         {
             var result = await pipeline.RunAsync(file, request.UserId, "free_speech", "", task, ct);
@@ -115,19 +117,43 @@ public class SpeakingGradingConsumer(
             return normalizedKey;
         }
 
-        // If an HTTP(S) URL targets our configured internal storage endpoint, enforce owner prefix as well.
+        // If an HTTP(S) URL targets our configured internal storage endpoint, strictly require
+        // /{endpointBasePath}/{bucket}/{expectedPrefix}... (never mid-path IndexOf or unescaped traversal).
         if (objectStorage is not null && objectStorage.IsAllowedInternalEndpoint(uri!))
         {
-            var path = uri!.AbsolutePath.Replace('\\', '/');
-            var idx = path.IndexOf(expectedPrefix, StringComparison.OrdinalIgnoreCase);
-            if (idx < 0 || (idx > 0 && path[idx - 1] != '/'))
+            var rawPath = Uri.UnescapeDataString(uri!.AbsolutePath).Replace('\\', '/');
+            var basePath = objectStorage.EndpointBasePath.Replace('\\', '/').TrimEnd('/');
+            var bucketPrefix = string.IsNullOrEmpty(basePath)
+                ? $"/{objectStorage.BucketName}/"
+                : $"{basePath}/{objectStorage.BucketName}/";
+
+            if (!rawPath.StartsWith(bucketPrefix, StringComparison.OrdinalIgnoreCase))
             {
                 _logger.LogWarning(
-                    "Blocked cross-tenant internal storage URL access: UserId={UserId}, Path={Path}",
-                    request.UserId, path);
+                    "Blocked internal storage URL targeting unexpected bucket/path: UserId={UserId}, Path={Path}",
+                    request.UserId, rawPath);
+                throw new UnauthorizedAccessException("Internal audio URL does not target the configured speaking bucket.");
+            }
+
+            var candidateKey = rawPath[bucketPrefix.Length..];
+            string normalizedKey;
+            try
+            {
+                normalizedKey = SpeakingObjectStorage.ValidateAndNormalizeKey(candidateKey);
+            }
+            catch (InvalidDataException ex)
+            {
+                throw new UnauthorizedAccessException("Rejected invalid internal audio URL storage key.", ex);
+            }
+
+            if (!normalizedKey.StartsWith(expectedPrefix, StringComparison.OrdinalIgnoreCase))
+            {
+                _logger.LogWarning(
+                    "Blocked cross-tenant internal storage URL access: UserId={UserId}, Key={Key}",
+                    request.UserId, normalizedKey);
                 throw new UnauthorizedAccessException("Internal audio URL does not belong to the requesting user.");
             }
-            return SpeakingObjectStorage.ValidateAndNormalizeKey(path[idx..]);
+            return normalizedKey;
         }
 
         return null;

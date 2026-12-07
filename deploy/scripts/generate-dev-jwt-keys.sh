@@ -25,6 +25,7 @@ PRONUNCIATION_KEY="$(openssl rand -hex 32)"
 EXAM_INTERNAL_KEY="$(openssl rand -hex 32)"
 ACTION_SECRET="$(openssl rand -hex 32)"
 DEV_HS_SIGNKEY="$(openssl rand -hex 32)"
+MINIO_KMS_KEY="langfens-audio-key:$(openssl rand -base64 32)"
 
 for example_file in "$ENV_DIR"/*.env.example; do
   target_file="${example_file%.example}"
@@ -42,12 +43,13 @@ for example_file in "$ENV_DIR"/*.env.example; do
     "$PRONUNCIATION_KEY" \
     "$EXAM_INTERNAL_KEY" \
     "$ACTION_SECRET" \
-    "$DEV_HS_SIGNKEY" <<'PY'
+    "$DEV_HS_SIGNKEY" \
+    "$MINIO_KMS_KEY" <<'PY'
 import sys
 from pathlib import Path
 
 path = Path(sys.argv[1])
-rsa_pem, gw_secret, pron_key, exam_key, action_secret, hs_key = sys.argv[2:8]
+rsa_pem, gw_secret, pron_key, exam_key, action_secret, hs_key, minio_kms = sys.argv[2:9]
 text = path.read_text(encoding="utf-8")
 replacements = {
     "replace-with-32+-char-random-gateway-secret": gw_secret,
@@ -56,6 +58,7 @@ replacements = {
     "replace-with-32+-char-random-exam-key": exam_key,
     "replace-with-32+-char-random-action-secret": action_secret,
     "replace-with-dev-hs256-fallback-key-at-least-32-chars": hs_key,
+    "langfens-audio-key:replace-with-base64-32-byte-kms-key": minio_kms,
 }
 for old, new in replacements.items():
     text = text.replace(old, new)
@@ -80,3 +83,4 @@ echo "For Docker Compose, export or place in deploy/.env:"
 echo "  GATEWAY_INTERNAL_AUTH_SECRET=$GATEWAY_SECRET"
 echo "  PRONUNCIATION_INTERNAL_KEY=$PRONUNCIATION_KEY"
 echo "  EXAMSERVICE__INTERNAL__API__KEY=$EXAM_INTERNAL_KEY"
+echo "  MINIO_KMS_SECRET_KEY=$MINIO_KMS_KEY"

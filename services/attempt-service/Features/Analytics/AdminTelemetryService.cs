@@ -57,18 +57,20 @@ public sealed class AdminTelemetryService(
         try
         {
             using var request = new HttpRequestMessage(HttpMethod.Get, $"/api/v1/telemetry/usage?limit={limit}");
-            var secret = configuration?["GATEWAY_INTERNAL_AUTH_SECRET"]
-                ?? configuration?["Gateway:InternalAuthSecret"]
-                ?? Environment.GetEnvironmentVariable("GATEWAY_INTERNAL_AUTH_SECRET");
+            var secret = FirstNonEmpty(
+                configuration?["GATEWAY_INTERNAL_AUTH_SECRET"],
+                configuration?["Gateway:InternalAuthSecret"],
+                Environment.GetEnvironmentVariable("GATEWAY_INTERNAL_AUTH_SECRET"));
             if (!string.IsNullOrWhiteSpace(secret))
                 request.Headers.TryAddWithoutValidation("X-Gateway-Internal-Secret", secret);
 
-            var internalKey = configuration?["AI_INTERNAL_KEY"]
-                ?? configuration?["KB_ADMIN_KEY"]
-                ?? configuration?["PRONUNCIATION_INTERNAL_KEY"]
-                ?? Environment.GetEnvironmentVariable("AI_INTERNAL_KEY")
-                ?? Environment.GetEnvironmentVariable("KB_ADMIN_KEY")
-                ?? Environment.GetEnvironmentVariable("PRONUNCIATION_INTERNAL_KEY");
+            var internalKey = FirstNonEmpty(
+                configuration?["AI_INTERNAL_KEY"],
+                configuration?["KB_ADMIN_KEY"],
+                configuration?["PRONUNCIATION_INTERNAL_KEY"],
+                Environment.GetEnvironmentVariable("AI_INTERNAL_KEY"),
+                Environment.GetEnvironmentVariable("KB_ADMIN_KEY"),
+                Environment.GetEnvironmentVariable("PRONUNCIATION_INTERNAL_KEY"));
             if (!string.IsNullOrWhiteSpace(internalKey))
                 request.Headers.TryAddWithoutValidation("X-Internal-Key", internalKey);
 
@@ -115,4 +117,7 @@ public sealed class AdminTelemetryService(
 
         return Results.Ok(new ApiResultDto(true, "Admin telemetry fetched", payload));
     }
+
+    private static string? FirstNonEmpty(params string?[] candidates) =>
+        candidates.FirstOrDefault(v => !string.IsNullOrWhiteSpace(v))?.Trim();
 }

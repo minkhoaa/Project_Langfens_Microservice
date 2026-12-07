@@ -80,18 +80,20 @@ public class AiInsightsService : IAiInsightsService
                 Content = JsonContent.Create(payload)
             };
 
-            var internalKey = _configuration?["AI_INTERNAL_KEY"]
-                ?? _configuration?["KB_ADMIN_KEY"]
-                ?? _configuration?["PRONUNCIATION_INTERNAL_KEY"]
-                ?? Environment.GetEnvironmentVariable("AI_INTERNAL_KEY")
-                ?? Environment.GetEnvironmentVariable("KB_ADMIN_KEY")
-                ?? Environment.GetEnvironmentVariable("PRONUNCIATION_INTERNAL_KEY");
+            var internalKey = FirstNonEmpty(
+                _configuration?["AI_INTERNAL_KEY"],
+                _configuration?["KB_ADMIN_KEY"],
+                _configuration?["PRONUNCIATION_INTERNAL_KEY"],
+                Environment.GetEnvironmentVariable("AI_INTERNAL_KEY"),
+                Environment.GetEnvironmentVariable("KB_ADMIN_KEY"),
+                Environment.GetEnvironmentVariable("PRONUNCIATION_INTERNAL_KEY"));
             if (!string.IsNullOrWhiteSpace(internalKey))
                 request.Headers.TryAddWithoutValidation("X-Internal-Key", internalKey);
 
-            var secret = _configuration?["GATEWAY_INTERNAL_AUTH_SECRET"]
-                ?? _configuration?["Gateway:InternalAuthSecret"]
-                ?? Environment.GetEnvironmentVariable("GATEWAY_INTERNAL_AUTH_SECRET");
+            var secret = FirstNonEmpty(
+                _configuration?["GATEWAY_INTERNAL_AUTH_SECRET"],
+                _configuration?["Gateway:InternalAuthSecret"],
+                Environment.GetEnvironmentVariable("GATEWAY_INTERNAL_AUTH_SECRET"));
             if (!string.IsNullOrWhiteSpace(secret))
                 request.Headers.TryAddWithoutValidation("X-Gateway-Internal-Secret", secret);
             request.Headers.TryAddWithoutValidation("X-Authenticated-User-Id", userId.ToString());
@@ -133,6 +135,9 @@ public class AiInsightsService : IAiInsightsService
             return ServiceUnavailable();
         }
     }
+
+    private static string? FirstNonEmpty(params string?[] candidates) =>
+        candidates.FirstOrDefault(v => !string.IsNullOrWhiteSpace(v))?.Trim();
 
     private static IResult ServiceUnavailable() => Results.Json(
         new
