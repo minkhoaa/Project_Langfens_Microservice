@@ -2,6 +2,7 @@ using System.Net.Http.Headers;
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.RegularExpressions;
+using System.Xml.Linq;
 
 namespace speaking_service.Features.Storage;
 
@@ -16,10 +17,12 @@ public interface ISpeakingObjectStorage
 {
     bool IsS3Configured { get; }
     bool IsAllowedInternalEndpoint(Uri uri);
+    bool IsAllowedInternalHostPort(string host, int port) => false;
     Task<StoredObjectInfo> UploadAsync(IFormFile file, Guid userId, CancellationToken ct);
     Task<StoredObjectInfo> SaveStreamAsync(string key, Stream content, string contentType, CancellationToken ct);
     Task<Stream> OpenAsync(string storageObjectKey, CancellationToken ct);
     Task DeleteAsync(string storageObjectKey, CancellationToken ct);
+    Task<int> DeleteByPrefixAsync(string prefix, CancellationToken ct) => Task.FromResult(0);
     Task PruneExpiredAsync(DateTimeOffset now, CancellationToken ct);
 }
 
@@ -39,6 +42,7 @@ public sealed partial class SpeakingObjectStorage : ISpeakingObjectStorage
     private readonly string _accessKey;
     private readonly string _secretKey;
     private readonly string _region;
+    private readonly bool _enableSseAes256;
 
     public SpeakingObjectStorage(
         HttpClient http,
@@ -49,10 +53,13 @@ public sealed partial class SpeakingObjectStorage : ISpeakingObjectStorage
         _http = http;
         _logger = logger;
 
-        var endpointRaw = config["Storage:S3Endpoint"]
-            ?? config["MINIO_ENDPOINT"]
-            ?? Environment.GetEnvironmentVariable("STORAGE__S3_ENDPOINT")
-            ?? Environment.GetEnvironmentVariable("MINIO__ENDPOINT");
+        var endpointRaw = FirstNonEmpty(
+            config["Minio:Endpoint"],
+            config["Storage:S3Endpoint"],
+            config["MINIO_ENDPOINT"],
+            Environment.GetEnvironmentVariable("Minio__Endpoint"),
+            Environment.GetEnvironmentVariable("MINIO__ENDPOINT"),
+            Environment.GetEnvironmentVariable("STORAGE__S3_ENDPOINT"));
 
         if (Uri.TryCreate(endpointRaw, UriKind.Absolute, out var parsed) &&
             parsed.Scheme is "http" or "https")
@@ -60,20 +67,42 @@ public sealed partial class SpeakingObjectStorage : ISpeakingObjectStorage
             _s3Endpoint = parsed;
         }
 
-        _bucket = config["Storage:S3Bucket"]
-            ?? Environment.GetEnvironmentVariable("STORAGE__S3_BUCKET")
-            ?? "langfens-speaking-private";
-        _accessKey = config["Storage:S3AccessKey"]
-            ?? Environment.GetEnvironmentVariable("STORAGE__S3_ACCESS_KEY")
-            ?? Environment.GetEnvironmentVariable("MINIO_ROOT_USER")
+        _bucket = FirstNonEmpty(
+            config["Minio:Bucket"],
+            config["Storage:S3Bucket"],
+            config["MINIO_BUCKET"],
+            Environment.GetEnvironmentVariable("Minio__Bucket"),
+            Environment.GetEnvironmentVariable("STORAGE__S3_BUCKET"))
+            ?? "langfens-audio";
+        _accessKey = FirstNonEmpty(
+            config["Minio:AccessKey"],
+            config["Storage:S3AccessKey"],
+            config["MINIO_ACCESS_KEY"],
+            Environment.GetEnvironmentVariable("Minio__AccessKey"),
+            Environment.GetEnvironmentVariable("STORAGE__S3_ACCESS_KEY"),
+            Environment.GetEnvironmentVariable("MINIO_ROOT_USER"))
             ?? "";
-        _secretKey = config["Storage:S3SecretKey"]
-            ?? Environment.GetEnvironmentVariable("STORAGE__S3_SECRET_KEY")
-            ?? Environment.GetEnvironmentVariable("MINIO_ROOT_PASSWORD")
+        _secretKey = FirstNonEmpty(
+            config["Minio:SecretKey"],
+            config["Storage:S3SecretKey"],
+            config["MINIO_SECRET_KEY"],
+            Environment.GetEnvironmentVariable("Minio__SecretKey"),
+            Environment.GetEnvironmentVariable("STORAGE__S3_SECRET_KEY"),
+            Environment.GetEnvironmentVariable("MINIO_ROOT_PASSWORD"))
             ?? "";
-        _region = config["Storage:S3Region"]
-            ?? Environment.GetEnvironmentVariable("STORAGE__S3_REGION")
+        _region = FirstNonEmpty(
+            config["Minio:Region"],
+            config["Storage:S3Region"],
+            Environment.GetEnvironmentVariable("STORAGE__S3_REGION"))
             ?? "us-east-1";
+
+        var sseSetting = FirstNonEmpty(
+            config["Minio:EnableServerSideEncryption"],
+            config["Storage:S3EnableSse"],
+            Environment.GetEnvironmentVariable("Minio__EnableServerSideEncryption"),
+            Environment.GetEnvironmentVariable("STORAGE__S3_ENABLE_SSE"));
+        _enableSseAes256 = !string.Equals(sseSetting, "false", StringComparison.OrdinalIgnoreCase)
+            && !string.Equals(sseSetting, "0", StringComparison.OrdinalIgnoreCase);
 
         _localRoot = Path.GetFullPath(
             config["Storage:LocalRoot"]
@@ -94,6 +123,19 @@ public sealed partial class SpeakingObjectStorage : ISpeakingObjectStorage
             && uri.Port == _s3Endpoint.Port
             && string.Equals(uri.Scheme, _s3Endpoint.Scheme, StringComparison.OrdinalIgnoreCase);
     }
+
+    public bool IsAllowedInternalHostPort(string host, int port)
+    {
+        if (_s3Endpoint is null || string.IsNullOrWhiteSpace(host)) return false;
+        return string.Equals(host, _s3Endpoint.Host, StringComparison.OrdinalIgnoreCase)
+            && port == _s3Endpoint.Port;
+    }
+
+    public string BucketName => _bucket;
+    public bool IsServerSideEncryptionEnabled => _enableSseAes256;
+
+    private static string? FirstNonEmpty(params string?[] candidates) =>
+        candidates.FirstOrDefault(v => !string.IsNullOrWhiteSpace(v))?.Trim();
 
     public async Task<StoredObjectInfo> UploadAsync(IFormFile file, Guid userId, CancellationToken ct)
     {
@@ -177,6 +219,73 @@ public sealed partial class SpeakingObjectStorage : ISpeakingObjectStorage
             File.Delete(localPath);
     }
 
+    public async Task<int> DeleteByPrefixAsync(string prefix, CancellationToken ct)
+    {
+        var safePrefix = ValidateAndNormalizeKey(prefix);
+        if (!safePrefix.EndsWith('/'))
+            safePrefix += "/";
+
+        var deleted = 0;
+        if (IsS3Configured)
+        {
+            string? continuationToken = null;
+            while (true)
+            {
+                ct.ThrowIfCancellationRequested();
+                var query = new SortedDictionary<string, string>(StringComparer.Ordinal)
+                {
+                    ["list-type"] = "2",
+                    ["prefix"] = safePrefix,
+                };
+                if (!string.IsNullOrEmpty(continuationToken))
+                    query["continuation-token"] = continuationToken;
+
+                using var req = BuildSignedS3Request(HttpMethod.Get, null, Array.Empty<byte>(), null, queryParams: query);
+                using var resp = await _http.SendAsync(req, ct);
+                if (!resp.IsSuccessStatusCode)
+                    throw new HttpRequestException($"Private S3/MinIO list-prefix failed with HTTP {(int)resp.StatusCode}.", null, resp.StatusCode);
+
+                var xml = await resp.Content.ReadAsStringAsync(ct);
+                var doc = XDocument.Parse(xml);
+                var keys = doc.Descendants()
+                    .Where(e => e.Name.LocalName == "Key")
+                    .Select(e => e.Value)
+                    .Where(k => !string.IsNullOrWhiteSpace(k) && k.StartsWith(safePrefix, StringComparison.Ordinal))
+                    .ToList();
+
+                foreach (var key in keys)
+                {
+                    await DeleteAsync(key, ct);
+                    deleted++;
+                }
+
+                var isTruncated = string.Equals(
+                    doc.Descendants().FirstOrDefault(e => e.Name.LocalName == "IsTruncated")?.Value,
+                    "true",
+                    StringComparison.OrdinalIgnoreCase);
+                continuationToken = doc.Descendants()
+                    .FirstOrDefault(e => e.Name.LocalName == "NextContinuationToken")?.Value;
+                if (!isTruncated || string.IsNullOrEmpty(continuationToken))
+                    break;
+            }
+            return deleted;
+        }
+
+        var localDir = ResolveLocalPath(safePrefix.TrimEnd('/'));
+        if (!Directory.Exists(localDir))
+            return 0;
+
+        foreach (var file in Directory.EnumerateFiles(localDir, "*", SearchOption.AllDirectories))
+        {
+            ct.ThrowIfCancellationRequested();
+            File.Delete(file);
+            deleted++;
+        }
+        try { Directory.Delete(localDir, recursive: true); }
+        catch (IOException) { }
+        return deleted;
+    }
+
     public Task PruneExpiredAsync(DateTimeOffset now, CancellationToken ct)
     {
         if (!Directory.Exists(_localRoot))
@@ -227,15 +336,28 @@ public sealed partial class SpeakingObjectStorage : ISpeakingObjectStorage
 
     private HttpRequestMessage BuildSignedS3Request(
         HttpMethod method,
-        string safeKey,
+        string? safeKey,
         byte[] payload,
         string? contentType,
-        DateTimeOffset? expiresAt = null)
+        DateTimeOffset? expiresAt = null,
+        IDictionary<string, string>? queryParams = null)
     {
         var baseUri = _s3Endpoint!;
         var basePath = baseUri.AbsolutePath.TrimEnd('/');
-        var objectPath = $"{basePath}/{_bucket}/{safeKey}";
-        var targetUri = new UriBuilder(baseUri) { Path = objectPath }.Uri;
+        var objectPath = string.IsNullOrEmpty(safeKey)
+            ? $"{basePath}/{_bucket}"
+            : $"{basePath}/{_bucket}/{safeKey}";
+
+        var canonicalQuery = "";
+        if (queryParams is { Count: > 0 })
+        {
+            canonicalQuery = string.Join('&', queryParams
+                .OrderBy(kv => kv.Key, StringComparer.Ordinal)
+                .Select(kv => $"{Uri.EscapeDataString(kv.Key)}={Uri.EscapeDataString(kv.Value)}"));
+        }
+
+        var uriBuilder = new UriBuilder(baseUri) { Path = objectPath, Query = canonicalQuery };
+        var targetUri = uriBuilder.Uri;
 
         var now = DateTimeOffset.UtcNow;
         var amzDate = now.UtcDateTime.ToString("yyyyMMdd'T'HHmmss'Z'");
@@ -259,6 +381,8 @@ public sealed partial class SpeakingObjectStorage : ISpeakingObjectStorage
         };
         if (expiresAt.HasValue)
             headersToSign["x-amz-meta-expires-at"] = expiresAt.Value.UtcDateTime.ToString("O");
+        if (method == HttpMethod.Put && _enableSseAes256)
+            headersToSign["x-amz-server-side-encryption"] = "AES256";
 
         foreach (var kv in headersToSign)
         {
@@ -271,7 +395,7 @@ public sealed partial class SpeakingObjectStorage : ISpeakingObjectStorage
         var canonicalRequest = string.Join('\n',
             method.Method,
             EncodeS3Path(objectPath),
-            "",
+            canonicalQuery,
             canonicalHeaders,
             signedHeaders,
             payloadHash);

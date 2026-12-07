@@ -92,12 +92,17 @@ def _valid_gateway_secret(request: Request) -> tuple[bool, bool]:
     return True, hmac.compare_digest(secret.encode("utf-8"), supplied[0].encode("utf-8"))
 
 
-def _valid_internal_key(request: Request) -> bool:
-    expected = (
-        settings.kb_admin_key
+def _expected_internal_key() -> str:
+    return (
+        os.getenv("AI_INTERNAL_KEY", "")
+        or settings.kb_admin_key
         or os.getenv("KB_ADMIN_KEY", "")
         or os.getenv("PRONUNCIATION_INTERNAL_KEY", "")
     )
+
+
+def _valid_internal_key(request: Request) -> bool:
+    expected = _expected_internal_key()
     if not expected:
         return False
     supplied = request.headers.getlist("X-Internal-Key")
@@ -184,6 +189,26 @@ class GatewayAuthMiddleware(BaseHTTPMiddleware):
             try:
                 return await call_next(request)
             finally:
+                request_route_var.reset(token_r)
+
+        # 1b. Internal assistant endpoints (e.g., /internal/v1/assistant/insights) require X-Internal-Key only
+        if path.startswith("/internal/v1/assistant"):
+            if not _expected_internal_key():
+                return JSONResponse(
+                    status_code=503,
+                    content={"detail": "Internal assistant authentication is not configured."},
+                )
+            if not _valid_internal_key(request):
+                return JSONResponse(
+                    status_code=403,
+                    content={"detail": "Internal assistant authentication required."},
+                )
+            token_u = request_user_var.set(user_id)
+            token_r = request_route_var.set(path)
+            try:
+                return await call_next(request)
+            finally:
+                request_user_var.reset(token_u)
                 request_route_var.reset(token_r)
 
         # 2. KB admin routes
@@ -297,6 +322,7 @@ app.include_router(read_aloud.router)
 app.include_router(speaking.router, prefix="/api")
 app.include_router(speech_eval.router, prefix="/api")
 app.include_router(assistant.router, prefix="/api")
+app.include_router(assistant.internal_router)
 app.include_router(assistant.telemetry_router, prefix="/api")
 app.include_router(vocabulary.router, prefix="/api")
 app.include_router(ws_voice.router)

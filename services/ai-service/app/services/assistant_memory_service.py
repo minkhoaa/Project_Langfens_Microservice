@@ -343,14 +343,22 @@ async def delete_memory_fact(user_id: str, fact_id: str) -> bool:
         return len(_l3_fallback_store[user_id]) < before
 
 
-async def wipe_all_assistant_memory(user_id: str) -> dict[str, Any]:
+async def wipe_all_assistant_memory(
+    user_id: str,
+    *,
+    skip_l3: bool = False,
+    skip_qdrant: bool = False,
+) -> dict[str, Any]:
     """
     Full GDPR / UserErasureRequestedEvent wipe:
     - Clears L1/L2 Redis + in-memory windows
-    - Clears L3 LearnerMemoryFact rows
+    - Clears L3 LearnerMemoryFact rows (passing skip_qdrant=true to avoid circular Qdrant calls)
     - Clears Qdrant speaking_memory vectors
+
+    Reports truthful per-layer status booleans; never claims success when a backing store fails.
     """
     # 1. Clear L1/L2
+    l1_l2_wiped = True
     client = _get_redis()
     if client is not None:
         try:
@@ -363,7 +371,8 @@ async def wipe_all_assistant_memory(user_id: str) -> dict[str, Any]:
             if keys_to_del:
                 client.delete(*keys_to_del)
         except Exception as exc:
-            logger.debug("Redis L1/L2 wipe warning: %s", exc)
+            logger.warning("Redis L1/L2 wipe failed for user=%s: %s", user_id, exc)
+            l1_l2_wiped = False
 
     prefix_l1 = f"assistant:l1:{user_id}:"
     prefix_l2 = f"assistant:l2:{user_id}:"
@@ -375,30 +384,45 @@ async def wipe_all_assistant_memory(user_id: str) -> dict[str, Any]:
             _l2_mem.pop(k, None)
 
     # 2. Clear L3
-    l3_cleared = 0
-    base = _speaking_url()
-    if base:
-        try:
-            async with httpx.AsyncClient(timeout=5.0) as http_client:
-                resp = await http_client.delete(
-                    f"{base}/internal/speaking/memory/facts/{user_id}",
-                    headers=_speaking_internal_headers(),
-                )
-                if resp.status_code in (200, 204):
-                    l3_cleared = 1
-        except Exception as exc:
-            logger.debug("L3 remote wipe fallback: %s", exc)
+    l3_wiped = True
+    if not skip_l3:
+        base = _speaking_url()
+        if base:
+            try:
+                async with httpx.AsyncClient(timeout=5.0) as http_client:
+                    resp = await http_client.delete(
+                        f"{base}/internal/speaking/memory/facts/{user_id}",
+                        params={"skip_qdrant": "true"},
+                        headers=_speaking_internal_headers(),
+                    )
+                    if resp.status_code not in (200, 204, 404):
+                        logger.warning(
+                            "L3 remote wipe returned HTTP %s for user=%s",
+                            resp.status_code,
+                            user_id,
+                        )
+                        l3_wiped = False
+            except Exception as exc:
+                logger.warning("L3 remote wipe failed for user=%s: %s", user_id, exc)
+                l3_wiped = False
 
-    with _l3_lock:
-        removed = len(_l3_fallback_store.pop(user_id, []))
-        if removed:
-            l3_cleared += removed
+        with _l3_lock:
+            _l3_fallback_store.pop(user_id, None)
 
     # 3. Clear Qdrant speaking_memory
-    qdrant_deleted = delete_all_user_memory(user_id)
+    qdrant_wiped = True
+    qdrant_deleted = 0
+    if not skip_qdrant:
+        try:
+            qdrant_deleted = delete_all_user_memory(user_id)
+        except Exception as exc:
+            logger.warning("Qdrant speaking_memory wipe failed for user=%s: %s", user_id, exc)
+            qdrant_wiped = False
+
     return {
         "user_id": user_id,
         "qdrant_deleted": qdrant_deleted,
-        "l3_wiped": True,
-        "l1_l2_wiped": True,
+        "qdrant_wiped": qdrant_wiped,
+        "l3_wiped": l3_wiped,
+        "l1_l2_wiped": l1_l2_wiped,
     }

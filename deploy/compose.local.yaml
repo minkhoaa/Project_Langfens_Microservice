@@ -10,7 +10,7 @@ services:
       ASPNETCORE_ENVIRONMENT: Development
       GATEWAY_INTERNAL_AUTH_SECRET: ${GATEWAY_INTERNAL_AUTH_SECRET:?Set the shared gateway-to-AI secret}
       Gateway__InternalAuthSecret: ${GATEWAY_INTERNAL_AUTH_SECRET:?Set the shared gateway-to-AI secret}
-      KB_ADMIN_KEY: ${PRONUNCIATION_INTERNAL_KEY:-8022a78145c59669f811e34ee109bfc5082366f3dd34df79a1c74accd7691323}
+      KB_ADMIN_KEY: ${PRONUNCIATION_INTERNAL_KEY:?Set PRONUNCIATION_INTERNAL_KEY}
       JwtSettings__JwksUrl: http://auth-service:8080/api/auth/.well-known/jwks.json
       ReverseProxy__Clusters__generation-cluster__Destinations__d1__Address: http://generation-harness:5050
       OTEL_SERVICE_NAME: api-gateway
@@ -67,6 +67,7 @@ services:
       EXAMSERVICE__INTERNAL__API__KEY: ${EXAMSERVICE__INTERNAL__API__KEY:-internal-get-exam-snapshot}
       AI_SERVICE_URL: http://ai-service:8080
       GATEWAY_INTERNAL_AUTH_SECRET: ${GATEWAY_INTERNAL_AUTH_SECRET:?Set the shared gateway-to-AI secret}
+      AI_INTERNAL_KEY: ${PRONUNCIATION_INTERNAL_KEY:?Set PRONUNCIATION_INTERNAL_KEY}
       JwtSettings__Issuer: ${JwtSettings__Issuer:-IssuerName}
       JwtSettings__Audience: ${JwtSettings__Audience:-AudienceName}
       JwtSettings__JwksUrl: http://auth-service:8080/api/auth/.well-known/jwks.json
@@ -97,6 +98,12 @@ services:
       EXAMSERVICE__INTERNAL__API__KEY: ${EXAMSERVICE__INTERNAL__API__KEY:-internal-get-exam-snapshot}
       Kestrel__HttpPort: "8080"
       Kestrel__GrpcPort: "8081"
+      RABBITMQ__HOST: rabbitmq-service
+      RABBITMQ__USERNAME: appuser
+      RABBITMQ__PASSWORD: apppassword
+      RABBITMQ__VHOST: /
+      RABBITMQ__PORT: "5672"
+      RABBITMQ__USESSL: "false"
       JwtSettings__Issuer: ${JwtSettings__Issuer:-IssuerName}
       JwtSettings__Audience: ${JwtSettings__Audience:-AudienceName}
       JwtSettings__JwksUrl: http://auth-service:8080/api/auth/.well-known/jwks.json
@@ -108,6 +115,8 @@ services:
       - "8082:8080"
     depends_on:
       exam-database:
+        condition: service_healthy
+      rabbitmq-service:
         condition: service_healthy
     networks:
       - backend
@@ -187,7 +196,7 @@ services:
       AI_SERVICE_URL: http://ai-service:8080
       GATEWAY_INTERNAL_AUTH_SECRET: ${GATEWAY_INTERNAL_AUTH_SECRET:?Set the shared gateway-to-AI secret}
       Pronunciation__WorkerUrl: http://ai-service:8080
-      Pronunciation__ApiKey: ${PRONUNCIATION_INTERNAL_KEY:-8022a78145c59669f811e34ee109bfc5082366f3dd34df79a1c74accd7691323}
+      Pronunciation__ApiKey: ${PRONUNCIATION_INTERNAL_KEY:?Set PRONUNCIATION_INTERNAL_KEY}
       Pronunciation__StoragePath: /app/.pronunciation-data
       Minio__Endpoint: http://minio:9000
       Minio__AccessKey: ${MINIO_ROOT_USER:-langfensminio}
@@ -645,11 +654,12 @@ services:
     environment:
       GATEWAY_INTERNAL_AUTH_SECRET: ${GATEWAY_INTERNAL_AUTH_SECRET:?Set the shared gateway-to-AI secret}
       REQUIRE_GATEWAY_AUTH: "true"
-      PRONUNCIATION_INTERNAL_KEY: ${PRONUNCIATION_INTERNAL_KEY:-8022a78145c59669f811e34ee109bfc5082366f3dd34df79a1c74accd7691323}
+      PRONUNCIATION_INTERNAL_KEY: ${PRONUNCIATION_INTERNAL_KEY:?Set PRONUNCIATION_INTERNAL_KEY}
+      AI_INTERNAL_KEY: ${PRONUNCIATION_INTERNAL_KEY:?Set PRONUNCIATION_INTERNAL_KEY}
       ENS3_MODEL_DIR: /app/models/koel-ens3
       HF_HUB_OFFLINE: "1"
       TRANSFORMERS_OFFLINE: "1"
-      HF_HOME: /root/.cache/huggingface
+      HF_HOME: /app/models/hf-cache
       QDRANT_HOST: qdrant
       QDRANT_PORT: "6333"
       QDRANT_ENDPOINT: ""

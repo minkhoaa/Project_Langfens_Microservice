@@ -7,7 +7,9 @@ using exam_service.Features.Exams.AdminEndpoint.SectionEndpoint;
 using exam_service.Features.Exams.InternalEndpoint;
 using exam_service.Features.Exams.PublicEndpoint;
 using exam_service.Features.QuestionBank;
+using exam_service.Features.RabbitMq;
 using exam_service.Infrastructure.Persistence;
+using MassTransit;
 using Microsoft.AspNetCore.Diagnostics.HealthChecks;
 using Microsoft.AspNetCore.Server.Kestrel.Core;
 using Microsoft.EntityFrameworkCore;
@@ -44,6 +46,34 @@ builder.Services.AddScoped<IAdminSectionService, AdminSectionService>();
 builder.Services.AddScoped<IInternalExamService, InternalExamService>();
 builder.Services.AddScoped<IAdminQuestionService, AdminQuestionService>();
 builder.Services.AddScoped<IQuestionBankService, QuestionBankService>();
+
+// ── RabbitMQ (GDPR erasure consumer) ─────────────────────────────────────
+var rabbitHost = Environment.GetEnvironmentVariable("RABBITMQ__HOST") ?? "localhost";
+var rabbitUser = Environment.GetEnvironmentVariable("RABBITMQ__USERNAME") ?? "guest";
+var rabbitPass = Environment.GetEnvironmentVariable("RABBITMQ__PASSWORD") ?? "guest";
+var rabbitVhost = Environment.GetEnvironmentVariable("RABBITMQ__VHOST") ?? "/";
+var rabbitPort = ushort.TryParse(Environment.GetEnvironmentVariable("RABBITMQ__PORT"), out var rPort) ? rPort : (ushort)5672;
+var rabbitUseSsl = bool.TryParse(Environment.GetEnvironmentVariable("RABBITMQ__USESSL"), out var rSsl) && rSsl;
+
+builder.Services.AddMassTransit(cfg =>
+{
+    cfg.AddConsumer<UserErasureRequestedConsumer>();
+    cfg.UsingRabbitMq((ctx, bus) =>
+    {
+        bus.Host(rabbitHost, rabbitPort, rabbitVhost, h =>
+        {
+            h.Username(rabbitUser);
+            h.Password(rabbitPass);
+            if (rabbitUseSsl)
+                h.UseSsl(s => s.Protocol = System.Security.Authentication.SslProtocols.Tls12);
+        });
+        bus.ReceiveEndpoint("exam-user-erasure-requested", e =>
+        {
+            e.UseMessageRetry(r => r.Exponential(5, TimeSpan.FromSeconds(1), TimeSpan.FromSeconds(30), TimeSpan.FromSeconds(2)));
+            e.ConfigureConsumer<UserErasureRequestedConsumer>(ctx);
+        });
+    });
+});
 
 // ── gRPC + HTTP ports ───────────────────────────────────────────────────
 // Under Aspire, ASPNETCORE_URLS is injected and Kestrel binds to those endpoints

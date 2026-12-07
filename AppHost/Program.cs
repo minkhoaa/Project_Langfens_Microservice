@@ -95,6 +95,7 @@ var aiService = builder.AddDockerfile("ai-service", "../", "services/ai-service/
     .WithEnvironment("GATEWAY_INTERNAL_AUTH_SECRET", gatewayAuthSecret)
     .WithEnvironment("REQUIRE_GATEWAY_AUTH", "true")
     .WithEnvironment("PRONUNCIATION_INTERNAL_KEY", pronunciationKey)
+    .WithEnvironment("AI_INTERNAL_KEY", pronunciationKey)
     .WithEnvironment("ENS3_MODEL_DIR", "/app/models/koel-ens3")
     .WithEnvironment("HF_HUB_OFFLINE", "1")
     .WithEnvironment("TRANSFORMERS_OFFLINE", "1")
@@ -157,11 +158,14 @@ var attemptDb = attemptDbServer.AddDatabase("attempt-db");
 var examInternalApiKey = builder.AddParameter("exam-internal-api-key", secret: true);
 var exam = builder.AddProject("exam-service", "../services/exam-service/exam-service.csproj")
     .WithReference(examDb)
+    .WithReference(rabbitmq)
     .WithHttpEndpoint(name: "http", env: "Kestrel__HttpPort")
     .WithHttpEndpoint(name: "grpc", env: "Kestrel__GrpcPort")
     .WithComposeEnvFile("exam")
+    .WithRabbitMqEnv(rabbitmq, rabbitUser, rabbitPass)
     .WithEnvironment("EXAMSERVICE__INTERNAL__API__KEY", examInternalApiKey)
-    .WaitFor(examDb);
+    .WaitFor(examDb)
+    .WaitFor(rabbitmq);
 
 // ── gamification-service ─────────────────────────────────────────────────
 var gamification = builder.AddProject("gamification-service", "../services/gamification-service/gamification-service.csproj")
@@ -262,6 +266,7 @@ var attempt = builder.AddProject("attempt-service", "../services/attempt-service
     .WithEnvironment("EXAMSERVICE__INTERNAL__API__KEY", examInternalApiKey)
     .WithEnvironment("AI_SERVICE_URL", aiService.GetEndpoint("http"))
     .WithEnvironment("GATEWAY_INTERNAL_AUTH_SECRET", gatewayAuthSecret)
+    .WithEnvironment("AI_INTERNAL_KEY", pronunciationKey)
     .WithEnvironment("JwtSettings__JwksUrl", authJwksUrl)
     .WaitFor(aiService)
     .WaitFor(attemptDb)
@@ -483,6 +488,7 @@ internal static class AppHostExtensions
                 key == "JwtSettings__JwksUrl" ||
                 key is "Gateway__InternalAuthSecret" or "REQUIRE_GATEWAY_AUTH" ||
                 key is "PRONUNCIATION_INTERNAL_KEY" or "Pronunciation__WorkerUrl" or "Pronunciation__ApiKey"
+                    or "AI_INTERNAL_KEY" or "KB_ADMIN_KEY"
                     or "ENS3_MODEL_DIR" or "HF_HUB_OFFLINE" or "TRANSFORMERS_OFFLINE" ||
                 key == "REDIS_HOST" ||
                 key == "REDIS_PORT" ||

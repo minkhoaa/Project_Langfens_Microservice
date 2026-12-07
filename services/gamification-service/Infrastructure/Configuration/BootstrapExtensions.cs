@@ -14,7 +14,8 @@ public static class GamificationBootstrapExtensions
         {
             opts.FallbackPolicy = new Microsoft.AspNetCore.Authorization.AuthorizationPolicyBuilder()
                 .RequireAuthenticatedUser().Build();
-            opts.AddPolicy(Roles.User,  p => p.RequireRole(Roles.User));
+            opts.AddPolicy(Roles.User,  p => p.RequireRole(Roles.User, Roles.ContentReviewer, Roles.Admin));
+            opts.AddPolicy("LearnerAccess", p => p.RequireRole(Roles.User, Roles.ContentReviewer, Roles.Admin));
             opts.AddPolicy(Roles.Admin, p => p.RequireRole(Roles.Admin));
         });
         return services;

@@ -13,7 +13,9 @@ def _gw_headers(user_id: str = "test-user") -> dict[str, str]:
     }
 
 
-def test_reading_explain_item_routes():
+def test_reading_explain_item_routes(monkeypatch):
+    monkeypatch.setenv("REQUIRE_GATEWAY_AUTH", "true")
+    monkeypatch.setenv("GATEWAY_INTERNAL_AUTH_SECRET", "test-secret")
     client = TestClient(app)
     payload = {
         "item_id": "r1",

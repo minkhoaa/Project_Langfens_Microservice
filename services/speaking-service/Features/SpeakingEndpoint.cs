@@ -29,24 +29,24 @@ public static class SpeakingEndpoint
         var app = route.MapGroup("/api/speaking");
         app.MapPost("/transcript", WhisperHandler.TranscriptHandler)
             .DisableAntiforgery()
-            .RequireAuthorization(Roles.User);
+            .RequireAuthorization("LearnerAccess");
         app.MapPost("/grade", SpeakingHandler.SubmitHandler)
             .Accepts<SpeakingSubmitForm>("multipart/form-data")
             .DisableAntiforgery()
-            .RequireAuthorization(Roles.User);
+            .RequireAuthorization("LearnerAccess");
         app.MapGet("/exams", SpeakingHandler.GetExamListHandler);
         app.MapGet("/exams/{examId:guid}", SpeakingHandler.GetExamHandler);
-        app.MapGet("/history", SpeakingHandler.GetHistoryHandler).RequireAuthorization(Roles.User);
+        app.MapGet("/history", SpeakingHandler.GetHistoryHandler).RequireAuthorization("LearnerAccess");
         app.MapGet("/history/{submissionId:guid}", SpeakingHandler.GetHistoryDetailHandler)
-            .RequireAuthorization(Roles.User);
+            .RequireAuthorization("LearnerAccess");
         app.MapPost("/start/{examId}", SpeakingHandler.StartSpeakingExamHandler)
-            .RequireAuthorization(Roles.User);
+            .RequireAuthorization("LearnerAccess");
     }
 
     public static void MapWebsocketSpeaking(this IEndpointRouteBuilder route)
     {
         var app = route.MapGroup("/ws/speaking");
-        app.Map("/transcript", WhisperHandler.HandleWebsocketAsync).RequireAuthorization(Roles.User);
+        app.Map("/transcript", WhisperHandler.HandleWebsocketAsync).RequireAuthorization("LearnerAccess");
     }
 
     public static void MapSpeakingAdminEndpoint(this IEndpointRouteBuilder route)
@@ -81,6 +81,6 @@ public static class SpeakingEndpoint
         var app = route.MapGroup("/api/upload");
         app.MapPost("/audio", UploadHandler.UploadAudioHandler)
             .DisableAntiforgery()
-            .RequireAuthorization(Roles.User);
+            .RequireAuthorization("LearnerAccess");
     }
 }

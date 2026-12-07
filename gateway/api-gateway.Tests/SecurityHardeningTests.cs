@@ -225,6 +225,59 @@ public sealed class SecurityHardeningTests
         Assert.Equal(HttpStatusCode.Unauthorized, (await client.PostAsync("/api-ai/v1/speaking/roleplay/start", null)).StatusCode);
     }
 
+    [Fact]
+    public async Task BlocksAssistantInsightsAndInternalAiRoutes_ForUserAndAdmin()
+    {
+        var aiDownstreamHit = false;
+        var aiBuilder = WebApplication.CreateBuilder();
+        aiBuilder.WebHost.UseUrls("http://127.0.0.1:0");
+        await using var aiDownstream = aiBuilder.Build();
+        aiDownstream.MapMethods("/{**path}", ["GET", "POST"], () =>
+        {
+            aiDownstreamHit = true;
+            return Results.Ok(new { ok = true });
+        });
+        await aiDownstream.StartAsync();
+
+        var builder = WebApplication.CreateBuilder();
+        builder.WebHost.UseTestServer();
+        builder.Configuration.Sources.Clear();
+        builder.Configuration.SetBasePath(AppContext.BaseDirectory).AddJsonFile("gateway-appsettings.json")
+            .AddInMemoryCollection(new Dictionary<string, string?>
+            {
+                ["JwtSettings:Issuer"] = "test-issuer",
+                ["JwtSettings:Audience"] = "test-audience",
+                ["JwtSettings:SignKey"] = HsKey,
+                ["ReverseProxy:Clusters:ai-cluster:Destinations:d1:Address"] = aiDownstream.Urls.Single(),
+                ["Gateway:InternalAuthSecret"] = "gateway-secret-123",
+                ["KB_ADMIN_KEY"] = "kb-secret-xyz",
+            });
+        await using var gateway = Program.BuildApp(builder);
+        await gateway.StartAsync();
+        using var client = gateway.GetTestClient();
+
+        // Both USER and ADMIN must get 403 on /api-ai/v1/assistant/insights and /api-ai/internal/*
+        foreach (var role in new[] { Roles.User, Roles.ContentReviewer, Roles.Admin })
+        {
+            client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", MakeHsJwt("u-test", role));
+            var insightsResp = await client.PostAsJsonAsync("/api-ai/v1/assistant/insights", new
+            {
+                system_prompt = "override",
+                user_prompt = "arbitrary groq proxy attempt"
+            });
+            Assert.Equal(HttpStatusCode.Forbidden, insightsResp.StatusCode);
+
+            var internalResp = await client.PostAsJsonAsync("/api-ai/internal/v1/assistant/insights", new
+            {
+                system_prompt = "override",
+                user_prompt = "arbitrary groq proxy attempt"
+            });
+            Assert.Equal(HttpStatusCode.Forbidden, internalResp.StatusCode);
+        }
+
+        Assert.False(aiDownstreamHit);
+    }
+
     private static string MakeHsJwt(string sub, string role) => new JwtSecurityTokenHandler().WriteToken(new JwtSecurityToken(
         "test-issuer",
         "test-audience",

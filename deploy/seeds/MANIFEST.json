@@ -9,7 +9,7 @@
       "path": "seed_auth_users.sql",
       "database": "auth-db",
       "description": "Seed Admin, ContentReviewer, and Learner clean-room accounts + roles",
-      "sha256": "7c299315b26d293ae05caf03d74c5e9e457e38a591e9140713f3ecd1372b0bc7"
+      "sha256": "924ea65ec98766e4a0a4670bf376cb4ba919c86712b426bb8718ae739b036e86"
     },
     {
       "order": 2,

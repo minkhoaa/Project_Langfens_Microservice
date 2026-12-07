@@ -74,7 +74,9 @@ public sealed class PronunciationConsumer(SpeakingDbContext db, IPronunciationAu
                 "PRONUNCIATION",
                 row.Mode == "read_aloud" ? "READ_ALOUD" : "FREE_SPEECH_PRONUNCIATION",
                 row.Id,
-                summary.PhonesTotal > 0 ? Math.Round((double)summary.PhonesAnalyzed / summary.PhonesTotal, 4) : null,
+                summary.WeightedErrorRate.HasValue
+                    ? Math.Round(Math.Clamp(1.0 - summary.WeightedErrorRate.Value, 0.0, 1.0), 4)
+                    : null,
                 1.0,
                 EvidenceSource.Ens3Acoustic,
                 LangfensTaxonomy.PhonologyPrefix + row.Mode,

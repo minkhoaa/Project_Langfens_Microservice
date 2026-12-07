@@ -16,7 +16,9 @@ logs/
 *.swp
 *.swo
 *.orig
-deploy/envs/**
+deploy/envs/*
+!deploy/envs/*.env.example
+!deploy/envs/README.md
 /.gsd/
 /.generation/
 /benchmarks/runs/
@@ -155,6 +157,8 @@ services/ai-service/data/rag/*
 !services/ai-service/data/rag/writing_samples.jsonl
 !services/ai-service/data/rag/reading_samples.jsonl
 !services/ai-service/data/rag/listening_samples.jsonl
+!services/ai-service/data/rag/k1_band_descriptors.jsonl
+!services/ai-service/data/rag/k5_l1_vietnamese.jsonl
 !services/ai-service/data/rag/MANIFEST.json
 
 # Cleaned text (can regenerate)
@@ -222,4 +226,4 @@ models/**/*.bin
 models/qwen25-lora/checkpoint-*/
 
 
-**/.generation/
+services/generation-harness/.generation/**/runs/

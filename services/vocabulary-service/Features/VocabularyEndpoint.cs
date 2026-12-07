@@ -44,7 +44,7 @@ public static class VocabularyEndpoint
         decks.MapGet("/slug:{slug}/cards", PublicHandler.GetCardsBySlugHandler);
         decks.MapGet("/deck:{deckId}/cards", PublicHandler.GetCardsByDeckIdHandler);
         
-        var ai = app.MapGroup("/api/vocabulary").RequireAuthorization(Roles.User);
+        var ai = app.MapGroup("/api/vocabulary").RequireAuthorization("LearnerAccess");
         ai.MapGet("/enrich", async (string word, IAiEnrichmentService service, CancellationToken token) =>
         {
             if (string.IsNullOrWhiteSpace(word))
@@ -90,7 +90,7 @@ public static class VocabularyEndpoint
     public static void MapUserVocabularyEndpoints(this IEndpointRouteBuilder app)
     {
         var users = app.MapGroup("/api/users")
-            .RequireAuthorization(Roles.User);
+            .RequireAuthorization("LearnerAccess");
 
         users.MapPost("/{userId}/subscribe/{deckId}", UserHandler.SubscribeDecksHandler);
         users.MapDelete("/{userId}/subscribe/{deckId}", UserHandler.UnsubscribeDeckHandler);

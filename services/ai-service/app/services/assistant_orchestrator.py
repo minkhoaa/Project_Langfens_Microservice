@@ -370,7 +370,7 @@ async def generate_learning_insights(
             max_tokens=900,
             temperature=0.3,
             user_id=user_id,
-            route="/api/v1/assistant/insights",
+            route="/internal/v1/assistant/insights",
         )
     except Exception as exc:
         logger.error("assistant insights generation failed: %s", exc)

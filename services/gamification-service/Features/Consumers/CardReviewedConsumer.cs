@@ -21,7 +21,9 @@ public class CardReviewedConsumer : IConsumer<CardReviewedEvent>
     {
         var msg = context.Message;
         var token = context.CancellationToken;
-        var sourceId = msg.CardId.ToString();
+        var sourceId = msg.ReviewId.HasValue && msg.ReviewId.Value != Guid.Empty
+            ? msg.ReviewId.Value.ToString()
+            : msg.CardId.ToString();
 
         var alreadyProcessed = await _context.XpTransactions
             .AsNoTracking()

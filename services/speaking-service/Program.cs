@@ -69,6 +69,16 @@ builder.Services.AddMassTransit(cfg =>
         o.UseBusOutbox();
     });
 
+    cfg.AddConfigureEndpointsCallback((ctx, _, ep) =>
+    {
+        ep.UseMessageRetry(r =>
+        {
+            r.Ignore<UnauthorizedAccessException>();
+            r.Exponential(5, TimeSpan.FromSeconds(1), TimeSpan.FromSeconds(30), TimeSpan.FromSeconds(2));
+        });
+        ep.UseEntityFrameworkOutbox<SpeakingDbContext>(ctx);
+    });
+
     cfg.AddConsumer<SpeakingGradingConsumer>();
     cfg.AddConsumer<SpeakingGradingJobConsumer>();
     cfg.AddConsumer<PronunciationConsumer, PronunciationConsumerDefinition>();
@@ -111,9 +121,10 @@ RuntimeOptions.RuntimeLibraryOrder = [RuntimeLibrary.Cuda, RuntimeLibrary.Cpu, R
 builder.Services.AddSingleton<IWhisperModelProvider, WhisperModelProvider>();
 builder.Services.AddHostedService<WhisperModelWarmupService>();
 
-// SSRF-hardened AudioDownloader (disables HTTP redirects)
+// SSRF-hardened AudioDownloader (disables HTTP redirects + pins resolved public IPs in ConnectCallback)
 builder.Services.AddHttpClient<IAudioDownloader, AudioDownloader>()
-    .ConfigurePrimaryHttpMessageHandler(() => new HttpClientHandler { AllowAutoRedirect = false });
+    .ConfigurePrimaryHttpMessageHandler(sp =>
+        AudioDownloader.CreateSsrfSafeHandler(sp.GetRequiredService<ISpeakingObjectStorage>()));
 
 // ── AI Service Clients ──────────────────────────────────────────────────
 var aiServiceUrl = EnvOrDefault("AI_SERVICE_URL", "http://localhost:8092");

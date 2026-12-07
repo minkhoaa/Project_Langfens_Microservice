@@ -20,7 +20,7 @@ public static class LearnerMemoryFeature
     public static void MapLearnerMemory(this IEndpointRouteBuilder app)
     {
         var userGroup = app.MapGroup("/api/speaking/memory/facts")
-            .RequireAuthorization(policy => policy.RequireAuthenticatedUser().RequireRole(Roles.User, Roles.Admin)
+            .RequireAuthorization(policy => policy.RequireAuthenticatedUser().RequireRole(Roles.User, Roles.ContentReviewer, Roles.Admin)
                 .RequireAssertion(ctx => UserId(ctx.User) != Guid.Empty));
         userGroup.MapGet("", (string? skill, string? status, ClaimsPrincipal user, [FromServices] SpeakingDbContext db, CancellationToken ct) =>
             ListForUser(UserId(user), skill, status, db, ct));
@@ -31,7 +31,7 @@ public static class LearnerMemoryFeature
         userGroup.MapDelete("/{id:guid}", (Guid id, ClaimsPrincipal user, [FromServices] SpeakingDbContext db, CancellationToken ct) =>
             DeleteOneForUser(UserId(user), id, db, ct));
         userGroup.MapDelete("", (ClaimsPrincipal user, [FromServices] SpeakingDbContext db, [FromServices] IAiMemoryClient aiMemory, CancellationToken ct) =>
-            DeleteAllForUser(UserId(user), db, aiMemory, ct));
+            DeleteAllForUser(UserId(user), db, aiMemory, skipQdrant: false, ct));
 
         // Internal service-to-service bridge for ai-service assistant L3 epistemic memory
         var internalGroup = app.MapGroup("/internal/speaking/memory/facts");
@@ -59,11 +59,11 @@ public static class LearnerMemoryFeature
             if (!IsInternalAuthorized(ctx, cfg)) return Results.Unauthorized();
             return await DeleteOneForUser(userId, id, db, ct);
         });
-        internalGroup.MapDelete("/{userId:guid}", async (Guid userId, HttpContext ctx,
+        internalGroup.MapDelete("/{userId:guid}", async (Guid userId, [FromQuery(Name = "skip_qdrant")] bool? skipQdrant, HttpContext ctx,
             [FromServices] IConfiguration cfg, [FromServices] SpeakingDbContext db, [FromServices] IAiMemoryClient aiMemory, CancellationToken ct) =>
         {
             if (!IsInternalAuthorized(ctx, cfg)) return Results.Unauthorized();
-            return await DeleteAllForUser(userId, db, aiMemory, ct);
+            return await DeleteAllForUser(userId, db, aiMemory, skipQdrant: skipQdrant == true, ct);
         });
     }
 
@@ -201,11 +201,14 @@ public static class LearnerMemoryFeature
         return Results.NoContent();
     }
 
-    private static async Task<IResult> DeleteAllForUser(Guid userId, SpeakingDbContext db, IAiMemoryClient aiMemory, CancellationToken ct)
+    private static async Task<IResult> DeleteAllForUser(Guid userId, SpeakingDbContext db, IAiMemoryClient aiMemory, bool skipQdrant, CancellationToken ct)
     {
-        var ok = await aiMemory.DeleteAllUserMemoryAsync(userId, ct);
-        if (!ok)
-            return Results.Problem("Speaking memory wipe failed; facts were not deleted.", statusCode: StatusCodes.Status503ServiceUnavailable);
+        if (!skipQdrant)
+        {
+            var ok = await aiMemory.DeleteAllUserMemoryAsync(userId, ct);
+            if (!ok)
+                return Results.Problem("Speaking memory wipe failed; facts were not deleted.", statusCode: StatusCodes.Status503ServiceUnavailable);
+        }
 
         var facts = await db.LearnerMemoryFacts.Where(f => f.UserId == userId).ToListAsync(ct);
         if (facts.Count > 0)

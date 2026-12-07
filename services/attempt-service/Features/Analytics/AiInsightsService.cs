@@ -75,10 +75,19 @@ public class AiInsightsService : IAiInsightsService
                 user_id = userId.ToString()
             };
 
-            using var request = new HttpRequestMessage(HttpMethod.Post, "/api/v1/assistant/insights")
+            using var request = new HttpRequestMessage(HttpMethod.Post, "/internal/v1/assistant/insights")
             {
                 Content = JsonContent.Create(payload)
             };
+
+            var internalKey = _configuration?["AI_INTERNAL_KEY"]
+                ?? _configuration?["KB_ADMIN_KEY"]
+                ?? _configuration?["PRONUNCIATION_INTERNAL_KEY"]
+                ?? Environment.GetEnvironmentVariable("AI_INTERNAL_KEY")
+                ?? Environment.GetEnvironmentVariable("KB_ADMIN_KEY")
+                ?? Environment.GetEnvironmentVariable("PRONUNCIATION_INTERNAL_KEY");
+            if (!string.IsNullOrWhiteSpace(internalKey))
+                request.Headers.TryAddWithoutValidation("X-Internal-Key", internalKey);
 
             var secret = _configuration?["GATEWAY_INTERNAL_AUTH_SECRET"]
                 ?? _configuration?["Gateway:InternalAuthSecret"]

@@ -35,7 +35,7 @@ public record VocabularyActivatedEvent(
 /// <summary>
 /// Published by vocabulary-service when a flashcard is reviewed
 /// </summary>
-public record CardReviewedEvent(Guid UserId, Guid CardId, int Grade, bool IsCorrect);
+public record CardReviewedEvent(Guid UserId, Guid CardId, int Grade, bool IsCorrect, Guid? ReviewId = null);
 
 /// <summary>
 /// Published by course-service when a lesson is completed

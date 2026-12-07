@@ -4,6 +4,7 @@ using Microsoft.EntityFrameworkCore;
 using Shared.Security.Roles;
 using speaking_service.Domains.Entities;
 using speaking_service.Features.Services.Helper;
+using speaking_service.Features.Storage;
 using speaking_service.Infrastructure.Persistence;
 using System.Text.Json;
 
@@ -12,7 +13,8 @@ namespace speaking_service.Features.Pronunciation;
 public sealed record PronunciationRequested(Guid AnalysisId);
 
 public sealed class PronunciationService(SpeakingDbContext db, IPronunciationAudioStore audioStore,
-    IPronunciationWorkerClient worker, IPublishEndpoint bus, TimeProvider clock, ILogger<PronunciationService> logger)
+    IPronunciationWorkerClient worker, IPublishEndpoint bus, TimeProvider clock, ILogger<PronunciationService> logger,
+    ISpeakingObjectStorage? objectStorage = null)
 {
     private static readonly string[] ValidAccents = ["us", "uk", "au"];
 
@@ -152,13 +154,35 @@ public sealed class PronunciationService(SpeakingDbContext db, IPronunciationAud
     {
         if (userId == Guid.Empty) return Results.Unauthorized();
         var row = await db.PronunciationAnalyses.SingleOrDefaultAsync(a => a.Id == id && a.UserId == userId, ct);
-        if (row is null) return Results.NotFound();
-        audioStore.Delete(id);
+        var summaries = await db.PronunciationDiagnosticSummaries
+            .Where(s => s.UserId == userId && (s.AnalysisId == id || s.Id == id))
+            .ToListAsync(ct);
+
+        if (row is null && summaries.Count == 0)
+            return Results.NotFound();
+
+        if (row is not null)
+        {
+            audioStore.Delete(row.Id);
+            if (!string.IsNullOrWhiteSpace(row.StorageObjectKey) && objectStorage is not null)
+                await objectStorage.DeleteAsync(row.StorageObjectKey, ct);
+        }
+
         if (db.Database.IsRelational())
-            await db.PronunciationAnalyses.Where(a => a.Id == id && a.UserId == userId).ExecuteDeleteAsync(ct);
+        {
+            if (row is not null)
+                await db.PronunciationAnalyses.Where(a => a.Id == row.Id && a.UserId == userId).ExecuteDeleteAsync(ct);
+            if (summaries.Count > 0)
+                await db.PronunciationDiagnosticSummaries
+                    .Where(s => s.UserId == userId && (s.AnalysisId == id || s.Id == id))
+                    .ExecuteDeleteAsync(ct);
+        }
         else
         {
-            db.Remove(row);
+            if (row is not null)
+                db.Remove(row);
+            if (summaries.Count > 0)
+                db.PronunciationDiagnosticSummaries.RemoveRange(summaries);
             await db.SaveChangesAsync(ct);
         }
         return Results.NoContent();
@@ -199,7 +223,7 @@ public static class PronunciationFeature
     public static void MapPronunciation(this IEndpointRouteBuilder endpoints)
     {
         var group = endpoints.MapGroup("/api/speaking/pronunciation")
-            .RequireAuthorization(policy => policy.RequireAuthenticatedUser().RequireRole(Roles.User, Roles.Admin));
+            .RequireAuthorization(policy => policy.RequireAuthenticatedUser().RequireRole(Roles.User, Roles.ContentReviewer, Roles.Admin));
         group.AddEndpointFilter(async (context, next) =>
         { context.HttpContext.Response.Headers.CacheControl = "no-store"; return await next(context); });
         group.MapPost("", ([FromForm] IFormFile audio, [FromForm] string mode, [FromForm] string? reference,

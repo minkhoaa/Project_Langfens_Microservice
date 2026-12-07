@@ -29,6 +29,10 @@ public sealed class UserErasureRequestedConsumer(
         if (!aiWiped)
             throw new InvalidOperationException($"Failed to wipe Qdrant speaking memory for user {userId}; retrying erasure.");
 
+        var l1l2Wiped = await aiMemory.WipeAssistantL1L2MemoryAsync(userId, ct);
+        if (!l1l2Wiped)
+            throw new InvalidOperationException($"Failed to wipe Redis L1/L2 assistant memory for user {userId}; retrying erasure.");
+
         var analyses = await db.PronunciationAnalyses.Where(a => a.UserId == userId).ToListAsync(ct);
         foreach (var a in analyses)
         {
@@ -45,6 +49,9 @@ public sealed class UserErasureRequestedConsumer(
                 await objectStorage.DeleteAsync(j.AudioObjectKey, ct);
         }
         if (jobs.Count > 0) db.SpeakingGradingJobs.RemoveRange(jobs);
+
+        // Also sweep any untracked placement/upload audio objects stored under speaking/{userId:N}/
+        await objectStorage.DeleteByPrefixAsync($"speaking/{userId:N}/", ct);
 
         var summaries = await db.PronunciationDiagnosticSummaries.Where(s => s.UserId == userId).ToListAsync(ct);
         if (summaries.Count > 0) db.PronunciationDiagnosticSummaries.RemoveRange(summaries);

@@ -172,7 +172,7 @@ public static class SpeakingGradingJobFeature
     public static void MapSpeakingJobs(this IEndpointRouteBuilder endpoints)
     {
         var group = endpoints.MapGroup("/api/speaking")
-            .RequireAuthorization(policy => policy.RequireAuthenticatedUser().RequireRole(Roles.User, Roles.Admin));
+            .RequireAuthorization(policy => policy.RequireAuthenticatedUser().RequireRole(Roles.User, Roles.ContentReviewer, Roles.Admin));
 
         group.MapPost("/grade/async", SubmitAsyncHandler)
             .Accepts<SpeakingSubmitForm>("multipart/form-data")

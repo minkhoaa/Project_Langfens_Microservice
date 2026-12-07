@@ -170,6 +170,8 @@ namespace writing_service.Features.RabbitMq
                     ProvenanceJson: null,
                     OccurredAtUtc: DateTime.UtcNow
                 ), context.CancellationToken);
+                // Commit Outbox messages atomically so MassTransit's Bus Outbox dispatches both messages
+                await _db.SaveChangesAsync(context.CancellationToken);
             }
         }
 

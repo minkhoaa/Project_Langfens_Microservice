@@ -247,14 +247,14 @@ public class GamificationService : IGamificationService
             // Consecutive day
             stats.CurrentStreak++;
 
-            // Streak bonuses
+            // Streak bonuses (date-scoped so subsequent streak cycles do not collide with the unique XP index)
             if (stats.CurrentStreak == 7)
             {
-                AddXpInternal(stats, XpRewards.Streak7Days, XpSource.StreakBonus, "streak-7");
+                AddXpInternal(stats, XpRewards.Streak7Days, XpSource.StreakBonus, $"streak-7:{today:yyyy-MM-dd}");
             }
             else if (stats.CurrentStreak == 30)
             {
-                AddXpInternal(stats, XpRewards.Streak30Days, XpSource.StreakBonus, "streak-30");
+                AddXpInternal(stats, XpRewards.Streak30Days, XpSource.StreakBonus, $"streak-30:{today:yyyy-MM-dd}");
             }
         }
         else

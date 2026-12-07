@@ -768,13 +768,18 @@ public class AttemptService(
                             ? QuestionSkill.Reading
                             : examCategory.Trim().ToUpperInvariant());
 
-                // Publish gamification event inside the same transaction so EF Outbox commits atomically
-                await publishEndpoint.Publish(new AttemptCompletedEvent(
-                    userId,
-                    existedAttempt.Id,
-                    dominantSkill,
-                    correctCount
-                ), token);
+                // Publish gamification event inside the same transaction so EF Outbox commits atomically.
+                // For Placement attempts awaiting async Writing/Speaking grades (Status == Submitted),
+                // defer AttemptCompletedEvent until PlacementWorkflow finalizes the attempt as Graded.
+                if (!isPlacement || existedAttempt.Status == AttemptStatus.Graded)
+                {
+                    await publishEndpoint.Publish(new AttemptCompletedEvent(
+                        userId,
+                        existedAttempt.Id,
+                        dominantSkill,
+                        correctCount
+                    ), token);
+                }
 
                 await context.SaveChangesAsync(token);
                 await transaction.CommitAsync(token);

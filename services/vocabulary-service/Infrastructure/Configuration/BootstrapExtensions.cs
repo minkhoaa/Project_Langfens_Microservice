@@ -16,11 +16,15 @@ public static class VocabularyBootstrapExtensions
         {
             options.FallbackPolicy = new Microsoft.AspNetCore.Authorization.AuthorizationPolicyBuilder()
                 .RequireAuthenticatedUser().Build();
-            options.AddPolicy(Roles.User, p => p.RequireRole(Roles.User));
+            options.AddPolicy(Roles.User, p => p.RequireRole(Roles.User, Roles.ContentReviewer, Roles.Admin));
+            options.AddPolicy("LearnerAccess", p => p.RequireRole(Roles.User, Roles.ContentReviewer, Roles.Admin));
             options.AddPolicy(Roles.Admin, p => p.RequireRole(Roles.Admin));
 
             options.AddPolicy(VocabScope.VocabRead, p => p.RequireAssertion(c =>
-                c.User.HasAnyScope(VocabScope.VocabRead) || c.User.IsInRole(Roles.User)));
+                c.User.HasAnyScope(VocabScope.VocabRead)
+                || c.User.IsInRole(Roles.User)
+                || c.User.IsInRole(Roles.ContentReviewer)
+                || c.User.IsInRole(Roles.Admin)));
             options.AddPolicy(VocabScope.VocabManage, p => p.RequireAssertion(c =>
                 c.User.HasAnyScope(VocabScope.VocabManage) || c.User.IsInRole(Roles.Admin)));
         });

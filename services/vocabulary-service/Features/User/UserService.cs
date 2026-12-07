@@ -348,7 +348,7 @@ public class UserService(
         st.LastReviewedAt = now;
         st.TotalReviews++;
         st.DueAt = nextDue;
-        context.ReviewLogs.Add(new ReviewLog
+        var reviewLog = new ReviewLog
         {
             Id = Guid.NewGuid(),
             UserId = userId,
@@ -358,7 +358,8 @@ public class UserService(
             EaseFactor = ef,
             IntervalDays = interval,
             Repetition = rep
-        });
+        };
+        context.ReviewLogs.Add(reviewLog);
 
         // Publish gamification + vocabulary activation events before SaveChangesAsync for EF Core Outbox atomicity
         var isCorrect = grade >= 3; // SM-2: grade >= 3 means correct recall
@@ -366,7 +367,8 @@ public class UserService(
             userId,
             cardId,
             grade,
-            isCorrect
+            isCorrect,
+            reviewLog.Id
         ), token);
 
         var isNowMastered = st.Repetition >= 3 && st.EaseFactor >= 2.0 && st.IntervalDays >= 6;

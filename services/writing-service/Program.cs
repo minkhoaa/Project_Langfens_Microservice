@@ -102,6 +102,11 @@ builder.Services.AddMassTransit(cfg =>
         o.UsePostgres();
         o.UseBusOutbox();
     });
+    cfg.AddConfigureEndpointsCallback((ctx, _, ep) =>
+    {
+        ep.UseMessageRetry(r => r.Intervals(50, 150, 400, 1000, 2000));
+        ep.UseEntityFrameworkOutbox<WritingDbContext>(ctx);
+    });
     cfg.UsingRabbitMq((ctx, bus) =>
     {
         bus.Host(rabbitConfig.Host, rabbitConfig.Port, rabbitConfig.VirtualHost, h =>

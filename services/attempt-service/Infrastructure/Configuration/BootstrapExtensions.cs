@@ -19,15 +19,25 @@ public static class AttemptBootstrapExtensions
             opts.FallbackPolicy = new AuthorizationPolicyBuilder()
                 .RequireAuthenticatedUser().Build();
 
-            opts.AddPolicy(Roles.User, a => a.RequireRole(Roles.User));
+            opts.AddPolicy(Roles.User, a => a.RequireRole(Roles.User, Roles.ContentReviewer, Roles.Admin));
+            opts.AddPolicy("LearnerAccess", a => a.RequireRole(Roles.User, Roles.ContentReviewer, Roles.Admin));
             opts.AddPolicy(Roles.Admin, a => a.RequireRole(Roles.Admin));
 
             opts.AddPolicy(AttemptScope.AttemptStart, a => a.RequireAssertion(c =>
-                c.User.HasAnyScope(AttemptScope.AttemptStart) || c.User.IsInRole(Roles.User)));
+                c.User.HasAnyScope(AttemptScope.AttemptStart)
+                || c.User.IsInRole(Roles.User)
+                || c.User.IsInRole(Roles.ContentReviewer)
+                || c.User.IsInRole(Roles.Admin)));
             opts.AddPolicy(AttemptScope.AttemptSubmit, a => a.RequireAssertion(c =>
-                c.User.HasAnyScope(AttemptScope.AttemptSubmit) || c.User.IsInRole(Roles.User)));
+                c.User.HasAnyScope(AttemptScope.AttemptSubmit)
+                || c.User.IsInRole(Roles.User)
+                || c.User.IsInRole(Roles.ContentReviewer)
+                || c.User.IsInRole(Roles.Admin)));
             opts.AddPolicy(AttemptScope.AttemptReadOwn, a => a.RequireAssertion(c =>
-                c.User.HasAnyScope(AttemptScope.AttemptReadOwn) || c.User.IsInRole(Roles.User)));
+                c.User.HasAnyScope(AttemptScope.AttemptReadOwn)
+                || c.User.IsInRole(Roles.User)
+                || c.User.IsInRole(Roles.ContentReviewer)
+                || c.User.IsInRole(Roles.Admin)));
             opts.AddPolicy(AttemptScope.AttemptReadAny, a => a.RequireAssertion(c =>
                 c.User.HasAnyScope(AttemptScope.AttemptReadAny) || c.User.IsInRole(Roles.Admin)));
         });

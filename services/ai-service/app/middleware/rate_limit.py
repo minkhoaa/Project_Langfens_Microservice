@@ -23,6 +23,7 @@ ROUTE_LIMITS: dict[str, int] = {
     "/api/v1/assistant/chat": 30,
     "/api/v1/assistant/turn": 30,
     "/api/v1/assistant/confirm": 20,
+    "/internal/v1/assistant/insights": 20,
 }
 
 DEFAULT_LIMIT = 60

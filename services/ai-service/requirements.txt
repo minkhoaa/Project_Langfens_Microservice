@@ -17,12 +17,19 @@ pytest-asyncio==0.24.0
 # --- Speech Evaluation (POST /api/v1/speech/evaluate) ---
 faster-whisper>=1.0.3
 av>=11,<17
-torch>=2.2.0
 torchaudio>=2.2.0
 transformers>=4.40.0
 scipy>=1.10.0
 cachetools>=5.3.0
 python-multipart==0.0.22
+
+# --- Hybrid RAG (BM25 + RRF) & ONNX Voice Runtime ---
+rank-bm25>=0.2.2
+onnxruntime>=1.19.0
+
+# --- Grammar Evaluation (ERRANT + spaCy) ---
+errant>=3.0.0
+spacy>=3.8.0,<3.9.0
 
 # --- Frozen ENS3 pronunciation inference ---
 cmudict==1.1.3

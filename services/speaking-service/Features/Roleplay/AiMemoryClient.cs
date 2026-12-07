@@ -6,6 +6,7 @@ public interface IAiMemoryClient
 {
     Task<bool> DeleteSessionMemoryAsync(Guid userId, string externalSessionId, CancellationToken ct);
     Task<bool> DeleteAllUserMemoryAsync(Guid userId, CancellationToken ct);
+    Task<bool> WipeAssistantL1L2MemoryAsync(Guid userId, CancellationToken ct) => Task.FromResult(true);
 }
 
 public sealed class AiMemoryClient(HttpClient http, IConfiguration configuration, ILogger<AiMemoryClient> logger)
@@ -64,6 +65,29 @@ public sealed class AiMemoryClient(HttpClient http, IConfiguration configuration
         catch (Exception ex) when (!ct.IsCancellationRequested)
         {
             logger.LogWarning(ex, "Failed to reach ai-service for full memory erasure of user {UserId}", userId);
+            return false;
+        }
+    }
+
+    public async Task<bool> WipeAssistantL1L2MemoryAsync(Guid userId, CancellationToken ct)
+    {
+        using var request = new HttpRequestMessage(HttpMethod.Delete, "/api/v1/assistant/memory?skip_l3=true&skip_qdrant=true");
+        AttachAuthHeaders(request, userId);
+
+        try
+        {
+            using var response = await http.SendAsync(request, ct);
+            if (response.IsSuccessStatusCode || response.StatusCode == HttpStatusCode.NotFound)
+                return true;
+
+            logger.LogWarning(
+                "ai-service assistant L1/L2 memory wipe returned HTTP {StatusCode} for user {UserId}",
+                (int)response.StatusCode, userId);
+            return false;
+        }
+        catch (Exception ex) when (!ct.IsCancellationRequested)
+        {
+            logger.LogWarning(ex, "Failed to reach ai-service for assistant L1/L2 memory wipe of user {UserId}", userId);
             return false;
         }
     }

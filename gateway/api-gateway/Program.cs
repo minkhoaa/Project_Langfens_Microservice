@@ -45,7 +45,7 @@ public partial class Program
             options.AddPolicy("generation-admin", policy =>
                 policy.RequireRole(Roles.Admin, Roles.ContentReviewer));
             options.AddPolicy("read-aloud-user", policy =>
-                policy.RequireRole(Roles.User, Roles.Admin));
+                policy.RequireRole(Roles.User, Roles.ContentReviewer, Roles.Admin));
             options.AddPolicy("authenticated-user", policy =>
                 policy.RequireAuthenticatedUser().RequireRole(Roles.User, Roles.ContentReviewer, Roles.Admin));
         });
@@ -137,10 +137,13 @@ public partial class Program
         app.UseAuthentication();
         app.UseAuthorization();
 
-        // Block internal exam endpoints from external gateway callers
+        // Block internal exam and internal AI endpoints from external gateway callers
         app.Use(async (context, next) =>
         {
-            if (context.Request.Path.StartsWithSegments("/api-exams/internal", StringComparison.OrdinalIgnoreCase))
+            var path = context.Request.Path;
+            if (path.StartsWithSegments("/api-exams/internal", StringComparison.OrdinalIgnoreCase)
+                || path.StartsWithSegments("/api-ai/v1/assistant/insights", StringComparison.OrdinalIgnoreCase)
+                || path.StartsWithSegments("/api-ai/internal", StringComparison.OrdinalIgnoreCase))
             {
                 context.Response.StatusCode = StatusCodes.Status403Forbidden;
                 return;

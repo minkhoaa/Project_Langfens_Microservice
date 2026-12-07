@@ -8,19 +8,19 @@ public static class WritingEndpoint
     public static void MapWritingEndpoint(this IEndpointRouteBuilder route)
     {
         var app = route.MapGroup("/api/writing");
-        app.MapPost("/grade", WritingHandler.SubmitHandler).RequireAuthorization(Roles.User);
-        app.MapPost("/grade/async", WritingHandler.SubmitAsyncHandler).RequireAuthorization(Roles.User);
-        app.MapPost("/jobs", WritingHandler.SubmitAsyncHandler).RequireAuthorization(Roles.User);
-        app.MapGet("/jobs/{jobId:guid}", WritingHandler.GetJobHandler).RequireAuthorization(Roles.User);
-        app.MapGet("/submissions/{submissionId:guid}/revisions", WritingHandler.GetRevisionsHandler).RequireAuthorization(Roles.User);
+        app.MapPost("/grade", WritingHandler.SubmitHandler).RequireAuthorization("LearnerAccess");
+        app.MapPost("/grade/async", WritingHandler.SubmitAsyncHandler).RequireAuthorization("LearnerAccess");
+        app.MapPost("/jobs", WritingHandler.SubmitAsyncHandler).RequireAuthorization("LearnerAccess");
+        app.MapGet("/jobs/{jobId:guid}", WritingHandler.GetJobHandler).RequireAuthorization("LearnerAccess");
+        app.MapGet("/submissions/{submissionId:guid}/revisions", WritingHandler.GetRevisionsHandler).RequireAuthorization("LearnerAccess");
         app.MapGet("/exams", WritingHandler.GetExamListHandler);
-        app.MapPost("/start/{examId}", WritingHandler.StartWritingExamHandler).RequireAuthorization(Roles.User);
-        app.MapGet("/exams/{examId:guid}", WritingHandler.GetExamHandler).RequireAuthorization(Roles.User);
-        app.MapGet("/history", WritingHandler.GetHistoryHandler).RequireAuthorization(Roles.User);
+        app.MapPost("/start/{examId}", WritingHandler.StartWritingExamHandler).RequireAuthorization("LearnerAccess");
+        app.MapGet("/exams/{examId:guid}", WritingHandler.GetExamHandler).RequireAuthorization("LearnerAccess");
+        app.MapGet("/history", WritingHandler.GetHistoryHandler).RequireAuthorization("LearnerAccess");
         app.MapGet("/history/{submissionId:guid}", WritingHandler.GetHistoryDetailHandler)
-            .RequireAuthorization(Roles.User);
+            .RequireAuthorization("LearnerAccess");
         app.MapGet("/{submissionId:guid}/comparison", WritingHandler.GetComparisonHandler)
-            .RequireAuthorization(Roles.User);
+            .RequireAuthorization("LearnerAccess");
         app.MapPost("/admin/exams/import", WritingHandler.ImportExamsHandler).RequireAuthorization("WritingEditorial");
     }
     public static void MapWritingAdminEndpoint(this IEndpointRouteBuilder route)

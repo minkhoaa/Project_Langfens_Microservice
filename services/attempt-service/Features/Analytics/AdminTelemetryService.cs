@@ -64,7 +64,11 @@ public sealed class AdminTelemetryService(
                 request.Headers.TryAddWithoutValidation("X-Gateway-Internal-Secret", secret);
 
             var internalKey = configuration?["AI_INTERNAL_KEY"]
-                ?? Environment.GetEnvironmentVariable("AI_INTERNAL_KEY");
+                ?? configuration?["KB_ADMIN_KEY"]
+                ?? configuration?["PRONUNCIATION_INTERNAL_KEY"]
+                ?? Environment.GetEnvironmentVariable("AI_INTERNAL_KEY")
+                ?? Environment.GetEnvironmentVariable("KB_ADMIN_KEY")
+                ?? Environment.GetEnvironmentVariable("PRONUNCIATION_INTERNAL_KEY");
             if (!string.IsNullOrWhiteSpace(internalKey))
                 request.Headers.TryAddWithoutValidation("X-Internal-Key", internalKey);
 

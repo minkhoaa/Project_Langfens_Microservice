@@ -1,0 +1,42 @@
+{
+  "$schema": "https://langfens.com/schemas/dag-workflow.v2.json",
+  "version": "2.0.0",
+  "title": "Langfens Deterministic Typed DAG Workflows (Native generation-subagents)",
+  "maxRepairs": 2,
+  "patchStandard": "RFC-6902",
+  "complexityRouter": {
+    "tool": "route_generation_complexity",
+    "tiers": {
+      "SIMPLE": { "arm": "B+", "stages": ["AUTHOR_AND_VALIDATE", "BLIND_SOLVE", "PSYCHOMETRIC_GATES"] },
+      "STANDARD": { "arm": "C", "stages": ["PASSAGE_AUTHORING", "QUESTION_AUTHORING", "STRUCTURAL_VALIDATION", "PSYCHOMETRIC_GATES", "BLIND_SOLVE", "FACT_CHECK", "EXAMINER_REVIEW", "COMPLETION_GATE"] },
+      "HIGH": { "arm": "C", "stages": ["PASSAGE_AUTHORING", "QUESTION_AUTHORING", "STRUCTURAL_VALIDATION", "PSYCHOMETRIC_GATES", "BLIND_SOLVE", "FACT_CHECK", "EXAMINER_REVIEW", "COMPLETION_GATE"] }
+    }
+  },
+  "domains": {
+    "reading": {
+      "workflowMode": "chain",
+      "stages": [
+        { "id": "PASSAGE_AUTHORING", "agent": "passage-author", "output": "exam.json", "dependsOn": [] },
+        { "id": "QUESTION_AUTHORING", "agent": "question-author", "output": "exam.json", "dependsOn": ["PASSAGE_AUTHORING"] },
+        { "id": "STRUCTURAL_VALIDATION", "tool": "validate_exam", "dependsOn": ["QUESTION_AUTHORING"] },
+        { "id": "PSYCHOMETRIC_GATES", "tool": "evaluate_psychometric_gates", "dependsOn": ["STRUCTURAL_VALIDATION"] },
+        { "id": "BLIND_SOLVE", "agent": "reading-blind-solver", "isolation": "zero-key-zero-bash", "dependsOn": ["STRUCTURAL_VALIDATION"] },
+        { "id": "SEMANTIC_AND_EXAMINER", "workflow": "parallel", "agents": ["semantic-checker", "ielts-examiner", "fact-checker"], "dependsOn": ["BLIND_SOLVE", "PSYCHOMETRIC_GATES"] },
+        { "id": "BOUNDED_REPAIR", "tool": "apply_rfc6902_patch", "maxRepairs": 2, "dependsOn": ["SEMANTIC_AND_EXAMINER"] },
+        { "id": "COMPLETION_GATE", "hook": "agent_before_settle", "dependsOn": ["BOUNDED_REPAIR"] }
+      ]
+    },
+    "grammar": {
+      "workflowMode": "chain",
+      "stages": [
+        { "id": "ITEM_AUTHORING", "agent": "grammar-author", "output": "exam.json", "dependsOn": [] },
+        { "id": "STRUCTURAL_VALIDATION", "tool": "validate_grammar", "dependsOn": ["ITEM_AUTHORING"] },
+        { "id": "BLIND_SOLVE", "agent": "grammar-blind-solver", "isolation": "zero-key-zero-bash", "dependsOn": ["STRUCTURAL_VALIDATION"] },
+        { "id": "PSYCHOMETRIC_GATES", "tool": "evaluate_psychometric_gates", "dependsOn": ["STRUCTURAL_VALIDATION"] },
+        { "id": "INDEPENDENT_VERIFICATION", "agent": "grammar-verifier", "dependsOn": ["BLIND_SOLVE", "PSYCHOMETRIC_GATES"] },
+        { "id": "BOUNDED_REPAIR", "tool": "apply_rfc6902_patch", "maxRepairs": 2, "dependsOn": ["INDEPENDENT_VERIFICATION"] },
+        { "id": "COMPLETION_GATE", "hook": "agent_before_settle", "dependsOn": ["BOUNDED_REPAIR"] }
+      ]
+    }
+  }
+}

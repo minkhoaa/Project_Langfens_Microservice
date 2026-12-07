@@ -18,7 +18,7 @@ public static class RoleplayHistoryFeature
     public static void MapRoleplayHistory(this IEndpointRouteBuilder app)
     {
         var sessions = app.MapGroup("/api/speaking/roleplay/sessions")
-            .RequireAuthorization(policy => policy.RequireAuthenticatedUser().RequireRole(Roles.User, Roles.Admin)
+            .RequireAuthorization(policy => policy.RequireAuthenticatedUser().RequireRole(Roles.User, Roles.ContentReviewer, Roles.Admin)
                 .RequireAssertion(ctx => UserId(ctx.User) != Guid.Empty));
         sessions.MapPost("", Sync).AddEndpointFilter(RetryConflictingWrite);
         sessions.MapGet("", List);

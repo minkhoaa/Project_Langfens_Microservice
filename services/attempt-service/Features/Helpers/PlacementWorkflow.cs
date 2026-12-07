@@ -8,6 +8,7 @@ using Npgsql;
 using Shared.ExamDto.Contracts.Exam.Enums;
 using Shared.ExamDto.Contracts.Speaking;
 using Shared.ExamDto.Contracts.Writing;
+using Shared.PublicContracts.Events;
 
 namespace attempt_service.Features.Helpers
 {
@@ -33,6 +34,7 @@ namespace attempt_service.Features.Helpers
     public class PlacementWorkflow : IPlacementWorkflow
     {
         private const int MaxConcurrencyRetries = 5;
+        private static readonly JsonSerializerOptions CaseInsensitiveJson = new() { PropertyNameCaseInsensitive = true };
         private readonly AttemptDbContext _context;
         private readonly IPublishEndpoint _bus;
         private readonly ILogger<PlacementWorkflow> _logger;
@@ -133,14 +135,14 @@ namespace attempt_service.Features.Helpers
                 SpeakingAudioMeta? audioMeta = null;
                 try
                 {
-                    audioMeta = JsonSerializer.Deserialize<SpeakingAudioMeta>(speakingAnswerJson!);
+                    audioMeta = JsonSerializer.Deserialize<SpeakingAudioMeta>(speakingAnswerJson!, CaseInsensitiveJson);
                 }
                 catch (Exception ex)
                 {
                     _logger.LogError(ex,
                         "Failed to deserialize speaking answer for attempt {AttemptId}", attemptId);
                 }
-                if (audioMeta != null && !string.IsNullOrWhiteSpace(audioMeta.AudioUrl))
+                if (audioMeta != null && (!string.IsNullOrWhiteSpace(audioMeta.AudioUrl) || !string.IsNullOrWhiteSpace(audioMeta.PublicId)))
                 {
                     var speakingRequest = new SpeakingGradingRequestMessage(
                         AttemptId: attemptId,
@@ -148,7 +150,7 @@ namespace attempt_service.Features.Helpers
                         QuestionId: speakingQuestionId,
                         Skill: QuestionSkill.Speaking,
                         Prompt: speakingTask,
-                        AudioUrl: audioMeta.AudioUrl,
+                        AudioUrl: audioMeta.AudioUrl ?? audioMeta.PublicId ?? "",
                         Format: audioMeta.Format,
                         Duration: (int)(audioMeta.DurationSec ?? 0),
                         Bytes: audioMeta.Bytes,
@@ -216,6 +218,12 @@ namespace attempt_service.Features.Helpers
                 placement.UpdatedAt = DateTime.UtcNow;
                 attempt.Status = AttemptStatus.Graded;
                 attempt.GradedAt = DateTime.UtcNow;
+
+                await _bus.Publish(new AttemptCompletedEvent(
+                    attempt.UserId,
+                    attempt.Id,
+                    ExamCategory.PLACEMENT,
+                    placement.TotalCorrect), token);
 
                 try
                 {
@@ -297,8 +305,17 @@ namespace attempt_service.Features.Helpers
 
                 if (attempt != null && !writingPending && !speakingPending)
                 {
+                    var transitioningToGraded = attempt.Status != AttemptStatus.Graded;
                     attempt.Status = AttemptStatus.Graded;
                     attempt.GradedAt = DateTime.UtcNow;
+                    if (transitioningToGraded)
+                    {
+                        await _bus.Publish(new AttemptCompletedEvent(
+                            attempt.UserId,
+                            attempt.Id,
+                            ExamCategory.PLACEMENT,
+                            placement.TotalCorrect), token);
+                    }
                 }
 
                 try
@@ -364,8 +381,8 @@ namespace attempt_service.Features.Helpers
                 {
                     try
                     {
-                        var meta = JsonSerializer.Deserialize<SpeakingAudioMeta>(answer.TextAnswer);
-                        if (meta != null && !string.IsNullOrWhiteSpace(meta.AudioUrl))
+                        var meta = JsonSerializer.Deserialize<SpeakingAudioMeta>(answer.TextAnswer, CaseInsensitiveJson);
+                        if (meta != null && (!string.IsNullOrWhiteSpace(meta.AudioUrl) || !string.IsNullOrWhiteSpace(meta.PublicId)))
                             return true;
                     }
                     catch

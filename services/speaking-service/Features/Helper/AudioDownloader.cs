@@ -85,19 +85,75 @@ public class AudioDownloader(HttpClient client, ISpeakingObjectStorage storage) 
         }
     }
 
-    public static async Task EnsurePublicIpAsync(string host, CancellationToken ct)
+    public static SocketsHttpHandler CreateSsrfSafeHandler(ISpeakingObjectStorage storage)
+    {
+        return new SocketsHttpHandler
+        {
+            AllowAutoRedirect = false,
+            ConnectCallback = async (context, ct) =>
+            {
+                var host = context.DnsEndPoint.Host;
+                var port = context.DnsEndPoint.Port;
+
+                if (storage.IsAllowedInternalHostPort(host, port))
+                {
+                    var internalSocket = new Socket(SocketType.Stream, ProtocolType.Tcp) { NoDelay = true };
+                    try
+                    {
+                        await internalSocket.ConnectAsync(host, port, ct);
+                        return new NetworkStream(internalSocket, ownsSocket: true);
+                    }
+                    catch
+                    {
+                        internalSocket.Dispose();
+                        throw;
+                    }
+                }
+
+                var pinnedAddresses = await ResolveAndValidatePublicIpsAsync(host, ct);
+                Exception? lastError = null;
+                foreach (var ip in pinnedAddresses)
+                {
+                    var socket = new Socket(ip.AddressFamily, SocketType.Stream, ProtocolType.Tcp) { NoDelay = true };
+                    try
+                    {
+                        await socket.ConnectAsync(new IPEndPoint(ip, port), ct);
+                        return new NetworkStream(socket, ownsSocket: true);
+                    }
+                    catch (Exception ex) when (!ct.IsCancellationRequested)
+                    {
+                        socket.Dispose();
+                        lastError = ex;
+                    }
+                    catch
+                    {
+                        socket.Dispose();
+                        throw;
+                    }
+                }
+
+                throw lastError ?? new InvalidOperationException($"Failed to connect to validated public host '{host}'.");
+            }
+        };
+    }
+
+    public static async Task<IPAddress[]> ResolveAndValidatePublicIpsAsync(string host, CancellationToken ct)
     {
         if (IPAddress.TryParse(host, out var literalIp))
         {
             if (IsDisallowedIp(literalIp))
                 throw new InvalidOperationException($"SSRF blocked disallowed IP address '{literalIp}'.");
-            return;
+            return [literalIp];
         }
 
         var addresses = await Dns.GetHostAddressesAsync(host, ct);
         if (addresses.Length == 0 || addresses.Any(IsDisallowedIp))
             throw new InvalidOperationException($"SSRF blocked host '{host}' resolving to private/internal IP.");
+        return addresses;
     }
+
+    public static Task EnsurePublicIpAsync(string host, CancellationToken ct) =>
+        ResolveAndValidatePublicIpsAsync(host, ct);
 
     public static bool IsDisallowedIp(IPAddress ip)
     {

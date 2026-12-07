@@ -50,11 +50,11 @@ ON CONFLICT ("Id") DO UPDATE SET
   "EmailConfirmed" = true;
 
 INSERT INTO user_roles ("UserId", "RoleId")
-SELECT '20000000-0000-4000-8000-000000000001', r."Id" FROM roles r WHERE r."NormalizedName" = 'ADMIN'
+SELECT '20000000-0000-4000-8000-000000000001', r."Id" FROM roles r WHERE r."NormalizedName" IN ('ADMIN', 'USER')
 ON CONFLICT ("UserId", "RoleId") DO NOTHING;
 
 INSERT INTO user_roles ("UserId", "RoleId")
-SELECT '20000000-0000-4000-8000-000000000002', r."Id" FROM roles r WHERE r."NormalizedName" = 'CONTENT_REVIEWER'
+SELECT '20000000-0000-4000-8000-000000000002', r."Id" FROM roles r WHERE r."NormalizedName" IN ('CONTENT_REVIEWER', 'USER')
 ON CONFLICT ("UserId", "RoleId") DO NOTHING;
 
 INSERT INTO user_roles ("UserId", "RoleId")

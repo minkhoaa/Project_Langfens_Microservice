@@ -21,6 +21,7 @@ from typing import List, Literal, Optional
 
 import numpy as np
 from faster_whisper import WhisperModel
+from app.config import settings
 from app.services.text_alignment import align_words, words
 
 logger = logging.getLogger(__name__)
@@ -30,19 +31,26 @@ logger = logging.getLogger(__name__)
 # ---------------------------------------------------------------------------
 
 _whisper_model: Optional[WhisperModel] = None
+_whisper_model_size_loaded: Optional[str] = None
 
-_WHISPER_MODEL_SIZE = "base"          # tiny | base | small | medium | large-v3
+
+def _resolve_whisper_model_size() -> str:
+    return (getattr(settings, "whisper_model_size", None) or "base").strip() or "base"
 
 
 def _get_whisper() -> WhisperModel:
-    global _whisper_model
-    if _whisper_model is None:
-        logger.info("Loading faster-whisper model: %s", _WHISPER_MODEL_SIZE)
+    global _whisper_model, _whisper_model_size_loaded
+    model_size = _resolve_whisper_model_size()
+    if _whisper_model is None or _whisper_model_size_loaded != model_size:
+        offline = os.getenv("HF_HUB_OFFLINE", "").strip().lower() in ("1", "true", "yes")
+        logger.info("Loading faster-whisper model: %s (local_files_only=%s)", model_size, offline)
         _whisper_model = WhisperModel(
-            _WHISPER_MODEL_SIZE,
+            model_size,
             device="cpu",
             compute_type="int8",
+            local_files_only=offline,
         )
+        _whisper_model_size_loaded = model_size
     return _whisper_model
 
 

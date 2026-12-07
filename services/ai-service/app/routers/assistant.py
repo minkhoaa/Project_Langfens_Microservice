@@ -8,6 +8,7 @@ import os
 from typing import Any, Literal, Optional
 
 from fastapi import APIRouter, HTTPException, Request, Response, status
+from fastapi.responses import JSONResponse
 from pydantic import BaseModel, Field
 
 from app.config import settings
@@ -27,7 +28,32 @@ from app.services.assistant_orchestrator import (
 logger = logging.getLogger(__name__)
 
 router = APIRouter(prefix="/v1/assistant", tags=["Assistant Copilot & Privacy"])
+internal_router = APIRouter(prefix="/internal/v1/assistant", tags=["Assistant Internal"])
 telemetry_router = APIRouter(prefix="/v1/telemetry", tags=["Telemetry"])
+
+
+def _expected_internal_key() -> str:
+    return (
+        os.getenv("AI_INTERNAL_KEY", "")
+        or settings.kb_admin_key
+        or os.getenv("KB_ADMIN_KEY", "")
+        or os.getenv("PRONUNCIATION_INTERNAL_KEY", "")
+    )
+
+
+def _require_internal_key(request: Request) -> None:
+    expected = _expected_internal_key()
+    if not expected:
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail="Internal assistant authentication is not configured.",
+        )
+    supplied = request.headers.getlist("X-Internal-Key")
+    if len(supplied) != 1 or not hmac.compare_digest(supplied[0].encode("utf-8"), expected.encode("utf-8")):
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Internal authentication required.",
+        )
 
 
 def _resolve_user_id(request: Request, fallback_user_id: str | None = None) -> str:
@@ -121,9 +147,14 @@ async def assistant_confirm(req: AssistantConfirmRequest, request: Request):
     )
 
 
-@router.post("/insights")
+@internal_router.post("/insights", include_in_schema=False)
 async def assistant_insights(req: InsightsRequest, request: Request):
-    user_id = _resolve_user_id(request, req.user_id or "system-analytics")
+    _require_internal_key(request)
+    user_id = (
+        (req.user_id or "").strip()
+        or (request.headers.get("X-Authenticated-User-Id") or "").strip()
+        or "system-analytics"
+    )
     return await generate_learning_insights(
         user_id=user_id,
         system_prompt=req.system_prompt,
@@ -170,16 +201,26 @@ async def delete_assistant_memory_item(fact_id: str, request: Request):
 
 
 @router.delete("/memory")
-async def wipe_assistant_memory(request: Request):
+async def wipe_assistant_memory(
+    request: Request,
+    skip_l3: bool = False,
+    skip_qdrant: bool = False,
+):
     user_id = _resolve_user_id(request)
     try:
-        result = await wipe_all_assistant_memory(user_id)
+        result = await wipe_all_assistant_memory(
+            user_id,
+            skip_l3=skip_l3,
+            skip_qdrant=skip_qdrant,
+        )
     except Exception as exc:
         logger.exception("Failed full memory wipe for user=%s", user_id)
         raise HTTPException(
             status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
             detail="Memory erasure failed; try again.",
         ) from exc
+    if not (result.get("l1_l2_wiped") and result.get("l3_wiped") and result.get("qdrant_wiped", True)):
+        return JSONResponse(status_code=status.HTTP_503_SERVICE_UNAVAILABLE, content=result)
     return result
 
 
@@ -194,11 +235,7 @@ async def telemetry_usage(
     limit: int = 50,
 ):
     internal_key = request.headers.get("X-Internal-Key", "")
-    expected_internal = (
-        settings.kb_admin_key
-        or os.getenv("KB_ADMIN_KEY", "")
-        or os.getenv("PRONUNCIATION_INTERNAL_KEY", "")
-    )
+    expected_internal = _expected_internal_key()
     roles = {
         part.strip().upper()
         for hdr in request.headers.getlist("X-Authenticated-User-Role")

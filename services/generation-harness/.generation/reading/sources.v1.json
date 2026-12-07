@@ -63,7 +63,7 @@
         "MatchingHeadingGrader",
         "FlowChartGrader"
       ],
-      "sha256": "553cff151f8586a1bac485adc22bec3037aaee8fcb35ab1d3bef481e3ce41381"
+      "sha256": "3f52015f37fc27ccb3571eb3864e32a1de17a48c292a428303ef0603cd08a5fc"
     },
     {
       "id": "normalization",
@@ -72,7 +72,7 @@
         "TextNorm",
         "AnswerValidator"
       ],
-      "sha256": "d0ec5e1755dbac2f3538f97a308e520243d0f6e49f2bf59c167a664ff561ed4e"
+      "sha256": "8f4765218f7176cd2913c98121e8b66c647e0bac575ecbbfee71cb213281de91"
     },
     {
       "id": "key-builder",
@@ -81,7 +81,7 @@
         "IndexBuilder",
         "AnswerKeyBuilder"
       ],
-      "sha256": "82f2e460546a743a853ee2d1436d7d8089c842652966496b361b754758b94f75"
+      "sha256": "ab1412a38b868184e97ce0e7cac4d42faaf55f67daaee22026a189429e1c290d"
     },
     {
       "id": "grader-registration",
@@ -98,7 +98,7 @@
         "AnswerItem",
         "SubmitRequest"
       ],
-      "sha256": "78d3d3e2b67b6a037b15a1a13cafed01e0c03fe5c659841ef65fbd307ee4cde8"
+      "sha256": "f30ad5346e3774163341214c8d46f2946f9927a3ac8096e60ff1bc338fa3b8b3"
     },
     {
       "id": "delivery-membership",
@@ -115,7 +115,7 @@
       "symbols": [
         "MapToProto"
       ],
-      "sha256": "8294ff6e3123fbe580a36716b2de3d1d753b1e223243ee5e3b119a53eae6cafe"
+      "sha256": "16b12da35be590e4fbaf88ea872865d65ce694439078b12e34549f0805ab3dc9"
     },
     {
       "id": "snapshot-reader",
@@ -131,7 +131,7 @@
       "symbols": [
         "AdminQuestionService"
       ],
-      "sha256": "2cacc786d85feb22f143b5c64e484fbf0d06c2bed5bdf1b7a01a973b2266e964"
+      "sha256": "2f8164289c5fb3dac4bd00674a89c851f6ebd07f00497e93d587d78e8cb6412e"
     },
     {
       "id": "public-service",
@@ -147,7 +147,7 @@
       "symbols": [
         "Autosave"
       ],
-      "sha256": "c7f2b63d269ec505b2fd8af09849c02772bf4f52c70a3a6a51f241f8645d7255"
+      "sha256": "fab765b65d7cb952957b06db07b1051634d8b484affb58aedad6db04a265a816"
     }
   ],
   "divergences": [
