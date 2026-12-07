@@ -1,4 +1,6 @@
 using MassTransit;
+using Microsoft.EntityFrameworkCore;
+using Npgsql;
 using speaking_service.Features.Pronunciation;
 using speaking_service.Infrastructure.Persistence;
 
@@ -6,6 +8,23 @@ namespace speaking_service.Features.RabbitMq;
 
 public static class SpeakingMessagingConfiguration
 {
+    /// <summary>
+    /// Returns true for transient PostgreSQL/transport DB failures (e.g. serialization failure 40001,
+    /// deadlock 40P01, connection blip, timeout) while explicitly excluding concurrency conflicts
+    /// and caller cancellations.
+    /// </summary>
+    public static bool IsTransientDbException(Exception? ex)
+    {
+        for (var current = ex; current is not null; current = current.InnerException)
+        {
+            if (current is DbUpdateConcurrencyException or OperationCanceledException)
+                return false;
+            if (current is NpgsqlException { IsTransient: true } or TimeoutException)
+                return true;
+        }
+        return false;
+    }
+
     public static void ConfigureRetry(IReceiveEndpointConfigurator ep)
     {
         ep.UseMessageRetry(r =>
