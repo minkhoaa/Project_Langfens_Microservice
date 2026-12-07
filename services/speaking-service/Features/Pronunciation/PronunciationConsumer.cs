@@ -88,38 +88,77 @@ public sealed class PronunciationConsumer(SpeakingDbContext db, IPronunciationAu
                 now.UtcDateTime);
         }
 
-        // When the EF Core Bus Outbox is active (relational DB + EntityFrameworkScopedBusContext in a
-        // fresh DI scope without an ambient ConsumeContext), commit the final status, diagnostic summary,
-        // and OutboxMessage atomically in one short transaction. Concurrent cancel/delete fails the
-        // optimistic concurrency check (Version == processingVersion) and rolls back both summary and OutboxMessage.
-        if (learningEvent is not null && scopeFactory is not null)
+        // On relational PostgreSQL with DI scope access, commit the final row update, optional
+        // PronunciationDiagnosticSummary, and optional Bus Outbox LearningActivityCompletedEvent inside
+        // one short (<5ms) explicit transaction guarded atomically by:
+        //   Id == row.Id && Status == "processing" && Version == processingVersion && ExpiresAt > now.
+        // This prevents concurrent delete, cancel (even without Version bump), or expiry from ever being
+        // overwritten, prevents ghost Outbox messages, and retries transient DB errors in-place so
+        // completed AI work and LearningActivityCompletedEvent are never silently dropped.
+        if (scopeFactory is not null && db.Database.IsRelational())
         {
-            await using var commitScope = scopeFactory.CreateAsyncScope();
-            var commitDb = commitScope.ServiceProvider.GetRequiredService<SpeakingDbContext>();
-            var busContextProvider = commitScope.ServiceProvider.GetService<IScopedBusContextProvider<IBus>>();
-            if (commitDb.Database.IsRelational() &&
-                busContextProvider?.Context is EntityFrameworkScopedBusContext<IBus, SpeakingDbContext> outboxContext)
+            for (var attempt = 1; ; attempt++)
             {
-                var commitRow = await commitDb.PronunciationAnalyses.SingleOrDefaultAsync(a => a.Id == row.Id, ct);
-                if (commitRow is null || commitRow.Status != "processing" || commitRow.Version != processingVersion || commitRow.ExpiresAt <= now)
-                    return;
-
-                commitRow.Status = status;
-                commitRow.ResultJson = resultJson;
-                commitRow.Error = error;
-                commitRow.Version = Guid.NewGuid();
-
-                var existingSummary = await commitDb.PronunciationDiagnosticSummaries
-                    .SingleOrDefaultAsync(s => s.AnalysisId == commitRow.Id, ct);
-                if (existingSummary is null)
+                try
                 {
-                    commitDb.PronunciationDiagnosticSummaries.Add(summary!);
-                    await outboxContext.PublishEndpoint.Publish(learningEvent, ct);
-                }
+                    await using var commitScope = scopeFactory.CreateAsyncScope();
+                    var commitDb = commitScope.ServiceProvider.GetRequiredService<SpeakingDbContext>();
+                    var busContextProvider = commitScope.ServiceProvider.GetService<IScopedBusContextProvider<IBus>>();
+                    var outboxContext = busContextProvider?.Context as EntityFrameworkScopedBusContext<IBus, SpeakingDbContext>;
+                    if (learningEvent is not null && outboxContext is null)
+                        break; // Bus Outbox not active; fall back to commit-before-publish below.
 
-                try { await commitDb.SaveChangesAsync(ct); }
-                catch (DbUpdateConcurrencyException) { /* Cancellation/expiry won the race; Outbox rolls back too. */ }
-                return;
+                    var finalVersion = Guid.NewGuid();
+                    await using var tx = await commitDb.Database.BeginTransactionAsync(ct);
+
+                    var updated = await commitDb.PronunciationAnalyses
+                        .Where(a => a.Id == row.Id
+                            && a.Status == "processing"
+                            && a.Version == processingVersion
+                            && a.ExpiresAt > now)
+                        .ExecuteUpdateAsync(setters => setters
+                            .SetProperty(a => a.Status, status)
+                            .SetProperty(a => a.ResultJson, resultJson)
+                            .SetProperty(a => a.Error, error)
+                            .SetProperty(a => a.Version, finalVersion), ct);
+
+                    if (updated == 0)
+                    {
+                        await tx.RollbackAsync(ct);
+                        return;
+                    }
+
+                    if (summary is not null && learningEvent is not null)
+                    {
+                        var summaryExists = await commitDb.PronunciationDiagnosticSummaries
+                            .AsNoTracking()
+                            .AnyAsync(s => s.AnalysisId == row.Id, ct);
+                        if (!summaryExists)
+                        {
+                            var summaryToSave = attempt == 1
+                                ? summary
+                                : BuildDiagnosticSummary(row.UserId, row.Id, null, row.Mode, row.Accent, status, result, now);
+                            commitDb.PronunciationDiagnosticSummaries.Add(summaryToSave);
+                            await outboxContext!.PublishEndpoint.Publish(learningEvent, ct);
+                            await commitDb.SaveChangesAsync(ct);
+                        }
+                    }
+
+                    await tx.CommitAsync(ct);
+                    return;
+                }
+                catch (DbUpdateConcurrencyException)
+                {
+                    // Cancellation/expiry won the race; transaction and Outbox rolled back cleanly.
+                    return;
+                }
+                catch (Exception ex) when (attempt < 3 && SpeakingMessagingConfiguration.IsTransientDbException(ex) && !ct.IsCancellationRequested)
+                {
+                    logger.LogWarning(ex,
+                        "Transient DB error committing pronunciation analysis {AnalysisId} (attempt {Attempt}/3); retrying",
+                        row.Id, attempt);
+                    await Task.Delay(TimeSpan.FromMilliseconds(50 * attempt * attempt), ct);
+                }
             }
         }
 
