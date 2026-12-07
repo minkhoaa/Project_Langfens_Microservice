@@ -80,3 +80,15 @@ public sealed class UserErasureRequestedConsumer(
         logger.LogInformation("Completed speaking-service GDPR erasure for user {UserId}", userId);
     }
 }
+
+public sealed class UserErasureRequestedConsumerDefinition : ConsumerDefinition<UserErasureRequestedConsumer>
+{
+    protected override void ConfigureConsumer(
+        IReceiveEndpointConfigurator endpointConfigurator,
+        IConsumerConfigurator<UserErasureRequestedConsumer> consumerConfigurator,
+        IRegistrationContext context)
+    {
+        SpeakingMessagingConfiguration.ConfigureRetry(endpointConfigurator);
+        endpointConfigurator.UseEntityFrameworkOutbox<SpeakingDbContext>(context);
+    }
+}

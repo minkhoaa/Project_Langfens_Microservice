@@ -63,26 +63,7 @@ builder.Services.AddHealthChecks()
 
 builder.Services.AddMassTransit(cfg =>
 {
-    cfg.AddEntityFrameworkOutbox<SpeakingDbContext>(o =>
-    {
-        o.UsePostgres();
-        o.UseBusOutbox();
-    });
-
-    cfg.AddConfigureEndpointsCallback((ctx, _, ep) =>
-    {
-        ep.UseMessageRetry(r =>
-        {
-            r.Ignore<UnauthorizedAccessException>();
-            r.Exponential(5, TimeSpan.FromSeconds(1), TimeSpan.FromSeconds(30), TimeSpan.FromSeconds(2));
-        });
-        ep.UseEntityFrameworkOutbox<SpeakingDbContext>(ctx);
-    });
-
-    cfg.AddConsumer<SpeakingGradingConsumer>();
-    cfg.AddConsumer<SpeakingGradingJobConsumer>();
-    cfg.AddConsumer<PronunciationConsumer, PronunciationConsumerDefinition>();
-    cfg.AddConsumer<UserErasureRequestedConsumer>();
+    SpeakingMessagingConfiguration.ConfigureSpeakingBus(cfg);
 
     cfg.UsingRabbitMq((ctx, bus) =>
     {
