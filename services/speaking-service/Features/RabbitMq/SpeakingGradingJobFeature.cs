@@ -1,5 +1,7 @@
 using System.Text.Json;
 using MassTransit;
+using MassTransit.DependencyInjection;
+using MassTransit.EntityFrameworkCoreIntegration;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using Shared.PublicContracts.Contracts.Taxonomy;
@@ -24,7 +26,8 @@ public sealed class SpeakingGradingJobConsumer(
     ISpeakingGrader grader,
     IPublishEndpoint bus,
     TimeProvider clock,
-    ILogger<SpeakingGradingJobConsumer> logger) : IConsumer<SpeakingGradingJobRequested>
+    ILogger<SpeakingGradingJobConsumer> logger,
+    IServiceScopeFactory? scopeFactory = null) : IConsumer<SpeakingGradingJobRequested>
 {
     public async Task Consume(ConsumeContext<SpeakingGradingJobRequested> context)
     {
@@ -32,13 +35,29 @@ public sealed class SpeakingGradingJobConsumer(
         var job = await db.SpeakingGradingJobs.SingleOrDefaultAsync(j => j.Id == context.Message.JobId, ct);
         if (job is null || job.Status != "queued") return;
 
-        job.Status = "processing";
-        job.UpdatedAt = clock.GetUtcNow();
-        await db.SaveChangesAsync(ct);
+        var audioObjectKey = job.AudioObjectKey;
+        var claimTime = clock.GetUtcNow();
+        if (db.Database.IsRelational())
+        {
+            var claimed = await db.SpeakingGradingJobs
+                .Where(j => j.Id == context.Message.JobId && j.Status == "queued")
+                .ExecuteUpdateAsync(setters => setters
+                    .SetProperty(j => j.Status, "processing")
+                    .SetProperty(j => j.UpdatedAt, claimTime), ct);
+            if (claimed == 0) return;
+            await db.Entry(job).ReloadAsync(ct);
+            if (db.Entry(job).State == EntityState.Detached) return;
+        }
+        else
+        {
+            job.Status = "processing";
+            job.UpdatedAt = claimTime;
+            await db.SaveChangesAsync(ct);
+        }
 
         try
         {
-            if (string.IsNullOrWhiteSpace(job.AudioObjectKey))
+            if (string.IsNullOrWhiteSpace(audioObjectKey))
                 throw SpeakingPipelineException.InvalidAudio("Audio object key is missing.");
 
             SpeakingExam? exam = null;
@@ -52,25 +71,33 @@ public sealed class SpeakingGradingJobConsumer(
                 ? "Read the supplied reference aloud."
                 : "Speak in English about a topic of your choice.");
 
-            await using var rawStream = await storage.OpenAsync(job.AudioObjectKey, ct);
+            await using var rawStream = await storage.OpenAsync(audioObjectKey, ct);
             using var ms = new MemoryStream();
             await rawStream.CopyToAsync(ms, ct);
             ms.Position = 0;
 
-            var formFile = new FormFile(ms, 0, ms.Length, "speech", Path.GetFileName(job.AudioObjectKey))
+            var formFile = new FormFile(ms, 0, ms.Length, "speech", Path.GetFileName(audioObjectKey))
             {
                 Headers = new HeaderDictionary(),
                 ContentType = "audio/webm",
             };
 
             var result = await pipeline.RunAsync(formFile, job.UserId, job.Mode, job.Reference ?? "", task, job.Accent, ct);
-            job.PronunciationAnalysisId = result.PronunciationAnalysisId;
 
-            Guid? submissionId = null;
+            await db.Entry(job).ReloadAsync(ct);
+            if (db.Entry(job).State == EntityState.Detached || job.Status != "processing")
+                return;
+
+            var completedAt = clock.GetUtcNow();
+            SpeakingSubmission? submission = null;
+            SpeakingEvaluation? evaluation = null;
+            LearningActivityCompletedEvent? learningEvent = null;
+
             if (exam is not null && result.Grade is not null)
             {
-                var submission = new SpeakingSubmission
+                submission = new SpeakingSubmission
                 {
+                    Id = Guid.NewGuid(),
                     UserId = job.UserId,
                     ExamId = exam.Id,
                     TaskTextSnapshot = exam.TaskText,
@@ -80,13 +107,12 @@ public sealed class SpeakingGradingJobConsumer(
                     WordCount = result.Grade.Response.WordCount,
                     Level = exam.Level,
                     TimeSpentSeconds = job.TimeSpentSeconds,
-                    SubmittedAt = clock.GetUtcNow().UtcDateTime,
+                    SubmittedAt = completedAt.UtcDateTime,
                     PronunciationAnalysisId = result.PronunciationAnalysisId,
                 };
-                db.SpeakingSubmissions.Add(submission);
 
                 var score = result.Grade.Response;
-                var evaluation = grader.MapToEvaluation(new SpeakingGradeResponse
+                evaluation = grader.MapToEvaluation(new SpeakingGradeResponse
                 {
                     SubmissionId = submission.Id,
                     OverallBand = score.OverallBand,
@@ -99,15 +125,8 @@ public sealed class SpeakingGradingJobConsumer(
                     Model = result.Grade.Model ?? string.Empty,
                     ModelProvider = result.Grade.ModelProvider,
                 }, result.Grade.Compact);
-                db.SpeakingEvaluations.Add(evaluation);
 
-                var summary = await db.PronunciationDiagnosticSummaries
-                    .SingleOrDefaultAsync(s => s.AnalysisId == result.PronunciationAnalysisId, ct);
-                if (summary is not null)
-                    summary.SubmissionId = submission.Id;
-
-                submissionId = submission.Id;
-                await bus.Publish(new LearningActivityCompletedEvent(
+                learningEvent = new LearningActivityCompletedEvent(
                     Guid.NewGuid(),
                     job.UserId,
                     "SPEAKING",
@@ -118,17 +137,14 @@ public sealed class SpeakingGradingJobConsumer(
                     EvidenceSource.LlmRubric,
                     LangfensTaxonomy.RubricPrefix + "speaking",
                     null,
-                    clock.GetUtcNow().UtcDateTime), ct);
+                    completedAt.UtcDateTime);
             }
 
             if (result.Grade?.Response is not null)
                 result.Grade.Response.RawLlmJson = null;
 
-            job.SubmissionId = submissionId;
-            job.Status = "completed";
-            job.CompletedAt = clock.GetUtcNow();
-            job.UpdatedAt = clock.GetUtcNow();
-            job.ResultJson = JsonSerializer.Serialize(new
+            var submissionId = submission?.Id;
+            var resultJson = JsonSerializer.Serialize(new
             {
                 id = submissionId,
                 res = result.Grade,
@@ -137,7 +153,67 @@ public sealed class SpeakingGradingJobConsumer(
                 transcript = result.Transcript,
                 pronunciation = result.Pronunciation,
             });
-            await db.SaveChangesAsync(ct);
+
+            // When EF Core Bus Outbox is active, commit submission, evaluation, job completion,
+            // and OutboxMessage atomically in a fresh short-lived DI scope (no ambient ConsumeContext).
+            if (learningEvent is not null && scopeFactory is not null)
+            {
+                await using var commitScope = scopeFactory.CreateAsyncScope();
+                var commitDb = commitScope.ServiceProvider.GetRequiredService<SpeakingDbContext>();
+                var busContextProvider = commitScope.ServiceProvider.GetService<IScopedBusContextProvider<IBus>>();
+                if (commitDb.Database.IsRelational() &&
+                    busContextProvider?.Context is EntityFrameworkScopedBusContext<IBus, SpeakingDbContext> outboxContext)
+                {
+                    var commitJob = await commitDb.SpeakingGradingJobs.SingleOrDefaultAsync(j => j.Id == job.Id, ct);
+                    if (commitJob is null || commitJob.Status != "processing")
+                        return;
+
+                    commitDb.SpeakingSubmissions.Add(submission!);
+                    commitDb.SpeakingEvaluations.Add(evaluation!);
+
+                    var summary = await commitDb.PronunciationDiagnosticSummaries
+                        .SingleOrDefaultAsync(s => s.AnalysisId == result.PronunciationAnalysisId, ct);
+                    if (summary is not null)
+                        summary.SubmissionId = submission!.Id;
+
+                    commitJob.PronunciationAnalysisId = result.PronunciationAnalysisId;
+                    commitJob.SubmissionId = submissionId;
+                    commitJob.Status = "completed";
+                    commitJob.CompletedAt = completedAt;
+                    commitJob.UpdatedAt = completedAt;
+                    commitJob.ResultJson = resultJson;
+
+                    await outboxContext.PublishEndpoint.Publish(learningEvent, ct);
+
+                    try { await commitDb.SaveChangesAsync(ct); }
+                    catch (DbUpdateConcurrencyException) { /* Job deleted concurrently; Outbox rolls back too. */ }
+                    return;
+                }
+            }
+
+            if (submission is not null && evaluation is not null)
+            {
+                db.SpeakingSubmissions.Add(submission);
+                db.SpeakingEvaluations.Add(evaluation);
+
+                var summary = await db.PronunciationDiagnosticSummaries
+                    .SingleOrDefaultAsync(s => s.AnalysisId == result.PronunciationAnalysisId, ct);
+                if (summary is not null)
+                    summary.SubmissionId = submission.Id;
+            }
+
+            job.PronunciationAnalysisId = result.PronunciationAnalysisId;
+            job.SubmissionId = submissionId;
+            job.Status = "completed";
+            job.CompletedAt = completedAt;
+            job.UpdatedAt = completedAt;
+            job.ResultJson = resultJson;
+
+            try { await db.SaveChangesAsync(ct); }
+            catch (DbUpdateConcurrencyException) { return; }
+
+            if (learningEvent is not null)
+                await bus.Publish(learningEvent, ct);
         }
         catch (OperationCanceledException) when (ct.IsCancellationRequested)
         {
@@ -146,22 +222,46 @@ public sealed class SpeakingGradingJobConsumer(
         catch (Exception ex)
         {
             logger.LogWarning(ex, "Async speaking grading job {JobId} failed", job.Id);
-            job.Status = "failed";
-            job.Error = ex is SpeakingPipelineException spEx
-                ? spEx.Message
-                : "Speaking grading failed or timed out. No result was fabricated; please retry.";
-            job.UpdatedAt = clock.GetUtcNow();
-            job.CompletedAt = clock.GetUtcNow();
-            await db.SaveChangesAsync(ct);
+            try
+            {
+                await db.Entry(job).ReloadAsync(ct);
+                if (db.Entry(job).State == EntityState.Detached || job.Status != "processing")
+                    return;
+
+                job.Status = "failed";
+                job.Error = ex is SpeakingPipelineException spEx
+                    ? spEx.Message
+                    : "Speaking grading failed or timed out. No result was fabricated; please retry.";
+                job.UpdatedAt = clock.GetUtcNow();
+                job.CompletedAt = clock.GetUtcNow();
+                await db.SaveChangesAsync(ct);
+            }
+            catch (DbUpdateConcurrencyException)
+            {
+                // Job was deleted concurrently (e.g., GDPR erasure).
+            }
         }
         finally
         {
-            if (!string.IsNullOrWhiteSpace(job.AudioObjectKey))
+            if (!string.IsNullOrWhiteSpace(audioObjectKey))
             {
-                try { await storage.DeleteAsync(job.AudioObjectKey, CancellationToken.None); }
-                catch (Exception ex) { logger.LogDebug(ex, "Failed to cleanup temporary job audio {Key}", job.AudioObjectKey); }
+                try { await storage.DeleteAsync(audioObjectKey, CancellationToken.None); }
+                catch (Exception ex) { logger.LogDebug(ex, "Failed to cleanup temporary job audio {Key}", audioObjectKey); }
             }
         }
+    }
+}
+
+public sealed class SpeakingGradingJobConsumerDefinition : ConsumerDefinition<SpeakingGradingJobConsumer>
+{
+    protected override void ConfigureConsumer(
+        IReceiveEndpointConfigurator endpointConfigurator,
+        IConsumerConfigurator<SpeakingGradingJobConsumer> consumerConfigurator,
+        IRegistrationContext context)
+    {
+        // Deliberately opt out of endpoint-wide UseEntityFrameworkOutbox<SpeakingDbContext>:
+        // SpeakingGradingJobConsumer writes "processing" before multi-minute Whisper/ENS3/LLM grading.
+        SpeakingMessagingConfiguration.ConfigureRetry(endpointConfigurator);
     }
 }
 

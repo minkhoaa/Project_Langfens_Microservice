@@ -1,9 +1,12 @@
 using System.Text.Json;
 using MassTransit;
+using MassTransit.DependencyInjection;
+using MassTransit.EntityFrameworkCoreIntegration;
 using Microsoft.EntityFrameworkCore;
 using Shared.PublicContracts.Contracts.Taxonomy;
 using Shared.PublicContracts.Events;
 using speaking_service.Domains.Entities;
+using speaking_service.Features.RabbitMq;
 using speaking_service.Features.Storage;
 using speaking_service.Infrastructure.Persistence;
 
@@ -11,19 +14,24 @@ namespace speaking_service.Features.Pronunciation;
 
 public sealed class PronunciationConsumer(SpeakingDbContext db, IPronunciationAudioStore audioStore,
     IPronunciationTranscriber transcriber, IPronunciationWorkerClient worker, TimeProvider clock,
-    IPublishEndpoint bus, ILogger<PronunciationConsumer> logger) : IConsumer<PronunciationRequested>
+    IPublishEndpoint bus, ILogger<PronunciationConsumer> logger,
+    IServiceScopeFactory? scopeFactory = null) : IConsumer<PronunciationRequested>
 {
     public async Task Consume(ConsumeContext<PronunciationRequested> context)
     {
-        var row = await db.PronunciationAnalyses.SingleOrDefaultAsync(a => a.Id == context.Message.AnalysisId, context.CancellationToken);
+        var ct = context.CancellationToken;
+        var row = await db.PronunciationAnalyses.SingleOrDefaultAsync(a => a.Id == context.Message.AnalysisId, ct);
         if (row is null || row.Status != "queued" || row.ExpiresAt <= clock.GetUtcNow()) return;
         if (row.Deadline <= clock.GetUtcNow())
-        { await PronunciationService.ExpireOverdueAsync(db, clock.GetUtcNow(), context.CancellationToken); return; }
+        { await PronunciationService.ExpireOverdueAsync(db, clock.GetUtcNow(), ct); return; }
+
+        var processingVersion = Guid.NewGuid();
         row.Status = "processing";
-        row.Version = Guid.NewGuid();
-        try { await db.SaveChangesAsync(context.CancellationToken); }
+        row.Version = processingVersion;
+        try { await db.SaveChangesAsync(ct); }
         catch (DbUpdateConcurrencyException) { return; }
-        using var deadline = CancellationTokenSource.CreateLinkedTokenSource(context.CancellationToken);
+
+        using var deadline = CancellationTokenSource.CreateLinkedTokenSource(ct);
         var remaining = row.Deadline - clock.GetUtcNow();
         deadline.CancelAfter(remaining > TimeSpan.Zero ? remaining : TimeSpan.Zero);
         string? resultJson = null, error = null;
@@ -42,7 +50,7 @@ public sealed class PronunciationConsumer(SpeakingDbContext db, IPronunciationAu
             hasResult = true;
             if (status == "failed") error = "No segment could be analyzed reliably. See the coverage and reasons below.";
         }
-        catch (OperationCanceledException) when (context.CancellationToken.IsCancellationRequested) { throw; }
+        catch (OperationCanceledException) when (ct.IsCancellationRequested) { throw; }
         catch (Exception exc)
         {
             logger.LogWarning("Pronunciation analysis {AnalysisId} failed ({ErrorType})", row.Id, exc.GetType().Name);
@@ -50,25 +58,21 @@ public sealed class PronunciationConsumer(SpeakingDbContext db, IPronunciationAu
                 ? "The recording or speech alignment could not be analyzed reliably. Please check the audio and reading text."
                 : "Pronunciation analysis is unavailable or timed out. No successful score was fabricated; please try later.";
         }
-        await db.Entry(row).ReloadAsync(context.CancellationToken);
-        // A cancelled/deleted/expired analysis must never be resurrected by a late worker reply.
-        if (db.Entry(row).State == EntityState.Detached || row.Status != "processing" || row.ExpiresAt <= clock.GetUtcNow()) return;
-        if (row.Deadline <= clock.GetUtcNow())
-        { status = "failed"; resultJson = null; hasResult = false; error = "Analysis exceeded the time limit. Please submit again."; }
-        row.Status = status;
-        row.ResultJson = resultJson;
-        row.Error = error;
-        row.Version = Guid.NewGuid();
 
+        await db.Entry(row).ReloadAsync(ct);
+        var now = clock.GetUtcNow();
+        // A cancelled/deleted/expired analysis must never be resurrected by a late worker reply.
+        if (db.Entry(row).State == EntityState.Detached || row.Status != "processing" || row.Version != processingVersion || row.ExpiresAt <= now)
+            return;
+        if (row.Deadline <= now)
+        { status = "failed"; resultJson = null; hasResult = false; error = "Analysis exceeded the time limit. Please submit again."; }
+
+        PronunciationDiagnosticSummary? summary = null;
+        LearningActivityCompletedEvent? learningEvent = null;
         if (hasResult && status is "completed" or "partial")
         {
-            var summary = BuildDiagnosticSummary(row.UserId, row.Id, null, row.Mode, row.Accent, status, result, clock.GetUtcNow());
-            var existingSummary = await db.PronunciationDiagnosticSummaries
-                .SingleOrDefaultAsync(s => s.AnalysisId == row.Id, context.CancellationToken);
-            if (existingSummary is null)
-                db.PronunciationDiagnosticSummaries.Add(summary);
-
-            await bus.Publish(new LearningActivityCompletedEvent(
+            summary = BuildDiagnosticSummary(row.UserId, row.Id, null, row.Mode, row.Accent, status, result, now);
+            learningEvent = new LearningActivityCompletedEvent(
                 Guid.NewGuid(),
                 row.UserId,
                 "PRONUNCIATION",
@@ -81,11 +85,66 @@ public sealed class PronunciationConsumer(SpeakingDbContext db, IPronunciationAu
                 EvidenceSource.Ens3Acoustic,
                 LangfensTaxonomy.PhonologyPrefix + row.Mode,
                 summary.FluencyMetricsJson,
-                clock.GetUtcNow().UtcDateTime), context.CancellationToken);
+                now.UtcDateTime);
         }
 
-        try { await db.SaveChangesAsync(context.CancellationToken); }
-        catch (DbUpdateConcurrencyException) { /* Cancellation/expiry won the race. */ }
+        // When the EF Core Bus Outbox is active (relational DB + EntityFrameworkScopedBusContext in a
+        // fresh DI scope without an ambient ConsumeContext), commit the final status, diagnostic summary,
+        // and OutboxMessage atomically in one short transaction. Concurrent cancel/delete fails the
+        // optimistic concurrency check (Version == processingVersion) and rolls back both summary and OutboxMessage.
+        if (learningEvent is not null && scopeFactory is not null)
+        {
+            await using var commitScope = scopeFactory.CreateAsyncScope();
+            var commitDb = commitScope.ServiceProvider.GetRequiredService<SpeakingDbContext>();
+            var busContextProvider = commitScope.ServiceProvider.GetService<IScopedBusContextProvider<IBus>>();
+            if (commitDb.Database.IsRelational() &&
+                busContextProvider?.Context is EntityFrameworkScopedBusContext<IBus, SpeakingDbContext> outboxContext)
+            {
+                var commitRow = await commitDb.PronunciationAnalyses.SingleOrDefaultAsync(a => a.Id == row.Id, ct);
+                if (commitRow is null || commitRow.Status != "processing" || commitRow.Version != processingVersion || commitRow.ExpiresAt <= now)
+                    return;
+
+                commitRow.Status = status;
+                commitRow.ResultJson = resultJson;
+                commitRow.Error = error;
+                commitRow.Version = Guid.NewGuid();
+
+                var existingSummary = await commitDb.PronunciationDiagnosticSummaries
+                    .SingleOrDefaultAsync(s => s.AnalysisId == commitRow.Id, ct);
+                if (existingSummary is null)
+                {
+                    commitDb.PronunciationDiagnosticSummaries.Add(summary!);
+                    await outboxContext.PublishEndpoint.Publish(learningEvent, ct);
+                }
+
+                try { await commitDb.SaveChangesAsync(ct); }
+                catch (DbUpdateConcurrencyException) { /* Cancellation/expiry won the race; Outbox rolls back too. */ }
+                return;
+            }
+        }
+
+        row.Status = status;
+        row.ResultJson = resultJson;
+        row.Error = error;
+        row.Version = Guid.NewGuid();
+
+        var shouldPublish = false;
+        if (summary is not null)
+        {
+            var existingSummary = await db.PronunciationDiagnosticSummaries
+                .SingleOrDefaultAsync(s => s.AnalysisId == row.Id, ct);
+            if (existingSummary is null)
+            {
+                db.PronunciationDiagnosticSummaries.Add(summary);
+                shouldPublish = true;
+            }
+        }
+
+        try { await db.SaveChangesAsync(ct); }
+        catch (DbUpdateConcurrencyException) { /* Cancellation/expiry won the race. */ return; }
+
+        if (shouldPublish && learningEvent is not null)
+            await bus.Publish(learningEvent, ct);
     }
 
     public static PronunciationDiagnosticSummary BuildDiagnosticSummary(
@@ -189,6 +248,17 @@ public sealed class PronunciationConsumerDefinition : ConsumerDefinition<Pronunc
     {
         EndpointName = "pronunciation-analysis";
         ConcurrentMessageLimit = 1;
+    }
+
+    protected override void ConfigureConsumer(
+        IReceiveEndpointConfigurator endpointConfigurator,
+        IConsumerConfigurator<PronunciationConsumer> consumerConfigurator,
+        IRegistrationContext context)
+    {
+        // Deliberately opt out of endpoint-wide UseEntityFrameworkOutbox<SpeakingDbContext>:
+        // PronunciationConsumer writes "processing" before 1-9 minutes of Whisper/ENS3 inference
+        // and calls ReloadAsync() afterward to detect concurrent user cancel/delete/expiry.
+        SpeakingMessagingConfiguration.ConfigureRetry(endpointConfigurator);
     }
 }
 

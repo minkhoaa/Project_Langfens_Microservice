@@ -1,0 +1,1124 @@
+using System.Collections.Concurrent;
+using System.Text.Json;
+using MassTransit;
+using Microsoft.AspNetCore.Http;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Storage;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Hosting;
+using Microsoft.Extensions.Logging.Abstractions;
+using Moq;
+using Npgsql;
+using Shared.ExamDto.Contracts.Speaking;
+using Shared.PublicContracts.Events;
+using speaking_service.Contracts;
+using speaking_service.Domains.Entities;
+using speaking_service.Features.Helper;
+using speaking_service.Features.Pronunciation;
+using speaking_service.Features.RabbitMq;
+using speaking_service.Features.Roleplay;
+using speaking_service.Features.Services.Helper;
+using speaking_service.Features.Storage;
+using speaking_service.Infrastructure.Persistence;
+using Xunit;
+
+namespace SpeakingPronunciation.Tests;
+
+public sealed class DisposablePostgresFactAttribute : FactAttribute
+{
+    public DisposablePostgresFactAttribute()
+    {
+        if (string.IsNullOrWhiteSpace(Environment.GetEnvironmentVariable("LANGFENS_SPEAKING_TEST_POSTGRES")))
+            Skip = "Opt-in: set LANGFENS_SPEAKING_TEST_POSTGRES to an explicitly selected disposable PostgreSQL 16 connection string.";
+    }
+}
+
+public sealed class OutboxScopingRegressionTests
+{
+    private static readonly DateTimeOffset Now = new(2026, 12, 7, 12, 0, 0, TimeSpan.Zero);
+
+    private sealed class FixedClock : TimeProvider
+    {
+        public override DateTimeOffset GetUtcNow() => Now;
+    }
+
+    private sealed class ThrowConcurrencyOnSecondSaveDbContext(DbContextOptions<SpeakingDbContext> options)
+        : SpeakingDbContext(options)
+    {
+        private int _saveCalls;
+
+        public override Task<int> SaveChangesAsync(CancellationToken cancellationToken = default)
+        {
+            if (Interlocked.Increment(ref _saveCalls) == 2)
+                throw new DbUpdateConcurrencyException("Simulated late cancel/delete race.");
+            return base.SaveChangesAsync(cancellationToken);
+        }
+    }
+
+    private sealed class ThrowDbErrorOnSecondSaveDbContext(DbContextOptions<SpeakingDbContext> options)
+        : SpeakingDbContext(options)
+    {
+        private int _saveCalls;
+
+        public override Task<int> SaveChangesAsync(CancellationToken cancellationToken = default)
+        {
+            // Call 1: queued -> processing, Call 2: SpeakingAudioPipeline save, Call 3: final job completion save.
+            if (Interlocked.Increment(ref _saveCalls) == 3)
+                throw new DbUpdateException("Simulated transient DB failure during final commit.");
+            return base.SaveChangesAsync(cancellationToken);
+        }
+    }
+
+    private sealed class EventRecorder
+    {
+        public ConcurrentQueue<LearningActivityCompletedEvent> LearningActivities { get; } = new();
+        public ConcurrentQueue<SpeakingGradingResponseMessage> SpeakingGrades { get; } = new();
+        private readonly SemaphoreSlim _learningSignal = new(0);
+        private readonly SemaphoreSlim _gradeSignal = new(0);
+
+        public void Record(LearningActivityCompletedEvent ev)
+        {
+            LearningActivities.Enqueue(ev);
+            _learningSignal.Release();
+        }
+
+        public void Record(SpeakingGradingResponseMessage msg)
+        {
+            SpeakingGrades.Enqueue(msg);
+            _gradeSignal.Release();
+        }
+
+        public async Task<LearningActivityCompletedEvent?> WaitForLearningActivityAsync(
+            Func<LearningActivityCompletedEvent, bool> predicate,
+            TimeSpan timeout)
+        {
+            var deadline = DateTime.UtcNow + timeout;
+            while (DateTime.UtcNow < deadline)
+            {
+                var match = LearningActivities.FirstOrDefault(predicate);
+                if (match is not null) return match;
+                var remaining = deadline - DateTime.UtcNow;
+                if (remaining <= TimeSpan.Zero) break;
+                await _learningSignal.WaitAsync(remaining < TimeSpan.FromMilliseconds(200) ? remaining : TimeSpan.FromMilliseconds(200));
+            }
+            return LearningActivities.FirstOrDefault(predicate);
+        }
+
+        public async Task<SpeakingGradingResponseMessage?> WaitForSpeakingGradeAsync(
+            Func<SpeakingGradingResponseMessage, bool> predicate,
+            TimeSpan timeout)
+        {
+            var deadline = DateTime.UtcNow + timeout;
+            while (DateTime.UtcNow < deadline)
+            {
+                var match = SpeakingGrades.FirstOrDefault(predicate);
+                if (match is not null) return match;
+                var remaining = deadline - DateTime.UtcNow;
+                if (remaining <= TimeSpan.Zero) break;
+                await _gradeSignal.WaitAsync(remaining < TimeSpan.FromMilliseconds(200) ? remaining : TimeSpan.FromMilliseconds(200));
+            }
+            return SpeakingGrades.FirstOrDefault(predicate);
+        }
+    }
+
+    private sealed class CaptureLearningActivityConsumer(EventRecorder recorder) : IConsumer<LearningActivityCompletedEvent>
+    {
+        public Task Consume(ConsumeContext<LearningActivityCompletedEvent> context)
+        {
+            recorder.Record(context.Message);
+            return Task.CompletedTask;
+        }
+    }
+
+    private sealed class CaptureSpeakingGradeConsumer(EventRecorder recorder) : IConsumer<SpeakingGradingResponseMessage>
+    {
+        public Task Consume(ConsumeContext<SpeakingGradingResponseMessage> context)
+        {
+            recorder.Record(context.Message);
+            return Task.CompletedTask;
+        }
+    }
+
+    private static JsonElement BuildValidPronunciationReport(int subs = 1)
+    {
+        var phones = Enumerable.Range(0, 4)
+            .Select(i => new { index = i, ipa = "t", status = "analyzed", call = i < subs ? "S" : "C" })
+            .ToArray();
+        var json = JsonSerializer.Serialize(new
+        {
+            status = "completed",
+            coverage = new { phones = 4, phones_analyzed = 4 },
+            words = new[] { new { text = "test", status = "analyzed", phones } },
+            gaps = Array.Empty<object>(),
+        });
+        using var doc = JsonDocument.Parse(json);
+        return doc.RootElement.Clone();
+    }
+
+    private static SpeakingGradeResult BuildGradeResult(double band = 7.0) => new()
+    {
+        Response = new SpeakingGradeResponseDto
+        {
+            OverallBand = band,
+            WordCount = 30,
+            FluencyAndCoherence = new CriterionScore { Band = band },
+            LexicalResource = new CriterionScore { Band = band },
+            GrammaticalRangeAndAccuracy = new CriterionScore { Band = band },
+            Pronunciation = new CriterionScore { Band = band },
+        },
+        Compact = new LlmSpeakingScoreCompact(),
+        Model = "test-model",
+        ModelProvider = "groq",
+    };
+
+    private static SpeakingEvaluation MapEvaluation(SpeakingGradeResponse req, LlmSpeakingScoreCompact _) => new()
+    {
+        Id = Guid.NewGuid(),
+        SubmissionId = req.SubmissionId,
+        OverallBand = req.OverallBand,
+        FluencyAndCoherenceBand = req.FluencyAndCoherence.Band,
+        LexicalResourceBand = req.LexicalResource.Band,
+        GrammaticalRangeAndAccuracyBand = req.GrammaticalRangeAndAccuracy.Band,
+        PronunciationBand = req.Pronunciation.Band,
+        Model = req.Model,
+        Provider = req.ModelProvider ?? "groq",
+    };
+
+    private static PronunciationAnalysis NewPronunciationRow(Guid? userId = null) => new()
+    {
+        Id = Guid.NewGuid(),
+        UserId = userId ?? Guid.NewGuid(),
+        RequestId = Guid.NewGuid(),
+        Mode = "read_aloud",
+        Accent = "us",
+        Reference = "The quick brown fox.",
+        Status = "queued",
+        AudioSha256 = new string('a', 64),
+        OriginalSha256 = new string('b', 64),
+        CreatedAt = Now,
+        Deadline = Now.AddMinutes(10),
+        ExpiresAt = Now.AddHours(24),
+    };
+
+    private static string FindReceiveEndpointProbeJson(JsonElement root, string endpointName)
+    {
+        static string? Search(JsonElement el, string name)
+        {
+            if (el.ValueKind == JsonValueKind.Object)
+            {
+                if (el.TryGetProperty("name", out var nameProp) &&
+                    nameProp.ValueKind == JsonValueKind.String &&
+                    string.Equals(nameProp.GetString(), name, StringComparison.OrdinalIgnoreCase) &&
+                    el.TryGetProperty("receiveTransport", out _))
+                {
+                    return el.GetRawText();
+                }
+
+                foreach (var prop in el.EnumerateObject())
+                {
+                    var found = Search(prop.Value, name);
+                    if (found is not null) return found;
+                }
+            }
+            else if (el.ValueKind == JsonValueKind.Array)
+            {
+                foreach (var item in el.EnumerateArray())
+                {
+                    var found = Search(item, name);
+                    if (found is not null) return found;
+                }
+            }
+            return null;
+        }
+
+        return Search(root, endpointName)
+            ?? throw new InvalidOperationException($"Receive endpoint '{endpointName}' not found in probe: {root.GetRawText()}");
+    }
+
+    // -----------------------------------------------------------------------
+    // 1. Always-on deterministic MassTransit pipeline topology test
+    // -----------------------------------------------------------------------
+
+    [Fact]
+    public async Task SpeakingBus_ScopesEntityFrameworkOutbox_ToPlacementAndErasureEndpointsOnly()
+    {
+        var services = new ServiceCollection();
+        services.AddLogging();
+        services.AddDbContext<SpeakingDbContext>(o =>
+            o.UseNpgsql("Host=127.0.0.1;Port=1;Database=topology_probe;Username=unused;Password=unused"));
+        services.AddSingleton<TimeProvider>(new FixedClock());
+        services.AddSingleton(new Mock<IPronunciationAudioStore>().Object);
+        services.AddSingleton(new Mock<IPronunciationTranscriber>().Object);
+        services.AddSingleton(new Mock<IPronunciationWorkerClient>().Object);
+        services.AddSingleton(new Mock<ISpeakingGrader>().Object);
+        services.AddSingleton(new Mock<ISpeakingObjectStorage>().Object);
+        services.AddSingleton(new Mock<IAudioDownloader>().Object);
+        services.AddSingleton(new Mock<IAiMemoryClient>().Object);
+        services.AddScoped<SpeakingAudioPipeline>();
+
+        services.AddMassTransit(cfg =>
+        {
+            SpeakingMessagingConfiguration.ConfigureSpeakingBus(cfg, o =>
+            {
+                o.DisableInboxCleanupService();
+                o.UseBusOutbox(b => b.DisableDeliveryService());
+            });
+            cfg.UsingInMemory((ctx, bus) => bus.ConfigureEndpoints(ctx));
+        });
+
+        await using var sp = services.BuildServiceProvider();
+        var bus = sp.GetRequiredService<IBusControl>();
+        await bus.StartAsync();
+        try
+        {
+            var probeJson = JsonSerializer.Serialize(bus.GetProbeResult());
+            using var doc = JsonDocument.Parse(probeJson);
+
+            var speakingGradingProbe = FindReceiveEndpointProbeJson(doc.RootElement, "SpeakingGrading");
+            var erasureProbe = FindReceiveEndpointProbeJson(doc.RootElement, "UserErasureRequested");
+            var pronunciationProbe = FindReceiveEndpointProbeJson(doc.RootElement, "pronunciation-analysis");
+            var gradingJobProbe = FindReceiveEndpointProbeJson(doc.RootElement, "SpeakingGradingJob");
+
+            // Placement Speaking & GDPR erasure MUST keep retry wrapping EF Outbox/Inbox.
+            var gradingRetryIdx = speakingGradingProbe.IndexOf("\"filterType\":\"retry\"", StringComparison.OrdinalIgnoreCase);
+            var gradingOutboxIdx = speakingGradingProbe.IndexOf("\"filterType\":\"outbox\"", StringComparison.OrdinalIgnoreCase);
+            Assert.True(gradingRetryIdx >= 0, $"SpeakingGrading missing retry filter: {speakingGradingProbe}");
+            Assert.True(gradingOutboxIdx > gradingRetryIdx,
+                $"SpeakingGrading must place retry outside EF Outbox: {speakingGradingProbe}");
+
+            var erasureRetryIdx = erasureProbe.IndexOf("\"filterType\":\"retry\"", StringComparison.OrdinalIgnoreCase);
+            var erasureOutboxIdx = erasureProbe.IndexOf("\"filterType\":\"outbox\"", StringComparison.OrdinalIgnoreCase);
+            Assert.True(erasureRetryIdx >= 0, $"UserErasureRequested missing retry filter: {erasureProbe}");
+            Assert.True(erasureOutboxIdx > erasureRetryIdx,
+                $"UserErasureRequested must place retry outside EF Outbox: {erasureProbe}");
+
+            // Long-running AI consumers MUST opt out of endpoint-wide EF Outbox while retaining retry.
+            Assert.Contains("\"filterType\":\"retry\"", pronunciationProbe, StringComparison.OrdinalIgnoreCase);
+            Assert.DoesNotContain("\"filterType\":\"outbox\"", pronunciationProbe, StringComparison.OrdinalIgnoreCase);
+
+            Assert.Contains("\"filterType\":\"retry\"", gradingJobProbe, StringComparison.OrdinalIgnoreCase);
+            Assert.DoesNotContain("\"filterType\":\"outbox\"", gradingJobProbe, StringComparison.OrdinalIgnoreCase);
+        }
+        finally
+        {
+            await bus.StopAsync();
+        }
+    }
+
+    // -----------------------------------------------------------------------
+    // 2. Always-on deterministic consumer concurrency & publish-ordering tests
+    // -----------------------------------------------------------------------
+
+    [Fact]
+    public async Task PronunciationConsumer_ExposesProcessingMidInference_HandlesConcurrentDelete_WithoutResurrectionOrEvent()
+    {
+        var dbOptions = new DbContextOptionsBuilder<SpeakingDbContext>()
+            .UseInMemoryDatabase(Guid.NewGuid().ToString())
+            .Options;
+
+        var row = NewPronunciationRow();
+        await using (var seedDb = new SpeakingDbContext(dbOptions))
+        {
+            seedDb.PronunciationAnalyses.Add(row);
+            await seedDb.SaveChangesAsync();
+        }
+
+        string? observedStatusMidInference = null;
+        var audioStore = new Mock<IPronunciationAudioStore>();
+        audioStore.Setup(s => s.Open(row.Id)).Returns(() => new MemoryStream([1, 2, 3]));
+        var transcriber = new Mock<IPronunciationTranscriber>();
+        transcriber.Setup(t => t.TranscribeAsync(It.IsAny<Stream>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new PronunciationTranscript("base.en", new string('a', 64), [new("test", 0, 1, 0.95f)]));
+
+        var worker = new Mock<IPronunciationWorkerClient>();
+        worker.SetupGet(w => w.IsConfigured).Returns(true);
+        worker.Setup(w => w.AnalyzeAsync(It.IsAny<Stream>(), It.IsAny<string>(), It.IsAny<string>(), It.IsAny<string>(),
+                It.IsAny<PronunciationTranscript>(), It.IsAny<string>(), It.IsAny<CancellationToken>()))
+            .Returns(async () =>
+            {
+                await using var concurrentDb = new SpeakingDbContext(dbOptions);
+                var current = await concurrentDb.PronunciationAnalyses.SingleAsync(a => a.Id == row.Id);
+                observedStatusMidInference = current.Status;
+
+                // Concurrent user DELETE while inference is in progress.
+                concurrentDb.PronunciationAnalyses.Remove(current);
+                await concurrentDb.SaveChangesAsync();
+
+                return BuildValidPronunciationReport();
+            });
+
+        var bus = new Mock<IPublishEndpoint>();
+        var ctx = new Mock<ConsumeContext<PronunciationRequested>>();
+        ctx.SetupGet(c => c.Message).Returns(new PronunciationRequested(row.Id));
+        ctx.SetupGet(c => c.CancellationToken).Returns(CancellationToken.None);
+
+        await using var consumerDb = new SpeakingDbContext(dbOptions);
+        var consumer = new PronunciationConsumer(
+            consumerDb, audioStore.Object, transcriber.Object, worker.Object, new FixedClock(), bus.Object,
+            NullLogger<PronunciationConsumer>.Instance);
+        await consumer.Consume(ctx.Object);
+
+        Assert.Equal("processing", observedStatusMidInference);
+        await using var verifyDb = new SpeakingDbContext(dbOptions);
+        Assert.Empty(await verifyDb.PronunciationAnalyses.ToListAsync());
+        Assert.Empty(await verifyDb.PronunciationDiagnosticSummaries.ToListAsync());
+        bus.Verify(b => b.Publish(It.IsAny<LearningActivityCompletedEvent>(), It.IsAny<CancellationToken>()), Times.Never);
+    }
+
+    [Fact]
+    public async Task PronunciationConsumer_DoesNotPublishLearningActivity_WhenFinalSaveLosesConcurrencyRace()
+    {
+        var dbOptions = new DbContextOptionsBuilder<SpeakingDbContext>()
+            .UseInMemoryDatabase(Guid.NewGuid().ToString())
+            .Options;
+
+        var row = NewPronunciationRow();
+        await using (var seedDb = new SpeakingDbContext(dbOptions))
+        {
+            seedDb.PronunciationAnalyses.Add(row);
+            await seedDb.SaveChangesAsync();
+        }
+
+        var audioStore = new Mock<IPronunciationAudioStore>();
+        audioStore.Setup(s => s.Open(row.Id)).Returns(() => new MemoryStream([1, 2, 3]));
+        var transcriber = new Mock<IPronunciationTranscriber>();
+        transcriber.Setup(t => t.TranscribeAsync(It.IsAny<Stream>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new PronunciationTranscript("base.en", new string('a', 64), [new("test", 0, 1, 0.95f)]));
+        var worker = new Mock<IPronunciationWorkerClient>();
+        worker.SetupGet(w => w.IsConfigured).Returns(true);
+        worker.Setup(w => w.AnalyzeAsync(It.IsAny<Stream>(), It.IsAny<string>(), It.IsAny<string>(), It.IsAny<string>(),
+                It.IsAny<PronunciationTranscript>(), It.IsAny<string>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(BuildValidPronunciationReport());
+
+        var bus = new Mock<IPublishEndpoint>();
+        var ctx = new Mock<ConsumeContext<PronunciationRequested>>();
+        ctx.SetupGet(c => c.Message).Returns(new PronunciationRequested(row.Id));
+        ctx.SetupGet(c => c.CancellationToken).Returns(CancellationToken.None);
+
+        await using var racingDb = new ThrowConcurrencyOnSecondSaveDbContext(dbOptions);
+        var consumer = new PronunciationConsumer(
+            racingDb, audioStore.Object, transcriber.Object, worker.Object, new FixedClock(), bus.Object,
+            NullLogger<PronunciationConsumer>.Instance);
+        await consumer.Consume(ctx.Object);
+
+        // SaveChangesAsync threw DbUpdateConcurrencyException -> event MUST NOT be published.
+        bus.Verify(b => b.Publish(It.IsAny<LearningActivityCompletedEvent>(), It.IsAny<CancellationToken>()), Times.Never);
+    }
+
+    [Fact]
+    public async Task PronunciationConsumer_NormalCompletion_PersistsSummaryBeforePublishingLearningActivity()
+    {
+        var dbOptions = new DbContextOptionsBuilder<SpeakingDbContext>()
+            .UseInMemoryDatabase(Guid.NewGuid().ToString())
+            .Options;
+
+        var row = NewPronunciationRow();
+        await using (var seedDb = new SpeakingDbContext(dbOptions))
+        {
+            seedDb.PronunciationAnalyses.Add(row);
+            await seedDb.SaveChangesAsync();
+        }
+
+        var audioStore = new Mock<IPronunciationAudioStore>();
+        audioStore.Setup(s => s.Open(row.Id)).Returns(() => new MemoryStream([1, 2, 3]));
+        var transcriber = new Mock<IPronunciationTranscriber>();
+        transcriber.Setup(t => t.TranscribeAsync(It.IsAny<Stream>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new PronunciationTranscript("base.en", new string('a', 64), [new("test", 0, 1, 0.95f)]));
+        var worker = new Mock<IPronunciationWorkerClient>();
+        worker.SetupGet(w => w.IsConfigured).Returns(true);
+        worker.Setup(w => w.AnalyzeAsync(It.IsAny<Stream>(), It.IsAny<string>(), It.IsAny<string>(), It.IsAny<string>(),
+                It.IsAny<PronunciationTranscript>(), It.IsAny<string>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(BuildValidPronunciationReport(subs: 1));
+
+        var summaryPersistedAtPublishTime = false;
+        string? statusAtPublishTime = null;
+        LearningActivityCompletedEvent? published = null;
+
+        var bus = new Mock<IPublishEndpoint>();
+        bus.Setup(b => b.Publish(It.IsAny<LearningActivityCompletedEvent>(), It.IsAny<CancellationToken>()))
+            .Callback<LearningActivityCompletedEvent, CancellationToken>((ev, _) =>
+            {
+                published = ev;
+                using var checkDb = new SpeakingDbContext(dbOptions);
+                summaryPersistedAtPublishTime = checkDb.PronunciationDiagnosticSummaries.Any(s => s.AnalysisId == row.Id);
+                statusAtPublishTime = checkDb.PronunciationAnalyses.Single(a => a.Id == row.Id).Status;
+            })
+            .Returns(Task.CompletedTask);
+
+        var ctx = new Mock<ConsumeContext<PronunciationRequested>>();
+        ctx.SetupGet(c => c.Message).Returns(new PronunciationRequested(row.Id));
+        ctx.SetupGet(c => c.CancellationToken).Returns(CancellationToken.None);
+
+        await using var consumerDb = new SpeakingDbContext(dbOptions);
+        var consumer = new PronunciationConsumer(
+            consumerDb, audioStore.Object, transcriber.Object, worker.Object, new FixedClock(), bus.Object,
+            NullLogger<PronunciationConsumer>.Instance);
+        await consumer.Consume(ctx.Object);
+
+        Assert.NotNull(published);
+        Assert.Equal(0.75, published!.Score);
+        Assert.True(summaryPersistedAtPublishTime, "PronunciationDiagnosticSummary must be committed before publishing event.");
+        Assert.Equal("completed", statusAtPublishTime);
+    }
+
+    [Fact]
+    public async Task SpeakingGradingJobConsumer_DoesNotPublishLearningActivity_WhenDeletedOrFinalSaveFails()
+    {
+        var dbOptions = new DbContextOptionsBuilder<SpeakingDbContext>()
+            .UseInMemoryDatabase(Guid.NewGuid().ToString())
+            .Options;
+
+        var userId = Guid.NewGuid();
+        var examId = Guid.NewGuid();
+        var jobId = Guid.NewGuid();
+        var audioKey = $"speaking/{userId:N}/20261207/job.wav";
+
+        await using (var seedDb = new SpeakingDbContext(dbOptions))
+        {
+            seedDb.SpeakingExams.Add(new SpeakingExam { Id = examId, Title = "Part 2", TaskText = "Describe a place." });
+            seedDb.SpeakingGradingJobs.Add(new SpeakingGradingJob
+            {
+                Id = jobId,
+                UserId = userId,
+                ExamId = examId,
+                Mode = "free_speech",
+                Accent = "us",
+                AudioObjectKey = audioKey,
+                Status = "queued",
+                CreatedAt = Now,
+                UpdatedAt = Now,
+            });
+            await seedDb.SaveChangesAsync();
+        }
+
+        var storage = new Mock<ISpeakingObjectStorage>();
+        storage.Setup(s => s.OpenAsync(audioKey, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(() => new MemoryStream([1, 2, 3, 4]));
+
+        var audioStore = new Mock<IPronunciationAudioStore>();
+        audioStore.Setup(s => s.SaveAsync(It.IsAny<Guid>(), It.IsAny<IFormFile>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new StoredPronunciationAudio("orig", "norm"));
+        audioStore.Setup(s => s.Open(It.IsAny<Guid>())).Returns(() => new MemoryStream([1, 2, 3, 4]));
+
+        var transcriber = new Mock<IPronunciationTranscriber>();
+        transcriber.Setup(t => t.TranscribeAsync(It.IsAny<Stream>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new PronunciationTranscript("base.en", new string('a', 64), [new("test", 0, 1, 0.95f)]));
+
+        var worker = new Mock<IPronunciationWorkerClient>();
+        worker.SetupGet(w => w.IsConfigured).Returns(true);
+        worker.Setup(w => w.AnalyzeAsync(It.IsAny<Stream>(), It.IsAny<string>(), It.IsAny<string>(), It.IsAny<string>(),
+                It.IsAny<PronunciationTranscript>(), It.IsAny<string>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(BuildValidPronunciationReport());
+
+        var grader = new Mock<ISpeakingGrader>();
+        grader.Setup(g => g.GradeAsync(It.IsAny<ContentSubmission>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(BuildGradeResult(7.0));
+        grader.Setup(g => g.MapToEvaluation(It.IsAny<SpeakingGradeResponse>(), It.IsAny<LlmSpeakingScoreCompact>()))
+            .Returns(MapEvaluation);
+
+        var bus = new Mock<IPublishEndpoint>();
+        var ctx = new Mock<ConsumeContext<SpeakingGradingJobRequested>>();
+        ctx.SetupGet(c => c.Message).Returns(new SpeakingGradingJobRequested(jobId));
+        ctx.SetupGet(c => c.CancellationToken).Returns(CancellationToken.None);
+
+        await using var failingDb = new ThrowDbErrorOnSecondSaveDbContext(dbOptions);
+        var pipeline = new SpeakingAudioPipeline(
+            failingDb, audioStore.Object, transcriber.Object, worker.Object, grader.Object,
+            new FixedClock(), NullLogger<SpeakingAudioPipeline>.Instance);
+        var consumer = new SpeakingGradingJobConsumer(
+            failingDb, storage.Object, pipeline, grader.Object, bus.Object, new FixedClock(),
+            NullLogger<SpeakingGradingJobConsumer>.Instance);
+
+        await consumer.Consume(ctx.Object);
+
+        // Final DB commit failed -> LearningActivityCompletedEvent MUST NOT be published!
+        bus.Verify(b => b.Publish(It.IsAny<LearningActivityCompletedEvent>(), It.IsAny<CancellationToken>()), Times.Never);
+    }
+
+    // -----------------------------------------------------------------------
+    // 3. Real disposable PostgreSQL 16 end-to-end integration tests
+    // -----------------------------------------------------------------------
+
+    private static string RequireDisposablePostgresConnectionString() =>
+        Environment.GetEnvironmentVariable("LANGFENS_SPEAKING_TEST_POSTGRES")
+        ?? throw new InvalidOperationException("Set LANGFENS_SPEAKING_TEST_POSTGRES to a disposable PostgreSQL 16 connection string.");
+
+    private static SpeakingDbContext CreatePostgresDb(string cs) =>
+        new(new DbContextOptionsBuilder<SpeakingDbContext>()
+            .UseNpgsql(cs, o => o.ExecutionStrategy(d => new NonRetryingExecutionStrategy(d)))
+            .Options);
+
+    private static async Task<IHost> StartPostgresSpeakingHostAsync(
+        string cs,
+        EventRecorder recorder,
+        IPronunciationAudioStore audioStore,
+        IPronunciationTranscriber transcriber,
+        IPronunciationWorkerClient worker,
+        ISpeakingGrader grader,
+        ISpeakingObjectStorage objectStorage,
+        IAudioDownloader audioDownloader,
+        IAiMemoryClient aiMemory)
+    {
+        var builder = Host.CreateApplicationBuilder();
+        builder.Services.AddDbContext<SpeakingDbContext>(opts =>
+            opts.UseNpgsql(cs, npgsqlOpts =>
+                npgsqlOpts.ExecutionStrategy(deps => new NonRetryingExecutionStrategy(deps))));
+        builder.Services.AddSingleton<TimeProvider>(new FixedClock());
+        builder.Services.AddSingleton(recorder);
+        builder.Services.AddSingleton(audioStore);
+        builder.Services.AddSingleton(transcriber);
+        builder.Services.AddSingleton(worker);
+        builder.Services.AddSingleton(grader);
+        builder.Services.AddSingleton(objectStorage);
+        builder.Services.AddSingleton(audioDownloader);
+        builder.Services.AddSingleton(aiMemory);
+        builder.Services.AddScoped<PronunciationService>();
+        builder.Services.AddScoped<SpeakingAudioPipeline>();
+
+        builder.Services.AddMassTransit(cfg =>
+        {
+            SpeakingMessagingConfiguration.ConfigureSpeakingBus(cfg, o =>
+            {
+                o.QueryDelay = TimeSpan.FromMilliseconds(150);
+            });
+            cfg.AddConsumer<CaptureLearningActivityConsumer>();
+            cfg.AddConsumer<CaptureSpeakingGradeConsumer>();
+            cfg.UsingInMemory((ctx, bus) => bus.ConfigureEndpoints(ctx));
+        });
+        builder.Services.Configure<MassTransitHostOptions>(o => o.WaitUntilStarted = true);
+
+        var host = builder.Build();
+        await using (var scope = host.Services.CreateAsyncScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<SpeakingDbContext>();
+            await db.Database.MigrateAsync();
+        }
+        await host.StartAsync();
+        return host;
+    }
+
+    [DisposablePostgresFact]
+    public async Task Postgres_PronunciationConsumer_ProcessingVisibleMidInference_ConcurrentDeleteUnblocked_NoResurrectionOrEvent()
+    {
+        var cs = RequireDisposablePostgresConnectionString();
+        var recorder = new EventRecorder();
+        var row = NewPronunciationRow();
+
+        var workerEntered = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var releaseWorker = new TaskCompletionSource<JsonElement>(TaskCreationOptions.RunContinuationsAsynchronously);
+
+        var audioStore = new Mock<IPronunciationAudioStore>();
+        audioStore.Setup(s => s.Open(row.Id)).Returns(() => new MemoryStream([1, 2, 3]));
+        var transcriber = new Mock<IPronunciationTranscriber>();
+        transcriber.Setup(t => t.TranscribeAsync(It.IsAny<Stream>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new PronunciationTranscript("base.en", new string('a', 64), [new("test", 0, 1, 0.95f)]));
+        var worker = new Mock<IPronunciationWorkerClient>();
+        worker.SetupGet(w => w.IsConfigured).Returns(true);
+        worker.Setup(w => w.AnalyzeAsync(It.IsAny<Stream>(), It.IsAny<string>(), It.IsAny<string>(), It.IsAny<string>(),
+                It.IsAny<PronunciationTranscript>(), It.IsAny<string>(), It.IsAny<CancellationToken>()))
+            .Returns(async () =>
+            {
+                workerEntered.TrySetResult();
+                return await releaseWorker.Task;
+            });
+
+        using var host = await StartPostgresSpeakingHostAsync(
+            cs, recorder, audioStore.Object, transcriber.Object, worker.Object,
+            new Mock<ISpeakingGrader>().Object, new Mock<ISpeakingObjectStorage>().Object,
+            new Mock<IAudioDownloader>().Object, new Mock<IAiMemoryClient>().Object);
+        try
+        {
+            await using (var seedDb = CreatePostgresDb(cs))
+            {
+                seedDb.PronunciationAnalyses.Add(row);
+                await seedDb.SaveChangesAsync();
+            }
+
+            await host.Services.GetRequiredService<IBus>().Publish(new PronunciationRequested(row.Id));
+            await workerEntered.Task.WaitAsync(TimeSpan.FromSeconds(10));
+
+            // 1. Separate PostgreSQL connection MUST immediately observe "processing" while mid-inference.
+            await using (var observerDb = CreatePostgresDb(cs))
+            {
+                var status = await observerDb.PronunciationAnalyses
+                    .AsNoTracking()
+                    .Where(a => a.Id == row.Id)
+                    .Select(a => a.Status)
+                    .SingleAsync();
+                Assert.Equal("processing", status);
+            }
+
+            // 2. Concurrent DELETE on a separate connection MUST succeed immediately without blocking on a row lock.
+            using (var deleteTimeout = new CancellationTokenSource(TimeSpan.FromSeconds(3)))
+            await using (var deleteScope = host.Services.CreateAsyncScope())
+            {
+                var svc = deleteScope.ServiceProvider.GetRequiredService<PronunciationService>();
+                var deleteResult = await svc.DeleteAsync(row.UserId, row.Id, deleteTimeout.Token);
+                var statusCode = Assert.IsAssignableFrom<IStatusCodeHttpResult>(deleteResult).StatusCode;
+                Assert.Equal(204, statusCode);
+            }
+
+            // 3. Release worker with a valid "completed" report; ReloadAsync MUST detect deletion.
+            releaseWorker.SetResult(BuildValidPronunciationReport(subs: 1));
+            await Task.Delay(600);
+
+            await using (var verifyDb = CreatePostgresDb(cs))
+            {
+                Assert.Null(await verifyDb.PronunciationAnalyses.AsNoTracking().SingleOrDefaultAsync(a => a.Id == row.Id));
+                Assert.Null(await verifyDb.PronunciationDiagnosticSummaries.AsNoTracking().SingleOrDefaultAsync(s => s.AnalysisId == row.Id));
+            }
+            Assert.DoesNotContain(recorder.LearningActivities, e => e.SourceId == row.Id);
+        }
+        finally
+        {
+            releaseWorker.TrySetCanceled();
+            await host.StopAsync();
+        }
+    }
+
+    [DisposablePostgresFact]
+    public async Task Postgres_PronunciationConsumer_ConcurrentCancelOrExpiry_DetectedByReloadAsync_NoEventOrOverwrite()
+    {
+        var cs = RequireDisposablePostgresConnectionString();
+        var recorder = new EventRecorder();
+        var row = NewPronunciationRow();
+
+        var workerEntered = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var releaseWorker = new TaskCompletionSource<JsonElement>(TaskCreationOptions.RunContinuationsAsynchronously);
+
+        var audioStore = new Mock<IPronunciationAudioStore>();
+        audioStore.Setup(s => s.Open(row.Id)).Returns(() => new MemoryStream([1, 2, 3]));
+        var transcriber = new Mock<IPronunciationTranscriber>();
+        transcriber.Setup(t => t.TranscribeAsync(It.IsAny<Stream>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new PronunciationTranscript("base.en", new string('a', 64), [new("test", 0, 1, 0.95f)]));
+        var worker = new Mock<IPronunciationWorkerClient>();
+        worker.SetupGet(w => w.IsConfigured).Returns(true);
+        worker.Setup(w => w.AnalyzeAsync(It.IsAny<Stream>(), It.IsAny<string>(), It.IsAny<string>(), It.IsAny<string>(),
+                It.IsAny<PronunciationTranscript>(), It.IsAny<string>(), It.IsAny<CancellationToken>()))
+            .Returns(async () =>
+            {
+                workerEntered.TrySetResult();
+                return await releaseWorker.Task;
+            });
+
+        using var host = await StartPostgresSpeakingHostAsync(
+            cs, recorder, audioStore.Object, transcriber.Object, worker.Object,
+            new Mock<ISpeakingGrader>().Object, new Mock<ISpeakingObjectStorage>().Object,
+            new Mock<IAudioDownloader>().Object, new Mock<IAiMemoryClient>().Object);
+        try
+        {
+            await using (var seedDb = CreatePostgresDb(cs))
+            {
+                seedDb.PronunciationAnalyses.Add(row);
+                await seedDb.SaveChangesAsync();
+            }
+
+            await host.Services.GetRequiredService<IBus>().Publish(new PronunciationRequested(row.Id));
+            await workerEntered.Task.WaitAsync(TimeSpan.FromSeconds(10));
+
+            // Concurrent expiry/cancellation update on a separate PG connection MUST NOT block.
+            using (var cancelTimeout = new CancellationTokenSource(TimeSpan.FromSeconds(3)))
+            await using (var cancelDb = CreatePostgresDb(cs))
+            {
+                var updated = await cancelDb.PronunciationAnalyses
+                    .Where(a => a.Id == row.Id && a.Status == "processing")
+                    .ExecuteUpdateAsync(setters => setters
+                        .SetProperty(a => a.Status, "failed")
+                        .SetProperty(a => a.Error, "Cancelled by user.")
+                        .SetProperty(a => a.Version, Guid.NewGuid()), cancelTimeout.Token);
+                Assert.Equal(1, updated);
+            }
+
+            releaseWorker.SetResult(BuildValidPronunciationReport(subs: 0));
+            await Task.Delay(600);
+
+            await using (var verifyDb = CreatePostgresDb(cs))
+            {
+                var persisted = await verifyDb.PronunciationAnalyses.AsNoTracking().SingleAsync(a => a.Id == row.Id);
+                Assert.Equal("failed", persisted.Status);
+                Assert.Equal("Cancelled by user.", persisted.Error);
+                Assert.Null(await verifyDb.PronunciationDiagnosticSummaries.AsNoTracking().SingleOrDefaultAsync(s => s.AnalysisId == row.Id));
+            }
+            Assert.DoesNotContain(recorder.LearningActivities, e => e.SourceId == row.Id);
+        }
+        finally
+        {
+            releaseWorker.TrySetCanceled();
+            await host.StopAsync();
+        }
+    }
+
+    [DisposablePostgresFact]
+    public async Task Postgres_PronunciationConsumer_NormalCompletion_PersistsSummaryAndDeliversEventViaBusOutbox()
+    {
+        var cs = RequireDisposablePostgresConnectionString();
+        var recorder = new EventRecorder();
+        var row = NewPronunciationRow();
+        var msgId = Guid.NewGuid();
+
+        var workerEntered = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var releaseWorker = new TaskCompletionSource<JsonElement>(TaskCreationOptions.RunContinuationsAsynchronously);
+
+        var audioStore = new Mock<IPronunciationAudioStore>();
+        audioStore.Setup(s => s.Open(row.Id)).Returns(() => new MemoryStream([1, 2, 3]));
+        var transcriber = new Mock<IPronunciationTranscriber>();
+        transcriber.Setup(t => t.TranscribeAsync(It.IsAny<Stream>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new PronunciationTranscript("base.en", new string('a', 64), [new("test", 0, 1, 0.95f)]));
+        var worker = new Mock<IPronunciationWorkerClient>();
+        worker.SetupGet(w => w.IsConfigured).Returns(true);
+        worker.Setup(w => w.AnalyzeAsync(It.IsAny<Stream>(), It.IsAny<string>(), It.IsAny<string>(), It.IsAny<string>(),
+                It.IsAny<PronunciationTranscript>(), It.IsAny<string>(), It.IsAny<CancellationToken>()))
+            .Returns(async () =>
+            {
+                workerEntered.TrySetResult();
+                return await releaseWorker.Task;
+            });
+
+        using var host = await StartPostgresSpeakingHostAsync(
+            cs, recorder, audioStore.Object, transcriber.Object, worker.Object,
+            new Mock<ISpeakingGrader>().Object, new Mock<ISpeakingObjectStorage>().Object,
+            new Mock<IAudioDownloader>().Object, new Mock<IAiMemoryClient>().Object);
+        try
+        {
+            await using (var seedDb = CreatePostgresDb(cs))
+            {
+                seedDb.PronunciationAnalyses.Add(row);
+                await seedDb.SaveChangesAsync();
+            }
+
+            await host.Services.GetRequiredService<IBus>()
+                .Publish(new PronunciationRequested(row.Id), ctx => ctx.MessageId = msgId);
+            await workerEntered.Task.WaitAsync(TimeSpan.FromSeconds(10));
+
+            await using (var observerDb = CreatePostgresDb(cs))
+            {
+                var status = await observerDb.PronunciationAnalyses.AsNoTracking()
+                    .Where(a => a.Id == row.Id).Select(a => a.Status).SingleAsync();
+                Assert.Equal("processing", status);
+            }
+
+            releaseWorker.SetResult(BuildValidPronunciationReport(subs: 1)); // WER = 0.25 -> score = 0.75
+
+            // LearningActivityCompletedEvent MUST actually be delivered by BusOutboxDeliveryService!
+            var delivered = await recorder.WaitForLearningActivityAsync(
+                e => e.SourceId == row.Id, TimeSpan.FromSeconds(10));
+            Assert.NotNull(delivered);
+            Assert.Equal(row.UserId, delivered!.UserId);
+            Assert.Equal("PRONUNCIATION", delivered.Skill);
+            Assert.Equal("READ_ALOUD", delivered.ActivityType);
+            Assert.Equal(0.75, delivered.Score);
+
+            await using (var verifyDb = CreatePostgresDb(cs))
+            {
+                var persisted = await verifyDb.PronunciationAnalyses.AsNoTracking().SingleAsync(a => a.Id == row.Id);
+                Assert.Equal("completed", persisted.Status);
+
+                var summary = await verifyDb.PronunciationDiagnosticSummaries.AsNoTracking()
+                    .SingleOrDefaultAsync(s => s.AnalysisId == row.Id);
+                Assert.NotNull(summary);
+                Assert.Equal(0.25, summary!.WeightedErrorRate);
+            }
+
+            // Confirm PronunciationConsumer did NOT create an InboxState row (endpoint Outbox opted out).
+            await using var conn = new NpgsqlConnection(cs);
+            await conn.OpenAsync();
+            await using var cmd = new NpgsqlCommand("SELECT COUNT(*) FROM \"InboxState\" WHERE \"MessageId\" = @mid", conn);
+            cmd.Parameters.AddWithValue("mid", msgId);
+            Assert.Equal(0L, (long)(await cmd.ExecuteScalarAsync())!);
+        }
+        finally
+        {
+            releaseWorker.TrySetCanceled();
+            await host.StopAsync();
+        }
+    }
+
+    [DisposablePostgresFact]
+    public async Task Postgres_SpeakingGradingJobConsumer_ProcessingVisible_DeleteUnblocked_AndNormalCompletionDeliversEvent()
+    {
+        var cs = RequireDisposablePostgresConnectionString();
+        var recorder = new EventRecorder();
+        var userId = Guid.NewGuid();
+        var examId = Guid.NewGuid();
+        var deletedJobId = Guid.NewGuid();
+        var normalJobId = Guid.NewGuid();
+        var deletedAudioKey = $"speaking/{userId:N}/20261207/del-job.wav";
+        var normalAudioKey = $"speaking/{userId:N}/20261207/ok-job.wav";
+
+        var deletedWorkerEntered = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var releaseDeletedWorker = new TaskCompletionSource<JsonElement>(TaskCreationOptions.RunContinuationsAsynchronously);
+        var analyzeCalls = 0;
+
+        var storage = new Mock<ISpeakingObjectStorage>();
+        storage.Setup(s => s.OpenAsync(It.IsAny<string>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(() => new MemoryStream([1, 2, 3, 4]));
+
+        var audioStore = new Mock<IPronunciationAudioStore>();
+        audioStore.Setup(s => s.SaveAsync(It.IsAny<Guid>(), It.IsAny<IFormFile>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new StoredPronunciationAudio("orig", "norm"));
+        audioStore.Setup(s => s.Open(It.IsAny<Guid>())).Returns(() => new MemoryStream([1, 2, 3, 4]));
+
+        var transcriber = new Mock<IPronunciationTranscriber>();
+        transcriber.Setup(t => t.TranscribeAsync(It.IsAny<Stream>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new PronunciationTranscript("base.en", new string('a', 64), [new("hello world", 0, 1.5, 0.95f)]));
+
+        var worker = new Mock<IPronunciationWorkerClient>();
+        worker.SetupGet(w => w.IsConfigured).Returns(true);
+        worker.Setup(w => w.AnalyzeAsync(It.IsAny<Stream>(), It.IsAny<string>(), It.IsAny<string>(), It.IsAny<string>(),
+                It.IsAny<PronunciationTranscript>(), It.IsAny<string>(), It.IsAny<CancellationToken>()))
+            .Returns(async () =>
+            {
+                var call = Interlocked.Increment(ref analyzeCalls);
+                if (call == 1)
+                {
+                    deletedWorkerEntered.TrySetResult();
+                    return await releaseDeletedWorker.Task;
+                }
+                return BuildValidPronunciationReport(subs: 0);
+            });
+
+        var grader = new Mock<ISpeakingGrader>();
+        grader.Setup(g => g.GradeAsync(It.IsAny<ContentSubmission>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(BuildGradeResult(7.5));
+        grader.Setup(g => g.MapToEvaluation(It.IsAny<SpeakingGradeResponse>(), It.IsAny<LlmSpeakingScoreCompact>()))
+            .Returns(MapEvaluation);
+
+        using var host = await StartPostgresSpeakingHostAsync(
+            cs, recorder, audioStore.Object, transcriber.Object, worker.Object,
+            grader.Object, storage.Object, new Mock<IAudioDownloader>().Object, new Mock<IAiMemoryClient>().Object);
+        try
+        {
+            await using (var seedDb = CreatePostgresDb(cs))
+            {
+                seedDb.SpeakingExams.Add(new SpeakingExam { Id = examId, Title = "Cue Card", TaskText = "Describe a book." });
+                seedDb.SpeakingGradingJobs.AddRange(
+                    new SpeakingGradingJob
+                    {
+                        Id = deletedJobId, UserId = userId, ExamId = examId, Mode = "free_speech", Accent = "us",
+                        AudioObjectKey = deletedAudioKey, Status = "queued", CreatedAt = Now, UpdatedAt = Now
+                    },
+                    new SpeakingGradingJob
+                    {
+                        Id = normalJobId, UserId = userId, ExamId = examId, Mode = "free_speech", Accent = "us",
+                        AudioObjectKey = normalAudioKey, Status = "queued", CreatedAt = Now, UpdatedAt = Now
+                    });
+                await seedDb.SaveChangesAsync();
+            }
+
+            // Part A: Mid-inference "processing" visibility + non-blocking concurrent DELETE -> no submission/event.
+            await host.Services.GetRequiredService<IBus>().Publish(new SpeakingGradingJobRequested(deletedJobId));
+            await deletedWorkerEntered.Task.WaitAsync(TimeSpan.FromSeconds(10));
+
+            await using (var observerDb = CreatePostgresDb(cs))
+            {
+                var status = await observerDb.SpeakingGradingJobs.AsNoTracking()
+                    .Where(j => j.Id == deletedJobId).Select(j => j.Status).SingleAsync();
+                Assert.Equal("processing", status);
+            }
+
+            using (var deleteTimeout = new CancellationTokenSource(TimeSpan.FromSeconds(3)))
+            await using (var deleteDb = CreatePostgresDb(cs))
+            {
+                var removed = await deleteDb.SpeakingGradingJobs
+                    .Where(j => j.Id == deletedJobId)
+                    .ExecuteDeleteAsync(deleteTimeout.Token);
+                Assert.Equal(1, removed);
+            }
+
+            releaseDeletedWorker.SetResult(BuildValidPronunciationReport(subs: 0));
+            await Task.Delay(500);
+
+            await using (var verifyDelDb = CreatePostgresDb(cs))
+            {
+                Assert.Null(await verifyDelDb.SpeakingGradingJobs.AsNoTracking().SingleOrDefaultAsync(j => j.Id == deletedJobId));
+                Assert.Empty(await verifyDelDb.SpeakingSubmissions.AsNoTracking().Where(s => s.UserId == userId).ToListAsync());
+            }
+            Assert.DoesNotContain(recorder.LearningActivities, e => e.UserId == userId);
+
+            // Part B: Normal completion -> persists SpeakingSubmission + SpeakingEvaluation + delivers LearningActivityCompletedEvent.
+            await host.Services.GetRequiredService<IBus>().Publish(new SpeakingGradingJobRequested(normalJobId));
+            var delivered = await recorder.WaitForLearningActivityAsync(
+                e => e.UserId == userId && e.ActivityType == "SPEAKING_EXAM_SUBMISSION",
+                TimeSpan.FromSeconds(10));
+            Assert.NotNull(delivered);
+            Assert.Equal(7.5, delivered!.Score);
+            Assert.NotEqual(Guid.Empty, delivered.SourceId);
+
+            await using (var verifyOkDb = CreatePostgresDb(cs))
+            {
+                var job = await verifyOkDb.SpeakingGradingJobs.AsNoTracking().SingleAsync(j => j.Id == normalJobId);
+                Assert.Equal("completed", job.Status);
+                Assert.Equal(delivered.SourceId, job.SubmissionId);
+
+                var sub = await verifyOkDb.SpeakingSubmissions.AsNoTracking()
+                    .Include(s => s.SpeakingEvaluations)
+                    .SingleAsync(s => s.Id == delivered.SourceId);
+                Assert.Single(sub.SpeakingEvaluations);
+                Assert.Equal(7.5, sub.SpeakingEvaluations.Single().OverallBand);
+            }
+
+            // Duplicate delivery of the already-completed job must not re-run inference.
+            var callsBeforeDup = Volatile.Read(ref analyzeCalls);
+            await host.Services.GetRequiredService<IBus>().Publish(new SpeakingGradingJobRequested(normalJobId));
+            await Task.Delay(300);
+            Assert.Equal(callsBeforeDup, Volatile.Read(ref analyzeCalls));
+        }
+        finally
+        {
+            releaseDeletedWorker.TrySetCanceled();
+            await host.StopAsync();
+        }
+    }
+
+    [DisposablePostgresFact]
+    public async Task Postgres_SpeakingGradingConsumer_And_UserErasureConsumer_RetainInboxStateDeduplicationAndRetryOutsideOutbox()
+    {
+        var cs = RequireDisposablePostgresConnectionString();
+        var recorder = new EventRecorder();
+
+        var ownerId = Guid.NewGuid();
+        var ownedKey = $"speaking/{ownerId:N}/20261207/placement.wav";
+        var placementGradingCalls = 0;
+
+        var audioStore = new Mock<IPronunciationAudioStore>();
+        audioStore.Setup(s => s.SaveAsync(It.IsAny<Guid>(), It.IsAny<IFormFile>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new StoredPronunciationAudio("orig", "norm"));
+        audioStore.Setup(s => s.Open(It.IsAny<Guid>())).Returns(() => new MemoryStream([1, 2, 3, 4]));
+
+        var transcriber = new Mock<IPronunciationTranscriber>();
+        transcriber.Setup(t => t.TranscribeAsync(It.IsAny<Stream>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new PronunciationTranscript("base.en", new string('a', 64), [new("hello world", 0, 1.5, 0.95f)]));
+
+        var worker = new Mock<IPronunciationWorkerClient>();
+        worker.SetupGet(w => w.IsConfigured).Returns(true);
+        worker.Setup(w => w.AnalyzeAsync(It.IsAny<Stream>(), It.IsAny<string>(), It.IsAny<string>(), It.IsAny<string>(),
+                It.IsAny<PronunciationTranscript>(), It.IsAny<string>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(BuildValidPronunciationReport(subs: 0));
+
+        var grader = new Mock<ISpeakingGrader>();
+        grader.Setup(g => g.GradeAsync(It.IsAny<ContentSubmission>(), It.IsAny<CancellationToken>()))
+            .Callback(() => Interlocked.Increment(ref placementGradingCalls))
+            .ReturnsAsync(BuildGradeResult(6.5));
+
+        var downloader = new Mock<IAudioDownloader>();
+        downloader.Setup(d => d.GetAudioStreamAsync(ownedKey, It.IsAny<CancellationToken>(), It.IsAny<string>()))
+            .ReturnsAsync(() =>
+            {
+                var ms = new MemoryStream([1, 2, 3, 4]);
+                return (new FormFile(ms, 0, ms.Length, "file", "placement.wav"), ms);
+            });
+
+        var erasureUserId = Guid.NewGuid();
+        var erasureAttempts = 0;
+        var aiMemory = new Mock<IAiMemoryClient>();
+        aiMemory.Setup(m => m.DeleteAllUserMemoryAsync(erasureUserId, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(true);
+        // Attempt 1 fails transiently to prove retry wraps EF Outbox (rolls back InboxState cleanly); attempt 2 succeeds!
+        aiMemory.Setup(m => m.WipeAssistantL1L2MemoryAsync(erasureUserId, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(() => Interlocked.Increment(ref erasureAttempts) >= 2);
+
+        using var host = await StartPostgresSpeakingHostAsync(
+            cs, recorder, audioStore.Object, transcriber.Object, worker.Object,
+            grader.Object, new Mock<ISpeakingObjectStorage>().Object, downloader.Object, aiMemory.Object);
+        try
+        {
+            var bus = host.Services.GetRequiredService<IBus>();
+
+            // 1. Placement Speaking: delivery + duplicate MessageId deduplicated by InboxState.
+            var placementMsgId = Guid.NewGuid();
+            var attemptId = Guid.NewGuid();
+            var placementReq = new SpeakingGradingRequestMessage(
+                attemptId, ownerId, Guid.NewGuid(), "SPEAKING",
+                "Describe your hometown.", ownedKey, "wav", 15, 1024, ownedKey);
+
+            await bus.Publish(placementReq, ctx => ctx.MessageId = placementMsgId);
+            var gradeMsg = await recorder.WaitForSpeakingGradeAsync(
+                g => g.AttemptId == attemptId, TimeSpan.FromSeconds(10));
+            Assert.NotNull(gradeMsg);
+            Assert.Equal(6.5, gradeMsg!.OverallBand);
+
+            var placementActivity = await recorder.WaitForLearningActivityAsync(
+                e => e.UserId == ownerId && e.ActivityType == "PLACEMENT_SPEAKING",
+                TimeSpan.FromSeconds(10));
+            Assert.NotNull(placementActivity);
+
+            // Re-deliver with the EXACT SAME MessageId -> InboxState MUST deduplicate it.
+            await bus.Publish(placementReq, ctx => ctx.MessageId = placementMsgId);
+            await Task.Delay(500);
+            Assert.Equal(1, Volatile.Read(ref placementGradingCalls));
+
+            await using (var conn = new NpgsqlConnection(cs))
+            {
+                await conn.OpenAsync();
+                await using var cmd = new NpgsqlCommand(
+                    "SELECT \"ReceiveCount\", \"Consumed\" IS NOT NULL FROM \"InboxState\" WHERE \"MessageId\" = @mid", conn);
+                cmd.Parameters.AddWithValue("mid", placementMsgId);
+                await using var reader = await cmd.ExecuteReaderAsync();
+                Assert.True(await reader.ReadAsync(), "SpeakingGradingConsumer must persist InboxState.");
+                Assert.True(reader.GetInt32(0) >= 2, $"Expected ReceiveCount >= 2 after duplicate delivery, got {reader.GetInt32(0)}");
+                Assert.True(reader.GetBoolean(1), "Expected InboxState.Consumed to be set.");
+            }
+
+            // 2. GDPR Erasure: retry succeeds on attempt 2, wipes DB rows, commits InboxState, and deduplicates duplicate MessageId.
+            await using (var seedDb = CreatePostgresDb(cs))
+            {
+                seedDb.LearnerMemoryFacts.Add(new LearnerMemoryFact
+                {
+                    Id = Guid.NewGuid(),
+                    UserId = erasureUserId,
+                    Skill = "speaking",
+                    Topic = "fluency",
+                    FactType = "weakness",
+                    CanonicalKey = $"speaking:fluency:{erasureUserId:N}",
+                    Summary = "Pause frequency",
+                    Status = "RECURRING",
+                    CreatedAt = Now,
+                    UpdatedAt = Now,
+                    LastSeenAt = Now,
+                });
+                await seedDb.SaveChangesAsync();
+            }
+
+            var erasureMsgId = Guid.NewGuid();
+            var erasureEvent = new UserErasureRequestedEvent(Guid.NewGuid(), erasureUserId, Now.UtcDateTime);
+            await bus.Publish(erasureEvent, ctx => ctx.MessageId = erasureMsgId);
+
+            // Wait for retry attempt 2 to succeed and delete the DB row.
+            var deadline = DateTime.UtcNow.AddSeconds(15);
+            var wiped = false;
+            while (DateTime.UtcNow < deadline)
+            {
+                await using var checkDb = CreatePostgresDb(cs);
+                if (!await checkDb.LearnerMemoryFacts.AsNoTracking().AnyAsync(f => f.UserId == erasureUserId))
+                {
+                    wiped = true;
+                    break;
+                }
+                await Task.Delay(150);
+            }
+            Assert.True(wiped, "UserErasureRequestedConsumer retry should wipe user rows on attempt 2.");
+            Assert.Equal(2, Volatile.Read(ref erasureAttempts));
+
+            // Re-deliver with the EXACT SAME MessageId -> InboxState MUST deduplicate it.
+            await bus.Publish(erasureEvent, ctx => ctx.MessageId = erasureMsgId);
+            await Task.Delay(500);
+            Assert.Equal(2, Volatile.Read(ref erasureAttempts));
+
+            await using (var conn = new NpgsqlConnection(cs))
+            {
+                await conn.OpenAsync();
+                await using var cmd = new NpgsqlCommand(
+                    "SELECT \"ReceiveCount\", \"Consumed\" IS NOT NULL FROM \"InboxState\" WHERE \"MessageId\" = @mid", conn);
+                cmd.Parameters.AddWithValue("mid", erasureMsgId);
+                await using var reader = await cmd.ExecuteReaderAsync();
+                Assert.True(await reader.ReadAsync(), "UserErasureRequestedConsumer must persist InboxState.");
+                Assert.True(reader.GetInt32(0) >= 2, $"Expected ReceiveCount >= 2 after duplicate delivery, got {reader.GetInt32(0)}");
+                Assert.True(reader.GetBoolean(1), "Expected InboxState.Consumed to be set.");
+            }
+        }
+        finally
+        {
+            await host.StopAsync();
+        }
+    }
+}

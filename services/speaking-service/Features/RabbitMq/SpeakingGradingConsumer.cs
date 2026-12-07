@@ -6,6 +6,7 @@ using Shared.PublicContracts.Events;
 using speaking_service.Features.Helper;
 using speaking_service.Features.Pronunciation;
 using speaking_service.Features.Storage;
+using speaking_service.Infrastructure.Persistence;
 
 namespace speaking_service.Features.RabbitMq;
 
@@ -157,5 +158,17 @@ public class SpeakingGradingConsumer(
         }
 
         return null;
+    }
+}
+
+public sealed class SpeakingGradingConsumerDefinition : ConsumerDefinition<SpeakingGradingConsumer>
+{
+    protected override void ConfigureConsumer(
+        IReceiveEndpointConfigurator endpointConfigurator,
+        IConsumerConfigurator<SpeakingGradingConsumer> consumerConfigurator,
+        IRegistrationContext context)
+    {
+        SpeakingMessagingConfiguration.ConfigureRetry(endpointConfigurator);
+        endpointConfigurator.UseEntityFrameworkOutbox<SpeakingDbContext>(context);
     }
 }
