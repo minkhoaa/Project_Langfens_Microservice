@@ -12,6 +12,7 @@ namespace Shared.ExamDto.Contracts.Speaking
         public double? DurationSec { get; init; }
         public long? Bytes { get; init; }
         public string? PublicId { get; init; }
+        public string? StorageObjectKey { get; init; }
     }
 
 }

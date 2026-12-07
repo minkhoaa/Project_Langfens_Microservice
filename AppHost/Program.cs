@@ -28,11 +28,13 @@ var qdrant = builder.AddContainer("qdrant", "qdrant/qdrant", "latest")
 
 var minioUser = builder.AddParameter("minio-root-user", "langfensminio");
 var minioPass = builder.AddParameter("minio-root-password", "langfensminiosecret", secret: true);
+var minioKmsKey = builder.AddParameter("minio-kms-secret-key", "langfens-audio-key:bGFuZ2ZlbnMtZGV2LWttcy1rZXktMzItYnl0ZXMtb2s=", secret: true);
 var minio = builder.AddContainer("minio", "bitnamilegacy/minio", "latest")
     .WithHttpEndpoint(targetPort: 9000, name: "http")
     .WithContainerRuntimeArgs("--user", "0")
     .WithEnvironment("MINIO_ROOT_USER", minioUser)
     .WithEnvironment("MINIO_ROOT_PASSWORD", minioPass)
+    .WithEnvironment("MINIO_KMS_SECRET_KEY", minioKmsKey)
     .WithEnvironment("MINIO_API_PORT_NUMBER", "9000")
     .WithEnvironment("MINIO_CONSOLE_PORT_NUMBER", "9001")
     .WithVolume("minio-data", "/bitnami/minio/data")

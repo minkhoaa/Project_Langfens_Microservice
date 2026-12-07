@@ -122,6 +122,39 @@ public sealed class WaveARegressionTests
     }
 
     [Fact]
+    public async Task SpeakingObjectStorage_DeleteAsync_ThrowsOnS3Error_AndTreats404AsIdempotent()
+    {
+        var tempDir = Path.Combine(Path.GetTempPath(), $"minio-del-{Guid.NewGuid():N}");
+        Directory.CreateDirectory(tempDir);
+        try
+        {
+            var nextStatus = HttpStatusCode.InternalServerError;
+            using var http = new HttpClient(new StubHttpHandler(_ => new HttpResponseMessage(nextStatus)));
+            var cfg = new ConfigurationBuilder().AddInMemoryCollection(new Dictionary<string, string?>
+            {
+                ["Minio:Endpoint"] = "http://minio:9000",
+                ["Minio:AccessKey"] = "key",
+                ["Minio:SecretKey"] = "secret",
+                ["Minio:Bucket"] = "langfens-audio",
+                ["Storage:LocalRoot"] = tempDir,
+            }).Build();
+
+            var storage = new SpeakingObjectStorage(http, cfg, TempEnv(tempDir), NullLogger<SpeakingObjectStorage>.Instance);
+            await Assert.ThrowsAsync<HttpRequestException>(() => storage.DeleteAsync("speaking/u1/a.wav", CancellationToken.None));
+
+            nextStatus = HttpStatusCode.Forbidden;
+            await Assert.ThrowsAsync<HttpRequestException>(() => storage.DeleteAsync("speaking/u1/a.wav", CancellationToken.None));
+
+            nextStatus = HttpStatusCode.NotFound;
+            await storage.DeleteAsync("speaking/u1/a.wav", CancellationToken.None);
+        }
+        finally
+        {
+            if (Directory.Exists(tempDir)) Directory.Delete(tempDir, recursive: true);
+        }
+    }
+
+    [Fact]
     public async Task SpeakingObjectStorage_RespectsDisableSseFlag()
     {
         var tempDir = Path.Combine(Path.GetTempPath(), $"minio-nosse-{Guid.NewGuid():N}");
@@ -195,6 +228,82 @@ public sealed class WaveARegressionTests
         var consumer = new SpeakingGradingConsumer(downloader.Object, pipeline, storage.Object);
         await Assert.ThrowsAsync<UnauthorizedAccessException>(() => consumer.Consume(ctx.Object));
         downloader.Verify(d => d.GetAudioStreamAsync(It.IsAny<string>(), It.IsAny<CancellationToken>(), It.IsAny<string>()), Times.Never);
+    }
+
+    [Theory]
+    [InlineData("http://minio:9000/langfens-audio/speaking/22222222222222222222222222222222/speaking/11111111111111111111111111111111/victim.wav")]
+    [InlineData("http://minio:9000/other-bucket/speaking/11111111111111111111111111111111/secret.wav")]
+    [InlineData("http://minio:9000/langfens-audio/speaking/11111111111111111111111111111111/%2e%2e/22222222222222222222222222222222/victim.wav")]
+    public async Task SpeakingGradingConsumer_BlocksInternalHttpUrlPrefixSpoofingAndEncodedTraversal(string maliciousUrl)
+    {
+        var requesterId = Guid.Parse("11111111-1111-1111-1111-111111111111");
+        var downloader = new Mock<IAudioDownloader>(MockBehavior.Strict);
+        var storage = new Mock<ISpeakingObjectStorage>();
+        storage.Setup(s => s.IsAllowedInternalEndpoint(It.Is<Uri>(u => u.Host == "minio" && u.Port == 9000))).Returns(true);
+        storage.SetupGet(s => s.BucketName).Returns("langfens-audio");
+        storage.SetupGet(s => s.EndpointBasePath).Returns("");
+
+        await using var db = new SpeakingDbContext(
+            new DbContextOptionsBuilder<SpeakingDbContext>().UseInMemoryDatabase(Guid.NewGuid().ToString()).Options);
+        var pipeline = new SpeakingAudioPipeline(
+            db,
+            new Mock<IPronunciationAudioStore>().Object,
+            new Mock<IPronunciationTranscriber>().Object,
+            new Mock<IPronunciationWorkerClient>().Object,
+            new Mock<ISpeakingGrader>().Object,
+            new FixedClock(),
+            NullLogger<SpeakingAudioPipeline>.Instance);
+
+        var request = new SpeakingGradingRequestMessage(
+            Guid.NewGuid(), requesterId, Guid.NewGuid(), "SPEAKING",
+            "Describe a hobby.", maliciousUrl, "wav", 10, 1024, null);
+        var ctx = new Mock<ConsumeContext<SpeakingGradingRequestMessage>>();
+        ctx.SetupGet(c => c.Message).Returns(request);
+        ctx.SetupGet(c => c.CancellationToken).Returns(CancellationToken.None);
+
+        var consumer = new SpeakingGradingConsumer(downloader.Object, pipeline, storage.Object);
+        await Assert.ThrowsAsync<UnauthorizedAccessException>(() => consumer.Consume(ctx.Object));
+        downloader.Verify(d => d.GetAudioStreamAsync(It.IsAny<string>(), It.IsAny<CancellationToken>(), It.IsAny<string>()), Times.Never);
+    }
+
+    [Fact]
+    public async Task SpeakingGradingConsumer_ValidInternalHttpUrl_DownloadsViaValidatedStorageKey()
+    {
+        var ownerId = Guid.Parse("11111111-1111-1111-1111-111111111111");
+        var ownedKey = $"speaking/{ownerId:N}/20261207/sample.wav";
+        var internalUrl = $"http://minio:9000/langfens-audio/{ownedKey}";
+
+        var storage = new Mock<ISpeakingObjectStorage>();
+        storage.Setup(s => s.IsAllowedInternalEndpoint(It.Is<Uri>(u => u.Host == "minio" && u.Port == 9000))).Returns(true);
+        storage.SetupGet(s => s.BucketName).Returns("langfens-audio");
+        storage.SetupGet(s => s.EndpointBasePath).Returns("");
+
+        string? requestedRef = null;
+        var downloader = new Mock<IAudioDownloader>();
+        downloader.Setup(d => d.GetAudioStreamAsync(It.IsAny<string>(), It.IsAny<CancellationToken>(), It.IsAny<string>()))
+            .Callback<string, CancellationToken, string>((r, _, _) => requestedRef = r)
+            .ThrowsAsync(new OperationCanceledException("stop-after-key-check"));
+
+        await using var db = new SpeakingDbContext(
+            new DbContextOptionsBuilder<SpeakingDbContext>().UseInMemoryDatabase(Guid.NewGuid().ToString()).Options);
+        var pipeline = new SpeakingAudioPipeline(
+            db,
+            new Mock<IPronunciationAudioStore>().Object,
+            new Mock<IPronunciationTranscriber>().Object,
+            new Mock<IPronunciationWorkerClient>().Object,
+            new Mock<ISpeakingGrader>().Object,
+            new FixedClock(),
+            NullLogger<SpeakingAudioPipeline>.Instance);
+
+        var ctx = new Mock<ConsumeContext<SpeakingGradingRequestMessage>>();
+        ctx.SetupGet(c => c.Message).Returns(new SpeakingGradingRequestMessage(
+            Guid.NewGuid(), ownerId, Guid.NewGuid(), "SPEAKING",
+            "Describe a hobby.", internalUrl, "wav", 10, 1024, null));
+        ctx.SetupGet(c => c.CancellationToken).Returns(CancellationToken.None);
+
+        var consumer = new SpeakingGradingConsumer(downloader.Object, pipeline, storage.Object);
+        await Assert.ThrowsAsync<OperationCanceledException>(() => consumer.Consume(ctx.Object));
+        Assert.Equal(ownedKey, requestedRef);
     }
 
     [Fact]
@@ -300,16 +409,27 @@ public sealed class WaveARegressionTests
     }
 
     [Fact]
-    public async Task AudioDownloader_SsrfSafeHandler_BlocksLoopbackInConnectCallback()
+    public async Task AudioDownloader_SsrfSafeHandler_BlocksLoopbackDisablesProxyAndBlocksIpv6Transitions()
     {
         var storage = new Mock<ISpeakingObjectStorage>();
         storage.Setup(s => s.IsAllowedInternalHostPort(It.IsAny<string>(), It.IsAny<int>())).Returns(false);
 
         using var handler = AudioDownloader.CreateSsrfSafeHandler(storage.Object);
+        Assert.False(handler.AllowAutoRedirect);
+        Assert.False(handler.UseProxy);
         using var client = new HttpClient(handler);
 
         var ex = await Assert.ThrowsAnyAsync<Exception>(() => client.GetAsync("http://127.0.0.1:9/secret.wav"));
         Assert.Contains("SSRF blocked", ex.ToString());
+
+        Assert.True(AudioDownloader.IsDisallowedIp(IPAddress.Parse("64:ff9b::169.254.169.254")));
+        Assert.True(AudioDownloader.IsDisallowedIp(IPAddress.Parse("64:ff9b::127.0.0.1")));
+        Assert.True(AudioDownloader.IsDisallowedIp(IPAddress.Parse("::127.0.0.1")));
+        Assert.True(AudioDownloader.IsDisallowedIp(IPAddress.Parse("::ffff:0:127.0.0.1")));
+        Assert.True(AudioDownloader.IsDisallowedIp(IPAddress.Parse("2002:7f00:0001::1")));
+        Assert.True(AudioDownloader.IsDisallowedIp(IPAddress.Parse("192.0.0.1")));
+        Assert.True(AudioDownloader.IsDisallowedIp(IPAddress.Parse("198.18.0.1")));
+        Assert.False(AudioDownloader.IsDisallowedIp(IPAddress.Parse("93.184.216.34")));
     }
 
     // -----------------------------------------------------------------------

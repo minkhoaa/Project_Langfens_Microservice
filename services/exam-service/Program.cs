@@ -48,12 +48,17 @@ builder.Services.AddScoped<IAdminQuestionService, AdminQuestionService>();
 builder.Services.AddScoped<IQuestionBankService, QuestionBankService>();
 
 // ── RabbitMQ (GDPR erasure consumer) ─────────────────────────────────────
-var rabbitHost = Environment.GetEnvironmentVariable("RABBITMQ__HOST") ?? "localhost";
-var rabbitUser = Environment.GetEnvironmentVariable("RABBITMQ__USERNAME") ?? "guest";
-var rabbitPass = Environment.GetEnvironmentVariable("RABBITMQ__PASSWORD") ?? "guest";
-var rabbitVhost = Environment.GetEnvironmentVariable("RABBITMQ__VHOST") ?? "/";
-var rabbitPort = ushort.TryParse(Environment.GetEnvironmentVariable("RABBITMQ__PORT"), out var rPort) ? rPort : (ushort)5672;
-var rabbitUseSsl = bool.TryParse(Environment.GetEnvironmentVariable("RABBITMQ__USESSL"), out var rSsl) && rSsl;
+static string ConfigOrEnv(IConfiguration cfg, string cfgKey, string envKey, string fallback) =>
+    !string.IsNullOrWhiteSpace(cfg[cfgKey]) ? cfg[cfgKey]!
+    : !string.IsNullOrWhiteSpace(Environment.GetEnvironmentVariable(envKey)) ? Environment.GetEnvironmentVariable(envKey)!
+    : fallback;
+
+var rabbitHost = ConfigOrEnv(builder.Configuration, "RABBITMQ:HOST", "RABBITMQ__HOST", "localhost");
+var rabbitUser = ConfigOrEnv(builder.Configuration, "RABBITMQ:USERNAME", "RABBITMQ__USERNAME", "guest");
+var rabbitPass = ConfigOrEnv(builder.Configuration, "RABBITMQ:PASSWORD", "RABBITMQ__PASSWORD", "guest");
+var rabbitVhost = ConfigOrEnv(builder.Configuration, "RABBITMQ:VHOST", "RABBITMQ__VHOST", "/");
+var rabbitPort = ushort.TryParse(ConfigOrEnv(builder.Configuration, "RABBITMQ:PORT", "RABBITMQ__PORT", "5672"), out var rPort) ? rPort : (ushort)5672;
+var rabbitUseSsl = bool.TryParse(ConfigOrEnv(builder.Configuration, "RABBITMQ:USESSL", "RABBITMQ__USESSL", "false"), out var rSsl) && rSsl;
 
 builder.Services.AddMassTransit(cfg =>
 {

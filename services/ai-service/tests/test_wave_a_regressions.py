@@ -204,6 +204,32 @@ def test_a10_memory_wipe_reports_truthful_503_on_redis_failure(enforced_auth):
     assert body["l3_wiped"] is True
 
 
+def test_a10_memory_wipe_fails_closed_503_when_remote_redis_unreachable(enforced_auth, monkeypatch):
+    uid = "gdpr-remote-redis-down-user"
+    monkeypatch.setattr(assistant_memory_service, "_redis_client", None)
+    monkeypatch.setattr(assistant_memory_service, "_redis_disabled", True)
+    monkeypatch.setattr(assistant_memory_service, "_redis_ever_connected", False)
+    monkeypatch.setattr(assistant_memory_service.settings, "redis_host", "redis")
+
+    fake_qdrant = MagicMock()
+    fake_qdrant.collection_exists.return_value = True
+    fake_qdrant.count.return_value = SimpleNamespace(count=0)
+
+    client = TestClient(app)
+    with (
+        patch.object(assistant_memory_service.settings, "speaking_service_url", ""),
+        patch.object(assistant_memory_service, "_connect_redis", side_effect=ConnectionError("Redis down")),
+        patch("app.services.speaking_memory_service.get_qdrant_client", return_value=fake_qdrant),
+    ):
+        resp = client.delete("/api/v1/assistant/memory", headers=_gw_headers(uid))
+
+    assert resp.status_code == 503
+    body = resp.json()
+    assert body["l1_l2_wiped"] is False
+    assert body["l3_wiped"] is True
+    assert body["qdrant_wiped"] is True
+
+
 def test_a10_memory_wipe_skip_l3_and_skip_qdrant_only_wipes_l1_l2(enforced_auth):
     uid = "gdpr-l1l2-only-user"
     assistant_memory_service.append_l1_turn(uid, "s-1", "user", "hello")
@@ -213,6 +239,8 @@ def test_a10_memory_wipe_skip_l3_and_skip_qdrant_only_wipes_l1_l2(enforced_auth)
     with (
         patch.object(assistant_memory_service.settings, "speaking_service_url", "http://speaking-service:8080"),
         patch.object(assistant_memory_service, "_get_redis", return_value=None),
+        patch.object(assistant_memory_service, "_redis_ever_connected", False),
+        patch.object(assistant_memory_service.settings, "redis_host", "localhost"),
         patch("app.services.assistant_memory_service.httpx.AsyncClient") as mock_http_cls,
         patch("app.services.assistant_memory_service.delete_all_user_memory") as mock_qdrant_del,
     ):
@@ -222,7 +250,12 @@ def test_a10_memory_wipe_skip_l3_and_skip_qdrant_only_wipes_l1_l2(enforced_auth)
         )
 
     assert resp.status_code == 200
-    assert resp.json()["l1_l2_wiped"] is True
+    body = resp.json()
+    assert body["l1_l2_wiped"] is True
+    assert body["l3_wiped"] is False
+    assert body["l3_skipped"] is True
+    assert body["qdrant_wiped"] is False
+    assert body["qdrant_skipped"] is True
     assert assistant_memory_service.get_l1_window(uid, "s-1") == []
     assert assistant_memory_service.get_l2_summary(uid, "s-1") == ""
     mock_http_cls.assert_not_called()

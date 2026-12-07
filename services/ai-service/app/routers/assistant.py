@@ -219,7 +219,10 @@ async def wipe_assistant_memory(
             status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
             detail="Memory erasure failed; try again.",
         ) from exc
-    if not (result.get("l1_l2_wiped") and result.get("l3_wiped") and result.get("qdrant_wiped", True)):
+    l1_ok = bool(result.get("l1_l2_wiped"))
+    l3_ok = skip_l3 or bool(result.get("l3_wiped"))
+    qdrant_ok = skip_qdrant or bool(result.get("qdrant_wiped"))
+    if not (l1_ok and l3_ok and qdrant_ok):
         return JSONResponse(status_code=status.HTTP_503_SERVICE_UNAVAILABLE, content=result)
     return result
 

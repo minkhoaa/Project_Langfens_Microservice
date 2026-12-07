@@ -90,6 +90,7 @@ public class AudioDownloader(HttpClient client, ISpeakingObjectStorage storage) 
         return new SocketsHttpHandler
         {
             AllowAutoRedirect = false,
+            UseProxy = false,
             ConnectCallback = async (context, ct) =>
             {
                 var host = context.DnsEndPoint.Host;
@@ -172,7 +173,9 @@ public class AudioDownloader(HttpClient client, ISpeakingObjectStorage storage) 
             if (b[0] == 127) return true;                                // 127.0.0.0/8 (Loopback)
             if (b[0] == 169 && b[1] == 254) return true;                 // 169.254.0.0/16 (Link-local / IMDS)
             if (b[0] == 172 && b[1] >= 16 && b[1] <= 31) return true;    // 172.16.0.0/12 (RFC1918)
+            if (b[0] == 192 && b[1] == 0 && b[2] == 0) return true;      // 192.0.0.0/24 (IETF Protocol Assignments)
             if (b[0] == 192 && b[1] == 168) return true;                 // 192.168.0.0/16 (RFC1918)
+            if (b[0] == 198 && (b[1] == 18 || b[1] == 19)) return true;  // 198.18.0.0/15 (Benchmark)
             if (b[0] >= 224) return true;                                // Multicast / Reserved
             return false;
         }
@@ -183,6 +186,21 @@ public class AudioDownloader(HttpClient client, ISpeakingObjectStorage storage) 
                 return true;
             var b = ip.GetAddressBytes();
             if ((b[0] & 0xfe) == 0xfc) return true;                      // fc00::/7 (Unique Local)
+            // Block NAT64 well-known/local prefixes (64:ff9b::/96, 64:ff9b:1::/48)
+            if (b[0] == 0x00 && b[1] == 0x64 && b[2] == 0xff && b[3] == 0x9b) return true;
+            // Block IPv4-compatible IPv6 (::/96) and SIIT IPv4-translated (::ffff:0:0/96)
+            var firstTenZero = b[0] == 0 && b[1] == 0 && b[2] == 0 && b[3] == 0 && b[4] == 0
+                && b[5] == 0 && b[6] == 0 && b[7] == 0 && b[8] == 0 && b[9] == 0;
+            if (firstTenZero && b[10] == 0 && b[11] == 0) return true;
+            if (b[0] == 0 && b[1] == 0 && b[2] == 0 && b[3] == 0 && b[4] == 0 && b[5] == 0
+                && b[6] == 0 && b[7] == 0 && b[8] == 0xff && b[9] == 0xff && b[10] == 0 && b[11] == 0)
+                return true;
+            // Block 6to4 (2002::/16) when embedded IPv4 is disallowed
+            if (b[0] == 0x20 && b[1] == 0x02)
+            {
+                var embedded = new IPAddress([b[2], b[3], b[4], b[5]]);
+                if (IsDisallowedIp(embedded)) return true;
+            }
         }
         return false;
     }
