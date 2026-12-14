@@ -28,3 +28,16 @@ Nguồn đầy đủ vẫn ở workspace nghiên cứu `Pronunciation-Dataset-22
 3. Giữ nhắc thận trọng theo V2; chỉ đưa lời sửa cụ thể khi có nguồn bằng chứng đủ tin cậy. Chuẩn xác nhận EXP‑6 yêu cầu người Việt và câu mới, nhãn mù độc lập, niêm phong dự đoán trước ghép; chấm nội dung thực sự hiển thị riêng. Bằng chứng hiện tại **không** xác nhận chất lượng lời sửa cụ thể trên người học mới.
 
 Đợt bàn giao này không sửa API, migration, cấu hình khởi động, dịch vụ, frontend hay đường chấm điểm hiện tại.
+
+---
+
+## Cập nhật chốt quyết định mô hình Phase 2 Wave P2-B (14/12/2026) — `langfens-mdd-koel0-18k-v2`
+
+- **Trạng thái:** Đã chốt quyết định chọn bộ mô hình Single-`Koel0` **Wave P2-B (`18,106` clips thật, gồm `2,065` clips tiếng Anh giọng Việt)** làm mô hình mục tiêu thế hệ mới thay thế ENS3/W8_Student. **Chưa wire vào `services/ai-service/`** (thực hiện ở bước tiếp theo).
+- **Hugging Face Model Hub (Public, đã xác thực SHA-256 `17/17` file):** [`minkhoaa/langfens-mdd-koel0-18k-v2`](https://huggingface.co/minkhoaa/langfens-mdd-koel0-18k-v2) (`commit 3763ecfae34e38ec8b84ac23f91f14f919882f8d`, không nhân bản trọng số `.pt` vào Git).
+- **Hồ sơ bằng chứng Clean-Room Benchmark #21:** [REPORT_VI.md](evidence/p2b_koel0_18k_v2/REPORT_VI.md) · [BUNDLE_CARD.json](evidence/p2b_koel0_18k_v2/BUNDLE_CARD.json) · [BENCH21_SUMMARY.json](evidence/p2b_koel0_18k_v2/BENCH21_SUMMARY.json) · [SHA256SUMS.txt](evidence/p2b_koel0_18k_v2/SHA256SUMS.txt).
+- **Kết quả chính (Single-`Koel0`, 1 backbone duy nhất, Pure FP32, cold-reload parity `0.00e+00`, Stella 49s `1.150s / 1,465 MiB` VRAM):**
+  - `langfens-mdd-koel0-head-conformer-d384-18k` (`111.3 MB`): **`held6 = 67.38%`** (`+1.14 [+0.44,+1.97]` vs `ENS3`, vượt Teacher 18-Fam cũ `W8_Tier3 67.01%`), **`mSOI = 67.56%`**, **`I = 65.06%`**.
+  - `langfens-mdd-koel0-e2e-u16-18k` (`430.2 MB`): **`timit_core = 0.1406 FA/utt`** (`-75%` vs `ENS3`, `-40%` vs P2A 5-seed), **`spont_h6 = 66.60%`** (bản 2-seed `u16+u12` đạt **`67.11%`**, `epadb = 70.15%`, `saa27 = 44.77%`).
+  - `Single-Koel0 FullSuite (0DOF)`: **`held6 = 67.36%` | `mSOI = 67.26%` | `I = 64.21%` | `epadb = 69.92%` | `timit_core = 0.1979`**.
+  - Grand Cross-Wave Frontier: kỷ lục mới **`mSOI = 68.21%` / `I = 65.41%`** (`Grand_B21_NestedOOF`), **`O = 72.05%` / `swaps = 213`** (`Grand_B21_Anchor60`), và thắng có ý nghĩa `CTRL_B20` trên cả 3 tập ngoài miền (`Grand_B21_MultiDomain`: `ep 70.15%`, `saa 44.87%`, `sp 66.54%`, `tc 0.1719`).

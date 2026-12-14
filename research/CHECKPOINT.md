@@ -45,3 +45,12 @@
 | RAG Trích dẫn Writing & Grammar | SUP-03 | Hoàn tất (OOS 8/8 = 100%) | [RAG_EVAL_REPORT.md](eval-reports/RAG_EVAL_REPORT.md) |
 | Speaking Roleplay & Web cleanup | WEB-01 | Hoàn tất (không mock, có test nhánh lỗi) | `services/ai-service/tests/test_speaking_auth.py`, `langfens-fe-app/src/app/speaking/roleplay/[slug]/page.tsx` |
 | Tài liệu bàn giao & sao lưu | DOC-01 | Hoàn tất | `research/CHECKPOINT.md`, Drive `LANGFENS-Team-Artifacts/` |
+
+## Cập nhật chốt mốc 14/12/2026 (RQ1 Phase 2 Wave P2-B — Chốt mô hình `langfens-mdd-koel0-18k-v2`, chưa wire)
+
+- **Quyết định mô hình mới (RQ1 MDD):** Chốt bộ mô hình Single-`Koel0` **Wave P2-B (`18,106` clips thật gồm `2,065` clips tiếng Anh giọng Việt)** đã phát hành công khai và xác thực SHA-256 (`17/17` file) tại [`minkhoaa/langfens-mdd-koel0-18k-v2`](https://huggingface.co/minkhoaa/langfens-mdd-koel0-18k-v2) (`commit 3763ecfae34e38ec8b84ac23f91f14f919882f8d`). Chưa chỉnh sửa hay wire vào `services/ai-service/` trong commit này (thực hiện ở đợt wire riêng).
+- **Bằng chứng Clean-Room Benchmark #21 (31 ứng viên, 1,000 speaker-clustered paired bootstraps, `eval_gold_tmp` đã xóa sạch):**
+  - **Single-`Koel0` Prod Conformer (`111.3 MB`, 1 backbone):** `held6 = 67.38%` (`+1.14 [+0.44,+1.97]` vs `ENS3`, vượt Teacher 18-Fam `W8_Tier3 67.01%`), `mSOI = 67.56%`, `I = 65.06%`, cold-reload parity `0.00e+00`.
+  - **Single-`Koel0` E2E `u16` (`430.2 MB`, 1 backbone):** `timit_core = 0.1406 FA/utt` (thấp nhất chiến dịch, `-75%` vs `ENS3`, `-40%` vs P2A 5-seed), `spont_h6 = 66.60%` (2-seed `u16+u12` đạt `67.11%`), Stella 49s `1.150s / 1,465.4 MiB` VRAM Pure-FP32.
+  - **Hồ sơ đầy đủ:** [REPORT_VI.md](pronunciation-rq1/evidence/p2b_koel0_18k_v2/REPORT_VI.md), [BUNDLE_CARD.json](pronunciation-rq1/evidence/p2b_koel0_18k_v2/BUNDLE_CARD.json), [BENCH21_SUMMARY.json](pronunciation-rq1/evidence/p2b_koel0_18k_v2/BENCH21_SUMMARY.json), [SHA256SUMS.txt](pronunciation-rq1/evidence/p2b_koel0_18k_v2/SHA256SUMS.txt).
+  - **Lưu ý cổng triển khai:** Offline Clean-Room PASS không thay thế kiểm thử parity trong container `ai-service` và đánh giá shadow/canary trên âm thanh thực tế trước khi bật mặc định.
