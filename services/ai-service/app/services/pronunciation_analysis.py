@@ -11,7 +11,7 @@ import wave
 
 from app.config import settings
 from app.services.fluency_metrics import compute_fluency_metrics
-from app.services.pronunciation_engine import BUNDLE_SHA, get_engine
+from app.services.pronunciation_engine import get_engine, model_version
 from app.services.pronunciation_lexicon import VALID_ACCENTS, lexicon_version, pronunciation, verbalize_text
 from app.services.text_alignment import align_words, words
 
@@ -351,6 +351,8 @@ def analyze(raw: bytes, mode: str, reference: str, transcription: dict, *, engin
     boundary_gap_preds: dict[int, list[dict]] = {}
     issues = []
 
+    model = None
+
     def issue(kind, word_index, start, end, *, phone=None, phone_index=None, heard_phone=None,
               signal=None, p_s=None, p_o=None, between=None, heard_text=None):
         word = result_words[word_index] if word_index is not None else None
@@ -366,7 +368,7 @@ def analyze(raw: bytes, mode: str, reference: str, transcription: dict, *, engin
         item = {"id": f"issue-{len(issues)}", "kind": kind, "word_index": word_index,
                 "word": word["text"] if word else heard_text, "expected_phone": IPA.get(phone),
                 "heard_phone": heard_phone, "heard_text": heard_text, "evidence": "suspected",
-                "source": "ens3" if kind.startswith("phone_") else "asr_text_alignment",
+                "source": getattr(model, "source", "ens3") if kind.startswith("phone_") else "asr_text_alignment",
                 "signal": signal, "start": start, "end": end, "advice": advice}
         if phone_index is not None:
             item["phone_index"] = phone_index
@@ -394,7 +396,7 @@ def analyze(raw: bytes, mode: str, reference: str, transcription: dict, *, engin
     by_segment = [[] for _ in segments]
     for ref, hyp in mapped.items():
         by_segment[heard[hyp]["segment"]].append(ref)
-    reports, total_ms, model = [], 0.0, None
+    reports, total_ms = [], 0.0
     for segment_id, segment in enumerate(segments):
         if time.monotonic() >= deadline:
             raise TimeoutError("Pronunciation processing exceeded its time limit.")
@@ -525,7 +527,7 @@ def analyze(raw: bytes, mode: str, reference: str, transcription: dict, *, engin
                       signal=chosen_pred["insertion_prob"], between=between)
 
     for item in issues:
-        if item["source"] == "ens3" and item["start"] is None:
+        if item["kind"].startswith("phone_") and item["start"] is None:
             word = result_words[item["word_index"]]
             item["start"] = max(0.0, word["start"] - 0.15)
             item["end"] = min(duration, word["end"] + 0.15)
@@ -535,6 +537,7 @@ def analyze(raw: bytes, mode: str, reference: str, transcription: dict, *, engin
     status = "completed" if unknown_words == 0 and not untranscribed and all(g["status"] == "analyzed" for g in gaps) else "partial"
     if not any(s["status"] == "analyzed" for s in reports):
         status = "failed"
+    model_name, model_sha = model_version(model)
     payload = {
         "schema_version": "pronunciation-v2", "status": status, "mode": mode,
         "accent": norm_accent,
@@ -542,7 +545,7 @@ def analyze(raw: bytes, mode: str, reference: str, transcription: dict, *, engin
         "reference_source": "user_text" if mode == "read_aloud" else "asr_inferred",
         "reference_sha256": sha256(text.encode()).hexdigest(), "transcript": transcript,
         "audio_sha256": sha256(raw).hexdigest(), "duration": round(duration, 3),
-        "versions": {"model": "S0_clean_ens3_o5_o4", "model_sha256": BUNDLE_SHA, "policy": POLICY,
+        "versions": {"model": model_name, "model_sha256": model_sha, "policy": POLICY,
                      "lexicon": lexicon_version(), "asr": transcription["model"],
                      "asr_sha256": transcription["model_sha256"], "timing": "xlsr-ctc-approximate-v1"},
         "words": result_words, "gaps": gaps, "segments": reports, "issues": issues, "untranscribed_regions": untranscribed,

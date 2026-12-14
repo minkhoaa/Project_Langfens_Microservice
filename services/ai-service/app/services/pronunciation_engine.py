@@ -1,10 +1,11 @@
-"""Adapter for the frozen ENS3 engine and CTC timing."""
+"""Lazy pronunciation engine selection and the frozen ENS3 adapter."""
 
+import os
+import time
 from functools import lru_cache
 from hashlib import file_digest
 from pathlib import Path
-import os
-import time
+from typing import Protocol
 
 from app.config import settings
 
@@ -61,6 +62,30 @@ class Ens3Engine:
         return result
 
 
+class PronunciationEngine(Protocol):
+    def score(self, audio, phones: list[str]) -> dict: ...
+
+
+def model_version(model: PronunciationEngine | None) -> tuple[str, str]:
+    # An unscoreable recording must not cause a model load or claim a different engine.
+    if model is None and settings.pronunciation_engine != "ens3":
+        from .p2b_runtime.artifacts import CHECKPOINTS
+
+        artifact = CHECKPOINTS[settings.pronunciation_engine]
+        return artifact.name, artifact.sha256
+    return getattr(model, "model_name", "S0_clean_ens3_o5_o4"), getattr(model, "model_sha256", BUNDLE_SHA)
+
+
 @lru_cache(maxsize=1)
-def get_engine() -> Ens3Engine:
-    return Ens3Engine(settings.ens3_model_dir.resolve())
+def get_engine() -> PronunciationEngine:
+    if settings.pronunciation_engine == "ens3":
+        return Ens3Engine(settings.ens3_model_dir.resolve())
+
+    from .p2b_runtime.engine import P2BEngine
+
+    return P2BEngine(
+        settings.pronunciation_engine,
+        settings.p2b_model_dir.resolve(),
+        (settings.p2b_koel_dir or settings.ens3_model_dir / "koel").resolve(),
+        settings.pronunciation_device,
+    )
