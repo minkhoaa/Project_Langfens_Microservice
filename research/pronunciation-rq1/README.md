@@ -2,6 +2,8 @@
 
 **Bàn giao nghiên cứu, 27/11/2026 — không phải tích hợp hoặc cấu hình production.** Giữ nguyên luồng chấm Speaking hiện có của Langfens. Hệ được nghiên cứu trên **câu tiếng Anh đọc theo văn bản có tham chiếu**, không thay điểm IELTS Speaking và không áp dụng trực tiếp cho hội thoại tự do.
 
+**Thử nghiệm riêng trên lời nói tự do (19/12/2026):** [P2B Conformer trên 487 video thi thử IELTS Speaking](evidence/ielts_mock_20261219/REPORT_VI.md). Kết quả thăm dò theo video, không phải kiểm định khả năng chấm band IELTS.
+
 ## Cấu hình đã chốt
 
 - **ENS3 `S0_clean_ens3_o5_o4`:** một lượt Koel/XLSR‑53 CTC đóng băng, căn chỉnh CTC–Viterbi theo âm chuẩn, ba head `SingleFactorV2 (iso_no_hwin)` cùng dùng đặc trưng. O5 trung bình xác suất; O4 hiệu chỉnh Platt riêng cho khe chèn. Ngưỡng Cal cố định: đích `0,35`, tỷ lệ O `0,50`, khe `0,38`.

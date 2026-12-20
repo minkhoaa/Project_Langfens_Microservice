@@ -8,6 +8,11 @@
 
 **Speaking inline:** trang `/do-test/speaking/{attemptId}` hiện nhận thu/upload rồi một thao tác nộp, giữ người học ở trang làm bài và nhúng full report/phát vùng qua shared panel; trang kết quả cũng nhúng, không phải sang trang phân tích riêng. Band và analysis lỗi độc lập, thử lại không gửi lại phần đã thành công, ID lưu trong URL để reload không upload lại (chưa có liên kết attempt–analysis server-side). Chromium desktop/mobile đã kiểm với API/auth giả lập, không có lỗi console; không đồng nghĩa toàn stack/model thật đã nghiệm thu. Runbook và giới hạn ở link trên.
 
+## RQ1 — Chạy thử ngoại tuyến trên IELTS Speaking mock test (18–19/12/2026)
+
+- [Báo cáo 487 video](pronunciation-rq1/evidence/ielts_mock_20261219/REPORT_VI.md) · [Biên nhận SHA-256](pronunciation-rq1/evidence/ielts_mock_20261219/SHA256SUMS.txt). Whisper large-v3 và `p2b_prod_conformer` đã xử lý 1.354 phần thi (89,80 giờ). Cả 2.820 đoạn đủ điều kiện tổng hợp nhưng đều `partial`; độ phủ âm vị 83,07%, wPER gộp 25,28%.
+- Band Speaking và wPER có tương quan Spearman âm (ρ = −0,440; 412 video có nhãn). Đây là phân tích thăm dò, không phải độ chính xác hoặc điểm Pronunciation. Chưa tách chắc chắn giọng thí sinh và giám khảo. Giữ nguyên 456 bản nháp; chưa thay thế đánh giá độc lập EXP-6.
+
 ## RQ1 — Phát âm khi đọc câu tham chiếu
 
 - [Hồ sơ RQ1](pronunciation-rq1/README.md), sao nguyên từ `d61cabd`: ENS3 `S0_clean_ens3_o5_o4`, SHA-256 bundle trong [BUNDLE_CARD](pronunciation-rq1/evidence/BUNDLE_CARD.json). Gói ba head không chứa Base Koel; không đổi policy Cal. [Scorecard](pronunciation-rq1/evidence/scorecard_v1/REPORT_VI.md) và [WAV replay](pronunciation-rq1/evidence/wav_replay_fit_v1/REPORT_VI.md) là bằng chứng nghiên cứu lịch sử, không phải điểm IELTS.
