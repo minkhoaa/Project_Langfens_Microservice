@@ -657,6 +657,8 @@ services:
       REQUIRE_GATEWAY_AUTH: "true"
       PRONUNCIATION_INTERNAL_KEY: ${PRONUNCIATION_INTERNAL_KEY:?Set PRONUNCIATION_INTERNAL_KEY}
       AI_INTERNAL_KEY: ${PRONUNCIATION_INTERNAL_KEY:?Set PRONUNCIATION_INTERNAL_KEY}
+      PRONUNCIATION_ENGINE: ${PRONUNCIATION_ENGINE:-p2b_prod_conformer}
+      P2B_MODEL_DIR: /app/models/koel0-18k-v2
       ENS3_MODEL_DIR: /app/models/koel-ens3
       HF_HUB_OFFLINE: "1"
       TRANSFORMERS_OFFLINE: "1"
@@ -707,6 +709,12 @@ services:
       - type: bind
         source: ${ENS3_MODEL_HOST_DIR:-../services/ai-service/models/koel-ens3}
         target: /app/models/koel-ens3
+        read_only: true
+        bind:
+          create_host_path: false
+      - type: bind
+        source: ${P2B_MODEL_HOST_DIR:-../services/ai-service/models/koel0-18k-v2}
+        target: /app/models/koel0-18k-v2
         read_only: true
         bind:
           create_host_path: false

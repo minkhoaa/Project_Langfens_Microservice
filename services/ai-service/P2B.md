@@ -1,9 +1,12 @@
 # Wave P2-B · offline Koel0 18K v2
 
-**Opt-in only.** The worker still defaults to `ens3`. No production setting or mount
-is changed. Select exactly one engine per worker process; restart with
-`PRONUNCIATION_ENGINE=ens3` to roll back. A bad pin, missing file or offline guard
-failure stops the selected engine. It never silently substitutes another model.
+**Default active engine: `p2b_prod_conformer`.** Compose (`deploy/compose*.yaml`),
+`deploy/envs/ai.env`, and `AppHost/Program.cs` mount `/app/models/koel0-18k-v2`
+read-only alongside `/app/models/koel-ens3` (which supplies the shared base `koel/`
+weights and rollback bundle). Select exactly one engine per worker process; restart
+with `PRONUNCIATION_ENGINE=ens3` to roll back immediately, or `p2b_e2e_u16` for E2E.
+A bad pin, missing file or offline guard failure stops the selected engine. It never
+silently substitutes another model.
 
 ## Prepare weights separately from serving
 

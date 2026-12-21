@@ -89,7 +89,8 @@ def test_watchdog_locked_calls_and_calibration(name, t, g, temp, bias):
 
 def test_default_and_unknown_engine(monkeypatch):
     monkeypatch.delenv("PRONUNCIATION_ENGINE", raising=False)
-    assert Settings(_env_file=None).pronunciation_engine == "ens3"
+    assert Settings(_env_file=None).pronunciation_engine == "p2b_prod_conformer"
+    assert Settings(_env_file=None, pronunciation_engine="ens3").pronunciation_engine == "ens3"
     with pytest.raises(ValidationError):
         Settings(_env_file=None, pronunciation_engine="unknown")
 

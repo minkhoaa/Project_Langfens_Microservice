@@ -95,7 +95,7 @@ class Settings(BaseSettings):
     # --- Local Pronunciation Scorer & Fluency (1B) ---
     pronunciation_scorer_path: str = "/app/models/pronunciation-scorer-v2/best_checkpoint.pt"
     pronunciation_device: str = "cpu"
-    pronunciation_engine: Literal["ens3", "p2b_e2e_u16", "p2b_prod_conformer"] = "ens3"
+    pronunciation_engine: Literal["ens3", "p2b_e2e_u16", "p2b_prod_conformer"] = "p2b_prod_conformer"
     p2b_model_dir: Path = Path("/app/models/koel0-18k-v2")
     p2b_koel_dir: Path | None = None
     ens3_model_dir: Path = Path("/app/models/koel-ens3")

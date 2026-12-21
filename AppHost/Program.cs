@@ -73,12 +73,15 @@ var ollamaInit = builder.AddContainer("ollama-init", "ollama/ollama", "latest")
 // 8080; Aspire allocates the host port dynamically.
 var pronunciationKey = builder.AddParameter("pronunciation-internal-api-key", secret: true);
 var ens3ModelSource = builder.Configuration["ENS3_MODEL_HOST_DIR"] ?? "../services/ai-service/models/koel-ens3";
+var p2bModelSource = builder.Configuration["P2B_MODEL_HOST_DIR"] ?? "../services/ai-service/models/koel0-18k-v2";
+var pronunciationEngine = builder.Configuration["PRONUNCIATION_ENGINE"] ?? "p2b_prod_conformer";
 var gatewayAuthSecret = builder.AddParameter("gateway-internal-auth-secret", secret: true);
 var aiService = builder.AddDockerfile("ai-service", "../", "services/ai-service/Dockerfile")
     .WithHttpEndpoint(targetPort: 8080, name: "http")
     .WithBindMount("../services/ai-service/app", "/app/app")
     .WithBindMount("../services/ai-service/data", "/app/data", isReadOnly: true)
     .WithBindMount(ens3ModelSource, "/app/models/koel-ens3", isReadOnly: true)
+    .WithBindMount(p2bModelSource, "/app/models/koel0-18k-v2", isReadOnly: true)
     .WithEntrypoint("uvicorn")
     .WithArgs("app.main:app", "--host", "0.0.0.0", "--port", "8080",
               "--reload", "--reload-dir", "/app/app")
@@ -98,6 +101,8 @@ var aiService = builder.AddDockerfile("ai-service", "../", "services/ai-service/
     .WithEnvironment("REQUIRE_GATEWAY_AUTH", "true")
     .WithEnvironment("PRONUNCIATION_INTERNAL_KEY", pronunciationKey)
     .WithEnvironment("AI_INTERNAL_KEY", pronunciationKey)
+    .WithEnvironment("PRONUNCIATION_ENGINE", pronunciationEngine)
+    .WithEnvironment("P2B_MODEL_DIR", "/app/models/koel0-18k-v2")
     .WithEnvironment("ENS3_MODEL_DIR", "/app/models/koel-ens3")
     .WithEnvironment("HF_HUB_OFFLINE", "1")
     .WithEnvironment("TRANSFORMERS_OFFLINE", "1")
@@ -491,7 +496,8 @@ internal static class AppHostExtensions
                 key is "Gateway__InternalAuthSecret" or "REQUIRE_GATEWAY_AUTH" ||
                 key is "PRONUNCIATION_INTERNAL_KEY" or "Pronunciation__WorkerUrl" or "Pronunciation__ApiKey"
                     or "AI_INTERNAL_KEY" or "KB_ADMIN_KEY"
-                    or "ENS3_MODEL_DIR" or "HF_HUB_OFFLINE" or "TRANSFORMERS_OFFLINE" ||
+                    or "PRONUNCIATION_ENGINE" or "P2B_MODEL_DIR" or "ENS3_MODEL_DIR"
+                    or "HF_HUB_OFFLINE" or "TRANSFORMERS_OFFLINE" ||
                 key == "REDIS_HOST" ||
                 key == "REDIS_PORT" ||
                 key == "QDRANT_HOST" ||
