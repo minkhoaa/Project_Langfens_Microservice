@@ -11,7 +11,7 @@ ARG NUGET_CACHE_ID=nuget-attempt
 RUN --mount=type=cache,id=nuget,target=/root/.nuget/packages,sharing=locked,id=${NUGET_CACHE_ID} \
     dotnet restore services/attempt-service/attempt-service.csproj
 
-# copy toàn bộ source sau khi restore
+# Copy full source after restore
 COPY . .
 WORKDIR /src/services/attempt-service
 RUN dotnet publish -c Release -o /out \
@@ -21,7 +21,7 @@ RUN dotnet publish -c Release -o /out \
     /p:EnableCompressionInSingleFile=true \
     /p:DebugType=none
 
-# Runtime siêu gọn
+# Minimal runtime image
 FROM mcr.microsoft.com/dotnet/runtime-deps:10.0-alpine
 WORKDIR /app
 ENV ASPNETCORE_URLS=http://0.0.0.0:8080 \

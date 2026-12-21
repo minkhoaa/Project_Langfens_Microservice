@@ -27,5 +27,16 @@ namespace course_service.Features.AdminEndpoint
             CancellationToken token,
             IAdminEndpointService service
         ) => service.AddLesson(request, courseId, token);
+        public static Task<IResult> UpdateLessonHandler(
+            UpdateLessonRequest request,
+            Guid lessonId,
+            CancellationToken token,
+            IAdminEndpointService service
+        ) => service.UpdateLesson(request, lessonId, token);
+        public static Task<IResult> DeleteLessonHandler(
+            Guid lessonId,
+            CancellationToken token,
+            IAdminEndpointService service
+        ) => service.DeleteLesson(lessonId, token);
     }
 }

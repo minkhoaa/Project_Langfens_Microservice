@@ -1,7 +1,10 @@
 using System.Text.Json;
 using MassTransit;
 using Microsoft.EntityFrameworkCore;
+using Shared.ExamDto.Contracts.Exam.Enums;
 using Shared.ExamDto.Contracts.Writing;
+using Shared.PublicContracts.Contracts.Taxonomy;
+using Shared.PublicContracts.Events;
 using writing_service.Contracts;
 using writing_service.Domains.Entities;
 using writing_service.Features.Helper;
@@ -34,13 +37,16 @@ namespace writing_service.Features.RabbitMq
         public async Task Consume(ConsumeContext<WritingGradeRequestMessage> context)
         {
             var request = context.Message;
-            _logger.LogInformation(JsonSerializer.Serialize(request));
+            _logger.LogInformation(
+                "Processing WritingGradeRequestMessage AttemptId={AttemptId} UserId={UserId} SubmissionId={SubmissionId} TaskType={TaskType}",
+                request.AttemptId, request.UserId, request.SubmissionId, request.TaskType);
             var taskText = !string.IsNullOrEmpty(request.TaskText) ? request.TaskText : "";
             var answerText = !string.IsNullOrEmpty(request.AnswerText) ? request.AnswerText : "";
 
             // Branch on origin: Flow A pre-creates the row, Flow B does not.
             WritingEvaluation? evaluation;
-            WritingGradeResponseDto response = new(); // placeholder, replaced in each branch
+            WritingGradeResponseDto response;
+            string taskType;
 
             if (request.SubmissionId.HasValue)
             {
@@ -54,10 +60,14 @@ namespace writing_service.Features.RabbitMq
                     return;
                 }
                 response = WritingGradeResponseDto.BuildResponseDtoFromEvaluation(evaluation);
+                taskType = ResolveTaskType(request.TaskType, evaluation.WritingSubmission?.ExamType);
             }
             else
             {
+                taskType = ResolveTaskType(request.TaskType, null);
+
                 // Flow B: create the row from message payload, then grade.
+                var wordCount = answerText.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries).Length;
                 var submission = new WritingSubmission
                 {
                     UserId = request.UserId,
@@ -68,31 +78,32 @@ namespace writing_service.Features.RabbitMq
                     TaskTextSnapshot = taskText,
                     EssayRaw = answerText,
                     EssayNormalized = answerText,
-                    // Defaults below mirror the entity defaults — Flow B doesn't have a
-                    // WritingExam row to derive these from, so we accept the defaults.
-                    WordCount = answerText.Split(new[] { ' ', '\n', '\t' }, StringSplitOptions.RemoveEmptyEntries).Length,
+                    WordCount = wordCount,
                     TimeSpentSeconds = null,
                     SubmittedAt = DateTime.UtcNow,
                 };
                 await _db.WritingSubmissions.AddAsync(submission, context.CancellationToken);
 
-                var contentSubmission = new ContentSubmission { Task = taskText, Answer = answerText };
+                var contentSubmission = new ContentSubmission { Task = taskText, Answer = answerText, TaskType = taskType };
                 var gradeResult = await _grader.GradeAsync(contentSubmission, context.CancellationToken);
                 response = gradeResult.Response;
                 var rawResponse = gradeResult.Compact;
                 response.SubmissionId = submission.Id;
+                response.EssayRaw = submission.EssayRaw;
+                response.EssayNormalized = submission.EssayNormalized;
+                response.WordCount = submission.WordCount;
+                response.TaskText = submission.TaskTextSnapshot;
 
                 evaluation = WritingEvaluationMapper.MapToEvaluation(response, rawResponse);
                 _db.WritingEvaluations.Add(evaluation);
                 await _db.SaveChangesAsync(context.CancellationToken);
             }
 
-            _logger.LogInformation(JsonSerializer.Serialize(response));
+            _logger.LogInformation(
+                "Writing evaluation ready SubmissionId={SubmissionId} OverallBand={OverallBand} WordCount={WordCount}",
+                response.SubmissionId, response.OverallBand, response.WordCount);
 
             // Run comparison (same code path for both flows).
-            var taskType = !string.IsNullOrEmpty(request.TaskType)
-                ? request.TaskType
-                : (taskText.Length > 300 ? "TASK_2" : "TASK_1");
             string? comparativeJson = null;
             try
             {
@@ -145,8 +156,35 @@ namespace writing_service.Features.RabbitMq
                     ImprovedParagraph = response.ImprovedParagraph,
                     ComparativeAnalysisJson = comparativeJson
                 };
-                await _bus.Publish(gradingResponse);
+                await _bus.Publish(gradingResponse, context.CancellationToken);
+                await _bus.Publish(new LearningActivityCompletedEvent(
+                    EventId: Guid.NewGuid(),
+                    UserId: request.UserId,
+                    Skill: QuestionSkill.Writing,
+                    ActivityType: taskType,
+                    SourceId: evaluation.SubmissionId,
+                    Score: response.OverallBand,
+                    MaxScore: 9.0,
+                    EvidenceSource: EvidenceSource.LlmRubric,
+                    KcTag: null,
+                    ProvenanceJson: null,
+                    OccurredAtUtc: DateTime.UtcNow
+                ), context.CancellationToken);
+                // Commit Outbox messages atomically so MassTransit's Bus Outbox dispatches both messages
+                await _db.SaveChangesAsync(context.CancellationToken);
             }
+        }
+
+        private static string ResolveTaskType(string? requestedTaskType, WritingCategory? examType)
+        {
+            if (examType == WritingCategory.WRITING_TASK1) return "TASK_1";
+            if (examType == WritingCategory.WRITING_TASK2) return "TASK_2";
+            if (!string.IsNullOrWhiteSpace(requestedTaskType))
+            {
+                var normalized = requestedTaskType.Trim().ToUpperInvariant();
+                if (normalized is "TASK_1" or "TASK_2") return normalized;
+            }
+            return "TASK_2";
         }
 
         private async Task<WritingEvaluation?> LoadEvaluationWithRetry(Guid submissionId, CancellationToken ct)
@@ -156,6 +194,7 @@ namespace writing_service.Features.RabbitMq
             for (int attempt = 0; attempt <= delaysMs.Length; attempt++)
             {
                 var evaluation = await _db.WritingEvaluations
+                    .Include(e => e.WritingSubmission)
                     .Where(e => e.SubmissionId == submissionId)
                     .OrderByDescending(e => e.CreatedAt)
                     .FirstOrDefaultAsync(ct);

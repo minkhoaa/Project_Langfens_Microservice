@@ -1,3 +1,4 @@
+using System.Security.Claims;
 using course_service.Contracts;
 using course_service.Domains.Entities;
 using course_service.Infrastructure;
@@ -6,6 +7,8 @@ using Microsoft.EntityFrameworkCore;
 using Shared.ExamDto.Contracts;
 using Shared.ExamDto.Contracts.Course.Enums;
 using Shared.PublicContracts.Events;
+using Shared.Security.Claims;
+using Shared.Security.Roles;
 
 namespace course_service.Features.UserEndpoint
 {
@@ -17,7 +20,6 @@ namespace course_service.Features.UserEndpoint
             Guid userId
         );
 
-        // tạm thời truyền user ID 
         public Task<IResult> CompleteCourse(
             CancellationToken token,
             Guid lessonId,
@@ -28,10 +30,30 @@ namespace course_service.Features.UserEndpoint
             CancellationToken token
         );
     }
-    public class UserEndpointService(CourseDbContext context, IPublishEndpoint publishEndpoint) : IUserEndpointService
+    public class UserEndpointService(
+        CourseDbContext context,
+        IPublishEndpoint publishEndpoint,
+        IHttpContextAccessor? httpContextAccessor = null) : IUserEndpointService
     {
+        private bool IsAuthorizedForUser(Guid targetUserId)
+        {
+            var principal = httpContextAccessor?.HttpContext?.User;
+            if (principal?.Identity?.IsAuthenticated != true)
+                return false;
+
+            if (principal.IsInRole(Roles.Admin))
+                return true;
+
+            var sub = principal.FindFirstValue(CustomClaims.Sub)
+                ?? principal.FindFirstValue(ClaimTypes.NameIdentifier);
+            return Guid.TryParse(sub, out var currentUserId) && currentUserId == targetUserId;
+        }
+
         public async Task<IResult> CompleteCourse(CancellationToken token, Guid lessonId, Guid userId)
         {
+            if (!IsAuthorizedForUser(userId))
+                return Results.StatusCode(StatusCodes.Status403Forbidden);
+
             var lesson = await context.Lessons.AsNoTracking()
                             .Where(x => x.Id == lessonId)
                             .Select(x => new { x.Id, x.CourseId })
@@ -58,20 +80,24 @@ namespace course_service.Features.UserEndpoint
                 CompletedAt = DateTime.UtcNow,
             };
             context.LessonCompletions.Add(record);
-            await context.SaveChangesAsync(token);
-            
-            // Publish gamification event
+
+            // Publish gamification event (staged in EF Core Outbox atomically with LessonCompletion)
             await publishEndpoint.Publish(new LessonCompletedEvent(
                 userId,
                 lessonId,
                 lesson.CourseId
             ), token);
+
+            await context.SaveChangesAsync(token);
             
             return Results.Ok(new ApiResultDto(true, "Success",
                 new CompleteResponse(record.Id, record.CompletedAt)));
         }
         public async Task<IResult> GetMyProgress(Guid userId, CancellationToken token)
         {
+            if (!IsAuthorizedForUser(userId))
+                return Results.StatusCode(StatusCodes.Status403Forbidden);
+
             var existedEnrollmentIds = await context.Enrollments.AsNoTracking()
                                 .Where(x => x.UserId == userId && x.Status == EnrollmentStatus.Active)
                                 .Select(x => x.CourseId)
@@ -94,31 +120,28 @@ namespace course_service.Features.UserEndpoint
                     Total = x.Count()
                 })
                 .ToListAsync(token);
-            // số lesson hoàn thành theo khóa 
-            var completedPerCourse = await context.LessonCompletions
+            // Completed lessons per course
+            var completedLessons = await context.LessonCompletions
                 .AsNoTracking()
                 .Where(x => x.UserId == userId)
                 .Join(context.Lessons.AsNoTracking(),
                     comp => comp.LessonId,
                     les => les.Id,
-                    (comp, les) => new { les.CourseId })
+                    (comp, les) => new { les.CourseId, comp.LessonId })
                 .Where(x => existedEnrollmentIds.Contains(x.CourseId))
-                .GroupBy(x => x.CourseId)
-                .Select(x => new
-                {
-                    CourseId = x.Key,
-                    Completed = x.Count()
-                })
                 .ToListAsync(token);
             var totalMap = lessonPerCourse.ToDictionary(x => x.CourseId, x => x.Total);
-            var doneMap = completedPerCourse.ToDictionary(x => x.CourseId, x => x.Completed);
+            var completedIdsMap = completedLessons
+                .GroupBy(x => x.CourseId)
+                .ToDictionary(g => g.Key, g => (IReadOnlyList<Guid>)g.Select(x => x.LessonId).Distinct().ToList());
 
             var items = courseInfo.Select(x =>
             {
                 totalMap.TryGetValue(x.Id, out var total);
-                doneMap.TryGetValue(x.Id, out var done);
+                var completedIds = completedIdsMap.TryGetValue(x.Id, out var ids) ? ids : Array.Empty<Guid>();
+                var done = completedIds.Count;
                 var percent = total == 0 ? 0 : Math.Round(done * 100.0 / total, 2);
-                return new CourseProgressItem(x.Id, x.Slug, x.Title, total, done, percent);
+                return new CourseProgressItem(x.Id, x.Slug, x.Title, total, done, percent, completedIds);
             })
             .OrderBy(x => x.Title)
             .ToList();
@@ -131,6 +154,9 @@ namespace course_service.Features.UserEndpoint
                                 Guid userId
                                 )
         {
+            if (!IsAuthorizedForUser(userId))
+                return Results.StatusCode(StatusCodes.Status403Forbidden);
+
             var existedCourse = await context.Courses.AsNoTracking()
                             .AnyAsync(x => x.Id == courseId, token);
             if (!existedCourse)

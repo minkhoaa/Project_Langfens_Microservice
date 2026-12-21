@@ -20,7 +20,7 @@ public class ExamQuestion
 
     public int Idx { get; set; }
 
-    // ví dụ: MULTIPLE_CHOICE_SINGLE, TRUE_FALSE_NOT_GIVEN...
+    // e.g. MULTIPLE_CHOICE_SINGLE, TRUE_FALSE_NOT_GIVEN...
     [Required] public string Type { get; set; } = default!;
 
     // READING/LISTENING/WRITING/SPEAKING
@@ -50,8 +50,7 @@ public class ExamQuestion
     /// types):
     /// <code>{ "&lt;promptKey&gt;": ["&lt;gradingKey&gt;", "&lt;displayText&gt;"] }</code>
     /// — index 0 is the value compared against the user's answer, index 1 is
-    /// the human-readable label shown in the result review. Per the standard
-    /// in docs/standards/question-data.md.
+    /// the human-readable label shown in the result review.
     /// </summary>
     [Column(TypeName = "jsonb")]
     public Dictionary<string, string[]?>? MatchPairs { get; set; }
@@ -78,6 +77,19 @@ public class ExamQuestion
     /// </summary>
     [Column(TypeName = "jsonb")]
     public List<string>? WordList { get; set; }
+
+    /// <summary>
+    /// Passage/source evidence spans and provenance attached during generation/import.
+    /// Stored as JSONB.
+    /// </summary>
+    [Column(TypeName = "jsonb")]
+    public string? EvidenceJson { get; set; }
+
+    /// <summary>
+    /// Canonical Knowledge Component tag (e.g. gram.tense, qtype.tfng).
+    /// </summary>
+    [MaxLength(128)]
+    public string? KcTag { get; set; }
 
     public List<ExamOption> Options { get; set; } = new();
 }

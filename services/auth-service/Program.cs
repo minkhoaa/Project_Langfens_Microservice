@@ -3,13 +3,10 @@ using System.Text;
 using Aspire.Npgsql.EntityFrameworkCore.PostgreSQL;
 using auth_service.Application.Auth;
 using auth_service.Application.Common;
-using auth_service.Contracts;
 using auth_service.Features.Auth;
-using auth_service.Features.RabbitMq;
 using auth_service.Infrastructure.Persistence;
 using auth_service.Infrastructure.Redis;
 using DotNetEnv;
-using HealthChecks.RabbitMQ;
 using MassTransit;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Identity;
@@ -74,17 +71,6 @@ var rabbitVhost = EnvOrDefault("RABBITMQ__VHOST", "/");
 var rabbitPort = ushort.TryParse(Environment.GetEnvironmentVariable("RABBITMQ__PORT"), out var port) ? port : (ushort)5672;
 var rabbitUseSsl = bool.TryParse(Environment.GetEnvironmentVariable("RABBITMQ__USESSL"), out var ssl) && ssl;
 
-var rabbitConfig = new RabbitMqConfig
-{
-    Host       = rabbitHost,
-    Port       = rabbitPort,
-    VirtualHost= rabbitVhost,
-    Username   = rabbitUser,
-    Password   = rabbitPass,
-    UseSsl     = rabbitUseSsl,
-};
-builder.Services.AddSingleton(rabbitConfig);
-
 // ── Database (Aspire) ──────────────────────────────────────────────────────────
 builder.AddNpgsqlDbContext<AuthDbContext>("auth-db", configureDbContextOptions: opts =>
 {
@@ -95,6 +81,7 @@ builder.AddNpgsqlDbContext<AuthDbContext>("auth-db", configureDbContextOptions: 
 builder.Services.AddIdentityCore<User>(opt =>
     {
         opt.User.RequireUniqueEmail = true;
+        opt.SignIn.RequireConfirmedEmail = true;
         opt.Password.RequireDigit = true;
         opt.Password.RequireUppercase = true;
         opt.Password.RequireLowercase = true;
@@ -109,6 +96,7 @@ builder.Services.AddAuthorization(opts =>
 {
     opts.AddPolicy(Roles.User,  p => p.RequireRole(Roles.User));
     opts.AddPolicy(Roles.Admin, p => p.RequireRole(Roles.Admin));
+    opts.AddPolicy(Roles.ContentReviewer, p => p.RequireRole(Roles.ContentReviewer));
     opts.AddPolicy(UserScope.UserReadAny, p => p.RequireAssertion(ctx =>
         ctx.User.HasAnyScope(UserScope.UserReadAny) || ctx.User.IsInRole(Roles.Admin)));
 });
@@ -142,10 +130,15 @@ builder.Services.AddSingleton<ICookieService,   CookieService>();
 builder.Services.AddSingleton<IJwtTokenFactory,JwtTokenFactory>();
 builder.Services.AddSingleton<IGoogleTokenVerifier, GoogleTokenVerifier>();
 
-// ── MassTransit (RabbitMQ) ────────────────────────────────────────────────────
+// ── MassTransit (RabbitMQ + EF Core Outbox/Inbox) ─────────────────────────────
 builder.Services.AddMassTransit(config =>
 {
     config.SetEndpointNameFormatter(new KebabCaseEndpointNameFormatter("user-registered", includeNamespace: false));
+    config.AddEntityFrameworkOutbox<AuthDbContext>(o =>
+    {
+        o.UsePostgres();
+        o.UseBusOutbox();
+    });
     config.UsingRabbitMq((ctx, cfg) =>
     {
         cfg.Host(rabbitHost, rabbitPort, rabbitVhost, h =>
@@ -164,11 +157,19 @@ var app = builder.Build();
 using (var scope = app.Services.CreateScope())
 {
     var db = scope.ServiceProvider.GetRequiredService<AuthDbContext>();
-    await db.Database.MigrateAsync();
+    if (db.Database.IsRelational())
+    {
+        await db.Database.MigrateAsync();
+        var roleMgr = scope.ServiceProvider.GetRequiredService<RoleManager<Role>>();
+        foreach (var roleName in new[] { Roles.User, Roles.ContentReviewer, Roles.Admin })
+        {
+            if (!await roleMgr.RoleExistsAsync(roleName))
+                await roleMgr.CreateAsync(new Role { Name = roleName });
+        }
+    }
 }
 
-app.UseSwagger();
-app.UseSwaggerUI();
+app.UseLangfensSwagger();
 app.UseCors("FE");
 app.MapDefaultEndpoints();
 app.UseAuthentication();

@@ -6,6 +6,11 @@ from app.services.qdrant_factory import get_qdrant_client
 router = APIRouter()
 
 
+@router.get("/health")
+async def health():
+    return {"status": "ok"}
+
+
 @router.get("/healthz")
 async def healthz():
     try:

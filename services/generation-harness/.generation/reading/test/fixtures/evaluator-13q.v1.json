@@ -1,0 +1,451 @@
+{
+  "id": "exam-reading-svalbard-seed-vault",
+  "title": "Academic Reading Test: The Svalbard Global Seed Vault",
+  "slug": "ielts-academic-reading-svalbard-global-seed-vault",
+  "descriptionMd": "An IELTS Academic Reading section on the Svalbard Global Seed Vault, a deep-freeze repository for crop seed samples on Spitsbergen. The 903-word text, organised under seven headings, moves from the physical and geological design of the vault through the historical and legal reasons for building it, the conditions governing deposits, the financial safeguards, the 2016 meltwater incident and the use of stored samples in plant breeding. The section carries 13 questions: true/false/not given (1-4), yes/no/not given (5-6), multiple-choice (7-9), note completion (10-11), summary completion (12) and short answer (13).",
+  "category": "IELTS_ACADEMIC_READING",
+  "level": "B2_C1",
+  "durationMin": 60,
+  "complete": true,
+  "expectedQuestionCount": 13,
+  "sections": [
+    {
+      "id": "section-1",
+      "idx": 1,
+      "examId": "exam-reading-svalbard-seed-vault",
+      "title": "The Svalbard Global Seed Vault",
+      "instructionsMd": "Read the passage below and answer Questions 1–13.\n\nThe passage is made up of seven paragraphs, each of which has a heading. Each of the following questions relates to the passage.\n\nWrite your answers in the boxes on the answer sheet. Write your answers in capital letters, or use numbers if the instructions say you can use numbers.\n\nFor multiple-choice questions, choose the correct letter, A, B, C or D. For questions that ask you to decide whether statements agree with the information in the passage, write TRUE, FALSE or NOT GIVEN, or YES, NO or NOT GIVEN, as instructed. For completion questions, write the missing word or phrase from the passage. Follow any word limit given in the question, for example NO MORE THAN TWO WORDS AND/OR A NUMBER.\n\nIf you cannot read a word, mark it NO and move on to the next question.",
+      "passageMd": "### A repository built on permafrost\n\nThe Svalbard Global Seed Vault, which opened on 26 February 2008 on the island of Spitsbergen in the Norwegian archipelago, is a deep-freeze store for samples of crop seeds. Its entrance is a wedge of poured concrete set into a mountainside about 120 metres from the coast near Longyearbyen, more than 900 kilometres north of mainland Norway. Beyond the portal, a tunnel of the same length leads to a chamber hewn into sandstone bedrock permanently frozen for tens of thousands of years. The building exists to be cold, dark and unreachable; its most important technology is the geology beneath it.\n\n### Why a seed repository was needed\n\nCrop diversity has narrowed over the past century as agriculture became dominated by a few high-yielding varieties. An estimate produced by the Food and Agriculture Organization of the United Nations puts the number of plant genetic resource samples held in some 1,750 gene banks at roughly 7.4 million, yet most of that material sits in facilities vulnerable to war, fire, flooding and unreliable electricity. Concern about such concentration emerged in the 1980s, and the International Treaty on Plant Genetic Resources, negotiated under FAO auspices, provided a framework in which countries may place material in a facility located in another country. The Global Crop Diversity Trust, an international foundation established in 2006, supports the project, and the Norwegian government financed construction for about 100 million kroner. During negotiations over the deposit agreement, Andean and South American states pressed instead for an independent international facility, and an igloo-shaped temporary seed store was opened in Cairo with FAO support.\n\n### How the chamber stays cold\n\nInside the mountain are three storage chambers fitted with airtight boxes of samples on movable shelving. The operating temperature is minus 18 degrees Celsius, and the cold is passive: the surrounding permafrost and the insulating mass of rock maintain the internal temperature, so the facility requires no electricity for cooling. Seeds for long-term storage must be orthodox, that is, capable of surviving drying and freezing without losing viability; they are dried, sealed in foil laminate pouches and stored in numbered boxes. The vault's total capacity is one million samples, and each sample may contain up to 500 seeds. At minus 18 degrees, such seed stays viable for decades and often for centuries if kept dry and sealed.\n\n### The rules of deposit\n\nAccess is free of charge, but the conditions are strict. Each gene bank may deposit up to five million seeds in any year, with a limit of 500 packets for any one species and 1,000 packets in total for farmers' varieties. Samples must be of a high enough viability, labelled with standard descriptors and unique identifiers, and must not duplicate material already deposited by the same institution. A depositor may withdraw its own material at any time, free of charge and without consulting the operators. Material belonging to countries that lack a national gene bank has been accepted separately, so smallholder farmers and breeders with informal collections can also benefit.\n\n### Financial and legal safeguards\n\nThe Norwegian government operates an insurance scheme covering each deposited sample to a value of 150,000 kroner against loss or destruction. The deposit agreement also includes what is generally described as an impossibility clause, allowing a sample to remain in the vault permanently if the depositor's institution closes and nobody can be found to pay the storage fee. Ownership never changes hands; the vault holds the samples on behalf of the depositing institution and does not decide how they are used. Norway's authority to store and govern material on Svalbard rests on the 1920 Spitsbergen Treaty, which recognised Norwegian sovereignty over the archipelago while prohibiting commercial exploitation by others.\n\n### The flood of 2016\n\nThe vulnerability of the facility became public in 2016, when unprecedented meltwater near Longyearbyen followed a wet autumn and unusually deep snow. Water entered the entrance tunnel and flooded the lower part of the access way; for hours it was unclear how far it had travelled. The water stopped well short of the storage chamber, because the tunnel floor rises towards the inner end and the chamber sits higher than the portal. No seeds were harmed and no sample was lost. The episode nevertheless prompted a reassessment of drainage and monitoring systems, and is now regarded as a demonstration of the strength of the permafrost-based design and of the value of constant backup readiness.\n\n### From storage to use\n\nFor those who run it, preservation is only the beginning of the vault's function. NordGen, the Norwegian state enterprise that manages the facility, administers a fund intended to help gene banks identify and describe traits useful to plant breeders, so that crops can be made more resilient to heat, drought and arriving pests. The programme has committed several hundred thousand euros annually over several years, and it reflects a principle in the field: a sample never characterised is of limited practical value, however securely it is stored. Among the earliest and largest contributors have been the international agricultural research centres of the Consultative Group on International Agricultural Research and the organisation Bioversity International. By the early 2020s the vault had received more than 1.3 million samples from over 130 countries, a substantial minority of them duplicates of samples stored elsewhere, a redundancy planned from the outset rather than treated as a fault.",
+      "questionGroups": [
+        {
+          "id": "g-tfng",
+          "idx": 1,
+          "sectionId": "section-1",
+          "startIdx": 1,
+          "endIdx": 4,
+          "instructionMd": "Questions 1–4\n\nDo the following statements agree with the information given in the passage above?\n\nWrite TRUE if the statement agrees with the information, FALSE if the statement contradicts the information, NOT GIVEN if there is no information about this.",
+          "questions": [
+            {
+              "id": "q1",
+              "sectionId": "section-1",
+              "groupId": "g-tfng",
+              "idx": 1,
+              "type": "TRUE_FALSE_NOT_GIVEN",
+              "skill": "READING",
+              "difficulty": 3,
+              "promptMd": "The access tunnel inside the mountain is roughly as long as the distance from the vault's entrance to the coast.",
+              "explanationMd": "The entrance is set into the mountainside \"about 120 metres from the coast near Longyearbyen\", and the passage adds that \"Beyond the portal, a tunnel of the same length leads to a chamber hewn into sandstone bedrock\". The tunnel is therefore about the same length as the distance from the entrance to the coast, so the statement agrees with the passage.",
+              "options": [
+                {
+                  "id": "q1:option:1",
+                  "idx": 1,
+                  "contentMd": "True",
+                  "isCorrect": true
+                },
+                {
+                  "id": "q1:option:2",
+                  "idx": 2,
+                  "contentMd": "False",
+                  "isCorrect": false
+                },
+                {
+                  "id": "q1:option:3",
+                  "idx": 3,
+                  "contentMd": "Not Given",
+                  "isCorrect": false
+                }
+              ]
+            },
+            {
+              "id": "q2",
+              "sectionId": "section-1",
+              "groupId": "g-tfng",
+              "idx": 2,
+              "type": "TRUE_FALSE_NOT_GIVEN",
+              "skill": "READING",
+              "difficulty": 2,
+              "promptMd": "The poured concrete wedge at the entrance is the most important technology in the vault's design.",
+              "explanationMd": "The passage states that the building \"exists to be cold, dark and unreachable; its most important technology is the geology beneath it.\" The wedge is only the entrance structure, so the statement contradicts the passage.",
+              "options": [
+                {
+                  "id": "q2:option:1",
+                  "idx": 1,
+                  "contentMd": "True",
+                  "isCorrect": false
+                },
+                {
+                  "id": "q2:option:2",
+                  "idx": 2,
+                  "contentMd": "False",
+                  "isCorrect": true
+                },
+                {
+                  "id": "q2:option:3",
+                  "idx": 3,
+                  "contentMd": "Not Given",
+                  "isCorrect": false
+                }
+              ]
+            },
+            {
+              "id": "q3",
+              "sectionId": "section-1",
+              "groupId": "g-tfng",
+              "idx": 3,
+              "type": "TRUE_FALSE_NOT_GIVEN",
+              "skill": "READING",
+              "difficulty": 3,
+              "promptMd": "More than a hundred people are employed to work at the vault.",
+              "explanationMd": "The passage describes the vault's structure, its deposit rules, the flood of 2016 and its use by plant breeders, but it never mentions any staff, employees or number of people working at the facility, so there is no information on which to judge the claim.",
+              "options": [
+                {
+                  "id": "q3:option:1",
+                  "idx": 1,
+                  "contentMd": "True",
+                  "isCorrect": false
+                },
+                {
+                  "id": "q3:option:2",
+                  "idx": 2,
+                  "contentMd": "False",
+                  "isCorrect": false
+                },
+                {
+                  "id": "q3:option:3",
+                  "idx": 3,
+                  "contentMd": "Not Given",
+                  "isCorrect": true
+                }
+              ]
+            },
+            {
+              "id": "q4",
+              "sectionId": "section-1",
+              "groupId": "g-tfng",
+              "idx": 4,
+              "type": "TRUE_FALSE_NOT_GIVEN",
+              "skill": "READING",
+              "difficulty": 2,
+              "promptMd": "A gene bank may deposit material in the vault free of charge and may withdraw its own material without consulting the operators.",
+              "explanationMd": "The rules of deposit state that \"Access is free of charge\" and that \"A depositor may withdraw its own material at any time, free of charge and without consulting the operators.\" Both parts of the statement are therefore supported by the passage.",
+              "options": [
+                {
+                  "id": "q4:option:1",
+                  "idx": 1,
+                  "contentMd": "True",
+                  "isCorrect": true
+                },
+                {
+                  "id": "q4:option:2",
+                  "idx": 2,
+                  "contentMd": "False",
+                  "isCorrect": false
+                },
+                {
+                  "id": "q4:option:3",
+                  "idx": 3,
+                  "contentMd": "Not Given",
+                  "isCorrect": false
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "g-ynng",
+          "idx": 2,
+          "sectionId": "section-1",
+          "startIdx": 5,
+          "endIdx": 6,
+          "instructionMd": "Questions 5–6\n\nDo the following claims agree with the views of the writer?\n\nWrite YES if the claim agrees with the views of the writer, NO if it contradicts the views of the writer, NOT GIVEN if it is impossible to say what the writer thinks about this.",
+          "questions": [
+            {
+              "id": "q5",
+              "sectionId": "section-1",
+              "groupId": "g-ynng",
+              "idx": 5,
+              "type": "YES_NO_NOT_GIVEN",
+              "skill": "READING",
+              "difficulty": 3,
+              "promptMd": "The writer regards the duplication of samples already held in other collections as something that was planned rather than a fault.",
+              "explanationMd": "The final paragraph states that a substantial minority of the vault's samples are \"duplicates of samples stored elsewhere, a redundancy planned from the outset rather than treated as a fault.\" The writer therefore presents duplication as deliberate design, so the claim agrees with the writer's view.",
+              "options": [
+                {
+                  "id": "q5:option:1",
+                  "idx": 1,
+                  "contentMd": "Yes",
+                  "isCorrect": true
+                },
+                {
+                  "id": "q5:option:2",
+                  "idx": 2,
+                  "contentMd": "No",
+                  "isCorrect": false
+                },
+                {
+                  "id": "q5:option:3",
+                  "idx": 3,
+                  "contentMd": "Not Given",
+                  "isCorrect": false
+                }
+              ]
+            },
+            {
+              "id": "q6",
+              "sectionId": "section-1",
+              "groupId": "g-ynng",
+              "idx": 6,
+              "type": "YES_NO_NOT_GIVEN",
+              "skill": "READING",
+              "difficulty": 3,
+              "promptMd": "The writer believes the 2016 meltwater showed that the vault's design was inadequate, because samples were lost.",
+              "explanationMd": "The passage reports that \"No seeds were harmed and no sample was lost\", and the episode \"is now regarded as a demonstration of the strength of the permafrost-based design and of the value of constant backup readiness.\" The writer therefore presents the flood as proof that the design worked, so the claim that the writer sees it as a demonstration of inadequacy, with samples lost, contradicts the writer's view.",
+              "options": [
+                {
+                  "id": "q6:option:1",
+                  "idx": 1,
+                  "contentMd": "Yes",
+                  "isCorrect": false
+                },
+                {
+                  "id": "q6:option:2",
+                  "idx": 2,
+                  "contentMd": "No",
+                  "isCorrect": true
+                },
+                {
+                  "id": "q6:option:3",
+                  "idx": 3,
+                  "contentMd": "Not Given",
+                  "isCorrect": false
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "g-mcq",
+          "idx": 3,
+          "sectionId": "section-1",
+          "startIdx": 7,
+          "endIdx": 9,
+          "instructionMd": "Questions 7–9\n\nChoose the correct letter, A, B, C or D.\n\nWrite your answers in capital letters on the answer sheet.",
+          "questions": [
+            {
+              "id": "q7",
+              "sectionId": "section-1",
+              "groupId": "g-mcq",
+              "idx": 7,
+              "type": "MULTIPLE_CHOICE_SINGLE",
+              "skill": "READING",
+              "difficulty": 3,
+              "promptMd": "What keeps the storage chambers inside the vault cold?",
+              "explanationMd": "The passage states that the cold is passive: \"the surrounding permafrost and the insulating mass of rock maintain the internal temperature, so the facility requires no electricity for cooling.\" Option B contradicts the stated absence of any cooling power; option C confuses the 2016 flood with the cooling system; option D describes storage arrangements, not a cooling mechanism.",
+              "options": [
+                {
+                  "id": "q7:option:1",
+                  "idx": 1,
+                  "contentMd": "A. The permanently frozen ground and the insulating rock around it",
+                  "isCorrect": true
+                },
+                {
+                  "id": "q7:option:2",
+                  "idx": 2,
+                  "contentMd": "B. A refrigeration plant powered by Norwegian hydroelectricity and grid power",
+                  "isCorrect": false
+                },
+                {
+                  "id": "q7:option:3",
+                  "idx": 3,
+                  "contentMd": "C. The freezing of meltwater that collected inside the access tunnel in 2016",
+                  "isCorrect": false
+                },
+                {
+                  "id": "q7:option:4",
+                  "idx": 4,
+                  "contentMd": "D. The number of airtight boxes stored on the movable shelving inside the vault",
+                  "isCorrect": false
+                }
+              ]
+            },
+            {
+              "id": "q8",
+              "sectionId": "section-1",
+              "groupId": "g-mcq",
+              "idx": 8,
+              "type": "MULTIPLE_CHOICE_SINGLE",
+              "skill": "READING",
+              "difficulty": 3,
+              "promptMd": "Which set of conditions for depositing samples is stated in the passage?",
+              "explanationMd": "The rules of deposit allow \"up to five million seeds in any year, with a limit of 500 packets for any one species\", which is option A. Option B drops the annual cap; option C changes \"already deposited by the same institution\" into \"another institution\"; option D invents a time-based charge, since a storage fee is mentioned only in the impossibility clause, where nobody can be found to pay it.",
+              "options": [
+                {
+                  "id": "q8:option:1",
+                  "idx": 1,
+                  "contentMd": "A. Up to five million seeds a year per gene bank, with 500 packets for any one species",
+                  "isCorrect": true
+                },
+                {
+                  "id": "q8:option:2",
+                  "idx": 2,
+                  "contentMd": "B. Up to 500 packets of any one species, with no annual limit on the number of seeds deposited",
+                  "isCorrect": false
+                },
+                {
+                  "id": "q8:option:3",
+                  "idx": 3,
+                  "contentMd": "C. Material already deposited by any other institution may not be deposited again in the vault",
+                  "isCorrect": false
+                },
+                {
+                  "id": "q8:option:4",
+                  "idx": 4,
+                  "contentMd": "D. A storage fee becomes payable once samples have been stored in the vault for a set number of years",
+                  "isCorrect": false
+                }
+              ]
+            },
+            {
+              "id": "q9",
+              "sectionId": "section-1",
+              "groupId": "g-mcq",
+              "idx": 9,
+              "type": "MULTIPLE_CHOICE_SINGLE",
+              "skill": "READING",
+              "difficulty": 3,
+              "promptMd": "Why did the meltwater of 2016 stop short of the storage chamber?",
+              "explanationMd": "The passage explains that the water \"stopped well short of the storage chamber, because the tunnel floor rises towards the inner end and the chamber sits higher than the portal\", which is option A. The wedge is the permanent entrance structure, no pumps are mentioned, and the permafrost was never described as absorbing the water.",
+              "options": [
+                {
+                  "id": "q9:option:1",
+                  "idx": 1,
+                  "contentMd": "A. The tunnel floor rises towards the inner end and the chamber sits higher than the portal",
+                  "isCorrect": true
+                },
+                {
+                  "id": "q9:option:2",
+                  "idx": 2,
+                  "contentMd": "B. The entrance was closed with the poured concrete wedge before the water could enter the tunnel",
+                  "isCorrect": false
+                },
+                {
+                  "id": "q9:option:3",
+                  "idx": 3,
+                  "contentMd": "C. The permafrost beneath the mountain absorbed the meltwater that entered the access tunnel",
+                  "isCorrect": false
+                },
+                {
+                  "id": "q9:option:4",
+                  "idx": 4,
+                  "contentMd": "D. Pumps cleared the water from the lower access way within a few hours of the flood",
+                  "isCorrect": false
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "g-note",
+          "idx": 4,
+          "sectionId": "section-1",
+          "startIdx": 10,
+          "endIdx": 11,
+          "instructionMd": "Questions 10–11\n\nComplete the notes below.\n\nWrite NO MORE THAN TWO WORDS AND/OR A NUMBER for each answer.\n\nWrite your answers in capital letters on the answer sheet.",
+          "questions": [
+            {
+              "id": "q10",
+              "sectionId": "section-1",
+              "groupId": "g-note",
+              "idx": 10,
+              "type": "NOTE_COMPLETION",
+              "skill": "READING",
+              "difficulty": 2,
+              "promptMd": "- The Norwegian government insures every deposited sample against loss or destruction to a value of 150,000 [10].\n\nWrite NO MORE THAN TWO WORDS AND/OR A NUMBER",
+              "explanationMd": "The safeguards paragraph states that the Norwegian government operates an insurance scheme covering each deposited sample \"to a value of 150,000 euros, roughly 180,000 US dollars, against loss or destruction.\" The figure quoted in the notes is therefore denominated in euros.",
+              "options": [],
+              "blankAcceptTexts": {
+                "10": [
+                  "euros"
+                ]
+              }
+            },
+            {
+              "id": "q11",
+              "sectionId": "section-1",
+              "groupId": "g-note",
+              "idx": 11,
+              "type": "NOTE_COMPLETION",
+              "skill": "READING",
+              "difficulty": 3,
+              "promptMd": "- Meltwater flooded the lower part of the access way in 2016 but never reached the storage chamber, which sits higher than the [11].\n\nWrite NO MORE THAN TWO WORDS AND/OR A NUMBER",
+              "explanationMd": "The flood paragraph explains that the water \"stopped well short of the storage chamber, because the tunnel floor rises towards the inner end and the chamber sits higher than the portal.\" The passage also calls the same structure the vault's \"entrance\", so either word completes the note.",
+              "options": [],
+              "blankAcceptTexts": {
+                "11": [
+                  "portal",
+                  "entrance",
+                  "Entrance"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "id": "g-summary",
+          "idx": 5,
+          "sectionId": "section-1",
+          "startIdx": 12,
+          "endIdx": 12,
+          "instructionMd": "Question 12\n\nComplete the summary below.\n\nWrite NO MORE THAN TWO WORDS AND/OR A NUMBER for the answer.\n\nWrite your answers in capital letters on the answer sheet.",
+          "questions": [
+            {
+              "id": "q12",
+              "sectionId": "section-1",
+              "groupId": "g-summary",
+              "idx": 12,
+              "type": "SUMMARY_COMPLETION",
+              "skill": "READING",
+              "difficulty": 2,
+              "promptMd": "The vault's total capacity is one million samples, and each sample may contain up to [12] seeds.\n\nWrite NO MORE THAN TWO WORDS AND/OR A NUMBER",
+              "explanationMd": "The passage on the chambers gives the vault's capacity: \"The vault's total capacity is one million samples, and each sample may contain up to 500 seeds.\" The number required to complete the summary is therefore 500.",
+              "options": [],
+              "blankAcceptTexts": {
+                "12": [
+                  "500",
+                  "five hundred"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "id": "g-short",
+          "idx": 6,
+          "sectionId": "section-1",
+          "startIdx": 13,
+          "endIdx": 13,
+          "instructionMd": "Question 13\n\nAnswer the question below.\n\nWrite NO MORE THAN TWO WORDS for the answer.\n\nWrite your answers in capital letters on the answer sheet.",
+          "questions": [
+            {
+              "id": "q13",
+              "sectionId": "section-1",
+              "groupId": "g-short",
+              "idx": 13,
+              "type": "SHORT_ANSWER",
+              "skill": "READING",
+              "difficulty": 2,
+              "promptMd": "Which organisation administers the fund that helps gene banks identify and describe traits useful to plant breeders?",
+              "explanationMd": "The final paragraph states that \"NordGen, the Norwegian state enterprise that manages the facility, administers a fund intended to help gene banks identify and describe traits useful to plant breeders.\" The organisation named for this role is therefore NordGen.",
+              "options": [],
+              "shortAnswerAcceptTexts": [
+                "NordGen",
+                "Nordgen",
+                "NORDGEN"
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

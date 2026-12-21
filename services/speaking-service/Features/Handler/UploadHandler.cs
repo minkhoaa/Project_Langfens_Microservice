@@ -1,7 +1,4 @@
-using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Threading.Tasks;
+using Microsoft.AspNetCore.Mvc;
 using speaking_service.Features.Services.User;
 
 namespace speaking_service.Features.Handler
@@ -9,7 +6,7 @@ namespace speaking_service.Features.Handler
     public static class UploadHandler
     {
         public static Task<IResult> UploadAudioHandler(
-            IFormFile file, ICloudinaryService service
+            IFormFile file, [FromServices] ICloudinaryService service
         ) => service.Upload(file);
     }
 }

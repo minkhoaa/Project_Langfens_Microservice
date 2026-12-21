@@ -1,0 +1,189 @@
+[
+  {
+    "id": "grammar-001",
+    "text": "Yesterday, the café opens at seven. Its volunteers usually has a printed rota. The briefing began in nine o’clock.",
+    "edits": [
+      {"span_start": 20, "span_end": 25, "error_text": "opens", "correct_form": "opened", "category": "tense"},
+      {"span_start": 59, "span_end": 62, "error_text": "has", "correct_form": "have", "category": "subject-verb"},
+      {"span_start": 98, "span_end": 100, "error_text": "in", "correct_form": "at", "category": "preposition"}
+    ]
+  },
+  {
+    "id": "grammar-002",
+    "text": "The old library still opens on Sundays, even during the winter break.",
+    "edits": []
+  },
+  {
+    "id": "grammar-003",
+    "text": "The number of passengers on the evening ferry have fallen.",
+    "edits": [{"span_start": 46, "span_end": 50, "error_text": "have", "correct_form": "has", "category": "subject-verb"}]
+  },
+  {
+    "id": "grammar-004",
+    "text": "The survey explains why do residents avoid the square at night.",
+    "edits": [{"span_start": 24, "span_end": 42, "error_text": "do residents avoid", "correct_form": "residents avoid", "category": "word-order"}]
+  },
+  {
+    "id": "grammar-005",
+    "text": "The committee proposed an uniform fee for all exhibitors.",
+    "edits": [{"span_start": 23, "span_end": 25, "error_text": "an", "correct_form": "a", "category": "article"}]
+  },
+  {
+    "id": "grammar-006",
+    "text": "A uniform fee would make the booking process easier to explain.",
+    "edits": []
+  },
+  {
+    "id": "grammar-007",
+    "text": "Most participants were familiar to the online booking system.",
+    "edits": [{"span_start": 32, "span_end": 34, "error_text": "to", "correct_form": "with", "category": "preposition"}]
+  },
+  {
+    "id": "grammar-008",
+    "text": "The guide invited Maya and I to inspect the glasshouse.",
+    "edits": [{"span_start": 27, "span_end": 28, "error_text": "I", "correct_form": "me", "category": "pronoun"}]
+  },
+  {
+    "id": "grammar-009",
+    "text": "The council must do a decision before the roadworks begin.",
+    "edits": [{"span_start": 17, "span_end": 19, "error_text": "do", "correct_form": "make", "category": "collocation"}]
+  },
+  {
+    "id": "grammar-010",
+    "text": "The brochure lists three activities: cycling, rowing and to climb.",
+    "edits": [{"span_start": 57, "span_end": 65, "error_text": "to climb", "correct_form": "climbing", "category": "other"}]
+  },
+  {
+    "id": "grammar-011",
+    "text": "Neither of the application forms is available in print.",
+    "edits": []
+  },
+  {
+    "id": "grammar-012",
+    "text": "The courier will delivered the samples tomorrow morning.",
+    "edits": [{"span_start": 17, "span_end": 26, "error_text": "delivered", "correct_form": "deliver", "category": "tense"}]
+  },
+  {
+    "id": "grammar-013",
+    "text": "The first lift need a new cable. The second lift need a software update.",
+    "edits": [
+      {"span_start": 15, "span_end": 19, "error_text": "need", "correct_form": "needs", "category": "subject-verb"},
+      {"span_start": 49, "span_end": 53, "error_text": "need", "correct_form": "needs", "category": "subject-verb"}
+    ]
+  },
+  {
+    "id": "grammar-014",
+    "text": "Under no circumstances visitors should touch the painted panels.",
+    "edits": [{"span_start": 23, "span_end": 38, "error_text": "visitors should", "correct_form": "should visitors", "category": "word-order"}]
+  },
+  {
+    "id": "grammar-015",
+    "text": "By the time we reached the jetty, the last boat had already left.",
+    "edits": []
+  },
+  {
+    "id": "grammar-016",
+    "text": "After the vote, chair of the committee read the result aloud.",
+    "edits": [{"span_start": 16, "span_end": 21, "error_text": "chair", "correct_form": "the chair", "category": "article"}]
+  },
+  {
+    "id": "grammar-017",
+    "text": "Volunteers are responsible of securing the banners after each event.",
+    "edits": [{"span_start": 27, "span_end": 29, "error_text": "of", "correct_form": "for", "category": "preposition"}]
+  },
+  {
+    "id": "grammar-018",
+    "text": "The organiser described the volunteers which checked the registration forms.",
+    "edits": [{"span_start": 39, "span_end": 44, "error_text": "which", "correct_form": "who", "category": "pronoun"}]
+  },
+  {
+    "id": "grammar-019",
+    "text": "A number of students have asked whether the lecture can be recorded.",
+    "edits": []
+  },
+  {
+    "id": "grammar-020",
+    "text": "The report pulls a distinction between permanent savings and temporary cuts.",
+    "edits": [{"span_start": 11, "span_end": 16, "error_text": "pulls", "correct_form": "draws", "category": "collocation"}]
+  },
+  {
+    "id": "grammar-021",
+    "text": "The depot bought five new shelf for storing paint.",
+    "edits": [{"span_start": 26, "span_end": 31, "error_text": "shelf", "correct_form": "shelves", "category": "other"}]
+  },
+  {
+    "id": "grammar-022",
+    "text": "The team had already wrote the captions when the designer called.",
+    "edits": [{"span_start": 21, "span_end": 26, "error_text": "wrote", "correct_form": "written", "category": "tense"}]
+  },
+  {
+    "id": "grammar-023",
+    "text": "The notice reads ‘Staff only’, but the door is kept open during deliveries.",
+    "edits": []
+  },
+  {
+    "id": "grammar-024",
+    "text": "Each of the printed receipts contain a reference number.",
+    "edits": [{"span_start": 29, "span_end": 36, "error_text": "contain", "correct_form": "contains", "category": "subject-verb"}]
+  },
+  {
+    "id": "grammar-025",
+    "text": "Only after the lights came on we could see the narrow footbridge.",
+    "edits": [{"span_start": 30, "span_end": 38, "error_text": "we could", "correct_form": "could we", "category": "word-order"}]
+  },
+  {
+    "id": "grammar-026",
+    "text": "The centre opened a hour earlier than usual to serve commuters.",
+    "edits": [{"span_start": 18, "span_end": 19, "error_text": "a", "correct_form": "an", "category": "article"}]
+  },
+  {
+    "id": "grammar-027",
+    "text": "In the café, Xuân serves coffee to customers who arrive before sunrise.",
+    "edits": []
+  },
+  {
+    "id": "grammar-028",
+    "text": "The revised schedule depends of the availability of volunteer drivers.",
+    "edits": [{"span_start": 29, "span_end": 31, "error_text": "of", "correct_form": "on", "category": "preposition"}]
+  },
+  {
+    "id": "grammar-029",
+    "text": "The girls presented their experiment by themself.",
+    "edits": [{"span_start": 40, "span_end": 48, "error_text": "themself", "correct_form": "themselves", "category": "pronoun"}]
+  },
+  {
+    "id": "grammar-030",
+    "text": "The rainfall made serious damage to the wooden walkway.",
+    "edits": [{"span_start": 13, "span_end": 17, "error_text": "made", "correct_form": "caused", "category": "collocation"}]
+  },
+  {
+    "id": "grammar-031",
+    "text": "The survey was brief however, it attracted hundreds of responses.",
+    "edits": [{"span_start": 15, "span_end": 28, "error_text": "brief however", "correct_form": "brief; however", "category": "other"}]
+  },
+  {
+    "id": "grammar-032",
+    "text": "Although the queue was long, it moved faster than we had expected.",
+    "edits": []
+  },
+  {
+    "id": "grammar-033",
+    "text": "This time last week, we are travelling across the highlands.",
+    "edits": [{"span_start": 24, "span_end": 27, "error_text": "are", "correct_form": "were", "category": "tense"}]
+  },
+  {
+    "id": "grammar-034",
+    "text": "The electricity bill, along with the council tax statements, were placed in a drawer.",
+    "edits": [{"span_start": 61, "span_end": 65, "error_text": "were", "correct_form": "was", "category": "subject-verb"}]
+  },
+  {
+    "id": "grammar-035",
+    "text": "The curator found a film of the original parade and showed to the students it after lunch.",
+    "edits": [{"span_start": 59, "span_end": 77, "error_text": "to the students it", "correct_form": "it to the students", "category": "word-order"}]
+  },
+  {
+    "id": "grammar-036",
+    "text": "The revised test gave the engineer an information about the fault.",
+    "edits": [{"span_start": 35, "span_end": 49, "error_text": "an information", "correct_form": "information", "category": "article"}]
+  }
+]

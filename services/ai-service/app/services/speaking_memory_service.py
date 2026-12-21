@@ -1,4 +1,5 @@
 import logging
+import re
 from datetime import datetime, timezone
 from uuid import uuid4
 
@@ -6,6 +7,7 @@ from qdrant_client.models import (
     Distance,
     FieldCondition,
     Filter,
+    FilterSelector,
     MatchValue,
     PayloadSchemaType,
     PointStruct,
@@ -18,10 +20,27 @@ from app.services.qdrant_factory import get_qdrant_client
 logger = logging.getLogger(__name__)
 
 _collection_ready = False
+_SAFE_WORD_RE = re.compile(r"^[A-Za-z'-]{1,32}$")
+
+
+def sanitize_memory_word(word: str | None) -> str | None:
+    if not isinstance(word, str):
+        return None
+    cleaned = word.strip()
+    if not _SAFE_WORD_RE.fullmatch(cleaned):
+        return None
+    return cleaned
+
+
+def _sanitize_text_for_payload(text: str | None, max_len: int = 1000) -> str:
+    if not isinstance(text, str):
+        return ""
+    cleaned = re.sub(r"[\x00-\x08\x0b\x0c\x0e-\x1f\x7f]", " ", text).strip()
+    return cleaned[:max_len]
 
 
 # ---------------------------------------------------------------------------
-# Collection setup (unchanged)
+# Collection setup
 # ---------------------------------------------------------------------------
 
 def ensure_speaking_memory_collection() -> None:
@@ -60,46 +79,54 @@ async def save_speaking_memory(
     session_id: str,
     scenario_slug: str,
     text: str,
-    errors: list | None,          # list[WordErrorItem] or plain dicts — serialised to payload
+    errors: list | None,
     score: float | None,
 ) -> None:
     """
     Embed the spoken utterance and upsert a single point into the
-    speaking_memory collection.
-
-    One point per turn (not per error) keeps retrieval clean: a single
-    similarity search returns the most relevant past utterances, and the
-    full error list is stored in the payload for prompt injection.
-
-    Failures are swallowed — the caller must NOT break on memory errors.
+    speaking_memory collection. Only validated safe words matching
+    ^[A-Za-z'-]{1,32}$ are persisted in error metadata.
     """
-    # Import here to avoid circular import at module level
     from app.services.embedding_service import embed_query
 
+    safe_text = _sanitize_text_for_payload(text, max_len=1000)
+    if not safe_text or not user_id or not session_id:
+        return
+
     try:
-        vector = await embed_query(text)
+        vector = await embed_query(safe_text)
     except Exception as exc:
         logger.warning("Speaking memory: embedding failed, skipping save. %s", exc)
         return
 
-    # Serialise errors: accept both WordErrorItem objects and plain dicts
     errors_payload = []
     if errors is not None:
         for e in errors:
             if hasattr(e, "model_dump"):
-                errors_payload.append(e.model_dump())
+                item = e.model_dump()
             elif isinstance(e, dict):
-                errors_payload.append(e)
+                item = dict(e)
             else:
-                errors_payload.append({"word": str(e), "type": "incorrect"})
+                item = {"word": str(e), "type": "incorrect"}
+
+            safe_word = sanitize_memory_word(item.get("word"))
+            if not safe_word:
+                continue
+            err_type = item.get("type") if item.get("type") in ("missing", "incorrect") else "incorrect"
+            errors_payload.append({
+                "word": safe_word,
+                "type": err_type,
+                "source": "asr_text_alignment",
+            })
 
     payload = {
-        "text": text,
+        "text": safe_text,
         "user_id": user_id,
         "session_id": session_id,
         "scenario_slug": scenario_slug,
         "errors": errors_payload,
-        "score": score,
+        "error_source": "asr_text_alignment",
+        "score": float(score) if isinstance(score, (int, float)) else None,
         "timestamp": datetime.now(timezone.utc).isoformat(),
     }
 
@@ -110,13 +137,14 @@ async def save_speaking_memory(
     )
 
     try:
+        ensure_speaking_memory_collection()
         client = get_qdrant_client()
         client.upsert(
             collection_name=settings.qdrant_collection_speaking_memory,
             points=[point],
         )
         logger.debug(
-            "Speaking memory saved: user=%s session=%s score=%.2f errors=%d",
+            "Speaking memory saved: user=%s session=%s score=%s errors=%d",
             user_id, session_id, score, len(errors_payload),
         )
     except Exception as exc:
@@ -135,14 +163,12 @@ async def search_speaking_memory(
 ) -> list[dict]:
     """
     Search the speaking_memory collection for past turns similar to
-    query_text, filtered by user_id (required) and optionally scenario_slug.
-
-    Returns a list of compact dicts:
-        [{"text": ..., "errors": [...], "score": float}, ...]
-
-    Failures return an empty list — the caller must NOT break on memory errors.
+    query_text, strictly filtered by user_id (required).
     """
     from app.services.embedding_service import embed_query
+
+    if not user_id or not query_text or not query_text.strip():
+        return []
 
     try:
         vector = await embed_query(query_text)
@@ -150,7 +176,6 @@ async def search_speaking_memory(
         logger.warning("Speaking memory: embedding failed for search, returning empty. %s", exc)
         return []
 
-    # Build filter: user_id is always required; scenario_slug is optional
     must_conditions = [
         FieldCondition(key="user_id", match=MatchValue(value=user_id)),
     ]
@@ -175,45 +200,58 @@ async def search_speaking_memory(
     results = []
     for point in hits.points:
         payload = point.payload or {}
+        if payload.get("user_id") != user_id:
+            continue
+        sanitized_errors = []
+        for err in payload.get("errors", []) or []:
+            if not isinstance(err, dict):
+                continue
+            safe_word = sanitize_memory_word(err.get("word"))
+            if safe_word:
+                sanitized_errors.append({
+                    "word": safe_word,
+                    "type": err.get("type", "incorrect"),
+                })
         results.append({
-            "text": payload.get("text", ""),
-            "errors": payload.get("errors", []),
-            "score": payload.get("score", 0.0),
+            "text": _sanitize_text_for_payload(payload.get("text", ""), max_len=300),
+            "errors": sanitized_errors,
+            "score": payload.get("score"),
+            "error_source": payload.get("error_source", "legacy_unverified"),
         })
 
     return results
 
 
 # ---------------------------------------------------------------------------
-# SUMMARISE — convert raw memory hits into a short prompt-injection string
+# SUMMARISE — convert raw memory hits into a safe, bounded prompt string
 # ---------------------------------------------------------------------------
 
 def summarise_memory_for_prompt(memory_hits: list[dict]) -> str:
     """
-    Collapse a list of past memory hits into 1–3 bullet points for prompt
-    injection. Returns an empty string when there is nothing useful to inject.
-
-    Design constraints:
-    - Never dump raw records into the prompt
-    - Keep it to ≤3 lines
-    - Use natural language, not technical labels
+    Collapse past memory hits into <= 3 safe lines for prompt injection.
+    Only words matching ^[A-Za-z'-]{1,32}$ are emitted; all untrusted text
+    is stripped.
     """
     if not memory_hits:
         return ""
 
-    # Collect all error words that appeared in recent low-score turns
     problem_words: list[str] = []
     seen: set[str] = set()
     low_score_count = 0
 
     for hit in memory_hits:
-        if hit.get("score", 1.0) < 0.70:
+        if isinstance(hit.get("score"), (int, float)) and hit["score"] < 0.70:
             low_score_count += 1
         for err in hit.get("errors", []):
-            word = err.get("word", "").strip().lower()
-            if word and word not in seen:
-                problem_words.append(err.get("word", word))  # preserve original casing
-                seen.add(word)
+            if not isinstance(err, dict):
+                continue
+            safe_word = sanitize_memory_word(err.get("word"))
+            if not safe_word:
+                continue
+            lowered = safe_word.lower()
+            if lowered not in seen:
+                problem_words.append(safe_word)
+                seen.add(lowered)
 
     if not problem_words and low_score_count == 0:
         return ""
@@ -221,12 +259,85 @@ def summarise_memory_for_prompt(memory_hits: list[dict]) -> str:
     lines: list[str] = []
 
     if problem_words:
-        # Cap at 3 words to avoid bloating the prompt
         sample = problem_words[:3]
         words_str = ", ".join(f'"{w}"' for w in sample)
-        lines.append(f"• This learner has previously struggled with: {words_str}.")
+        lines.append(
+            f"• Earlier unverified ASR/reference differences involved {words_str}; "
+            "these are not established pronunciation mistakes."
+        )
 
     if low_score_count >= 2:
-        lines.append("• They've had several unclear deliveries — keep your sentences short and well-paced.")
+        lines.append(
+            "• Several prior score estimates were low; this does not establish any specific sound error."
+        )
 
-    return "\n".join(lines)
+    return "\n".join(lines[:3])
+
+
+# ---------------------------------------------------------------------------
+# DELETE — atomic cascade delete by (user_id, session_id) or full user wipe
+# ---------------------------------------------------------------------------
+
+def delete_speaking_memory(user_id: str, session_id: str) -> int:
+    """
+    Delete all Qdrant speaking_memory vectors belonging to (user_id, session_id).
+    Raises RuntimeError if Qdrant is unreachable so callers can fail closed
+    and preserve atomicity.
+    """
+    if not user_id or not session_id:
+        raise ValueError("user_id and session_id are required")
+
+    client = get_qdrant_client()
+    collection_name = settings.qdrant_collection_speaking_memory
+    if not client.collection_exists(collection_name):
+        return 0
+
+    q_filter = Filter(
+        must=[
+            FieldCondition(key="user_id", match=MatchValue(value=user_id)),
+            FieldCondition(key="session_id", match=MatchValue(value=session_id)),
+        ]
+    )
+    count_resp = client.count(collection_name=collection_name, count_filter=q_filter, exact=True)
+    deleted_count = int(getattr(count_resp, "count", 0) or 0)
+    if deleted_count > 0:
+        client.delete(
+            collection_name=collection_name,
+            points_selector=FilterSelector(filter=q_filter),
+            wait=True,
+        )
+    logger.info(
+        "Speaking memory deleted: user=%s session=%s count=%d",
+        user_id, session_id, deleted_count,
+    )
+    return deleted_count
+
+
+def delete_all_user_memory(user_id: str) -> int:
+    """
+    Delete ALL Qdrant speaking_memory vectors belonging to user_id (GDPR erasure).
+    Raises RuntimeError if Qdrant is unreachable.
+    """
+    if not user_id:
+        raise ValueError("user_id is required")
+
+    client = get_qdrant_client()
+    collection_name = settings.qdrant_collection_speaking_memory
+    if not client.collection_exists(collection_name):
+        return 0
+
+    q_filter = Filter(
+        must=[
+            FieldCondition(key="user_id", match=MatchValue(value=user_id)),
+        ]
+    )
+    count_resp = client.count(collection_name=collection_name, count_filter=q_filter, exact=True)
+    deleted_count = int(getattr(count_resp, "count", 0) or 0)
+    if deleted_count > 0:
+        client.delete(
+            collection_name=collection_name,
+            points_selector=FilterSelector(filter=q_filter),
+            wait=True,
+        )
+    logger.info("Speaking memory wiped for user=%s count=%d", user_id, deleted_count)
+    return deleted_count

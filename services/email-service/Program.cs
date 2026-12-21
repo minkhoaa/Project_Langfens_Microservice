@@ -1,7 +1,5 @@
 using CommunityToolkit.Aspire.MassTransit.RabbitMQ;
 using MassTransit;
-using Microsoft.AspNetCore.Diagnostics.HealthChecks;
-using Microsoft.Extensions.Diagnostics.HealthChecks;
 using email_service.Contracts;
 using email_service.Features;
 using email_service.Features.Service;
@@ -25,11 +23,7 @@ var rabbitPass = Environment.GetEnvironmentVariable("RABBITMQ__PASSWORD") ?? "gu
 var rabbitVhost = Environment.GetEnvironmentVariable("RABBITMQ__VHOST") ?? "/";
 var rabbitPort = ushort.TryParse(Environment.GetEnvironmentVariable("RABBITMQ__PORT"), out var rp) ? rp : (ushort)5672;
 
-var amqpUri = new Uri($"amqp://{rabbitUser}:{rabbitPass}@{rabbitHost}:{rabbitPort}/{rabbitVhost}");
-
-builder.Services.AddHealthChecks()
-    .AddRabbitMQ(o => o.ConnectionUri = amqpUri, name: "rabbitmq", failureStatus: HealthStatus.Unhealthy, tags: new[] { "messaging" });
-
+// AddMassTransit registers the bus/endpoints health check using its own RabbitMQ.Client version.
 builder.Services.AddMassTransit(cfg =>
 {
     cfg.AddConsumer<TestpingConsumer>();
@@ -42,6 +36,12 @@ builder.Services.AddMassTransit(cfg =>
             h.Username(rabbitUser);
             h.Password(rabbitPass);
         });
+
+        bus.UseMessageRetry(r => r.Exponential(
+            retryLimit: 5,
+            minInterval: TimeSpan.FromSeconds(2),
+            maxInterval: TimeSpan.FromSeconds(30),
+            intervalDelta: TimeSpan.FromSeconds(5)));
 
         bus.ReceiveEndpoint("email-testping", e => e.ConfigureConsumer<TestpingConsumer>(ctx));
         bus.ReceiveEndpoint("user-registered-send-otp", e => e.ConfigureConsumer<UserRegisteredSendOtpConsumer>(ctx));
@@ -56,23 +56,25 @@ builder.Services.AddScoped<IEmailSender, EmailSender>();
 var app = builder.Build();
 
 app.UseCors("FE");
-app.UseSwagger();
-app.UseSwaggerUI();
+app.UseLangfensSwagger();
 
 app.MapDefaultEndpoints();
 
-app.MapPost("/send-otp", async (string email, string otp, IEmailSender mailer, CancellationToken ct = default) =>
+if (app.Environment.IsDevelopment())
 {
-    await mailer.SendOtpAsync(email, otp, ttlSeconds: 300, ct);
-    return Results.Ok(new { success = true });
-});
+    app.MapPost("/send-otp", async (string email, string otp, IEmailSender mailer, CancellationToken ct = default) =>
+    {
+        await mailer.SendOtpAsync(email, otp, ttlSeconds: 300, ct);
+        return Results.Ok(new { success = true });
+    });
 
-app.MapPost("/_test/push", async (string? text, IPublishEndpoint bus, CancellationToken ct) =>
-{
-    var msg = new TestPing(text ?? "Hello from API", DateTimeOffset.UtcNow);
-    await bus.Publish(msg, ct);
-    return Results.Ok(new { success = true, published = msg });
-});
+    app.MapPost("/_test/push", async (string? text, IPublishEndpoint bus, CancellationToken ct) =>
+    {
+        var msg = new TestPing(text ?? "Hello from API", DateTimeOffset.UtcNow);
+        await bus.Publish(msg, ct);
+        return Results.Ok(new { success = true, published = msg });
+    });
+}
 
 app.MapEmailEndpoint();
 app.Run();

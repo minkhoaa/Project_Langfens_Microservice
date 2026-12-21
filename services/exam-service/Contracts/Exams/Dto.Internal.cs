@@ -52,7 +52,8 @@ public class InternalExamDto
         IReadOnlyList<string>? ShortAnswerAcceptRegex = null,
         Guid? GroupId = null,
         IReadOnlyList<string>? ModelAnswers = null,
-        IReadOnlyList<string>? WordList = null);
+        IReadOnlyList<string>? WordList = null,
+        string? KcTag = null);
 
     public record InternalDeliveryOption(Guid Id, int Idx, string ContentMd, bool? IsCorrect, string? ImageUrl = null, string? AltText = null);
 
@@ -64,18 +65,26 @@ public class InternalExamDto
         {
             Sections = exam.Sections.Select(x => x with
             {
-                Questions = x.Questions.Select(a => a with
-                {
-                    Options = a.Options.Select(q => q with { IsCorrect = false }).ToList()
-                }).ToList(),
+                TranscriptMd = null,
+                Questions = x.Questions.Select(SanitizeQuestion).ToList(),
                 QuestionGroups = x.QuestionGroups?.Select(g => g with
                 {
-                    Questions = g.Questions.Select(a => a with
-                    {
-                        Options = a.Options.Select(q => q with { IsCorrect = false }).ToList()
-                    }).ToList()
+                    Questions = g.Questions.Select(SanitizeQuestion).ToList()
                 }).ToList()
             }).ToList()
+        };
+
+        private static InternalDeliveryQuestion SanitizeQuestion(InternalDeliveryQuestion question) => question with
+        {
+            ExplanationMd = null,
+            ModelAnswers = null,
+            Options = question.Options?.Select(o => o with { IsCorrect = null }).ToList(),
+            BlankAcceptTexts = null,
+            BlankAcceptRegex = null,
+            MatchPairs = null,
+            OrderCorrects = null,
+            ShortAnswerAcceptTexts = null,
+            ShortAnswerAcceptRegex = null
         };
     }
 }

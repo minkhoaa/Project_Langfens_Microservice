@@ -12,7 +12,7 @@ public class ExamSection
     public Guid ExamId { get; set; }
     public Exam Exam { get; set; } = null!;
 
-    public int Idx { get; set; } // thứ tự trong đề
+    public int Idx { get; set; } // Section order within the exam
 
     [Required] public string Title { get; set; } = string.Empty;
 

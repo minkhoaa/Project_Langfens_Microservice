@@ -42,8 +42,9 @@ public static class QuestionBankEndpoint
             string? type,
             int page = 1,
             int pageSize = 20,
+            string? skill = null,
             CancellationToken token = default,
             IQuestionBankService service = default!
-        ) => service.GetExamByQuestionTypes(type, page, pageSize, token);
+        ) => service.GetExamByQuestionTypes(type, page, pageSize, token, skill);
     }
 }

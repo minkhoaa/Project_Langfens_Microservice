@@ -55,6 +55,9 @@ message InternalDeliveryQuestion {
   repeated string short_answer_accept_texts = 13;
   repeated string short_answer_accept_regex = 14;
   repeated FlowChartNode flow_chart_nodes = 15;
+  repeated string word_list = 16;
+  repeated string model_answers = 17;
+  string kc_tag = 18;
 }
 
 message InternalDeliveryOption {

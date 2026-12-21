@@ -10,7 +10,7 @@
 
   <ItemGroup>
     <PackageReference Include="AspNetCore.HealthChecks.NpgSql" Version="8.0.2" />
-    <PackageReference Include="AspNetCore.HealthChecks.Rabbitmq" Version="8.0.2" />
+    <PackageReference Include="MassTransit.EntityFrameworkCore" Version="8.5.7" />
     <PackageReference Include="MassTransit.RabbitMQ" Version="8.5.7" />
     <PackageReference Include="Microsoft.AspNetCore.Authentication.JwtBearer" Version="10.0.8" />
     <PackageReference Include="Microsoft.EntityFrameworkCore.Design" Version="10.0.7">
@@ -29,6 +29,7 @@
     <ProjectReference Include="../_shared/Shared.Bootstrap/Shared.Bootstrap.csproj" />
     <ProjectReference Include="../_shared/Shared.Security/Shared.Security.csproj" />
     <ProjectReference Include="../_shared/Shared.PublicContracts/Shared.PublicContracts.csproj" />
+    <ProjectReference Include="..\_shared\Shared.ServiceDefaults\Shared.ServiceDefaults.csproj" />
   </ItemGroup>
 </Project>
 

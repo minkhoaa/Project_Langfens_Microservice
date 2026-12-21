@@ -11,15 +11,13 @@ namespace dictionary_service.Features.Helper
     public interface IEnViTranslator
     {
         /// <summary>
-        /// Dịch 1 câu định nghĩa tiếng Anh sang tiếng Việt để hiển thị "giải thích".
-        /// Return null nếu không dịch được.
+        /// Translates an English definition into Vietnamese. Returns null if unavailable.
         /// </summary>
         Task<string?> TranslateDefinitionAsync(string english, CancellationToken ct);
     }
 
     /// <summary>
-    /// Default translator: không dịch (để MVP chạy ngay).
-    /// Bạn thay bằng implementation thật (OpenAI/Google/Azure/local model...) sau.
+    /// No-op default translator when no external translation provider is configured.
     /// </summary>
     public sealed class NullEnViTranslator : IEnViTranslator
     {
@@ -29,10 +27,6 @@ namespace dictionary_service.Features.Helper
 
     public interface IDictionaryDtoMapper
     {
-        // Async: chỉ map EN + VI terms (không có DefinitionVi)
-        Task<DictionaryDetailsDto> ToDetailsDto(DictionaryDoc doc, int maxSenses, int maxExamplesPerSense);
-
-        // Async: có thêm DefinitionVi (dịch EN->VI)
         Task<DictionaryDetailsDto> ToDetailsDtoAsync(DictionaryDoc doc, int maxSenses, int maxExamplesPerSense, CancellationToken ct);
     }
 
@@ -45,35 +39,23 @@ namespace dictionary_service.Features.Helper
             _translator = translator;
         }
 
-        public Task<DictionaryDetailsDto> ToDetailsDto(DictionaryDoc doc, int maxSenses, int maxExamplesPerSense)
+        public async Task<DictionaryDetailsDto> ToDetailsDtoAsync(DictionaryDoc doc, int maxSenses, int maxExamplesPerSense, CancellationToken ct)
         {
-            // Không dịch câu EN->VI (DefinitionVi=null), vẫn có VI terms
-            return BuildDto(doc, maxSenses, maxExamplesPerSense, translateVi: false, ct: default);
-        }
-
-        public Task<DictionaryDetailsDto> ToDetailsDtoAsync(DictionaryDoc doc, int maxSenses, int maxExamplesPerSense, CancellationToken ct)
-        {
-            // Có dịch EN->VI
-            return BuildDto(doc, maxSenses, maxExamplesPerSense, translateVi: true, ct: ct);
-        }
-
-        private async Task<DictionaryDetailsDto> BuildDto(DictionaryDoc doc, int maxSenses, int maxExamplesPerSense, bool translateVi, CancellationToken ct)
-        {
-            // doc.Data: full entry json (forms/senses/sounds/translations/...)
+            // doc.Data holds the full entry JSON (forms/senses/sounds/translations)
             var entry = doc.Data;
 
             var prons = ExtractPronunciations(entry);
             var forms = ExtractForms(entry);
 
-            // VI terms ở entry-level (fallback)
+            // Entry-level Vietnamese terms used as fallback
             var viFallback = ExtractVietnameseTerms(entry);
 
-            // senses EN
+            // English senses
             var senses = ExtractSenses(entry, viFallback, maxSenses, maxExamplesPerSense);
 
-            if (translateVi && senses.Count > 0)
+            if (senses.Count > 0)
             {
-                // cache theo definition để tránh dịch lặp
+                // Cache per unique definition to avoid duplicate translation calls
                 var cache = new Dictionary<string, string?>(StringComparer.Ordinal);
                 foreach (var s in senses)
                 {
@@ -82,7 +64,6 @@ namespace dictionary_service.Features.Helper
                     if (!cache.TryGetValue(s.DefinitionEn, out var vi))
                     {
                         vi = await _translator.TranslateDefinitionAsync(s.DefinitionEn, ct);
-                        // normalize nhẹ
                         vi = string.IsNullOrWhiteSpace(vi) ? null : vi.Trim();
                         cache[s.DefinitionEn] = vi;
                     }
@@ -147,7 +128,7 @@ namespace dictionary_service.Features.Helper
 
                 var tags = GetStringArray(f, "tags");
 
-                // MVP: giữ vài loại hay dùng
+                // Keep common inflected and comparative forms
                 var keep = tags.Any(t =>
                     t is "plural" or "past" or "present" or "participle" or "third-person"
                       or "comparative" or "superlative" or "alternative");
@@ -178,11 +159,8 @@ namespace dictionary_service.Features.Helper
 
                 if (!isVi) continue;
 
-                // ưu tiên word (từ điển, tự điển...)
                 var w = GetString(t, "word");
                 if (!string.IsNullOrWhiteSpace(w)) outSet.Add(w!);
-
-                // nếu bạn muốn giữ cả alt (chữ Hán) thì có thể append "(詞典)" v.v.
             }
 
             return outSet.Take(20).ToList();
@@ -202,7 +180,6 @@ namespace dictionary_service.Features.Helper
 
                 var labels = GetStringArray(s, "tags");
 
-                // qualifier (nếu có)
                 var qualifier = GetString(s, "qualifier");
                 if (!string.IsNullOrWhiteSpace(qualifier))
                     labels = labels.Concat(new[] { qualifier! }).ToList();
@@ -216,7 +193,7 @@ namespace dictionary_service.Features.Helper
 
                 var examples = ExtractExampleTexts(s, maxExamplesPerSense);
 
-                // VI terms: sense-level nếu có, không thì fallback entry-level
+                // Prefer sense-level Vietnamese terms, otherwise fall back to entry-level terms
                 var viSense = ExtractVietnameseTerms(s);
                 if (viSense.Count == 0) viSense = viFallback;
 
@@ -224,7 +201,7 @@ namespace dictionary_service.Features.Helper
                 {
                     Id = id,
                     DefinitionEn = def,
-                    DefinitionVi = null, // sẽ fill bằng translator (nếu gọi ToDetailsDtoAsync)
+                    DefinitionVi = null,
                     Labels = labels,
                     VietnameseTerms = viSense,
                     Examples = examples
@@ -279,7 +256,7 @@ namespace dictionary_service.Features.Helper
             return null;
         }
 
-        // internal build model (để fill DefinitionVi trước khi map sang record immutable)
+        // Mutable internal builder populated before mapping to immutable SenseDto
         private sealed class SenseBuild
         {
             public string Id { get; set; } = "";

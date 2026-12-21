@@ -19,7 +19,6 @@ public class ExamGateway : IExamGateway
     public async Task<InternalDeliveryExam> GetExamSnapshotAsync(Guid examId, CancellationToken ct)
     {
         var req = new GetInternalExamRequest { ExamId = examId.ToString(), ShowAnswers = true };
-        // có thể set deadline nếu muốn:
         var callOptions = new CallOptions(deadline: DateTime.UtcNow.AddSeconds(5), cancellationToken: ct);
         return await _client.GetInternalExamAsync(req, callOptions)!;
     }
@@ -48,22 +47,34 @@ public static class GrpcSnapshotSanitizer
 {
     public static InternalDeliveryExam Sanitize(InternalDeliveryExam exam)
     {
-        var clone = exam.Clone(); // protobuf có IDeepCloneable
+        var clone = exam.Clone(); // protobuf implements IDeepCloneable
         foreach (var sec in clone.Sections)
-        foreach (var grp in sec.QuestionGroups)
-        foreach (var q in grp.Questions)
-        foreach (var o in q.Options)
-            if (o.HasIsCorrect)
-                o.ClearIsCorrect(); // unset optional bool
-        foreach (var sec in clone.Sections)
-        foreach (var grp in sec.QuestionGroups)
-        foreach (var q in grp.Questions)
         {
-            q.CompletionAccepts.Clear();
-            q.MatchPairs.Clear();
-            q.OrderCorrects.Clear();
-            q.ShortAnswerAcceptTexts.Clear();
-            q.ShortAnswerAcceptRegex.Clear();
+            sec.TranscriptMd = string.Empty;
+            foreach (var grp in sec.QuestionGroups)
+            foreach (var q in grp.Questions)
+            {
+                foreach (var o in q.Options)
+                {
+                    if (o.HasIsCorrect)
+                        o.ClearIsCorrect(); // unset optional bool
+                }
+
+                q.ExplanationMd = string.Empty;
+                q.ModelAnswers.Clear();
+                // Slot identities are public rendering metadata; accepted values
+                // and regex patterns must never reach the exam-taking client.
+                foreach (var blank in q.CompletionAccepts)
+                {
+                    blank.AcceptedTexts.Clear();
+                    blank.AcceptedRegex.Clear();
+                }
+                foreach (var pair in q.MatchPairs)
+                    pair.AcceptedValues.Clear();
+                q.OrderCorrects.Clear();
+                q.ShortAnswerAcceptTexts.Clear();
+                q.ShortAnswerAcceptRegex.Clear();
+            }
         }
         return clone;
     }

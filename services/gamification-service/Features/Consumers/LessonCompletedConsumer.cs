@@ -21,6 +21,15 @@ public class LessonCompletedConsumer : IConsumer<LessonCompletedEvent>
     {
         var msg = context.Message;
         var token = context.CancellationToken;
+        var sourceId = msg.LessonId.ToString();
+
+        var alreadyProcessed = await _context.XpTransactions
+            .AsNoTracking()
+            .AnyAsync(x => x.UserId == msg.UserId && x.Source == XpSource.LessonCompleted && x.SourceId == sourceId, token);
+        if (alreadyProcessed)
+        {
+            return;
+        }
 
         var stats = await GetOrCreateUserStats(msg.UserId, token);
         var previousLevel = stats.Level;
@@ -32,7 +41,7 @@ public class LessonCompletedConsumer : IConsumer<LessonCompletedEvent>
         stats.UpdatedAt = DateTime.UtcNow;
 
         // Record activity
-        await RecordActivity(stats);
+        RecordActivity(stats);
 
         _context.XpTransactions.Add(new XpTransaction
         {
@@ -40,14 +49,28 @@ public class LessonCompletedConsumer : IConsumer<LessonCompletedEvent>
             UserId = msg.UserId,
             Amount = XpRewards.LessonCompleted,
             Source = XpSource.LessonCompleted,
-            SourceId = msg.LessonId.ToString(),
+            SourceId = sourceId,
             CreatedAt = DateTime.UtcNow
         });
 
         // Check course achievements
         var newAchievements = await CheckCourseAchievements(msg.UserId, stats, token);
 
-        await _context.SaveChangesAsync(token);
+        try
+        {
+            await _context.SaveChangesAsync(token);
+        }
+        catch (DbUpdateException)
+        {
+            if (_context.Database.CurrentTransaction != null)
+                throw;
+
+            _context.ChangeTracker.Clear();
+            if (await _context.XpTransactions.AsNoTracking()
+                .AnyAsync(x => x.UserId == msg.UserId && x.Source == XpSource.LessonCompleted && x.SourceId == sourceId, token))
+                return;
+            throw;
+        }
 
         // === NOTIFICATION TRIGGERS ===
 
@@ -57,8 +80,8 @@ public class LessonCompletedConsumer : IConsumer<LessonCompletedEvent>
             await _notificationService.CreateNotification(
                 msg.UserId,
                 Notification.Types.LevelUp,
-                $"Chúc mừng! Bạn đã lên Level {stats.Level} ⬆️",
-                $"Bạn đã tích lũy đủ XP để đạt Level {stats.Level}. Hãy tiếp tục học tập để chinh phục những đỉnh cao mới!",
+                $"Level {stats.Level} Reached!",
+                $"Congratulations! You earned enough XP to reach Level {stats.Level}. Keep studying to unlock new milestones!",
                 $"{{\"level\":{stats.Level},\"totalXp\":{stats.TotalXp}}}"
             );
         }
@@ -69,8 +92,8 @@ public class LessonCompletedConsumer : IConsumer<LessonCompletedEvent>
             await _notificationService.CreateNotification(
                 msg.UserId,
                 Notification.Types.Achievement,
-                $"Thành tựu mới: {achievement.Title} 🏆",
-                $"Bạn đã đạt được thành tựu \"{achievement.Title}\"! {achievement.Description}",
+                $"Achievement Unlocked: {achievement.Title}",
+                $"You unlocked the \"{achievement.Title}\" achievement! {achievement.Description}",
                 $"{{\"achievementId\":\"{achievement.Id}\",\"slug\":\"{achievement.Slug}\",\"xpReward\":{achievement.XpReward}}}"
             );
         }
@@ -82,12 +105,12 @@ public class LessonCompletedConsumer : IConsumer<LessonCompletedEvent>
             await _notificationService.CreateNotification(
                 msg.UserId,
                 Notification.Types.Streak,
-                $"Chuỗi {stats.CurrentStreak} ngày! 🔥",
-                $"Tuyệt vời! Bạn đã học liên tục {stats.CurrentStreak} ngày. Hãy duy trì phong độ này nhé!",
+                $"{stats.CurrentStreak}-Day Streak!",
+                $"Awesome work! You have studied for {stats.CurrentStreak} consecutive days. Keep your momentum going!",
                 $"{{\"streak\":{stats.CurrentStreak}}}"
             );
         }
-        
+
         // 4. Lesson milestone notifications
         var lessonMilestones = new[] { 5, 10, 25, 50, 100 };
         if (lessonMilestones.Contains(stats.TotalLessonsCompleted))
@@ -95,8 +118,8 @@ public class LessonCompletedConsumer : IConsumer<LessonCompletedEvent>
             await _notificationService.CreateNotification(
                 msg.UserId,
                 Notification.Types.Achievement,
-                $"Cột mốc bài học: {stats.TotalLessonsCompleted} bài! 📖",
-                $"Bạn đã hoàn thành {stats.TotalLessonsCompleted} bài học. Tiến bộ tuyệt vời!",
+                $"Lesson Milestone: {stats.TotalLessonsCompleted} Lessons!",
+                $"You have completed {stats.TotalLessonsCompleted} lessons. Great progress!",
                 $"{{\"totalLessonsCompleted\":{stats.TotalLessonsCompleted}}}"
             );
         }
@@ -113,7 +136,7 @@ public class LessonCompletedConsumer : IConsumer<LessonCompletedEvent>
         return stats;
     }
 
-    private async Task RecordActivity(UserStats stats)
+    private static void RecordActivity(UserStats stats)
     {
         var today = DateTime.UtcNow.Date;
         var lastActivity = stats.LastActivityDate?.Date;
@@ -123,13 +146,13 @@ public class LessonCompletedConsumer : IConsumer<LessonCompletedEvent>
             if (lastActivity == today.AddDays(-1))
             {
                 stats.CurrentStreak++;
-                if (stats.CurrentStreak > stats.LongestStreak)
-                    stats.LongestStreak = stats.CurrentStreak;
             }
             else
             {
                 stats.CurrentStreak = 1;
             }
+            if (stats.CurrentStreak > stats.LongestStreak)
+                stats.LongestStreak = stats.CurrentStreak;
             stats.LastActivityDate = today;
         }
     }

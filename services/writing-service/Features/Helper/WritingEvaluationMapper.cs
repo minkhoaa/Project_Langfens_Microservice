@@ -6,8 +6,12 @@ namespace writing_service.Features.Helper;
 
 public static class WritingEvaluationMapper
 {
-    public static WritingEvaluation MapToEvaluation(WritingGradeResponseDto response, LlmWritingScoreCompact raw)
+    public static WritingEvaluation MapToEvaluation(
+        WritingGradeResponseDto response,
+        LlmWritingScoreCompact raw,
+        string? provenanceJson = null)
     {
+        var envelopeContract = response.Envelope?.ToContract() ?? response.EnvelopeContract;
         var evaluation = new WritingEvaluation
         {
             SubmissionId = response.SubmissionId,
@@ -28,6 +32,8 @@ public static class WritingEvaluationMapper
             GrammarRulesJson = JsonSerializer.Serialize(response.GrammarRules ?? new()),
             GrammarErrorsJson = JsonSerializer.Serialize(response.GrammarErrors ?? new()),
             RawLlmJson = JsonSerializer.Serialize(raw),
+            RagFeedbackJson = envelopeContract is not null ? JsonSerializer.Serialize(envelopeContract) : null,
+            ProvenanceJson = provenanceJson,
             PromptSchemaVersion = "v2"  // ai-service uses v2 prompt schema
         };
         return evaluation;

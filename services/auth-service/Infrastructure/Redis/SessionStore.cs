@@ -11,6 +11,9 @@ public interface ISessionStore
     Task SetDeviceSessionAsync(SessionRecord record, TimeSpan ttl, CancellationToken ct);
     Task EnsureSessionLimitAsync(string userId, int maxSessions, CancellationToken ct);
     Task RefreshSessionTtlAsync(string sid, TimeSpan ttl, CancellationToken ct);
+    Task MarkSessionRotatedOutAsync(SessionRecord oldRecord, TimeSpan ttl, CancellationToken ct);
+    Task<SessionRecord?> GetReplayedSessionAsync(string sid, CancellationToken ct);
+    Task RemoveAllUserSessionsAsync(string userId, CancellationToken ct);
 }
 
 public class SessionStore(IDatabase database) : ISessionStore
@@ -97,5 +100,43 @@ public class SessionStore(IDatabase database) : ISessionStore
     public Task RefreshSessionTtlAsync(string sid, TimeSpan ttl, CancellationToken ct)
     {
         return database.KeyExpireAsync(SessionKeys.Session(sid), ttl);
+    }
+
+    public async Task MarkSessionRotatedOutAsync(SessionRecord oldRecord, TimeSpan ttl, CancellationToken ct)
+    {
+        var value = JsonSerializer.Serialize(oldRecord, SerializerOptions);
+        await database.StringSetAsync(SessionKeys.ReplayedSession(oldRecord.Sid), value, ttl);
+        await database.KeyDeleteAsync(SessionKeys.Session(oldRecord.Sid));
+        await database.SortedSetRemoveAsync(SessionKeys.UserSessions(oldRecord.UserId), oldRecord.Sid);
+    }
+
+    public async Task<SessionRecord?> GetReplayedSessionAsync(string sid, CancellationToken ct)
+    {
+        var value = await database.StringGetAsync(SessionKeys.ReplayedSession(sid));
+        if (value.IsNullOrEmpty)
+        {
+            return null;
+        }
+
+        return JsonSerializer.Deserialize<SessionRecord>((string)value!, SerializerOptions);
+    }
+
+    public async Task RemoveAllUserSessionsAsync(string userId, CancellationToken ct)
+    {
+        var zKey = SessionKeys.UserSessions(userId);
+        var entries = await database.SortedSetRangeByRankAsync(zKey, 0, -1);
+        foreach (var entry in entries)
+        {
+            if (entry.IsNullOrEmpty) continue;
+            var sid = (string)entry!;
+            var record = await GetSessionAsync(sid, ct);
+            if (record is not null && !string.IsNullOrWhiteSpace(record.DeviceId))
+            {
+                await database.KeyDeleteAsync(SessionKeys.UserDevice(userId, record.DeviceId));
+            }
+            await database.KeyDeleteAsync(SessionKeys.Session(sid));
+        }
+
+        await database.KeyDeleteAsync(zKey);
     }
 }

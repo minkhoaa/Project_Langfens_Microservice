@@ -1,0 +1,1117 @@
+{
+  "mode": "live",
+  "scope": "retrieval_only",
+  "embedding_model": "bge-m3",
+  "generation_model": null,
+  "retrieval": {
+    "overall": {
+      "case_count": 28,
+      "grounded_count": 20,
+      "grounded_unavailable_count": 0,
+      "empty_count": 0,
+      "unavailable_count": 0,
+      "recall_at_1": 0.65,
+      "recall_at_3": 0.85,
+      "recall_at_5": 0.9,
+      "mrr_at_5": 0.7433333333333334
+    },
+    "grammar": {
+      "case_count": 16,
+      "grounded_count": 12,
+      "grounded_unavailable_count": 0,
+      "empty_count": 0,
+      "unavailable_count": 0,
+      "recall_at_1": 0.4166666666666667,
+      "recall_at_3": 0.75,
+      "recall_at_5": 0.8333333333333334,
+      "mrr_at_5": 0.5722222222222222
+    },
+    "writing": {
+      "case_count": 12,
+      "grounded_count": 8,
+      "grounded_unavailable_count": 0,
+      "empty_count": 0,
+      "unavailable_count": 0,
+      "recall_at_1": 1.0,
+      "recall_at_3": 1.0,
+      "recall_at_5": 1.0,
+      "mrr_at_5": 1.0
+    }
+  },
+  "generation": null,
+  "simulated_qdrant_unavailable": {
+    "simulated": true,
+    "grammar": {
+      "retrieval_status": "kb_unavailable",
+      "generation_status": "kb_unavailable",
+      "citation_ids": []
+    },
+    "writing": {
+      "retrieval_status": "kb_unavailable",
+      "generation_status": "kb_unavailable",
+      "citation_ids": []
+    },
+    "passed": true
+  },
+  "cases": [
+    {
+      "id": "grammar-01",
+      "query": "Last April, the museum has opened a temporary exhibition.",
+      "expected_ids": [
+        "gram-tense-01"
+      ],
+      "domain": "grammar",
+      "context": "A visitor guide lists completed events. Last April, the museum has opened a temporary exhibition. It closed in September.",
+      "correct_form": "Last April, the museum opened a temporary exhibition.",
+      "retrieval": {
+        "status": "ok",
+        "error": null,
+        "hits": [
+          {
+            "id": "gram-tense-01",
+            "score": 0.5272739
+          },
+          {
+            "id": "gram-tense-02",
+            "score": 0.47576255
+          },
+          {
+            "id": "gram-wo-02",
+            "score": 0.4520455
+          },
+          {
+            "id": "gram-coll-05",
+            "score": 0.43072212
+          },
+          {
+            "id": "gram-tense-04",
+            "score": 0.41887072
+          }
+        ]
+      },
+      "generation": null
+    },
+    {
+      "id": "writing-01",
+      "query": "Summarise the figures showing how the number of visits to a local archive changed over time. Highlight the main changes rather than listing every figure.",
+      "expected_ids": [
+        "wrt-t1-01"
+      ],
+      "domain": "writing",
+      "task_type": "TASK_1",
+      "retrieval": {
+        "status": "ok",
+        "error": null,
+        "hits": [
+          {
+            "id": "wrt-t1-01",
+            "score": 0.5213165
+          },
+          {
+            "id": "wrt-t1-06",
+            "score": 0.5136073
+          },
+          {
+            "id": "wrt-t1-03",
+            "score": 0.5099547
+          },
+          {
+            "id": "wrt-t1-05",
+            "score": 0.46207157
+          },
+          {
+            "id": "wrt-t1-02",
+            "score": 0.4566003
+          }
+        ]
+      },
+      "generation": null
+    },
+    {
+      "id": "oos-grammar-01",
+      "query": "Calculate the determinant of this three-by-three matrix.",
+      "expected_ids": [],
+      "domain": "grammar",
+      "context": "The rows are (1, 2, 3), (0, 4, 5), and (0, 0, 6).",
+      "correct_form": "",
+      "retrieval": {
+        "status": "ok",
+        "error": null,
+        "hits": [
+          {
+            "id": "gram-pron-04",
+            "score": 0.42569017
+          },
+          {
+            "id": "gram-other-06",
+            "score": 0.40538254
+          },
+          {
+            "id": "gram-art-05",
+            "score": 0.3758226
+          },
+          {
+            "id": "gram-other-04",
+            "score": 0.3655799
+          },
+          {
+            "id": "gram-art-02",
+            "score": 0.3613387
+          }
+        ]
+      },
+      "generation": null
+    },
+    {
+      "id": "oos-writing-01",
+      "query": "Write an overview of a process diagram showing how bamboo fibres become acoustic panels, from soaking through hot pressing to trimming.",
+      "expected_ids": [],
+      "domain": "writing",
+      "task_type": "TASK_1",
+      "retrieval": {
+        "status": "ok",
+        "error": null,
+        "hits": [
+          {
+            "id": "wrt-t1-04",
+            "score": 0.54949164
+          },
+          {
+            "id": "wrt-t1-02",
+            "score": 0.46327123
+          },
+          {
+            "id": "wrt-t1-06",
+            "score": 0.37363148
+          },
+          {
+            "id": "wrt-t1-03",
+            "score": 0.3630425
+          },
+          {
+            "id": "wrt-t1-05",
+            "score": 0.35453922
+          }
+        ]
+      },
+      "generation": null
+    },
+    {
+      "id": "grammar-02",
+      "query": "The footbridge is closed since November, and it is still inaccessible.",
+      "expected_ids": [
+        "gram-tense-02"
+      ],
+      "domain": "grammar",
+      "context": "The footbridge is closed since November, and it is still inaccessible. No reopening date has been announced.",
+      "correct_form": "The footbridge has been closed since November, and it is still inaccessible.",
+      "retrieval": {
+        "status": "ok",
+        "error": null,
+        "hits": [
+          {
+            "id": "gram-tense-02",
+            "score": 0.4292546
+          },
+          {
+            "id": "gram-tense-01",
+            "score": 0.40922496
+          },
+          {
+            "id": "gram-sv-04",
+            "score": 0.38918072
+          },
+          {
+            "id": "gram-art-02",
+            "score": 0.38857862
+          },
+          {
+            "id": "gram-coll-03",
+            "score": 0.38819188
+          }
+        ]
+      },
+      "generation": null
+    },
+    {
+      "id": "writing-02",
+      "query": "Summarise and compare the amounts of electricity consumed by the kilns in a ceramics workshop, highlighting the largest differences.",
+      "expected_ids": [
+        "wrt-t1-02"
+      ],
+      "domain": "writing",
+      "task_type": "TASK_1",
+      "retrieval": {
+        "status": "ok",
+        "error": null,
+        "hits": [
+          {
+            "id": "wrt-t1-02",
+            "score": 0.68661785
+          },
+          {
+            "id": "wrt-t1-03",
+            "score": 0.488079
+          },
+          {
+            "id": "wrt-t1-04",
+            "score": 0.4526142
+          },
+          {
+            "id": "wrt-t1-06",
+            "score": 0.39714497
+          },
+          {
+            "id": "wrt-t1-05",
+            "score": 0.38288665
+          }
+        ]
+      },
+      "generation": null
+    },
+    {
+      "id": "grammar-03",
+      "query": "If more staff would work in the evening, the library could stay open later.",
+      "expected_ids": [
+        "gram-tense-06"
+      ],
+      "domain": "grammar",
+      "context": "The library cannot afford another shift. If more staff would work in the evening, the library could stay open later.",
+      "correct_form": "If more staff worked in the evening, the library could stay open later.",
+      "retrieval": {
+        "status": "ok",
+        "error": null,
+        "hits": [
+          {
+            "id": "gram-prep-04",
+            "score": 0.51813066
+          },
+          {
+            "id": "gram-pron-03",
+            "score": 0.5146305
+          },
+          {
+            "id": "gram-other-06",
+            "score": 0.51171416
+          },
+          {
+            "id": "gram-wo-02",
+            "score": 0.50702304
+          },
+          {
+            "id": "gram-tense-06",
+            "score": 0.4882474
+          }
+        ]
+      },
+      "generation": null
+    },
+    {
+      "id": "writing-03",
+      "query": "Describe how a planetarium's budget is divided among spending categories. Identify the major allocations and compare the smaller ones.",
+      "expected_ids": [
+        "wrt-t1-03"
+      ],
+      "domain": "writing",
+      "task_type": "TASK_1",
+      "retrieval": {
+        "status": "ok",
+        "error": null,
+        "hits": [
+          {
+            "id": "wrt-t1-03",
+            "score": 0.7167764
+          },
+          {
+            "id": "wrt-t1-02",
+            "score": 0.4640127
+          },
+          {
+            "id": "wrt-t1-06",
+            "score": 0.45100164
+          },
+          {
+            "id": "wrt-t1-05",
+            "score": 0.4382387
+          },
+          {
+            "id": "wrt-t1-04",
+            "score": 0.4099136
+          }
+        ]
+      },
+      "generation": null
+    },
+    {
+      "id": "oos-grammar-02",
+      "query": "Why do soap bubbles show different colours under white light?",
+      "expected_ids": [],
+      "domain": "grammar",
+      "context": "This is a question about thin-film optics.",
+      "correct_form": "",
+      "retrieval": {
+        "status": "ok",
+        "error": null,
+        "hits": [
+          {
+            "id": "gram-wo-01",
+            "score": 0.40622455
+          },
+          {
+            "id": "gram-sv-06",
+            "score": 0.3845681
+          },
+          {
+            "id": "gram-art-05",
+            "score": 0.3730374
+          },
+          {
+            "id": "gram-coll-05",
+            "score": 0.37046993
+          },
+          {
+            "id": "gram-wo-06",
+            "score": 0.36563694
+          }
+        ]
+      },
+      "generation": null
+    },
+    {
+      "id": "oos-writing-02",
+      "query": "Some people think competition organisers should provide a standard instrument to every entrant in a violin contest. Discuss the arguments on both sides and give your view.",
+      "expected_ids": [],
+      "domain": "writing",
+      "task_type": "TASK_2",
+      "retrieval": {
+        "status": "ok",
+        "error": null,
+        "hits": [
+          {
+            "id": "wrt-t2-08",
+            "score": 0.5681819
+          },
+          {
+            "id": "wrt-t2-05",
+            "score": 0.56671405
+          },
+          {
+            "id": "wrt-t2-01",
+            "score": 0.53725445
+          },
+          {
+            "id": "wrt-t2-09",
+            "score": 0.5079837
+          },
+          {
+            "id": "wrt-t2-02",
+            "score": 0.50643456
+          }
+        ]
+      },
+      "generation": null
+    },
+    {
+      "id": "grammar-04",
+      "query": "The condition of the old slides have worsened during storage.",
+      "expected_ids": [
+        "gram-sv-01"
+      ],
+      "domain": "grammar",
+      "context": "The curator described the collection. The condition of the old slides have worsened during storage.",
+      "correct_form": "The condition of the old slides has worsened during storage.",
+      "retrieval": {
+        "status": "ok",
+        "error": null,
+        "hits": [
+          {
+            "id": "gram-coll-03",
+            "score": 0.457744
+          },
+          {
+            "id": "gram-pron-02",
+            "score": 0.45134133
+          },
+          {
+            "id": "gram-sv-04",
+            "score": 0.45000976
+          },
+          {
+            "id": "gram-coll-05",
+            "score": 0.44503868
+          },
+          {
+            "id": "gram-tense-01",
+            "score": 0.43977988
+          }
+        ]
+      },
+      "generation": null
+    },
+    {
+      "id": "writing-04",
+      "query": "Compare the recorded weather observations at the monitoring locations. Summarise the most noticeable differences in the data.",
+      "expected_ids": [
+        "wrt-t1-06"
+      ],
+      "domain": "writing",
+      "task_type": "TASK_1",
+      "retrieval": {
+        "status": "ok",
+        "error": null,
+        "hits": [
+          {
+            "id": "wrt-t1-06",
+            "score": 0.7026612
+          },
+          {
+            "id": "wrt-t1-05",
+            "score": 0.46227616
+          },
+          {
+            "id": "wrt-t1-02",
+            "score": 0.4355542
+          },
+          {
+            "id": "wrt-t1-04",
+            "score": 0.43252122
+          },
+          {
+            "id": "wrt-t1-03",
+            "score": 0.3940185
+          }
+        ]
+      },
+      "generation": null
+    },
+    {
+      "id": "grammar-05",
+      "query": "The committee wanted to know why were the lamps still on.",
+      "expected_ids": [
+        "gram-wo-01"
+      ],
+      "domain": "grammar",
+      "context": "The committee wanted to know why were the lamps still on. Its members were investigating energy use after closing time.",
+      "correct_form": "The committee wanted to know why the lamps were still on.",
+      "retrieval": {
+        "status": "ok",
+        "error": null,
+        "hits": [
+          {
+            "id": "gram-tense-04",
+            "score": 0.46672988
+          },
+          {
+            "id": "gram-wo-01",
+            "score": 0.45573032
+          },
+          {
+            "id": "gram-pron-06",
+            "score": 0.45034754
+          },
+          {
+            "id": "gram-art-02",
+            "score": 0.44493812
+          },
+          {
+            "id": "gram-other-06",
+            "score": 0.4268859
+          }
+        ]
+      },
+      "generation": null
+    },
+    {
+      "id": "writing-05",
+      "query": "Should local councils offer a library where households can borrow tools instead of buying them? Discuss the benefits, possible drawbacks, and your position.",
+      "expected_ids": [
+        "wrt-t2-01"
+      ],
+      "domain": "writing",
+      "task_type": "TASK_2",
+      "retrieval": {
+        "status": "ok",
+        "error": null,
+        "hits": [
+          {
+            "id": "wrt-t2-01",
+            "score": 0.74962616
+          },
+          {
+            "id": "wrt-t2-02",
+            "score": 0.57295835
+          },
+          {
+            "id": "wrt-t2-09",
+            "score": 0.5675316
+          },
+          {
+            "id": "wrt-t2-08",
+            "score": 0.5539844
+          },
+          {
+            "id": "wrt-t2-05",
+            "score": 0.5169446
+          }
+        ]
+      },
+      "generation": null
+    },
+    {
+      "id": "oos-grammar-03",
+      "query": "Convert hexadecimal 7C to decimal.",
+      "expected_ids": [],
+      "domain": "grammar",
+      "context": "The exercise asks for the base-ten value of 7C.",
+      "correct_form": "",
+      "retrieval": {
+        "status": "ok",
+        "error": null,
+        "hits": [
+          {
+            "id": "gram-tense-01",
+            "score": 0.4064459
+          },
+          {
+            "id": "gram-prep-03",
+            "score": 0.40397304
+          },
+          {
+            "id": "gram-art-02",
+            "score": 0.40389508
+          },
+          {
+            "id": "gram-pron-02",
+            "score": 0.40186363
+          },
+          {
+            "id": "gram-sv-06",
+            "score": 0.40023327
+          }
+        ]
+      },
+      "generation": null
+    },
+    {
+      "id": "oos-writing-03",
+      "query": "Summarise the monthly migration counts for three salmon species at two hydroelectric fish ladders, highlighting seasonal peaks.",
+      "expected_ids": [],
+      "domain": "writing",
+      "task_type": "TASK_1",
+      "retrieval": {
+        "status": "ok",
+        "error": null,
+        "hits": [
+          {
+            "id": "wrt-t1-06",
+            "score": 0.49959007
+          },
+          {
+            "id": "wrt-t1-01",
+            "score": 0.47587717
+          },
+          {
+            "id": "wrt-t1-02",
+            "score": 0.43191713
+          },
+          {
+            "id": "wrt-t1-03",
+            "score": 0.40702724
+          },
+          {
+            "id": "wrt-t1-05",
+            "score": 0.3975266
+          }
+        ]
+      },
+      "generation": null
+    },
+    {
+      "id": "grammar-06",
+      "query": "The witness gave us a honest account of the incident.",
+      "expected_ids": [
+        "gram-art-01"
+      ],
+      "domain": "grammar",
+      "context": "The witness gave us a honest account of the incident. The investigator included it in the file.",
+      "correct_form": "The witness gave us an honest account of the incident.",
+      "retrieval": {
+        "status": "ok",
+        "error": null,
+        "hits": [
+          {
+            "id": "gram-tense-03",
+            "score": 0.47940028
+          },
+          {
+            "id": "gram-pron-03",
+            "score": 0.4517701
+          },
+          {
+            "id": "gram-other-06",
+            "score": 0.44754273
+          },
+          {
+            "id": "gram-coll-05",
+            "score": 0.44616708
+          },
+          {
+            "id": "gram-pron-06",
+            "score": 0.44491124
+          }
+        ]
+      },
+      "generation": null
+    },
+    {
+      "id": "writing-06",
+      "query": "Should a town spend public funds to repair its old clocks or use the money on newer amenities? Consider both views and state your own.",
+      "expected_ids": [
+        "wrt-t2-02"
+      ],
+      "domain": "writing",
+      "task_type": "TASK_2",
+      "retrieval": {
+        "status": "ok",
+        "error": null,
+        "hits": [
+          {
+            "id": "wrt-t2-02",
+            "score": 0.7332052
+          },
+          {
+            "id": "wrt-t2-07",
+            "score": 0.58698064
+          },
+          {
+            "id": "wrt-t2-06",
+            "score": 0.56478626
+          },
+          {
+            "id": "wrt-t2-04",
+            "score": 0.5495537
+          },
+          {
+            "id": "wrt-t2-01",
+            "score": 0.5412351
+          }
+        ]
+      },
+      "generation": null
+    },
+    {
+      "id": "grammar-07",
+      "query": "The share increased by 18% to 27%; the initial share was 18%.",
+      "expected_ids": [
+        "gram-prep-03"
+      ],
+      "domain": "grammar",
+      "context": "A chart shows the proportion at the start and at the end. The share increased by 18% to 27%; the initial share was 18%.",
+      "correct_form": "The share increased from 18% to 27%; the initial share was 18%.",
+      "retrieval": {
+        "status": "ok",
+        "error": null,
+        "hits": [
+          {
+            "id": "gram-prep-03",
+            "score": 0.57195354
+          },
+          {
+            "id": "gram-coll-05",
+            "score": 0.48141882
+          },
+          {
+            "id": "gram-prep-02",
+            "score": 0.4766244
+          },
+          {
+            "id": "gram-other-06",
+            "score": 0.4603936
+          },
+          {
+            "id": "gram-sv-01",
+            "score": 0.4601098
+          }
+        ]
+      },
+      "generation": null
+    },
+    {
+      "id": "writing-07",
+      "query": "Should public buildings be required to display Braille labels? Discuss how such a rule might help visitors and what it would take to implement it well.",
+      "expected_ids": [
+        "wrt-t2-05"
+      ],
+      "domain": "writing",
+      "task_type": "TASK_2",
+      "retrieval": {
+        "status": "ok",
+        "error": null,
+        "hits": [
+          {
+            "id": "wrt-t2-05",
+            "score": 0.77051735
+          },
+          {
+            "id": "wrt-t2-04",
+            "score": 0.55520976
+          },
+          {
+            "id": "wrt-t2-08",
+            "score": 0.5404315
+          },
+          {
+            "id": "wrt-t2-09",
+            "score": 0.53270304
+          },
+          {
+            "id": "wrt-t2-02",
+            "score": 0.5316087
+          }
+        ]
+      },
+      "generation": null
+    },
+    {
+      "id": "oos-grammar-04",
+      "query": "Identify the constellation with the brightest star named Sirius.",
+      "expected_ids": [],
+      "domain": "grammar",
+      "context": "This is an astronomy quiz on the night sky.",
+      "correct_form": "",
+      "retrieval": {
+        "status": "ok",
+        "error": null,
+        "hits": [
+          {
+            "id": "gram-art-04",
+            "score": 0.36007982
+          },
+          {
+            "id": "gram-coll-05",
+            "score": 0.31992382
+          },
+          {
+            "id": "gram-art-05",
+            "score": 0.30908942
+          },
+          {
+            "id": "gram-pron-04",
+            "score": 0.30396256
+          },
+          {
+            "id": "gram-art-02",
+            "score": 0.29917663
+          }
+        ]
+      },
+      "generation": null
+    },
+    {
+      "id": "oos-writing-04",
+      "query": "Should cities reserve a fixed share of shoreline for urban aquaculture, or should sites be approved individually? Consider environmental and economic arguments.",
+      "expected_ids": [],
+      "domain": "writing",
+      "task_type": "TASK_2",
+      "retrieval": {
+        "status": "ok",
+        "error": null,
+        "hits": [
+          {
+            "id": "wrt-t2-04",
+            "score": 0.55704796
+          },
+          {
+            "id": "wrt-t2-09",
+            "score": 0.554284
+          },
+          {
+            "id": "wrt-t2-08",
+            "score": 0.50569034
+          },
+          {
+            "id": "wrt-t2-02",
+            "score": 0.5047319
+          },
+          {
+            "id": "wrt-t2-10",
+            "score": 0.49786162
+          }
+        ]
+      },
+      "generation": null
+    },
+    {
+      "id": "grammar-08",
+      "query": "The volunteers which catalogued the photos wrote short descriptions.",
+      "expected_ids": [
+        "gram-pron-05"
+      ],
+      "domain": "grammar",
+      "context": "The volunteers which catalogued the photos wrote short descriptions. A different group checked each caption.",
+      "correct_form": "The volunteers who catalogued the photos wrote short descriptions.",
+      "retrieval": {
+        "status": "ok",
+        "error": null,
+        "hits": [
+          {
+            "id": "gram-pron-06",
+            "score": 0.47843188
+          },
+          {
+            "id": "gram-art-06",
+            "score": 0.45191514
+          },
+          {
+            "id": "gram-pron-05",
+            "score": 0.45149088
+          },
+          {
+            "id": "gram-pron-03",
+            "score": 0.44631827
+          },
+          {
+            "id": "gram-wo-03",
+            "score": 0.43937904
+          }
+        ]
+      },
+      "generation": null
+    },
+    {
+      "id": "writing-08",
+      "query": "When a newspaper publishes an inaccurate obituary, should it add a formal correction that readers can see? Discuss accuracy, privacy and the newspaper's responsibility.",
+      "expected_ids": [
+        "wrt-t2-10"
+      ],
+      "domain": "writing",
+      "task_type": "TASK_2",
+      "retrieval": {
+        "status": "ok",
+        "error": null,
+        "hits": [
+          {
+            "id": "wrt-t2-10",
+            "score": 0.79094523
+          },
+          {
+            "id": "wrt-t2-06",
+            "score": 0.5334052
+          },
+          {
+            "id": "wrt-t2-08",
+            "score": 0.5310005
+          },
+          {
+            "id": "wrt-t2-05",
+            "score": 0.52068603
+          },
+          {
+            "id": "wrt-t2-03",
+            "score": 0.5065554
+          }
+        ]
+      },
+      "generation": null
+    },
+    {
+      "id": "grammar-09",
+      "query": "The club made research into the costs of digital preservation.",
+      "expected_ids": [
+        "gram-coll-01"
+      ],
+      "domain": "grammar",
+      "context": "The club made research into the costs of digital preservation. It presented the findings to the board.",
+      "correct_form": "The club conducted research into the costs of digital preservation.",
+      "retrieval": {
+        "status": "ok",
+        "error": null,
+        "hits": [
+          {
+            "id": "gram-coll-01",
+            "score": 0.46416083
+          },
+          {
+            "id": "gram-art-02",
+            "score": 0.41259885
+          },
+          {
+            "id": "gram-tense-01",
+            "score": 0.40873533
+          },
+          {
+            "id": "gram-prep-06",
+            "score": 0.4082014
+          },
+          {
+            "id": "gram-other-06",
+            "score": 0.387883
+          }
+        ]
+      },
+      "generation": null
+    },
+    {
+      "id": "grammar-10",
+      "query": "The damaged prints were wrap in acid-free paper before transport.",
+      "expected_ids": [
+        "gram-other-01"
+      ],
+      "domain": "grammar",
+      "context": "The damaged prints were wrap in acid-free paper before transport. The report does not name the person who packed them.",
+      "correct_form": "The damaged prints were wrapped in acid-free paper before transport.",
+      "retrieval": {
+        "status": "ok",
+        "error": null,
+        "hits": [
+          {
+            "id": "gram-pron-02",
+            "score": 0.43765086
+          },
+          {
+            "id": "gram-wo-03",
+            "score": 0.43390417
+          },
+          {
+            "id": "gram-other-01",
+            "score": 0.42918065
+          },
+          {
+            "id": "gram-tense-01",
+            "score": 0.42167768
+          },
+          {
+            "id": "gram-wo-05",
+            "score": 0.39860165
+          }
+        ]
+      },
+      "generation": null
+    },
+    {
+      "id": "grammar-11",
+      "query": "The project aims to label each specimen, recording its origin, and scan its certificate.",
+      "expected_ids": [
+        "gram-other-02"
+      ],
+      "domain": "grammar",
+      "context": "The project aims to label each specimen, recording its origin, and scan its certificate. All three activities are part of the same workflow.",
+      "correct_form": "The project aims to label each specimen, record its origin, and scan its certificate.",
+      "retrieval": {
+        "status": "ok",
+        "error": null,
+        "hits": [
+          {
+            "id": "gram-other-02",
+            "score": 0.46213067
+          },
+          {
+            "id": "gram-art-02",
+            "score": 0.46104133
+          },
+          {
+            "id": "gram-art-05",
+            "score": 0.45961106
+          },
+          {
+            "id": "gram-pron-06",
+            "score": 0.44792962
+          },
+          {
+            "id": "gram-tense-01",
+            "score": 0.4392137
+          }
+        ]
+      },
+      "generation": null
+    },
+    {
+      "id": "grammar-12",
+      "query": "The printer stopped during the trial, the operator switched it off.",
+      "expected_ids": [
+        "gram-other-03"
+      ],
+      "domain": "grammar",
+      "context": "The printer stopped during the trial, the operator switched it off. The remaining tests were postponed.",
+      "correct_form": "The printer stopped during the trial; the operator switched it off.",
+      "retrieval": {
+        "status": "ok",
+        "error": null,
+        "hits": [
+          {
+            "id": "gram-tense-04",
+            "score": 0.4609912
+          },
+          {
+            "id": "gram-other-03",
+            "score": 0.4326158
+          },
+          {
+            "id": "gram-tense-01",
+            "score": 0.43073112
+          },
+          {
+            "id": "gram-wo-04",
+            "score": 0.42628396
+          },
+          {
+            "id": "gram-art-05",
+            "score": 0.42525208
+          }
+        ]
+      },
+      "generation": null
+    }
+  ],
+  "dataset_sha256": "0b22fcf9c8a3cc72b49a0479a4c5766e497a9e356ba0027974cba760e150c2c7",
+  "top_score_separation": [
+    {
+      "domain": "overall",
+      "group": "grounded",
+      "n": 20,
+      "min": 0.4292546,
+      "median": 0.51972358,
+      "max": 0.79094523
+    },
+    {
+      "domain": "overall",
+      "group": "out_of_scope",
+      "n": 8,
+      "min": 0.36007982,
+      "median": 0.46264012,
+      "max": 0.5681819
+    },
+    {
+      "domain": "grammar",
+      "group": "grounded",
+      "n": 12,
+      "min": 0.4292546,
+      "median": 0.465445355,
+      "max": 0.57195354
+    },
+    {
+      "domain": "grammar",
+      "group": "out_of_scope",
+      "n": 4,
+      "min": 0.36007982,
+      "median": 0.406335225,
+      "max": 0.42569017
+    },
+    {
+      "domain": "writing",
+      "group": "grounded",
+      "n": 8,
+      "min": 0.5213165,
+      "median": 0.7249908,
+      "max": 0.79094523
+    },
+    {
+      "domain": "writing",
+      "group": "out_of_scope",
+      "n": 4,
+      "min": 0.49959007,
+      "median": 0.5532698,
+      "max": 0.5681819
+    }
+  ]
+}

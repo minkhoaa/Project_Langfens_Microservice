@@ -4,9 +4,11 @@ using attempt_service.Domain.Enums;
 using attempt_service.Infrastructure.Persistence;
 using MassTransit;
 using Microsoft.EntityFrameworkCore;
+using Npgsql;
 using Shared.ExamDto.Contracts.Exam.Enums;
 using Shared.ExamDto.Contracts.Speaking;
 using Shared.ExamDto.Contracts.Writing;
+using Shared.PublicContracts.Events;
 
 namespace attempt_service.Features.Helpers
 {
@@ -26,9 +28,13 @@ namespace attempt_service.Features.Helpers
                CancellationToken token);
         Task OnWritingGradedAsync(WritingGradeResponseMessage msg, CancellationToken token);
         Task OnSpeakingGradedAsync(SpeakingGradingResponseMessage msg, CancellationToken token);
+        Task<bool> TryApplyTimeoutFallbackAsync(Guid attemptId, CancellationToken token) => Task.FromResult(false);
+        Task<int> ResolveTimedOutPlacementsAsync(CancellationToken token) => Task.FromResult(0);
     }
     public class PlacementWorkflow : IPlacementWorkflow
     {
+        private const int MaxConcurrencyRetries = 5;
+        private static readonly JsonSerializerOptions CaseInsensitiveJson = new() { PropertyNameCaseInsensitive = true };
         private readonly AttemptDbContext _context;
         private readonly IPublishEndpoint _bus;
         private readonly ILogger<PlacementWorkflow> _logger;
@@ -37,6 +43,14 @@ namespace attempt_service.Features.Helpers
             _context = context;
             _bus = bus;
             _logger = logger;
+        }
+
+        private static TimeSpan GetPlacementTimeout()
+        {
+            var raw = Environment.GetEnvironmentVariable("PLACEMENT_GRADING_TIMEOUT_SECONDS");
+            if (int.TryParse(raw, out var seconds) && seconds > 0)
+                return TimeSpan.FromSeconds(seconds);
+            return TimeSpan.FromSeconds(120);
         }
         public async Task OnPlacementSubmittedAsync(
            Guid attemptId,
@@ -71,7 +85,6 @@ namespace attempt_service.Features.Helpers
             decimal? listeningBand = null;
             if (listeningTotal > 0)
             {
-                // nếu có hàm riêng cho listening thì dùng, không thì tự viết
                 listeningBand = IeltsBandConverter.FromAcademicListeningScaled(
                     listeningCorrect, listeningTotal);
             }
@@ -81,7 +94,7 @@ namespace attempt_service.Features.Helpers
             placement.ListeningTotal = listeningTotal;
             placement.TotalCorrect = listeningCorrect + readingCorrect;
 
-            // Lúc submit lần đầu, chưa có Writing/Speaking
+            // Writing and Speaking grades arrive asynchronously after submission
             placement.WritingBand = null;
             placement.SpeakingBand = null;
             placement.UpdatedAt = DateTime.UtcNow;
@@ -109,10 +122,11 @@ namespace attempt_service.Features.Helpers
             {
                 var writingRequest = new WritingGradeRequestMessage
                 (attemptId, attempt.UserId, writingQuestionId, QuestionSkill.Writing, writingTask, writingAnswer);
-                _logger.LogInformation(JsonSerializer.Serialize(writingRequest), token);
+                _logger.LogInformation("Publishing writing grade request for attempt {AttemptId}", attemptId);
 
                 await _bus.Publish(writingRequest, token);
             }
+            var speakingPublished = false;
             var hasSpeaking =
                 speakingQuestionId.HasValue &&
                 !string.IsNullOrWhiteSpace(speakingAnswerJson);
@@ -121,14 +135,14 @@ namespace attempt_service.Features.Helpers
                 SpeakingAudioMeta? audioMeta = null;
                 try
                 {
-                    audioMeta = JsonSerializer.Deserialize<SpeakingAudioMeta>(speakingAnswerJson!);
+                    audioMeta = JsonSerializer.Deserialize<SpeakingAudioMeta>(speakingAnswerJson!, CaseInsensitiveJson);
                 }
                 catch (Exception ex)
                 {
                     _logger.LogError(ex,
                         "Failed to deserialize speaking answer for attempt {AttemptId}", attemptId);
                 }
-                if (audioMeta != null && !string.IsNullOrWhiteSpace(audioMeta.AudioUrl))
+                if (audioMeta != null && (!string.IsNullOrWhiteSpace(audioMeta.AudioUrl) || !string.IsNullOrWhiteSpace(audioMeta.PublicId)))
                 {
                     var speakingRequest = new SpeakingGradingRequestMessage(
                         AttemptId: attemptId,
@@ -136,17 +150,18 @@ namespace attempt_service.Features.Helpers
                         QuestionId: speakingQuestionId,
                         Skill: QuestionSkill.Speaking,
                         Prompt: speakingTask,
-                        AudioUrl: audioMeta.AudioUrl,
+                        AudioUrl: audioMeta.AudioUrl ?? audioMeta.PublicId ?? "",
                         Format: audioMeta.Format,
-                        Duration: (int)audioMeta.DurationSec!,
+                        Duration: (int)(audioMeta.DurationSec ?? 0),
                         Bytes: audioMeta.Bytes,
                         PublicId: audioMeta.PublicId
                     );
-                    _logger.LogInformation(JsonSerializer.Serialize(speakingRequest), token);
+                    _logger.LogInformation("Publishing speaking grade request for attempt {AttemptId}", attemptId);
                     await _bus.Publish(speakingRequest, token);
+                    speakingPublished = true;
                 }
             }
-            if (hasWriting || hasSpeaking)
+            if (hasWriting || speakingPublished)
             {
                 if (attempt.Status is AttemptStatus.Started or AttemptStatus.InProgress or AttemptStatus.Graded)
                     attempt.Status = AttemptStatus.Submitted;
@@ -155,121 +170,316 @@ namespace attempt_service.Features.Helpers
             }
         }
 
-        public async Task OnWritingGradedAsync(WritingGradeResponseMessage response, CancellationToken token)
+        public Task OnWritingGradedAsync(WritingGradeResponseMessage response, CancellationToken token)
+            => ApplyAsyncSkillUpdateAsync(
+                response.AttemptId,
+                QuestionSkill.Writing,
+                placement =>
+                {
+                    placement.WritingBand = (decimal)response.OverallBand;
+                    placement.WritingGradeJson = JsonSerializer.Serialize(response);
+                },
+                token);
+
+        public Task OnSpeakingGradedAsync(SpeakingGradingResponseMessage response, CancellationToken token)
+            => ApplyAsyncSkillUpdateAsync(
+                response.AttemptId,
+                QuestionSkill.Speaking,
+                placement =>
+                {
+                    placement.SpeakingBand = (decimal)response.OverallBand;
+                    placement.SpeakingGradeJson = JsonSerializer.Serialize(response);
+                },
+                token);
+
+        public async Task<bool> TryApplyTimeoutFallbackAsync(Guid attemptId, CancellationToken token)
         {
-            var placement = await _context.PlacementResults
-                .FirstOrDefaultAsync(k => k.AttemptId == response.AttemptId, token);
-
-            if (placement == null)
+            var timeout = GetPlacementTimeout();
+            for (var retry = 0; retry < MaxConcurrencyRetries; retry++)
             {
-                _logger.LogWarning("PlacementResult not found for attempt {AttemptId}, will retry", response.AttemptId);
-                throw new InvalidOperationException($"PlacementResult not found for attempt {response.AttemptId}");
+                if (retry > 0)
+                    _context.ChangeTracker.Clear();
+
+                var attempt = await _context.Attempts
+                    .FirstOrDefaultAsync(a => a.Id == attemptId, token);
+                if (attempt == null || attempt.Status != AttemptStatus.Submitted)
+                    return false;
+
+                var placement = await _context.PlacementResults
+                    .FirstOrDefaultAsync(p => p.AttemptId == attemptId, token);
+                if (placement == null)
+                    return false;
+
+                var submittedAt = attempt.SubmittedAt ?? placement.CreatedAt;
+                if (DateTime.UtcNow - submittedAt < timeout)
+                    return false;
+
+                RecomputePlacementOverall(placement);
+                placement.UpdatedAt = DateTime.UtcNow;
+                attempt.Status = AttemptStatus.Graded;
+                attempt.GradedAt = DateTime.UtcNow;
+
+                await _bus.Publish(new AttemptCompletedEvent(
+                    attempt.UserId,
+                    attempt.Id,
+                    ExamCategory.PLACEMENT,
+                    placement.TotalCorrect), token);
+
+                try
+                {
+                    await _context.SaveChangesAsync(token);
+                    _logger.LogWarning(
+                        "Placement attempt {AttemptId} timed out after {TimeoutSeconds}s waiting for async Writing/Speaking grades; finalized with available bands (W={WritingBand}, S={SpeakingBand}).",
+                        attemptId, timeout.TotalSeconds, placement.WritingBand, placement.SpeakingBand);
+                    return true;
+                }
+                catch (Exception ex) when (IsRetryableConcurrencyException(ex) && retry < MaxConcurrencyRetries - 1)
+                {
+                    if (_context.Database.CurrentTransaction != null && ex is DbUpdateException { InnerException: PostgresException { SqlState: "40001" } })
+                        throw;
+                    _logger.LogWarning(ex, "Concurrency conflict applying placement timeout fallback for attempt {AttemptId}, retrying ({Retry})", attemptId, retry + 1);
+                    await Task.Delay(25 * (retry + 1), token);
+                }
             }
 
-            placement.WritingBand = (decimal)response.OverallBand;
-        placement.WritingGradeJson = JsonSerializer.Serialize(response);
-            decimal? readingBand = null;
-            if (placement.ReadingTotal > 0)
-            {
-                readingBand = IeltsBandConverter.FromAcademicReadingScaled(
-                    placement.ReadingCorrect,
-                    placement.ReadingTotal);
-            }
+            return false;
+        }
 
-            decimal? listeningBand = null;
-            if (placement.ListeningTotal > 0)
+        public async Task<int> ResolveTimedOutPlacementsAsync(CancellationToken token)
+        {
+            var cutoff = DateTime.UtcNow - GetPlacementTimeout();
+            var timedOutIds = await _context.Attempts
+                .AsNoTracking()
+                .Where(a => a.Status == AttemptStatus.Submitted
+                    && a.SubmittedAt.HasValue
+                    && a.SubmittedAt.Value <= cutoff
+                    && a.PlacementResults.Any())
+                .Select(a => a.Id)
+                .Take(20)
+                .ToListAsync(token);
+
+            var resolved = 0;
+            foreach (var id in timedOutIds)
             {
-                listeningBand = IeltsBandConverter.FromAcademicListeningScaled(
-                    placement.ListeningCorrect,
-                    placement.ListeningTotal);
+                if (await TryApplyTimeoutFallbackAsync(id, token))
+                    resolved++;
             }
+            return resolved;
+        }
+
+        private async Task ApplyAsyncSkillUpdateAsync(
+            Guid attemptId,
+            string updatedSkill,
+            Action<PlacementResult> applyPartial,
+            CancellationToken token)
+        {
+            for (var retry = 0; retry < MaxConcurrencyRetries; retry++)
+            {
+                if (retry > 0)
+                    _context.ChangeTracker.Clear();
+
+                var placement = await _context.PlacementResults
+                    .FirstOrDefaultAsync(k => k.AttemptId == attemptId, token);
+
+                if (placement == null)
+                {
+                    _logger.LogWarning("PlacementResult not found for attempt {AttemptId}, will retry", attemptId);
+                    throw new InvalidOperationException($"PlacementResult not found for attempt {attemptId}");
+                }
+
+                // Apply atomic partial update for ONLY the arriving skill, preserving any sibling skill
+                // band already committed on the latest DB row.
+                applyPartial(placement);
+                RecomputePlacementOverall(placement);
+                placement.UpdatedAt = DateTime.UtcNow;
+
+                // Mark GRADED only once every submitted async skill has been graded.
+                var attempt = await _context.Attempts
+                    .Include(a => a.Answers)
+                    .FirstOrDefaultAsync(a => a.Id == attemptId, token);
+
+                var writingPending = !placement.WritingBand.HasValue
+                    && HasSubmittedSkill(attempt, QuestionSkill.Writing);
+                var speakingPending = !placement.SpeakingBand.HasValue
+                    && HasSubmittedSkill(attempt, QuestionSkill.Speaking);
+
+                if (attempt != null && !writingPending && !speakingPending)
+                {
+                    var transitioningToGraded = attempt.Status != AttemptStatus.Graded;
+                    attempt.Status = AttemptStatus.Graded;
+                    attempt.GradedAt = DateTime.UtcNow;
+                    if (transitioningToGraded)
+                    {
+                        await _bus.Publish(new AttemptCompletedEvent(
+                            attempt.UserId,
+                            attempt.Id,
+                            ExamCategory.PLACEMENT,
+                            placement.TotalCorrect), token);
+                    }
+                }
+
+                try
+                {
+                    await _context.SaveChangesAsync(token);
+                    return;
+                }
+                catch (Exception ex) when (IsRetryableConcurrencyException(ex) && retry < MaxConcurrencyRetries - 1)
+                {
+                    // Inside MassTransit's REPEATABLE READ Outbox transaction, Postgres 40001 aborts the
+                    // current transaction; let UseMessageRetry roll back and retry with a fresh snapshot.
+                    if (_context.Database.CurrentTransaction != null && ex is DbUpdateException { InnerException: PostgresException { SqlState: "40001" } })
+                        throw;
+
+                    _logger.LogWarning(
+                        ex,
+                        "Optimistic concurrency conflict updating {Skill} placement grade for attempt {AttemptId} (retry {Retry}/{MaxRetries})",
+                        updatedSkill, attemptId, retry + 1, MaxConcurrencyRetries);
+                    await Task.Delay(25 * (retry + 1), token);
+                }
+            }
+        }
+
+        private static bool IsRetryableConcurrencyException(Exception ex) =>
+            ex is DbUpdateConcurrencyException
+            || (ex is DbUpdateException dbEx && dbEx.InnerException is PostgresException { SqlState: "40001" });
+
+        private static void RecomputePlacementOverall(PlacementResult placement)
+        {
+            decimal? readingBand = placement.ReadingTotal > 0
+                ? IeltsBandConverter.FromAcademicReadingScaled(placement.ReadingCorrect, placement.ReadingTotal)
+                : null;
+
+            decimal? listeningBand = placement.ListeningTotal > 0
+                ? IeltsBandConverter.FromAcademicListeningScaled(placement.ListeningCorrect, placement.ListeningTotal)
+                : null;
+
             var mapped = PlacementLevelMapper.Map(
                 new PlacementLevelMapper.PlacementScore(
                     readingBand,
                     listeningBand,
                     placement.WritingBand,
-                    placement.SpeakingBand // có thể null nếu chưa chấm Speaking
-                ));
+                    placement.SpeakingBand));
             placement.Level = mapped.Level;
             placement.Band = mapped.Band;
-            placement.UpdatedAt = DateTime.UtcNow;
-
-            _context.PlacementResults.Update(placement);
-
-            // Set GRADED when: both writing AND speaking are done,
-            // OR writing is done and speaking was never submitted (SpeakingGradeJson stays null).
-            if (placement.WritingBand.HasValue && (placement.SpeakingBand.HasValue || placement.SpeakingGradeJson == null))
-            {
-                await _context.Attempts
-                        .Where(a => a.Id == response.AttemptId)
-                        .ExecuteUpdateAsync(p => p
-                            .SetProperty(a => a.Status, AttemptStatus.Graded)
-                            .SetProperty(a => a.GradedAt, DateTime.UtcNow),
-                            token);
-            }
-
-            await _context.SaveChangesAsync(token);
         }
 
-        public async Task OnSpeakingGradedAsync(SpeakingGradingResponseMessage response, CancellationToken token)
+        private static bool HasSubmittedSkill(Domain.Entities.Attempt? attempt, string skill)
         {
-            var placement = await _context.PlacementResults
-                .FirstOrDefaultAsync(k => k.AttemptId == response.AttemptId, token);
+            if (attempt?.PaperJson == null || attempt.Answers.Count == 0)
+                return false;
 
-            if (placement == null)
+            var skillQuestionIds = ExtractSkillQuestionIds(attempt.PaperJson, skill);
+            if (skillQuestionIds.Count == 0)
+                return false;
+
+            foreach (var answer in attempt.Answers)
             {
-                _logger.LogWarning("PlacementResult not found for attempt {AttemptId}, will retry", response.AttemptId);
-                throw new InvalidOperationException($"PlacementResult not found for attempt {response.AttemptId}");
+                if (!skillQuestionIds.Contains(answer.QuestionId) || string.IsNullOrWhiteSpace(answer.TextAnswer))
+                    continue;
+
+                if (string.Equals(skill, QuestionSkill.Speaking, StringComparison.OrdinalIgnoreCase))
+                {
+                    try
+                    {
+                        var meta = JsonSerializer.Deserialize<SpeakingAudioMeta>(answer.TextAnswer, CaseInsensitiveJson);
+                        if (meta != null && (!string.IsNullOrWhiteSpace(meta.AudioUrl) || !string.IsNullOrWhiteSpace(meta.PublicId)))
+                            return true;
+                    }
+                    catch
+                    {
+                        // Ignore invalid speaking payload; no speaking grading request was published.
+                    }
+                }
+                else
+                {
+                    return true;
+                }
             }
 
-            // 1. Cập nhật band speaking
-            placement.SpeakingBand = (decimal)response.OverallBand;
-        placement.SpeakingGradeJson = JsonSerializer.Serialize(response);
-
-            decimal? readingBand = null;
-            if (placement.ReadingTotal > 0)
-            {
-                readingBand = IeltsBandConverter.FromAcademicReadingScaled(
-                    placement.ReadingCorrect,
-                    placement.ReadingTotal);
-            }
-
-            decimal? listeningBand = null;
-            if (placement.ListeningTotal > 0)
-            {
-                listeningBand = IeltsBandConverter.FromAcademicListeningScaled(
-                    placement.ListeningCorrect,
-                    placement.ListeningTotal);
-            }
-            // 3. Map lại level/band với đủ info hiện có
-            var mapped = PlacementLevelMapper.Map(
-                new PlacementLevelMapper.PlacementScore(
-                    readingBand,
-                    listeningBand,
-                    placement.WritingBand,
-                    placement.SpeakingBand
-                ));
-            placement.Level = mapped.Level;
-            placement.Band = mapped.Band;
-            placement.UpdatedAt = DateTime.UtcNow;
-
-            _context.PlacementResults.Update(placement);
-
-            // 4. Option: đánh dấu attempt là Graded
-            // Set GRADED when: both speaking AND writing are done,
-            // OR speaking is done and writing was never submitted (WritingGradeJson stays null).
-            if (placement.SpeakingBand.HasValue && (placement.WritingBand.HasValue || placement.WritingGradeJson == null))
-            {
-                await _context.Attempts
-                    .Where(a => a.Id == response.AttemptId)
-                    .ExecuteUpdateAsync(p => p
-                        .SetProperty(a => a.Status, AttemptStatus.Graded)
-                        .SetProperty(a => a.GradedAt, DateTime.UtcNow),
-                        token);
-            }
-
-            await _context.SaveChangesAsync(token);
+            return false;
         }
 
+        private static HashSet<Guid> ExtractSkillQuestionIds(JsonDocument paperJson, string skill)
+        {
+            var ids = new HashSet<Guid>();
+            try
+            {
+                if (!paperJson.RootElement.TryGetProperty("sections", out var sections)
+                    || sections.ValueKind != JsonValueKind.Array)
+                {
+                    return ids;
+                }
+
+                void ScanQuestions(JsonElement questionsEl)
+                {
+                    foreach (var q in questionsEl.EnumerateArray())
+                    {
+                        if (!q.TryGetProperty("id", out var idEl) || !Guid.TryParse(idEl.GetString(), out var qid))
+                            continue;
+                        if (q.TryGetProperty("skill", out var skillEl)
+                            && string.Equals(skillEl.GetString(), skill, StringComparison.OrdinalIgnoreCase))
+                        {
+                            ids.Add(qid);
+                        }
+                    }
+                }
+
+                foreach (var section in sections.EnumerateArray())
+                {
+                    if (section.TryGetProperty("questionGroups", out var groupsEl)
+                        && groupsEl.ValueKind == JsonValueKind.Array)
+                    {
+                        foreach (var grp in groupsEl.EnumerateArray())
+                        {
+                            if (grp.TryGetProperty("questions", out var questionsEl)
+                                && questionsEl.ValueKind == JsonValueKind.Array)
+                            {
+                                ScanQuestions(questionsEl);
+                            }
+                        }
+                    }
+
+                    if (section.TryGetProperty("questions", out var directQuestionsEl)
+                        && directQuestionsEl.ValueKind == JsonValueKind.Array)
+                    {
+                        ScanQuestions(directQuestionsEl);
+                    }
+                }
+            }
+            catch
+            {
+                // Ignore malformed snapshot JSON.
+            }
+
+            return ids;
+        }
+
+    }
+
+    public sealed class PlacementTimeoutHostedService(
+        IServiceScopeFactory scopeFactory,
+        ILogger<PlacementTimeoutHostedService> logger) : BackgroundService
+    {
+        protected override async Task ExecuteAsync(CancellationToken stoppingToken)
+        {
+            while (!stoppingToken.IsCancellationRequested)
+            {
+                try
+                {
+                    await Task.Delay(TimeSpan.FromSeconds(30), stoppingToken);
+                    using var scope = scopeFactory.CreateScope();
+                    var workflow = scope.ServiceProvider.GetRequiredService<IPlacementWorkflow>();
+                    await workflow.ResolveTimedOutPlacementsAsync(stoppingToken);
+                }
+                catch (OperationCanceledException) when (stoppingToken.IsCancellationRequested)
+                {
+                    break;
+                }
+                catch (Exception ex)
+                {
+                    logger.LogWarning(ex, "PlacementTimeoutHostedService sweep failed");
+                }
+            }
+        }
     }
 }

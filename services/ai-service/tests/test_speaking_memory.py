@@ -57,7 +57,7 @@ class TestSummariseMemoryForPrompt:
             {"text": "b", "errors": [], "score": 0.45},
         ]
         result = summarise_memory_for_prompt(hits)
-        assert "unclear" in result or "short" in result
+        assert "does not establish any specific sound error" in result
 
     def test_deduplicates_error_words(self):
         hits = [
@@ -171,6 +171,7 @@ class TestSearchSpeakingMemory:
         # Build a fake Qdrant hit
         fake_point = MagicMock()
         fake_point.payload = {
+            "user_id": "user-1",
             "text": "I tink this is good",
             "errors": [{"word": "think", "type": "incorrect"}],
             "score": 0.68,
@@ -272,9 +273,17 @@ class TestSearchSpeakingMemory:
 # ---------------------------------------------------------------------------
 
 from fastapi.testclient import TestClient
+from app.config import settings
 from app.main import app
 
 client = TestClient(app)
+
+
+def _gw_headers(user_id: str = "user-1") -> dict[str, str]:
+    return {
+        "X-Gateway-Internal-Secret": settings.gateway_internal_auth_secret or "test-secret",
+        "X-Authenticated-User-Id": user_id,
+    }
 
 
 class TestTurnWithSpeechMemoryResilience:
@@ -320,7 +329,7 @@ class TestTurnWithSpeechMemoryResilience:
                 ],
             ),
             patch(
-                "app.routers.speaking.generate_roleplay_reply",
+                "app.routers.speaking.generate_agent_reply",
                 new=AsyncMock(return_value=__import__("app.schemas", fromlist=["RoleplayLLMOutput"]).RoleplayLLMOutput(agent_reply="Great choice!")),
             ),
             # Qdrant completely unavailable
@@ -335,6 +344,7 @@ class TestTurnWithSpeechMemoryResilience:
         ):
             resp = client.post(
                 "/api/v1/speaking/roleplay/turn-with-speech",
+                headers=_gw_headers("user-1"),
                 json={
                     "session_id": "test-sess",
                     "user_id": "user-1",
@@ -348,3 +358,6 @@ class TestTurnWithSpeechMemoryResilience:
         body = resp.json()
         assert body["agent_message"]["text"] == "Great choice!"
         assert "session_id" in body
+        assert body["pronunciation_score"] is None  # Client score is not audio evidence.
+        assert body["pronunciation_mode"] == "none"
+        assert body["overall_speaking_band"] is None

@@ -12,6 +12,7 @@
   </PropertyGroup>
 
   <ItemGroup>
+      <PackageReference Include="MassTransit.EntityFrameworkCore" Version="8.5.7" />
       <PackageReference Include="MassTransit.RabbitMQ" Version="8.5.7" />
       <PackageReference Include="CommunityToolkit.Aspire.MassTransit.RabbitMQ" Version="13.3.0" />
       <PackageReference Include="Microsoft.AspNetCore.Authentication.JwtBearer" Version="10.0.8" />
@@ -26,16 +27,11 @@
           <PrivateAssets>all</PrivateAssets>
           <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
       </PackageReference>
-      <PackageReference Include="Microsoft.SemanticKernel" Version="1.76.0" />
-      <PackageReference Include="Microsoft.SemanticKernel.Connectors.Google" Version="1.76.0-alpha" />
       <PackageReference Include="Npgsql.EntityFrameworkCore.PostgreSQL" Version="10.0.0" />
       <PackageReference Include="Aspire.Npgsql.EntityFrameworkCore.PostgreSQL" Version="13.3.2" />
       <PackageReference Include="AspNetCore.HealthChecks.NpgSql" Version="9.0.0" />
-      <PackageReference Include="AspNetCore.HealthChecks.Rabbitmq" Version="9.0.0" />
       <PackageReference Include="Microsoft.Extensions.Diagnostics.HealthChecks" Version="10.0.7" />
       <PackageReference Include="Microsoft.Extensions.Diagnostics.HealthChecks.EntityFrameworkCore" Version="10.0.7" />
-      <PackageReference Include="System.ClientModel" Version="1.12.0" />
-      <PackageReference Include="OpenAI" Version="2.10.0" />
       <PackageReference Include="Swashbuckle.AspNetCore" Version="10.1.7" />
   </ItemGroup>
 
@@ -50,6 +46,7 @@
     <ProjectReference Include="..\_shared\Shared.Grpc\Shared.Grpc.csproj" />
     <ProjectReference Include="..\_shared\Shared.PublicContracts\Shared.PublicContracts.csproj" />
     <ProjectReference Include="..\_shared\Shared.Security\Shared.Security.csproj" />
+    <ProjectReference Include="..\_shared\Shared.ServiceDefaults\Shared.ServiceDefaults.csproj" />
   </ItemGroup>
 
 </Project>

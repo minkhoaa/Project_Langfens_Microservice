@@ -1,0 +1,38 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 400" fill="none">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#F5F3FF"/>
+      <stop offset="100%" stop-color="#DDD6FE"/>
+    </linearGradient>
+  </defs>
+  <rect width="640" height="400" fill="url(#bg)"/>
+  <circle cx="520" cy="318" r="90" fill="#C4B5FD" opacity="0.45"/>
+  <circle cx="116" cy="96" r="74" fill="#EDE9FE" opacity="0.8"/>
+  <!-- Synaptic Neural Network Connections -->
+  <g stroke="#7C3AED" stroke-width="4" stroke-linecap="round">
+    <line x1="176" y1="138" x2="292" y2="108"/>
+    <line x1="176" y1="138" x2="270" y2="206"/>
+    <line x1="176" y1="260" x2="270" y2="206"/>
+    <line x1="292" y1="108" x2="384" y2="170"/>
+    <line x1="270" y1="206" x2="384" y2="170"/>
+    <line x1="270" y1="206" x2="352" y2="294"/>
+    <line x1="384" y1="170" x2="478" y2="134"/>
+    <line x1="384" y1="170" x2="466" y2="256"/>
+    <line x1="352" y1="294" x2="466" y2="256"/>
+  </g>
+  <!-- Neural Nodes -->
+  <g stroke-width="4.5">
+    <circle cx="176" cy="138" r="22" fill="#FFFFFF" stroke="#6D28D9"/>
+    <circle cx="176" cy="138" r="9" fill="#A78BFA"/>
+    <circle cx="176" cy="260" r="18" fill="#FFFFFF" stroke="#6D28D9"/>
+    <circle cx="292" cy="108" r="24" fill="#FDE68A" stroke="#D97706"/>
+    <circle cx="270" cy="206" r="34" fill="#FFFFFF" stroke="#7C3AED"/>
+    <circle cx="270" cy="206" r="16" fill="#8B5CF6"/>
+    <circle cx="384" cy="170" r="30" fill="#BAE6FD" stroke="#0284C7"/>
+    <circle cx="384" cy="170" r="12" fill="#38BDF8"/>
+    <circle cx="352" cy="294" r="20" fill="#FFFFFF" stroke="#6D28D9"/>
+    <circle cx="478" cy="134" r="22" fill="#BBF7D0" stroke="#15803D"/>
+    <circle cx="466" cy="256" r="24" fill="#FFFFFF" stroke="#7C3AED"/>
+    <circle cx="466" cy="256" r="10" fill="#C084FC"/>
+  </g>
+</svg>

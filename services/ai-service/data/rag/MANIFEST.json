@@ -1,0 +1,39 @@
+{
+  "version": "1.2.0",
+  "provenance": "Original study material authored for Langfens: grammar rules and examples, IELTS-style prompts and sample responses, and reading and listening strategy guides. Task 1 source data are fictional. No official test material or golden evaluation essays were reproduced. Writing bands and reading band signals are editorial estimates, not official scores; lower-band writing samples intentionally retain learner errors.",
+  "license": "Original Langfens project content. No third-party material is included, and this manifest grants no separate redistribution license.",
+  "collections": {
+    "grammar_knowledge": {
+      "file": "grammar_knowledge.jsonl",
+      "record_count": 169,
+      "sha256": "ab0c2e1df38d892ad39fa7638602001328d0830b57cece061da2922cf04ec6dc"
+    },
+    "writing_samples": {
+      "file": "writing_samples.jsonl",
+      "record_count": 120,
+      "sha256": "275afcf9c58dbabbeb7ad66511eafce726da1bb24b6b2afce37db18e50b2da9d"
+    },
+    "reading_samples": {
+      "file": "reading_samples.jsonl",
+      "record_count": 35,
+      "sha256": "fd75c715f7de3fc785d11ffd3374a128c962b5114196dfe1061b5ea0039b8afb"
+    },
+    "listening_samples": {
+      "file": "listening_samples.jsonl",
+      "record_count": 25,
+      "sha256": "f6c5eb7486d677625959cff8ad358003d2d428a69359b6f4da837c6433b4d3a3"
+    }
+  },
+  "reference_packs": {
+    "k1_band_descriptors": {
+      "file": "k1_band_descriptors.jsonl",
+      "record_count": 24,
+      "sha256": "d0c1796ba02fde0736af62b9e43421e3f4256e6f829c9cc2326966d64631fa58"
+    },
+    "k5_l1_vietnamese": {
+      "file": "k5_l1_vietnamese.jsonl",
+      "record_count": 12,
+      "sha256": "7054b5994eec3959090bb4d7712efdf3c1266ed1d895e9e0c19fbec3697c02f3"
+    }
+  }
+}

@@ -14,7 +14,9 @@ public sealed record RagFeedbackEnvelope(
     IReadOnlyList<CriterionScore> Criteria,
     IReadOnlyList<Evidence> Evidence,
     IReadOnlyList<Suggestion> Suggestions,
-    string? RawLlmJson = null);
+    string? RawLlmJson = null,
+    string? EvidenceStatus = null,
+    string? ProvenanceJson = null);
 
 public sealed record CriterionScore(
     string Name,

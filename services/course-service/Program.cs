@@ -5,6 +5,7 @@ using Microsoft.Extensions.Diagnostics.HealthChecks;
 using course_service.Features;
 using course_service.Features.AdminEndpoint;
 using course_service.Features.PublicEndpoint;
+using course_service.Features.RabbitMq;
 using course_service.Features.UserEndpoint;
 using course_service.Infrastructure;
 
@@ -17,6 +18,7 @@ builder.Services.AddLangfensAuth(key => Environment.GetEnvironmentVariable(key))
 builder.Services.AddCourseAuthorization();
 builder.Services.AddLangfensCors();
 builder.Services.AddLangfensSwagger("Course Service");
+builder.Services.AddHttpContextAccessor();
 
 // ── RabbitMQ ─────────────────────────────────────────────────────────────
 var rabbitHost = Environment.GetEnvironmentVariable("RABBITMQ__HOST") ?? "localhost";
@@ -25,23 +27,31 @@ var rabbitPass = Environment.GetEnvironmentVariable("RABBITMQ__PASSWORD") ?? "gu
 var rabbitVhost = Environment.GetEnvironmentVariable("RABBITMQ__VHOST") ?? "/";
 var rabbitPort = ushort.TryParse(Environment.GetEnvironmentVariable("RABBITMQ__PORT"), out var rp) ? rp : (ushort)5672;
 
-var amqpUri = new Uri($"amqp://{rabbitUser}:{rabbitPass}@{rabbitHost}:{rabbitPort}/{rabbitVhost}");
-
 // ── Database ─────────────────────────────────────────────────────────────
 var connectionString = builder.Configuration.GetConnectionString("course-db") ?? "Host=course-database;Port=5432;Database=course-db;Username=course;Password=course";
 
+// AddMassTransit registers the bus/endpoints health check using its own RabbitMQ.Client version.
 builder.Services.AddHealthChecks()
-    .AddNpgSql(connectionString, name: "course-db", failureStatus: HealthStatus.Unhealthy, tags: new[] { "db", "postgresql" })
-    .AddRabbitMQ(o => o.ConnectionUri = amqpUri, name: "rabbitmq", failureStatus: HealthStatus.Unhealthy, tags: new[] { "messaging" });
+    .AddNpgSql(connectionString, name: "course-db", failureStatus: HealthStatus.Unhealthy, tags: new[] { "db", "postgresql" });
 
 builder.AddNpgsqlDbContext<CourseDbContext>("course-db", configureDbContextOptions: opts =>
 {
     opts.UseNpgsql(npgsqlOpts => npgsqlOpts.ExecutionStrategy(deps => new Microsoft.EntityFrameworkCore.Storage.NonRetryingExecutionStrategy(deps)));
 });
 
-// ── MassTransit (RabbitMQ) ────────────────────────────────────────────────
+// ── MassTransit (RabbitMQ + EF Core Outbox/Inbox) ────────────────────────
 builder.Services.AddMassTransit(x =>
 {
+    x.AddConsumer<UserErasureRequestedConsumer>();
+    x.AddEntityFrameworkOutbox<CourseDbContext>(o =>
+    {
+        o.UsePostgres();
+        o.UseBusOutbox();
+    });
+    x.AddConfigureEndpointsCallback((context, _, endpointCfg) =>
+    {
+        endpointCfg.UseEntityFrameworkOutbox<CourseDbContext>(context);
+    });
     x.UsingRabbitMq((ctx, cfg) =>
     {
         cfg.Host(new Uri($"rabbitmq://{rabbitHost}:{rabbitPort}/{rabbitVhost}"), h =>
@@ -49,6 +59,7 @@ builder.Services.AddMassTransit(x =>
             h.Username(rabbitUser);
             h.Password(rabbitPass);
         });
+        cfg.ConfigureEndpoints(ctx);
     });
 });
 
@@ -69,8 +80,7 @@ using (var scope = app.Services.CreateScope())
 
 app.MapDefaultEndpoints();
 
-app.UseSwagger();
-app.UseSwaggerUI();
+app.UseLangfensSwagger();
 app.UseCors("FE");
 app.UseAuthentication();
 app.UseAuthorization();

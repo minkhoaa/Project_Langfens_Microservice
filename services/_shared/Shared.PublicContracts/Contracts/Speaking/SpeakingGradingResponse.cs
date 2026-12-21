@@ -5,6 +5,8 @@ namespace Shared.ExamDto.Contracts.Speaking
         public Guid AttemptId { get; set; }
         public Guid UserId { get; set; }
         public Guid? QuestionId { get; set; }
+        public Guid? PronunciationAnalysisId { get; set; }
+        public string? PronunciationStatus { get; set; }
         public string? TaskText { get; set; } = string.Empty;
         public string TranscriptRaw { get; set; } = string.Empty;
         public string TranscriptNormalized { get; set; } = string.Empty;

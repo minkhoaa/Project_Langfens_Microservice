@@ -1,0 +1,205 @@
+"""Streaming Voice-to-Voice WebSocket endpoint (/ws/assistant/voice)."""
+
+from __future__ import annotations
+
+import asyncio
+import hmac
+import json
+import logging
+import os
+
+from fastapi import APIRouter, WebSocket, WebSocketDisconnect
+
+from app.config import settings
+from app.services.assistant_orchestrator import handle_assistant_turn
+from app.services.assistant_tts import (
+    chunk_pcm16,
+    detect_speech_vad,
+    pcm16_to_wav,
+    synthesize_speech,
+)
+from app.services.speech_eval_service import transcribe_audio
+
+logger = logging.getLogger(__name__)
+
+router = APIRouter(tags=["Voice Assistant WebSocket"])
+
+_MAX_AUDIO_BYTES = 25 * 1024 * 1024
+
+
+def _authorize_ws(websocket: WebSocket) -> str | None:
+    require_auth = (
+        (os.getenv("REQUIRE_GATEWAY_AUTH") or str(settings.require_gateway_auth)).lower() == "true"
+        or (os.getenv("ENVIRONMENT") or settings.environment).lower() == "production"
+    )
+    user_id = (websocket.headers.get("x-authenticated-user-id") or "").strip()
+    supplied_secret = websocket.headers.get("x-gateway-internal-secret") or ""
+    expected_secret = os.getenv("GATEWAY_INTERNAL_AUTH_SECRET") or settings.gateway_internal_auth_secret
+
+    if user_id:
+        if expected_secret and not hmac.compare_digest(expected_secret.encode(), supplied_secret.encode()):
+            return None
+        if "," in user_id or len(user_id) > 128:
+            return None
+        return user_id
+
+    if require_auth:
+        return None
+
+    qp_user = (websocket.query_params.get("user_id") or "").strip()
+    return qp_user or None
+
+
+@router.websocket("/ws/assistant/voice")
+async def voice_assistant_ws(websocket: WebSocket):
+    user_id = _authorize_ws(websocket)
+    if not user_id:
+        await websocket.close(code=1008, reason="Authentication required")
+        return
+
+    await websocket.accept()
+    audio_buffer = bytearray()
+    mode = "tutor"
+    session_id: str | None = None
+    page_context: dict | None = None
+    forward_auth = websocket.headers.get("authorization")
+
+    await websocket.send_json({
+        "type": "ready",
+        "sample_rate": 16000,
+        "encoding": "pcm16",
+        "mode": mode,
+    })
+
+    try:
+        while True:
+            msg = await websocket.receive()
+            if msg.get("type") == "websocket.disconnect":
+                break
+
+            raw_bytes = msg.get("bytes")
+            if raw_bytes is not None:
+                if len(audio_buffer) + len(raw_bytes) > _MAX_AUDIO_BYTES:
+                    audio_buffer.clear()
+                    await websocket.send_json({
+                        "type": "error",
+                        "code": "AUDIO_TOO_LARGE",
+                        "detail": "Audio utterance exceeded 25 MiB limit.",
+                    })
+                    continue
+
+                audio_buffer.extend(raw_bytes)
+                vad = detect_speech_vad(raw_bytes, sample_rate=16000)
+                await websocket.send_json({"type": "vad", **vad})
+                continue
+
+            raw_text = msg.get("text")
+            if raw_text is None:
+                continue
+
+            try:
+                event = json.loads(raw_text)
+            except json.JSONDecodeError:
+                await websocket.send_json({"type": "error", "code": "INVALID_JSON", "detail": "Expected JSON control frame."})
+                continue
+
+            ev_type = str(event.get("type") or "").strip().lower()
+            if ev_type == "config":
+                req_mode = str(event.get("mode") or mode).strip().lower()
+                if req_mode in ("tutor", "roleplay", "ielts_mock", "pronunciation_bridge"):
+                    mode = req_mode
+                if event.get("session_id"):
+                    session_id = str(event["session_id"])[:128]
+                if isinstance(event.get("page_context"), dict):
+                    page_context = event["page_context"]
+                await websocket.send_json({"type": "configured", "mode": mode, "session_id": session_id})
+                continue
+
+            if ev_type == "barge_in":
+                audio_buffer.clear()
+                await websocket.send_json({"type": "barge_in_ack"})
+                continue
+
+            if ev_type == "audio_end":
+                if not audio_buffer:
+                    await websocket.send_json({"type": "error", "code": "EMPTY_AUDIO", "detail": "No audio buffered."})
+                    continue
+
+                wav_bytes = pcm16_to_wav(bytes(audio_buffer), sample_rate=16000)
+                audio_buffer.clear()
+                try:
+                    transcript = await asyncio.to_thread(transcribe_audio, wav_bytes, "en")
+                except Exception as exc:
+                    logger.warning("ws_voice STT failed: %s", exc)
+                    await websocket.send_json({
+                        "type": "error",
+                        "code": "STT_UNAVAILABLE",
+                        "detail": "Speech transcription is temporarily unavailable.",
+                    })
+                    continue
+
+                if not transcript or not transcript.strip():
+                    await websocket.send_json({
+                        "type": "error",
+                        "code": "EMPTY_TRANSCRIPT",
+                        "detail": "No speech recognized.",
+                    })
+                    continue
+
+                await websocket.send_json({"type": "transcript", "text": transcript})
+                user_text = transcript
+            elif ev_type == "text":
+                user_text = str(event.get("text") or "").strip()
+                if not user_text:
+                    continue
+            else:
+                continue
+
+            try:
+                turn_out = await handle_assistant_turn(
+                    user_id=user_id,
+                    message=user_text,
+                    mode=mode,
+                    session_id=session_id,
+                    page_context=page_context,
+                    forward_auth=forward_auth,
+                    route="/ws/assistant/voice",
+                )
+                session_id = turn_out["session_id"]
+            except Exception as exc:
+                detail = getattr(exc, "detail", str(exc))
+                status_code = getattr(exc, "status_code", 503)
+                await websocket.send_json({
+                    "type": "error",
+                    "code": detail if detail == "EXAM_IN_PROGRESS" else "ASSISTANT_ERROR",
+                    "status": status_code,
+                    "detail": detail,
+                })
+                continue
+
+            # Stream 1: Text & structured metadata
+            await websocket.send_json({
+                "type": "reply_text",
+                "session_id": session_id,
+                "mode": turn_out["mode"],
+                "text": turn_out["reply"],
+                "abstained": turn_out["abstained"],
+                "citations": turn_out["citations"],
+                "tool_results": turn_out["tool_results"],
+                "pending_action": turn_out["pending_action"],
+            })
+
+            # Stream 2: Synthesized PCM16 audio frames
+            pcm_out, tts_engine = await asyncio.to_thread(synthesize_speech, turn_out["reply"], sample_rate=16000)
+            await websocket.send_json({
+                "type": "audio_start",
+                "sample_rate": 16000,
+                "encoding": "pcm16",
+                "engine": tts_engine,
+            })
+            for frame in chunk_pcm16(pcm_out):
+                await websocket.send_bytes(frame)
+            await websocket.send_json({"type": "audio_end", "engine": tts_engine})
+
+    except WebSocketDisconnect:
+        logger.debug("ws_voice disconnected user=%s", user_id)

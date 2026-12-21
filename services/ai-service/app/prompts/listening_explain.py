@@ -46,7 +46,6 @@ Your job:
 
 Produce JSON with this shape:
 {{
-  "criterion_band": 6.5,
   "explanation": "2-4 sentence explanation.",
   "transcript_quote": "Verbatim span from TRANSCRIPT.",
   "skill_tags": ["detail", "numbers"],
@@ -54,7 +53,6 @@ Produce JSON with this shape:
 }}
 
 Rules:
-- `criterion_band` float 0.0-9.0 in 0.5 increments.
 - `transcript_quote` MUST be a verbatim substring of TRANSCRIPT.
 - `skill_tags` MUST be 1-3 short strings.
 - `suggestions` MUST be 1-3 actionable items.

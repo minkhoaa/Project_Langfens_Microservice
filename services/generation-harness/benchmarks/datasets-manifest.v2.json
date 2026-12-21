@@ -1,0 +1,53 @@
+{
+  "$schema": "https://langfens.com/schemas/datasets-manifest.v2.json",
+  "version": "2.0.0",
+  "title": "RQ2.2 Extended 4-Arm Benchmark & Psychometric Gates Manifest",
+  "governance": {
+    "status": "ACTIVE_V2",
+    "v1Preservation": "datasets-manifest.v1.json remains strictly frozen and unmodified for historical 3-arm Arm C replay parity.",
+    "arms": ["A", "B", "B+", "C"],
+    "maxRepairs": 2,
+    "blindPackSampling": {
+      "requestsPerDomain": "12-15",
+      "questionsPerPrompt": "1-2",
+      "fatalErrorFlags": ["miskeyed_flag", "double_keyed_flag", "passage_independent_flag"]
+    },
+    "psychometricGates": [
+      "GATE_1_PASSAGE_DEPENDENCY",
+      "GATE_2_CROSS_FAMILY_BLIND_SOLVER",
+      "GATE_3_DISTRACTOR_HOMOGENEITY",
+      "GATE_4_BLOOM_DISTRIBUTION",
+      "GATE_5_CEFR_FKGL_PROGRESSION",
+      "GATE_6_KEY_BALANCE",
+      "GATE_7_FACTUAL_PLAGIARISM_GUARD",
+      "GATE_8_PEDAGOGICAL_HYGIENE"
+    ]
+  },
+  "domains": {
+    "READING": {
+      "blueprintFile": ".generation/reading/requests/reading-blueprints.v1.json",
+      "contractSchemaFile": ".generation/contracts/reading-exam.v1.schema.json",
+      "arms": ["A", "B", "B+", "C"]
+    },
+    "GRAMMAR": {
+      "blueprintFile": ".generation/grammar/requests/grammar-blueprints.v1.json",
+      "contractSchemaFile": ".generation/grammar/contracts/grammar-types.v1.schema.json",
+      "arms": ["A", "B", "B+", "C"]
+    },
+    "LISTENING": {
+      "pipelineModule": ".generation/pipelines/listening.ts",
+      "importEndpoint": "/api/admin/exam/import-draft",
+      "verification": ["tts_synthesis", "whisper_asr_wer"]
+    },
+    "WRITING": {
+      "pipelineModule": ".generation/pipelines/writing.ts",
+      "importEndpoint": "/api/writing/admin/exams/import",
+      "verification": ["chart_data_arithmetic", "band_monotonicity"]
+    },
+    "SPEAKING": {
+      "pipelineModule": ".generation/pipelines/speaking.ts",
+      "importEndpoint": "/api/speaking/admin/exams/import",
+      "verification": ["part_1_to_3_structure", "cue_card_timing"]
+    }
+  }
+}

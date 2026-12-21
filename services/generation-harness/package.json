@@ -1,0 +1,44 @@
+{
+	"name": "langfens-harness",
+	"displayName": "Langfens Harness",
+	"description": "generation-harness creation",
+	"private": true,
+	"type": "module",
+	"workspaces": [
+		"packages/*"
+	],
+	"scripts": {
+		"clean": "npm run clean --workspaces",
+		"build": "npm run build -w generation-ai && npm run build -w generation-agent-core && npm run build -w generation-harness-core && npm run build -w generation-subagents",
+		"build:offline": "npm run build",
+		"dev": "node scripts/run.mjs --source",
+		"start": "node scripts/run.mjs",
+		"start:rpc": "node scripts/run.mjs --mode rpc",
+		"start:reading": "node scripts/run.mjs --reading",
+		"start:grammar": "node scripts/run.mjs --grammar",
+		"start:server": "node scripts/server.mjs",
+		"config": "node scripts/config.mjs",
+		"typecheck": "tsc --noEmit && npm run typecheck -w generation-subagents",
+		"smoke": "node scripts/smoke.mjs",
+		"benchmark:rq2:verify": "node --import ./test/offline.mjs --test .generation/verifier/test/*.test.mjs",
+		"benchmark:rq2:pilot": "node benchmarks/run-rq2-benchmark.mjs --suite=pilot --domain=all",
+		"benchmark:rq2:main": "node benchmarks/run-rq2-benchmark.mjs --suite=main --domain=all",
+		"benchmark:rq2:analyze": "node benchmarks/analyze-rq2-results.mjs",
+		"test": "node --test test/branding.test.mjs test/config.test.mjs test/config-resources.test.mjs test/config-restoration.test.mjs test/config-login.test.mjs test/isolation.test.mjs test/runtime.test.mjs test/subagents.test.mjs test/consolidation.test.mjs test/server.test.mjs test/rq2-blind-pack.test.mjs && node --input-type=module -e \"import { mkdtempSync, rmSync } from 'node:fs'; import { tmpdir } from 'node:os'; import { join } from 'node:path'; import { spawnSync } from 'node:child_process'; const dir = mkdtempSync(join(tmpdir(), 'gh-tools-test-')); try { const r = spawnSync(process.execPath, ['--test', 'test/tools.test.mjs'], { stdio: 'inherit', env: { ...process.env, GENERATION_HARNESS_RUNTIME_DIR: dir } }); process.exitCode = r.status ?? 1; } finally { rmSync(dir, { recursive: true, force: true }); }\" && node --import ./test/offline.mjs --test .generation/reading/test/*.test.mjs .generation/grammar/test/*.test.mjs .generation/verifier/test/*.test.mjs && npm run test -w generation-subagents"
+	},
+	"devDependencies": {
+		"@types/node": "22.19.19",
+		"esbuild": "0.28.2",
+		"shx": "0.3.4",
+		"typescript": "7.0.2"
+	},
+	"engines": {
+		"node": ">=22.19.0"
+	},
+	"version": "0.0.3",
+	"dependencies": {
+		"@opentelemetry/api": "1.9.1",
+		"@opentelemetry/exporter-trace-otlp-http": "0.214.0",
+		"@opentelemetry/sdk-trace-node": "2.12.1"
+	}
+}

@@ -14,7 +14,15 @@ public class DeckDto
     public DateTime UpdatedAt { get; set; } = DateTime.UtcNow;
  
 }
-public record DeckListItemDto(Guid Id, string Slug, string Title, string? Category, string Status);
+public record DeckListItemDto(
+    Guid Id,
+    string Slug,
+    string Title,
+    string? Category,
+    string Status,
+    string? Description = null,
+    int CardCount = 0
+);
 public record CardItemDto(Guid Id, int Idx, string FrontMd, string BackMd, string? HintMd);
 public record DeckDetailDto(
     Guid Id,

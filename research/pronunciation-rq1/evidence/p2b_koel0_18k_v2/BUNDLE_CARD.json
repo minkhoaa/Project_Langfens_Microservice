@@ -1,0 +1,519 @@
+{
+  "milestone_id": "PHASE2_WAVE_P2B_20261214_KOEL0_18K_V2",
+  "status": "MODEL_DECISION_LOCKED_PENDING_AI_SERVICE_WIRING",
+  "decision_date_utc": "2026-12-14T02:50:00Z",
+  "hf_repo_id": "minkhoaa/langfens-mdd-koel0-18k-v2",
+  "hf_repo_url": "https://huggingface.co/minkhoaa/langfens-mdd-koel0-18k-v2",
+  "hf_commit_sha": "3763ecfae34e38ec8b84ac23f91f14f919882f8d",
+  "hf_visibility": "public",
+  "hf_remote_sha256_verified": {
+    "lfs_checkpoints": 10,
+    "meta_files": 7
+  },
+  "training_data": {
+    "human_gold": 5288,
+    "real_unlabeled_l2": 12818,
+    "vietnamese_english_unlabeled": 2065,
+    "total": 18106
+  },
+  "eval_clean_room": {
+    "benchmark": "Clean-Room Benchmark #21",
+    "eval_gold_sha256": "f496efbb7736a6ed3bbd4f6918cd18cf205505a01f9717f04ed7c121e53ed22a",
+    "n_candidates": 31,
+    "bootstrap_resamples": 1000,
+    "held6_speakers": [
+      "ABA",
+      "ASI",
+      "BWC",
+      "EBVS",
+      "HQTV",
+      "LXC"
+    ],
+    "protected_speakers_excluded": [
+      "ZHAA",
+      "TNI",
+      "MBMPS",
+      "TLV"
+    ]
+  },
+  "cold_reload_parity": {
+    "all_10_checkpoints_max_abs_diff": 0.0,
+    "precision": "fp32"
+  },
+  "stella_49s_deployment_audit_t4_fp32": {
+    "checkpoint": "checkpoints/e2e/langfens-mdd-koel0-e2e-u16-18k-fp32.pt",
+    "peak_vram_allocated_mib": 1465.4,
+    "peak_vram_reserved_mib": 1612.0,
+    "latency_sec": 1.15,
+    "stitching_holes": 0
+  },
+  "recommended_production_presets": {
+    "single_koel0_prod_conformer": {
+      "checkpoint": "checkpoints/prod_heads/langfens-mdd-koel0-head-conformer-d384-18k-fp32.pt",
+      "policy": {
+        "tau_t": 0.38,
+        "tau_g": 0.26,
+        "gap_temp": 1.054914,
+        "gap_bias": -2.231482,
+        "guard_met": true,
+        "max_fa1k": 4.3,
+        "max_gap_fa": 8
+      }
+    },
+    "single_koel0_e2e_low_fa_spontaneous": {
+      "checkpoint": "checkpoints/e2e/langfens-mdd-koel0-e2e-u16-18k-fp32.pt",
+      "policy": {
+        "tau_t": 0.4,
+        "tau_g": 0.41,
+        "gap_temp": 1.58227,
+        "gap_bias": -3.635426,
+        "guard_met": true,
+        "max_fa1k": 4.3,
+        "max_gap_fa": 8
+      }
+    },
+    "single_koel0_3head_logop_0dof": {
+      "weights_target": {
+        "fams": [
+          "p2b_prod_k0_bigru_d384",
+          "p2b_prod_k0_inter_d320",
+          "p2b_prod_k0_conf_d384"
+        ],
+        "w_t": {
+          "p2b_prod_k0_bigru_d384": 0.31516,
+          "p2b_prod_k0_inter_d320": 0.48856,
+          "p2b_prod_k0_conf_d384": 0.19628
+        },
+        "invT_t": 1.00688
+      },
+      "weights_gap": {
+        "fams": [
+          "p2b_prod_k0_bigru_d384",
+          "p2b_prod_k0_inter_d320",
+          "p2b_prod_k0_conf_d384"
+        ],
+        "w_g": {
+          "p2b_prod_k0_bigru_d384": 0.39614,
+          "p2b_prod_k0_inter_d320": 0.34898,
+          "p2b_prod_k0_conf_d384": 0.25487
+        },
+        "a_g": 1.12337,
+        "b_g": 0.44626
+      },
+      "policy": {
+        "tau_t": 0.35,
+        "tau_g": 0.34,
+        "gap_temp": 1.127629,
+        "gap_bias": -2.693254,
+        "guard_met": true,
+        "max_fa1k": 4.3,
+        "max_gap_fa": 8
+      }
+    },
+    "single_koel0_fullsuite_e2e_x_3head_0dof": {
+      "weights_target": {
+        "fams": [
+          "P2B_PROD3",
+          "P2B_E2E_Koel0_All2Seed"
+        ],
+        "w_t": {
+          "P2B_PROD3": 0.79542,
+          "P2B_E2E_Koel0_All2Seed": 0.20458
+        },
+        "invT_t": 0.96141
+      },
+      "weights_gap": {
+        "fams": [
+          "P2B_PROD3",
+          "P2B_E2E_Koel0_All2Seed"
+        ],
+        "w_g": {
+          "P2B_PROD3": 0.7922,
+          "P2B_E2E_Koel0_All2Seed": 0.2078
+        },
+        "a_g": 0.98284,
+        "b_g": -0.03332
+      },
+      "policy": {
+        "tau_t": 0.38,
+        "tau_g": 0.24,
+        "gap_temp": 1.16368,
+        "gap_bias": -2.552662,
+        "guard_met": true,
+        "max_fa1k": 4.3,
+        "max_gap_fa": 8
+      }
+    }
+  },
+  "checkpoints": [
+    {
+      "path": "checkpoints/e2e/langfens-mdd-koel0-e2e-u16-18k-fp32.pt",
+      "original_training_name": "koel0_l2_mdd_p2b_u16_sd42_fp32.pt",
+      "size_bytes": 430178163,
+      "size_mb": 430.18,
+      "sha256": "bdf4d7db9d9385425bf88fadbdc89927e59a7867c3cca5d538d7c227b2c95e34",
+      "family": "e2e_single_koel0",
+      "backbone": "Koel0 (Wav2Vec2-Large, unfreeze layers 16..23)",
+      "trainable_params_m": 107.52,
+      "total_params_with_backbone_m": 318.0,
+      "precision": "fp32",
+      "cold_reload_parity_max_abs": 0.0,
+      "stella_49s_vram_alloc_mib": 1465.4,
+      "stella_49s_vram_reserved_mib": 1612.0,
+      "stella_49s_latency_sec": 1.15,
+      "bench21_candidate": "P2B_E2E_Koel0_U16_Single_18K",
+      "locked_watchdog430_policy": {
+        "tau_t": 0.4,
+        "tau_g": 0.41,
+        "gap_temp": 1.58227,
+        "gap_bias": -3.635426,
+        "guard_met": true,
+        "max_fa1k": 4.3,
+        "max_gap_fa": 8
+      },
+      "bench21_metrics": {
+        "held6_strict_f1": 65.64,
+        "held6_macro_soi_f1": 60.0,
+        "held6_S_f1": 65.42,
+        "held6_O_f1": 69.91,
+        "held6_I_f1": 44.67,
+        "held6_swaps": 239,
+        "epadb_test_f1": 70.05,
+        "saa27_f1": 44.03,
+        "spont_h6_f1": 66.6,
+        "timit_core_fa_per_utt": 0.1406,
+        "timit_ctrl_unchanged_alert_pct": 0.36
+      }
+    },
+    {
+      "path": "checkpoints/e2e/langfens-mdd-koel0-e2e-u12-18k-fp32.pt",
+      "original_training_name": "koel0_l2_mdd_p2b_u12_sd42_fp32.pt",
+      "size_bytes": 631740467,
+      "size_mb": 631.74,
+      "sha256": "af941ed00096f7feec3f1d8b3a441ab8c09802ddadecc40e849f93243b3e683d",
+      "family": "e2e_single_koel0",
+      "backbone": "Koel0 (Wav2Vec2-Large, unfreeze layers 12..23)",
+      "trainable_params_m": 157.9,
+      "total_params_with_backbone_m": 318.0,
+      "precision": "fp32",
+      "cold_reload_parity_max_abs": 0.0,
+      "bench21_candidate": "P2B_E2E_Koel0_U12_Single_18K",
+      "locked_watchdog430_policy": {
+        "tau_t": 0.33,
+        "tau_g": 0.37,
+        "gap_temp": 1.574297,
+        "gap_bias": -3.713798,
+        "guard_met": true,
+        "max_fa1k": 4.3,
+        "max_gap_fa": 8
+      },
+      "bench21_metrics": {
+        "held6_strict_f1": 64.78,
+        "held6_macro_soi_f1": 57.84,
+        "held6_S_f1": 64.68,
+        "held6_O_f1": 69.14,
+        "held6_I_f1": 39.7,
+        "held6_swaps": 266,
+        "epadb_test_f1": 69.92,
+        "saa27_f1": 44.91,
+        "spont_h6_f1": 65.53,
+        "timit_core_fa_per_utt": 0.1875,
+        "timit_ctrl_unchanged_alert_pct": 0.58
+      }
+    },
+    {
+      "path": "checkpoints/prod_heads/langfens-mdd-koel0-head-conformer-d384-18k-fp32.pt",
+      "original_training_name": "p2b_prod_k0_conf_d384_swa_fp32.pt",
+      "size_bytes": 111314043,
+      "size_mb": 111.31,
+      "sha256": "309fb048416c3d3def94d574b0189408d19ebb62ee36e63cbc9f9dd94dbb4c35",
+      "family": "prod_head_single_koel0",
+      "arch": "conformer",
+      "hidden_dim": 384,
+      "feature_bank": "k0_prod (dt=138, dg=66)",
+      "seeds": [
+        42,
+        137,
+        2026
+      ],
+      "epochs_swa": 16,
+      "params_per_seed_m": 9.2,
+      "params_ensemble_m": 27.59,
+      "precision": "fp32",
+      "cold_reload_parity_max_abs": 0.0,
+      "bench21_candidate": "P2B_Prod_SingleKoel0_Conf_d384_18K",
+      "locked_watchdog430_policy": {
+        "tau_t": 0.38,
+        "tau_g": 0.26,
+        "gap_temp": 1.054914,
+        "gap_bias": -2.231482,
+        "guard_met": true,
+        "max_fa1k": 4.3,
+        "max_gap_fa": 8
+      },
+      "bench21_metrics": {
+        "held6_strict_f1": 67.38,
+        "held6_macro_soi_f1": 67.56,
+        "held6_S_f1": 66.22,
+        "held6_O_f1": 71.41,
+        "held6_I_f1": 65.06,
+        "held6_swaps": 231,
+        "epadb_test_f1": 69.54,
+        "saa27_f1": 43.68,
+        "spont_h6_f1": 63.78,
+        "timit_core_fa_per_utt": 0.2292,
+        "timit_ctrl_unchanged_alert_pct": 0.44
+      }
+    },
+    {
+      "path": "checkpoints/prod_heads/langfens-mdd-koel0-head-interleaved-d320-18k-fp32.pt",
+      "original_training_name": "p2b_prod_k0_inter_d320_swa_fp32.pt",
+      "size_bytes": 85910443,
+      "size_mb": 85.91,
+      "sha256": "c40327b9e0420f277160d4c9e1297a1b7dc396b24288c6538f9de28842cfd113",
+      "family": "prod_head_single_koel0",
+      "arch": "interleaved_bigru_conformer",
+      "hidden_dim": 320,
+      "feature_bank": "k0_prod (dt=138, dg=66)",
+      "seeds": [
+        42,
+        137,
+        2026,
+        777,
+        999
+      ],
+      "epochs_swa": 14,
+      "params_per_seed_m": 4.25,
+      "params_ensemble_m": 21.24,
+      "precision": "fp32",
+      "cold_reload_parity_max_abs": 0.0,
+      "bench21_candidate": "P2B_Prod_SingleKoel0_Inter_d320_18K",
+      "locked_watchdog430_policy": {
+        "tau_t": 0.36,
+        "tau_g": 0.29,
+        "gap_temp": 0.984587,
+        "gap_bias": -1.871251,
+        "guard_met": true,
+        "max_fa1k": 4.3,
+        "max_gap_fa": 8
+      },
+      "bench21_metrics": {
+        "held6_strict_f1": 67.34,
+        "held6_macro_soi_f1": 67.53,
+        "held6_S_f1": 66.2,
+        "held6_O_f1": 71.49,
+        "held6_I_f1": 64.91,
+        "held6_swaps": 231,
+        "epadb_test_f1": 69.56,
+        "saa27_f1": 43.98,
+        "spont_h6_f1": 64.37,
+        "timit_core_fa_per_utt": 0.2292,
+        "timit_ctrl_unchanged_alert_pct": 0.36
+      }
+    },
+    {
+      "path": "checkpoints/prod_heads/langfens-mdd-koel0-head-bigru-d384-18k-fp32.pt",
+      "original_training_name": "p2b_prod_k0_bigru_d384_swa_fp32.pt",
+      "size_bytes": 46818067,
+      "size_mb": 46.82,
+      "sha256": "84aa98934a5632ad3f82fee38d1a9e18611ab29437f0a6f766c57b5327499492",
+      "family": "prod_head_single_koel0",
+      "arch": "bigru",
+      "hidden_dim": 384,
+      "feature_bank": "k0_prod (dt=138, dg=66)",
+      "seeds": [
+        42,
+        137,
+        2026,
+        777,
+        999
+      ],
+      "epochs_swa": 13,
+      "params_per_seed_m": 2.3,
+      "params_ensemble_m": 11.48,
+      "precision": "fp32",
+      "cold_reload_parity_max_abs": 0.0,
+      "bench21_candidate": "P2B_Prod_SingleKoel0_BiGRU_d384_18K",
+      "locked_watchdog430_policy": {
+        "tau_t": 0.36,
+        "tau_g": 0.36,
+        "gap_temp": 1.000396,
+        "gap_bias": -2.036638,
+        "guard_met": true,
+        "max_fa1k": 4.3,
+        "max_gap_fa": 8
+      },
+      "bench21_metrics": {
+        "held6_strict_f1": 67.03,
+        "held6_macro_soi_f1": 65.86,
+        "held6_S_f1": 66.11,
+        "held6_O_f1": 71.36,
+        "held6_I_f1": 60.12,
+        "held6_swaps": 239,
+        "epadb_test_f1": 69.6,
+        "saa27_f1": 43.25,
+        "spont_h6_f1": 64.44,
+        "timit_core_fa_per_utt": 0.2135,
+        "timit_ctrl_unchanged_alert_pct": 0.36
+      }
+    },
+    {
+      "path": "checkpoints/research_multibb/langfens-mdd-multibb-interleaved-d320-18k-fp32.pt",
+      "original_training_name": "p2b_mb_interleaved_d320_swa_fp32.pt",
+      "size_bytes": 51196863,
+      "size_mb": 51.2,
+      "sha256": "31ed0b81eddc272e941b8c698652430152b51780f5b8cb185e1a657813d64c31",
+      "family": "research_multibb_7bb",
+      "arch": "interleaved_bigru_conformer",
+      "hidden_dim": 320,
+      "feature_bank": "full_compact180 (dt=180, dg=54)",
+      "seeds": [
+        42,
+        137,
+        2026
+      ],
+      "epochs_swa": 11,
+      "params_per_seed_m": 4.26,
+      "params_ensemble_m": 12.77,
+      "precision": "fp32",
+      "cold_reload_parity_max_abs": 0.0,
+      "bench21_candidate": "P2B_MB_Interleaved_d320_18K",
+      "locked_watchdog430_policy": {
+        "tau_t": 0.39,
+        "tau_g": 0.33,
+        "gap_temp": 0.949608,
+        "gap_bias": -1.680612,
+        "guard_met": true,
+        "max_fa1k": 4.3,
+        "max_gap_fa": 8
+      },
+      "bench21_metrics": {
+        "held6_strict_f1": 66.89,
+        "held6_macro_soi_f1": 66.04,
+        "held6_S_f1": 65.97,
+        "held6_O_f1": 70.99,
+        "held6_I_f1": 61.16,
+        "held6_swaps": 240,
+        "epadb_test_f1": 69.1,
+        "saa27_f1": 44.18,
+        "spont_h6_f1": 64.93,
+        "timit_core_fa_per_utt": 0.1927,
+        "timit_ctrl_unchanged_alert_pct": 0.29
+      }
+    },
+    {
+      "path": "checkpoints/research_multibb/langfens-mdd-multibb-hyb-gruconf-d320-18k-fp32.pt",
+      "original_training_name": "p2b_mb_hyb_gruconf_d320_swa_fp32.pt",
+      "size_bytes": 51196671,
+      "size_mb": 51.2,
+      "sha256": "43fe924a070428d548eb312c6add986d53a1948701d2f2c5f43d9e692835f5d3",
+      "family": "research_multibb_7bb",
+      "arch": "hyb_gruconf",
+      "hidden_dim": 320,
+      "feature_bank": "full_compact180 (dt=180, dg=54)",
+      "seeds": [
+        42,
+        137,
+        2026
+      ],
+      "epochs_swa": 14,
+      "params_per_seed_m": 4.26,
+      "params_ensemble_m": 12.77,
+      "precision": "fp32",
+      "cold_reload_parity_max_abs": 0.0
+    },
+    {
+      "path": "checkpoints/research_multibb/langfens-mdd-multibb-conformer-d320-18k-fp32.pt",
+      "original_training_name": "p2b_mb_conformer_d320_swa_fp32.pt",
+      "size_bytes": 77259451,
+      "size_mb": 77.26,
+      "sha256": "8883eef39b7e7d4e43b27bd2fe1099f8aff3a5959054e73017ae636cd7a5773f",
+      "family": "research_multibb_7bb",
+      "arch": "conformer",
+      "hidden_dim": 320,
+      "feature_bank": "full_compact180 (dt=180, dg=54)",
+      "seeds": [
+        42,
+        137,
+        2026
+      ],
+      "epochs_swa": 10,
+      "params_per_seed_m": 6.43,
+      "params_ensemble_m": 19.28,
+      "precision": "fp32",
+      "cold_reload_parity_max_abs": 0.0
+    },
+    {
+      "path": "checkpoints/research_multibb/langfens-mdd-multibb-bigru-d320-18k-fp32.pt",
+      "original_training_name": "p2b_mb_bigru_d320_swa_fp32.pt",
+      "size_bytes": 19589467,
+      "size_mb": 19.59,
+      "sha256": "68bf153ad8d141e92474939b9f1330060ab8b5b60e8a62e3dd8cb18a44ef6965",
+      "family": "research_multibb_7bb",
+      "arch": "bigru",
+      "hidden_dim": 320,
+      "feature_bank": "full_compact180 (dt=180, dg=54)",
+      "seeds": [
+        42,
+        137,
+        2026
+      ],
+      "epochs_swa": 13,
+      "params_per_seed_m": 1.63,
+      "params_ensemble_m": 4.88,
+      "precision": "fp32",
+      "cold_reload_parity_max_abs": 0.0
+    },
+    {
+      "path": "checkpoints/research_multibb/langfens-mdd-ens3-k0-ipa-d256-18k-fp32.pt",
+      "original_training_name": "p2b_ens3_k0_ipa392_d256_swa_fp32.pt",
+      "size_bytes": 54924123,
+      "size_mb": 54.92,
+      "sha256": "6ca70efdc7c1a88f8f7d3df20119957debe1361db41e1774de3ee2f6bc7b759e",
+      "family": "research_3bb_k0_ipa",
+      "arch": "interleaved_bigru_conformer",
+      "hidden_dim": 256,
+      "feature_bank": "ens3_k0_ipa (dt=136, dg=46)",
+      "seeds": [
+        42,
+        137,
+        2026,
+        777,
+        999
+      ],
+      "epochs_swa": 14,
+      "params_per_seed_m": 2.74,
+      "params_ensemble_m": 13.69,
+      "precision": "fp32",
+      "cold_reload_parity_max_abs": 0.0,
+      "bench21_candidate": "P2B_MB_Ens3_K0_IPA_d256_18K",
+      "locked_watchdog430_policy": {
+        "tau_t": 0.4,
+        "tau_g": 0.28,
+        "gap_temp": 0.953036,
+        "gap_bias": -1.714664,
+        "guard_met": true,
+        "max_fa1k": 4.3,
+        "max_gap_fa": 8
+      },
+      "bench21_metrics": {
+        "held6_strict_f1": 67.03,
+        "held6_macro_soi_f1": 66.61,
+        "held6_S_f1": 66.02,
+        "held6_O_f1": 71.16,
+        "held6_I_f1": 62.64,
+        "held6_swaps": 229,
+        "epadb_test_f1": 69.16,
+        "saa27_f1": 44.17,
+        "spont_h6_f1": 64.57,
+        "timit_core_fa_per_utt": 0.25,
+        "timit_ctrl_unchanged_alert_pct": 0.36
+      }
+    }
+  ],
+  "next_required_wiring_and_live_gates": [
+    "Wire Single-Koel0 18K inference loader & Watchdog430 policy into services/ai-service/ (deferred to dedicated wiring PR)",
+    "Run raw-WAV cold-reload parity test inside ai-service container before switching traffic",
+    "Shadow/canary evaluation on live Vietnamese learner audio streams (EXP-6 / production telemetry) \u2014 offline clean-room PASS is not live-traffic approval"
+  ]
+}

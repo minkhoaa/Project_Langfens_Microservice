@@ -35,7 +35,6 @@ async def test_explain_item_works_without_corpus_rag():
         section=1,
     )
     llm_result = {
-        "criterion_band": 6.5,
         "explanation": "Speaker says 'closes at six'.",
         "transcript_quote": "The library closes at six.",
         "skill_tags": ["detail listening"],
@@ -56,12 +55,16 @@ async def test_explain_item_works_without_corpus_rag():
         env = await explain_item(req)
 
     assert env.domain == "listening"
+    assert env.overall_band is None
+    assert env.raw_llm_json == ""
     assert env.criteria[0].name == "comprehension"
-    assert env.criteria[0].band == 6.5
+    assert env.criteria[0].band == 0.0
+    assert env.criteria[0].evidence_ids == ["transcript-quote"]
+    assert env.evidence[0].id == "transcript-quote"
     assert env.evidence[0].source == "transcript:inline"
 
 @pytest.mark.asyncio
-async def test_explain_item_includes_corpus_evidence_when_present():
+async def test_explain_item_keeps_corpus_hints_in_prompt_only():
     req = ListeningExplainRequest(
         item_id="l2",
         transcript="Speaker: We open at ten.",
@@ -73,7 +76,6 @@ async def test_explain_item_includes_corpus_evidence_when_present():
         section=2,
     )
     llm_result = {
-        "criterion_band": 7.0,
         "explanation": "Ten.",
         "transcript_quote": "We open at ten.",
         "skill_tags": ["detail"],
@@ -86,12 +88,13 @@ async def test_explain_item_includes_corpus_evidence_when_present():
         score=0.9,
         metadata={"section": "2", "topic": "library"},
     )]
+    llm_mock = AsyncMock(return_value=llm_result)
     with patch(
         "app.services.listening_feedback_service.search_service.search",
         new=AsyncMock(return_value=fake_corpus),
     ), patch(
         "app.services.listening_feedback_service.llm_service.generate",
-        new=AsyncMock(return_value=llm_result),
+        new=llm_mock,
     ), patch(
         "app.services.listening_feedback_service.settings"
     ) as mock_settings:
@@ -100,6 +103,38 @@ async def test_explain_item_includes_corpus_evidence_when_present():
 
         env = await explain_item(req)
 
+    sent_prompt = llm_mock.call_args.kwargs["variables"]["prompt"]
+    assert "ls-corpus-1" in sent_prompt
     sources = {e.source for e in env.evidence}
-    assert "transcript:inline" in sources
-    assert "listening_samples" in sources
+    assert sources == {"transcript:inline"}
+    assert "listening_samples" not in sources
+    assert env.overall_band is None
+    assert env.criteria[0].band == 0.0
+    assert env.raw_llm_json == ""
+
+
+@pytest.mark.asyncio
+async def test_explain_item_empty_explanation_raises_502():
+    from fastapi import HTTPException
+    from app.services.listening_feedback_service import explain_item
+
+    req = ListeningExplainRequest(
+        item_id="l3",
+        transcript="Librarian: The library closes at six every weekday.",
+        question="When does it close?",
+        question_type="MCQ",
+        options=["5pm", "6pm"],
+        user_answer="5pm",
+        correct_answer="6pm",
+        section=1,
+    )
+    with patch(
+        "app.services.listening_feedback_service.search_service.search",
+        new=AsyncMock(return_value=[]),
+    ), patch(
+        "app.services.listening_feedback_service.llm_service.generate",
+        new=AsyncMock(return_value={"explanation": "   "}),
+    ):
+        with pytest.raises(HTTPException) as exc:
+            await explain_item(req)
+    assert exc.value.status_code == 502

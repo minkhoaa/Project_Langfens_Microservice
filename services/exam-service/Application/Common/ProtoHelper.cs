@@ -17,12 +17,10 @@ public static class ProtoHelper
             Level = exam.Level,
             Slug = exam.Slug,
             Title = exam.Title,
-            // Nếu proto có DurationMin/DurationSec, nhớ map luôn:
-            DurationMin = exam.DurationMin, // ví dụ, tùy schema của bạn
-            ImageUrl = exam.ImageUrl ?? string.Empty  // Thumbnail/cover image
+            DurationMin = exam.DurationMin,
+            ImageUrl = exam.ImageUrl ?? string.Empty
         };
 
-        // Duyệt TỪ domain -> TỚI proto
         foreach (var sec in exam.Sections.OrderBy(s => s.Idx))
         {
             var pSec = new InternalDeliverySection
@@ -31,15 +29,16 @@ public static class ProtoHelper
                 InstructionsMd = sec.InstructionsMd ?? string.Empty,
                 PassageMd = sec.PassageMd ?? string.Empty,
                 AudioUrl = sec.AudioUrl ?? string.Empty,
-                TranscriptMd = sec.TranscriptMd ?? string.Empty,
+                TranscriptMd = showAnswers ? sec.TranscriptMd ?? string.Empty : string.Empty,
                 Idx = sec.Idx,
                 Title = sec.Title ?? string.Empty
             };
 
             // Map QuestionGroups (questions are only inside groups now)
-            if (sec.QuestionGroups != null && sec.QuestionGroups.Any())
+            var deliveryGroups = ExamDeliveryLayout.Groups(sec);
+            if (deliveryGroups.Count > 0)
             {
-                foreach (var grp in sec.QuestionGroups.OrderBy(g => g.Idx))
+                foreach (var grp in deliveryGroups)
                 {
                     var pGrp = new InternalDeliveryQuestionGroup
                     {
@@ -50,10 +49,7 @@ public static class ProtoHelper
                         InstructionMd = grp.InstructionMd ?? string.Empty
                     };
                     
-                    // Get questions for this group from section.Questions by Idx range
-                    var groupQuestions = sec.Questions
-                        .Where(q => q.Idx >= grp.StartIdx && q.Idx <= grp.EndIdx)
-                        .OrderBy(q => q.Idx);
+                    var groupQuestions = grp.Questions.OrderBy(q => q.Idx);
                     
                     foreach (var q in groupQuestions)
                     {
@@ -64,31 +60,8 @@ public static class ProtoHelper
                     pSec.QuestionGroups.Add(pGrp);
                 }
             }
-            else
-            {
-                // Fallback: If no QuestionGroups, create one default group with all questions
-                var defaultGrp = new InternalDeliveryQuestionGroup
-                {
-                    Id = Guid.NewGuid().ToString(),
-                    Idx = 1,
-                    StartIdx = 1,
-                    EndIdx = sec.Questions.Any() ? sec.Questions.Max(q => q.Idx) : 0,
-                    InstructionMd = sec.InstructionsMd ?? string.Empty
-                };
 
-                foreach (var q in sec.Questions.OrderBy(q => q.Idx))
-                {
-                    var pQ = MapQuestionToProto(q, showAnswers);
-                    defaultGrp.Questions.Add(pQ);
-                }
-                
-                if (defaultGrp.Questions.Count > 0)
-                {
-                    pSec.QuestionGroups.Add(defaultGrp);
-                }
-            }
-
-            proto.Sections.Add(pSec); // ✅ add vào proto-exam
+            proto.Sections.Add(pSec);
         }
         PaperWideNormalizer.NormalizeInPlace(proto);
 
@@ -106,8 +79,12 @@ public static class ProtoHelper
             PromptMd = q.PromptMd ?? string.Empty,
             ImageUrl = q.ImageUrl ?? string.Empty,
             Skill = q.Skill ?? string.Empty,
-            Type = q.Type ?? string.Empty
+            Type = q.Type ?? string.Empty,
+            KcTag = q.KcTag ?? string.Empty
         };
+
+        if (q.WordList is { Count: > 0 })
+            pQ.WordList.AddRange(q.WordList.Where(x => !string.IsNullOrWhiteSpace(x)));
 
         var flowChartNodes = BuildFlowChartNodes(q.OrderCorrects);
         if (flowChartNodes.Count > 0)
@@ -146,7 +123,7 @@ public static class ProtoHelper
             {
                 if (string.IsNullOrWhiteSpace(pair.Key) || pair.Value is not { Length: > 0 }) continue;
                 var mp = new InternalMatchPair { PromptKey = pair.Key };
-                mp.AcceptedValues.AddRange(pair.Value);
+                mp.AcceptedValues.AddRange(pair.Value.Where(v => v is not null)!);
                 pQ.MatchPairs.Add(mp);
             }
 
@@ -156,6 +133,8 @@ public static class ProtoHelper
                 pQ.ShortAnswerAcceptTexts.AddRange(q.ShortAnswerAcceptTexts.Where(x => !string.IsNullOrWhiteSpace(x)));
             if (q.ShortAnswerAcceptRegex is { Count: > 0 })
                 pQ.ShortAnswerAcceptRegex.AddRange(q.ShortAnswerAcceptRegex.Where(x => !string.IsNullOrWhiteSpace(x)));
+            if (q.ModelAnswers is { Count: > 0 })
+                pQ.ModelAnswers.AddRange(q.ModelAnswers.Where(x => !string.IsNullOrWhiteSpace(x)));
         }
 
         return pQ;
@@ -165,9 +144,7 @@ public static class ProtoHelper
     {
         if (orderCorrects is not { Count: > 0 }) return new List<FlowChartNode>();
 
-        var nodes = orderCorrects
-            .Where(x => !string.IsNullOrWhiteSpace(x))
-            .Distinct(StringComparer.OrdinalIgnoreCase)
+        var nodes = ExamDeliveryLayout.FlowKeys(orderCorrects)
             .Select(key => new FlowChartNode
             {
                 Key = key,
@@ -175,6 +152,6 @@ public static class ProtoHelper
             })
             .ToList();
 
-        return nodes.OrderBy(_ => Guid.NewGuid()).ToList();
+        return nodes;
     }
 }

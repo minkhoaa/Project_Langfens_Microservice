@@ -19,12 +19,13 @@ public class GoogleTokenVerifier : IGoogleTokenVerifier
 
     public async Task<GoogleJsonWebSignature.Payload> VerifyAsync(string idToken, CancellationToken ct)
     {
-        var settings = string.IsNullOrWhiteSpace(_clientId)
-            ? new GoogleJsonWebSignature.ValidationSettings()
-            : new GoogleJsonWebSignature.ValidationSettings
-            {
-                Audience = new[] { _clientId }
-            };
+        if (string.IsNullOrWhiteSpace(_clientId))
+            throw new InvalidOperationException("Google OAuth client ID is not configured.");
+
+        var settings = new GoogleJsonWebSignature.ValidationSettings
+        {
+            Audience = new[] { _clientId }
+        };
 
         return await GoogleJsonWebSignature.ValidateAsync(idToken, settings);
     }

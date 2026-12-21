@@ -1,0 +1,100 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://langfens.com/schemas/grammar-types.v1.json",
+  "title": "LangfensGrammarArtifact",
+  "description": "Canonical schema for IELTS Grammar Exercise artifacts under RQ2 benchmark.",
+  "type": "object",
+  "required": ["version", "domain", "title", "targetCEFR", "theme", "instructions", "itemCount", "items"],
+  "additionalProperties": false,
+  "properties": {
+    "version": {
+      "type": "string",
+      "enum": ["1.0.0", "2.0.0"]
+    },
+    "domain": {
+      "type": "string",
+      "enum": ["GRAMMAR"]
+    },
+    "title": {
+      "type": "string",
+      "minLength": 5,
+      "maxLength": 150
+    },
+    "targetCEFR": {
+      "type": "string",
+      "enum": ["B1", "B2", "C1", "C2", "B2-C1", "C1-C2"]
+    },
+    "theme": {
+      "type": "string",
+      "minLength": 3,
+      "maxLength": 100
+    },
+    "instructions": {
+      "type": "string",
+      "minLength": 10
+    },
+    "itemCount": {
+      "type": "integer",
+      "minimum": 10,
+      "maximum": 10
+    },
+    "items": {
+      "type": "array",
+      "minItems": 10,
+      "maxItems": 10,
+      "items": {
+        "type": "object",
+        "required": ["id", "type", "rule", "prompt", "key", "explanation"],
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^q-[0-9]+$"
+          },
+          "type": {
+            "type": "string",
+            "enum": [
+              "MULTIPLE_CHOICE",
+              "SENTENCE_TRANSFORMATION",
+              "ERROR_CORRECTION",
+              "GAP_FILL"
+            ]
+          },
+          "rule": {
+            "type": "string",
+            "minLength": 5,
+            "maxLength": 120
+          },
+          "prompt": {
+            "type": "string",
+            "minLength": 10
+          },
+          "options": {
+            "type": "array",
+            "minItems": 4,
+            "maxItems": 4,
+            "items": {
+              "type": "string",
+              "minLength": 1
+            }
+          },
+          "key": {
+            "type": "string",
+            "minLength": 1
+          },
+          "acceptableAlternatives": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1
+            }
+          },
+          "explanation": {
+            "type": "string",
+            "minLength": 15
+          }
+        }
+      }
+    }
+  }
+}

@@ -1,6 +1,5 @@
 using System.ComponentModel.DataAnnotations;
 using System.ComponentModel.DataAnnotations.Schema;
-using Microsoft.VisualBasic;
 
 namespace attempt_service.Domain.Entities
 {
@@ -37,6 +36,11 @@ namespace attempt_service.Domain.Entities
         /// </summary>
         [Column(TypeName = "jsonb")]
         public string? SpeakingGradeJson { get; set; }
+
+        /// <summary>
+        /// PostgreSQL xmin optimistic concurrency token to serialize concurrent Writing/Speaking updates.
+        /// </summary>
+        public uint Version { get; set; }
 
         public Attempt Attempt { get; set; } = default!;
     }

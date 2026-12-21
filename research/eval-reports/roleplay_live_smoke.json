@@ -1,0 +1,33 @@
+{
+  "ok": true,
+  "provider": "groq",
+  "scenario_slug": "hotel-check-in",
+  "turns_completed": 3,
+  "total_ms": 3937.7,
+  "turns": [
+    {
+      "turn": 1,
+      "latency_ms": 959.1,
+      "turn_count": 3,
+      "reply_len": 232,
+      "reply_preview": "Good evening, Mr. Khoa. I\u2019ve found your reservation for a single room with breakfast included for three nights. Your room is ready, and the Wi\u2011Fi password is \u2018R",
+      "used_template_fallback": false
+    },
+    {
+      "turn": 2,
+      "latency_ms": 747.4,
+      "turn_count": 5,
+      "reply_len": 125,
+      "reply_preview": "I\u2019m sorry, Mr. Khoa, but your reservation is for a single room. Would you like to upgrade to a double room on a higher floor?",
+      "used_template_fallback": false
+    },
+    {
+      "turn": 3,
+      "latency_ms": 521.6,
+      "turn_count": 7,
+      "reply_len": 107,
+      "reply_preview": "Breakfast is served from 6:30\u202fam to 10:30\u202fam tomorrow. Would you like me to arrange a wake\u2011up call for you?",
+      "used_template_fallback": false
+    }
+  ]
+}

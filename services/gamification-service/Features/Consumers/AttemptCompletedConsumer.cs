@@ -1,3 +1,4 @@
+using System.Globalization;
 using gamification_service.Domains.Entities;
 using gamification_service.Infrastructure.Persistence;
 using MassTransit;
@@ -9,16 +10,13 @@ namespace gamification_service.Features.Consumers;
 public class AttemptCompletedConsumer : IConsumer<AttemptCompletedEvent>
 {
     private readonly GamificationDbContext _context;
-    private readonly IGamificationService _service;
     private readonly INotificationService _notificationService;
 
     public AttemptCompletedConsumer(
-        GamificationDbContext context, 
-        IGamificationService service,
+        GamificationDbContext context,
         INotificationService notificationService)
     {
         _context = context;
-        _service = service;
         _notificationService = notificationService;
     }
 
@@ -26,6 +24,15 @@ public class AttemptCompletedConsumer : IConsumer<AttemptCompletedEvent>
     {
         var msg = context.Message;
         var token = context.CancellationToken;
+        var sourceId = msg.AttemptId.ToString();
+
+        var alreadyProcessed = await _context.XpTransactions
+            .AsNoTracking()
+            .AnyAsync(x => x.UserId == msg.UserId && x.Source == XpSource.TestCompleted && x.SourceId == sourceId, token);
+        if (alreadyProcessed)
+        {
+            return;
+        }
 
         // Determine XP based on skill
         var xp = msg.Skill?.ToUpperInvariant() switch
@@ -41,14 +48,14 @@ public class AttemptCompletedConsumer : IConsumer<AttemptCompletedEvent>
         var stats = await GetOrCreateUserStats(msg.UserId, token);
         var previousLevel = stats.Level;
         var previousStreak = stats.CurrentStreak;
-        
+
         stats.TotalTestsCompleted++;
         stats.TotalXp += xp;
         stats.Level = UserStats.CalculateLevel(stats.TotalXp);
         stats.UpdatedAt = DateTime.UtcNow;
 
         // Record activity for streak
-        await RecordActivity(stats);
+        RecordActivity(stats);
 
         // Add XP transaction
         _context.XpTransactions.Add(new XpTransaction
@@ -57,25 +64,56 @@ public class AttemptCompletedConsumer : IConsumer<AttemptCompletedEvent>
             UserId = msg.UserId,
             Amount = xp,
             Source = XpSource.TestCompleted,
-            SourceId = msg.AttemptId.ToString(),
+            SourceId = sourceId,
             CreatedAt = DateTime.UtcNow
         });
 
         // Check achievements
         var newAchievements = await CheckTestAchievements(msg.UserId, stats, token);
 
-        await _context.SaveChangesAsync(token);
+        try
+        {
+            await _context.SaveChangesAsync(token);
+        }
+        catch (DbUpdateException)
+        {
+            if (_context.Database.CurrentTransaction != null)
+                throw;
+
+            _context.ChangeTracker.Clear();
+            if (await _context.XpTransactions.AsNoTracking()
+                .AnyAsync(x => x.UserId == msg.UserId && x.Source == XpSource.TestCompleted && x.SourceId == sourceId, token))
+                return;
+            throw;
+        }
 
         // === NOTIFICATION TRIGGERS ===
-        
+
         // 1. Test completed notification
-        var skillName = msg.Skill ?? "Reading";
+        var skillName = string.IsNullOrWhiteSpace(msg.Skill) ? "Reading" : msg.Skill;
+        var skillDisplay = CultureInfo.InvariantCulture.TextInfo.ToTitleCase(skillName.ToLowerInvariant());
+        var isBandSkill = skillName.Equals("WRITING", StringComparison.OrdinalIgnoreCase)
+            || skillName.Equals("SPEAKING", StringComparison.OrdinalIgnoreCase)
+            || skillName.Equals("PLACEMENT", StringComparison.OrdinalIgnoreCase);
+
+        var countDisplay = Math.Abs(msg.Score - Math.Round(msg.Score)) < 1e-9
+            ? ((int)Math.Round(msg.Score)).ToString(CultureInfo.InvariantCulture)
+            : msg.Score.ToString("0.0", CultureInfo.InvariantCulture);
+
+        var scoreSummary = isBandSkill
+            ? (msg.Score > 0 ? $"Band {msg.Score.ToString("0.0", CultureInfo.InvariantCulture)}" : "completed")
+            : $"{countDisplay} {(Math.Abs(msg.Score - 1.0) < 1e-9 ? "correct answer" : "correct answers")}";
+
+        var completionMessage = isBandSkill && msg.Score <= 0
+            ? $"Your {skillDisplay} test is {scoreSummary}. Keep up the great work!"
+            : $"You completed your {skillDisplay} test with {scoreSummary}. Keep up the great work!";
+
         await _notificationService.CreateNotification(
             msg.UserId,
             Notification.Types.TestCompleted,
-            "Bài test đã hoàn thành! 📝",
-            $"Bạn vừa hoàn thành bài test {skillName} với {msg.Score} câu đúng. Tiếp tục phát huy nhé!",
-            $"{{\"attemptId\":\"{msg.AttemptId}\",\"skill\":\"{skillName}\",\"score\":{msg.Score}}}"
+            "Test Completed!",
+            completionMessage,
+            FormattableString.Invariant($"{{\"attemptId\":\"{msg.AttemptId}\",\"skill\":\"{skillName}\",\"score\":{msg.Score}}}")
         );
 
         // 2. Level up notification
@@ -84,8 +122,8 @@ public class AttemptCompletedConsumer : IConsumer<AttemptCompletedEvent>
             await _notificationService.CreateNotification(
                 msg.UserId,
                 Notification.Types.LevelUp,
-                $"Chúc mừng! Bạn đã lên Level {stats.Level} ⬆️",
-                $"Bạn đã tích lũy đủ XP để đạt Level {stats.Level}. Hãy tiếp tục học tập để chinh phục những đỉnh cao mới!",
+                $"Level {stats.Level} Reached!",
+                $"Congratulations! You earned enough XP to reach Level {stats.Level}. Keep studying to unlock new milestones!",
                 $"{{\"level\":{stats.Level},\"totalXp\":{stats.TotalXp}}}"
             );
         }
@@ -96,8 +134,8 @@ public class AttemptCompletedConsumer : IConsumer<AttemptCompletedEvent>
             await _notificationService.CreateNotification(
                 msg.UserId,
                 Notification.Types.Achievement,
-                $"Thành tựu mới: {achievement.Title} 🏆",
-                $"Bạn đã đạt được thành tựu \"{achievement.Title}\"! {achievement.Description}",
+                $"Achievement Unlocked: {achievement.Title}",
+                $"You unlocked the \"{achievement.Title}\" achievement! {achievement.Description}",
                 $"{{\"achievementId\":\"{achievement.Id}\",\"slug\":\"{achievement.Slug}\",\"xpReward\":{achievement.XpReward}}}"
             );
         }
@@ -109,8 +147,8 @@ public class AttemptCompletedConsumer : IConsumer<AttemptCompletedEvent>
             await _notificationService.CreateNotification(
                 msg.UserId,
                 Notification.Types.Streak,
-                $"Chuỗi {stats.CurrentStreak} ngày! 🔥",
-                $"Tuyệt vời! Bạn đã học liên tục {stats.CurrentStreak} ngày. Hãy duy trì phong độ này nhé!",
+                $"{stats.CurrentStreak}-Day Streak!",
+                $"Awesome work! You have studied for {stats.CurrentStreak} consecutive days. Keep your momentum going!",
                 $"{{\"streak\":{stats.CurrentStreak}}}"
             );
         }
@@ -127,7 +165,7 @@ public class AttemptCompletedConsumer : IConsumer<AttemptCompletedEvent>
         return stats;
     }
 
-    private async Task RecordActivity(UserStats stats)
+    private static void RecordActivity(UserStats stats)
     {
         var today = DateTime.UtcNow.Date;
         var lastActivity = stats.LastActivityDate?.Date;
@@ -137,13 +175,13 @@ public class AttemptCompletedConsumer : IConsumer<AttemptCompletedEvent>
             if (lastActivity == today.AddDays(-1))
             {
                 stats.CurrentStreak++;
-                if (stats.CurrentStreak > stats.LongestStreak)
-                    stats.LongestStreak = stats.CurrentStreak;
             }
             else
             {
                 stats.CurrentStreak = 1;
             }
+            if (stats.CurrentStreak > stats.LongestStreak)
+                stats.LongestStreak = stats.CurrentStreak;
             stats.LastActivityDate = today;
         }
     }

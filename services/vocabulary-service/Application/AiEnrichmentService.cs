@@ -1,12 +1,22 @@
+using System.Net;
+using System.Net.Http.Json;
+using System.Security.Claims;
 using System.Text.Json;
-using OpenAI.Chat;
+using Shared.Security.Claims;
 
 namespace vocabulary_service.Application;
 
 public interface IAiEnrichmentService
 {
-    Task<EnrichedWordDto> EnrichWord(string word, CancellationToken token);
+    Task<AiEnrichmentResult> EnrichWord(string word, CancellationToken token);
 }
+
+public record AiEnrichmentResult(
+    bool IsSuccess,
+    bool IsUnavailable,
+    EnrichedWordDto? Data,
+    string? ErrorMessage
+);
 
 public class EnrichedWordDto
 {
@@ -20,100 +30,86 @@ public class EnrichedWordDto
     public string Level { get; set; } = "";  // B1, B2, C1, C2
 }
 
-public class AiEnrichmentService : IAiEnrichmentService
+public class AiEnrichmentService(
+    HttpClient httpClient,
+    ILogger<AiEnrichmentService> logger,
+    IHttpContextAccessor? httpContextAccessor = null,
+    IConfiguration? configuration = null) : IAiEnrichmentService
 {
-    private readonly ChatClient? _chatClient;
-    private readonly ILogger<AiEnrichmentService> _logger;
-
-    public AiEnrichmentService(ChatClient? chatClient, ILogger<AiEnrichmentService> logger)
+    private static readonly JsonSerializerOptions JsonOptions = new()
     {
-        _chatClient = chatClient;
-        _logger = logger;
-    }
+        PropertyNameCaseInsensitive = true
+    };
 
-    public async Task<EnrichedWordDto> EnrichWord(string word, CancellationToken token)
+    public async Task<AiEnrichmentResult> EnrichWord(string word, CancellationToken token)
     {
         var normalizedWord = word.Trim().ToLowerInvariant();
-
-        // If no ChatClient, return basic info
-        if (_chatClient is null)
-        {
-            _logger.LogWarning("ChatClient not available, returning basic word info");
-            return new EnrichedWordDto
-            {
-                Word = normalizedWord,
-                Definition = "AI not available",
-                DefinitionVi = "AI không khả dụng"
-            };
-        }
-
-        var prompt = $@"
-For the English word ""{normalizedWord}"", provide vocabulary information for IELTS learners.
-
-Return a valid JSON object with this EXACT structure:
-{{
-  ""word"": ""{normalizedWord}"",
-  ""definition"": ""English definition"",
-  ""definitionVi"": ""Vietnamese meaning"",
-  ""ipa"": ""IPA pronunciation with stress marks"",
-  ""partOfSpeech"": ""noun/verb/adjective/adverb/etc"",
-  ""example"": ""An example sentence using the word"",
-  ""synonyms"": [""synonym1"", ""synonym2""],
-  ""level"": ""CEFR level (B1/B2/C1/C2)""
-}}
-
-Important:
-- definitionVi must be in Vietnamese
-- ipa should use proper IPA notation
-- example should be natural and suitable for IELTS context
-- level should be the estimated CEFR level
-
-Return ONLY the JSON object, no markdown or explanation.
-";
+        if (string.IsNullOrWhiteSpace(normalizedWord))
+            return new AiEnrichmentResult(false, false, null, "Word is required");
 
         try
         {
-            var messages = new List<ChatMessage>
+            using var request = new HttpRequestMessage(HttpMethod.Post, "/api/v1/vocabulary/enrich")
             {
-                new UserChatMessage(prompt)
+                Content = JsonContent.Create(new { word = normalizedWord })
             };
 
-            var options = new ChatCompletionOptions
-            {
-                Temperature = 0.3f,
-                MaxOutputTokenCount = 500
-            };
+            AttachInternalAuthHeaders(request);
 
-            var completion = await _chatClient.CompleteChatAsync(messages, options, token);
-            var content = completion.Value.Content.FirstOrDefault()?.Text;
-
-            if (string.IsNullOrWhiteSpace(content))
+            using var response = await httpClient.SendAsync(request, token);
+            if (response.StatusCode == HttpStatusCode.ServiceUnavailable)
             {
-                _logger.LogWarning("Azure OpenAI returned empty content for word: {Word}", normalizedWord);
-                return new EnrichedWordDto { Word = normalizedWord, Definition = "Could not enrich" };
+                logger.LogWarning("ai-service returned 503 for vocabulary enrich: {Word}", normalizedWord);
+                return new AiEnrichmentResult(false, true, null, "AI enrichment service is currently unavailable");
             }
 
-            // Clean JSON response
-            var jsonContent = content.Trim();
-            if (jsonContent.StartsWith("```json"))
-                jsonContent = jsonContent[7..];
-            if (jsonContent.StartsWith("```"))
-                jsonContent = jsonContent[3..];
-            if (jsonContent.EndsWith("```"))
-                jsonContent = jsonContent[..^3];
-            jsonContent = jsonContent.Trim();
-
-            var enriched = JsonSerializer.Deserialize<EnrichedWordDto>(jsonContent, new JsonSerializerOptions
+            if (!response.IsSuccessStatusCode)
             {
-                PropertyNameCaseInsensitive = true
-            });
+                var body = await response.Content.ReadAsStringAsync(token);
+                logger.LogWarning("ai-service vocabulary enrich returned {StatusCode} for {Word}: {Body}",
+                    (int)response.StatusCode, normalizedWord, body);
+                return new AiEnrichmentResult(false, false, null, "AI enrichment failed");
+            }
 
-            return enriched ?? new EnrichedWordDto { Word = normalizedWord, Definition = "Parse error" };
+            var enriched = await response.Content.ReadFromJsonAsync<EnrichedWordDto>(JsonOptions, token);
+            if (enriched is null)
+            {
+                logger.LogWarning("Failed to deserialize AI enrichment response for word: {Word}", normalizedWord);
+                return new AiEnrichmentResult(false, false, null, "Failed to parse AI enrichment response");
+            }
+
+            return new AiEnrichmentResult(true, false, enriched, null);
+        }
+        catch (HttpRequestException ex)
+        {
+            logger.LogWarning(ex, "ai-service unreachable during vocabulary enrich for {Word}", normalizedWord);
+            return new AiEnrichmentResult(false, true, null, "AI enrichment service is currently unavailable");
+        }
+        catch (TaskCanceledException ex) when (!token.IsCancellationRequested)
+        {
+            logger.LogWarning(ex, "ai-service timed out during vocabulary enrich for {Word}", normalizedWord);
+            return new AiEnrichmentResult(false, true, null, "AI enrichment service is currently unavailable");
         }
         catch (Exception ex)
         {
-            _logger.LogError(ex, "Error enriching word: {Word}", normalizedWord);
-            return new EnrichedWordDto { Word = normalizedWord, Definition = "Error occurred" };
+            logger.LogError(ex, "Error enriching word: {Word}", normalizedWord);
+            return new AiEnrichmentResult(false, false, null, "AI enrichment failed");
         }
+    }
+
+    private void AttachInternalAuthHeaders(HttpRequestMessage request)
+    {
+        var secret = configuration?["GATEWAY_INTERNAL_AUTH_SECRET"]
+            ?? configuration?["Gateway:InternalAuthSecret"]
+            ?? Environment.GetEnvironmentVariable("GATEWAY_INTERNAL_AUTH_SECRET");
+        if (!string.IsNullOrWhiteSpace(secret))
+            request.Headers.TryAddWithoutValidation("X-Gateway-Internal-Secret", secret);
+
+        var user = httpContextAccessor?.HttpContext?.User;
+        var userId = user?.FindFirstValue(CustomClaims.Sub)
+            ?? user?.FindFirstValue(ClaimTypes.NameIdentifier);
+        request.Headers.TryAddWithoutValidation(
+            "X-Authenticated-User-Id",
+            string.IsNullOrWhiteSpace(userId) ? "system-vocabulary" : userId);
     }
 }

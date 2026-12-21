@@ -1,0 +1,61 @@
+node_modules
+dist/
+.artifacts/
+*.log
+.DS_Store
+*.tsbuildinfo
+# packages/*/node_modules/
+packages/*/dist/
+packages/*/dist-chrome/
+packages/*/dist-firefox/
+packages/ai/src/providers/.model-generation-*/
+# Override the repository-wide data/ rule for bundled offline model catalogs.
+!packages/ai/src/providers/data/
+!packages/ai/src/providers/data/*.json
+!packages/ai/test/data/
+!packages/ai/test/data/red-circle.png
+# The local Node CLI entrypoint is source, not a compiled bin artifact.
+!packages/generation-harness-core/bin/
+!packages/generation-harness-core/bin/*.mjs
+*.cpuprofile
+
+# Environment
+.env
+.runtime/
+
+# Editor files
+.vscode/
+.zed/
+.idea/
+.claude/
+*.swp
+*.swo
+*~
+
+# Package specific
+.npm/
+coverage/
+.nyc_output/
+tui-debug.log
+compaction-results/
+.opencode/
+syntax.jsonl
+out.jsonl
+out.html
+packages/coding-agent/binaries/
+packages/env/bin/
+packages/env/daemon/target/
+todo.md
+plans/
+collect.sh
+
+# Benchmark runs, metrics, and raw logs
+benchmarks/runs/
+benchmarks/metrics/
+benchmarks/final-evidence-wiring/
+benchmarks/runtime-provenance-closure/
+/.generation/reviews/live-*/
+*.log.gz
+
+# Local-only database import draft; contains workstation-specific configuration.
+/scripts/import_pass_exams_to_db.py

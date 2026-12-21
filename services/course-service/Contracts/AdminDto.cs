@@ -8,7 +8,6 @@ public record CreateCourseRequest(
     string? Level,
     string? Status
 );
-public record CourseCreatedDto(Guid Id, string Slug);
 
 public record UpdateCourseRequest(
     string Slug,

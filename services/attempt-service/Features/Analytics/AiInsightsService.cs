@@ -1,6 +1,8 @@
+using System.Globalization;
+using System.Net.Http.Json;
 using System.Text.Json;
-using OpenAI.Chat;
 using attempt_service.Domain.Enums;
+using attempt_service.Features.Helpers;
 using attempt_service.Infrastructure.Persistence;
 using Microsoft.EntityFrameworkCore;
 
@@ -13,113 +15,101 @@ public interface IAiInsightsService
 
 public class AiInsightsService : IAiInsightsService
 {
+    private static readonly JsonSerializerOptions JsonOptions = new()
+    {
+        PropertyNameCaseInsensitive = true
+    };
+
     private readonly AttemptDbContext _context;
-    private readonly ChatClient _chatClient;
+    private readonly HttpClient _httpClient;
     private readonly ILogger<AiInsightsService> _logger;
+    private readonly IConfiguration? _configuration;
 
     public AiInsightsService(
         AttemptDbContext context,
-        ChatClient chatClient,
-        ILogger<AiInsightsService> logger)
+        HttpClient httpClient,
+        ILogger<AiInsightsService> logger,
+        IConfiguration? configuration = null)
     {
         _context = context;
-        _chatClient = chatClient;
+        _httpClient = httpClient;
         _logger = logger;
+        _configuration = configuration;
     }
 
     public async Task<IResult> GetAiInsights(Guid userId, CancellationToken token)
     {
-        // Get predicted band data
-        var placementResults = await _context.PlacementResults
-            .AsNoTracking()
-            .Where(pr => pr.UserId == userId && pr.Band > 0)
-            .OrderByDescending(pr => pr.CreatedAt)
-            .Take(20)
-            .ToListAsync(token);
-
-        if (placementResults.Count < 1)
+        var predicted = await BandPredictorService.ComputePredictedBandAsync(_context, userId, token);
+        if (predicted is null)
         {
             return Results.Ok(new
             {
                 isSuccess = false,
-                message = "Need at least 1 placement test for AI insights",
+                message = "Need at least 1 completed test for AI insights",
                 data = (object?)null
             });
         }
 
-        // Calculate bands (simplified - reusing logic from BandPredictorService)
-        var overallBand = placementResults.Average(p => p.Band);
-        var readingBand = CalculateSkillBand(placementResults, p => p.ReadingCorrect, p => p.ReadingTotal);
-        var listeningBand = CalculateSkillBand(placementResults, p => p.ListeningCorrect, p => p.ListeningTotal);
-        var writingBand = placementResults.Where(p => p.WritingBand > 0).Select(p => p.WritingBand).DefaultIfEmpty(0).Average();
-        var speakingBand = placementResults.Where(p => p.SpeakingBand > 0).Select(p => p.SpeakingBand).DefaultIfEmpty(0).Average();
-        
-        // Get strengths/weaknesses from analytics
-        var strengthsWeaknesses = await GetStrengthsWeaknesses(userId, token);
+        var (strengths, weaknesses) = await GetStrengthsWeaknesses(userId, token);
+        var skillTrends = await ComputeSkillTrendsAsync(_context, userId, token);
 
-        // Build prompt
         var userPrompt = AiInsightsPrompt.BuildUserPrompt(
-            (decimal)overallBand,
-            readingBand > 0 ? (decimal?)readingBand : null,
-            listeningBand > 0 ? (decimal?)listeningBand : null,
-            writingBand > 0 ? (decimal?)writingBand : null,
-            speakingBand > 0 ? (decimal?)speakingBand : null,
-            placementResults.Count >= 5 ? "High" : placementResults.Count >= 3 ? "Medium" : "Low",
-            placementResults.Count,
-            strengthsWeaknesses.strengths,
-            strengthsWeaknesses.weaknesses
+            predicted.OverallBand,
+            predicted.ReadingBand,
+            predicted.ListeningBand,
+            predicted.WritingBand,
+            predicted.SpeakingBand,
+            predicted.Confidence,
+            predicted.SampleSize,
+            strengths,
+            weaknesses,
+            skillTrends
         );
 
         try
         {
-            var messages = new List<ChatMessage>
+            var payload = new
             {
-                new SystemChatMessage(AiInsightsPrompt.SystemPrompt),
-                new UserChatMessage(userPrompt)
+                system_prompt = AiInsightsPrompt.SystemPrompt,
+                user_prompt = userPrompt,
+                user_id = userId.ToString()
             };
 
-            var options = new ChatCompletionOptions
+            using var request = new HttpRequestMessage(HttpMethod.Post, "/internal/v1/assistant/insights")
             {
-                Temperature = 0.3f,
-                MaxOutputTokenCount = 800,
-                ResponseFormat = ChatResponseFormat.CreateJsonObjectFormat()
+                Content = JsonContent.Create(payload)
             };
 
-            var completion = await _chatClient.CompleteChatAsync(messages, options, token);
-            var content = completion.Value.Content.FirstOrDefault()?.Text;
+            var internalKey = _configuration?["AI_INTERNAL_KEY"]
+                ?? _configuration?["KB_ADMIN_KEY"]
+                ?? _configuration?["PRONUNCIATION_INTERNAL_KEY"]
+                ?? Environment.GetEnvironmentVariable("AI_INTERNAL_KEY")
+                ?? Environment.GetEnvironmentVariable("KB_ADMIN_KEY")
+                ?? Environment.GetEnvironmentVariable("PRONUNCIATION_INTERNAL_KEY");
+            if (!string.IsNullOrWhiteSpace(internalKey))
+                request.Headers.TryAddWithoutValidation("X-Internal-Key", internalKey);
 
-            if (string.IsNullOrWhiteSpace(content))
+            var secret = _configuration?["GATEWAY_INTERNAL_AUTH_SECRET"]
+                ?? _configuration?["Gateway:InternalAuthSecret"]
+                ?? Environment.GetEnvironmentVariable("GATEWAY_INTERNAL_AUTH_SECRET");
+            if (!string.IsNullOrWhiteSpace(secret))
+                request.Headers.TryAddWithoutValidation("X-Gateway-Internal-Secret", secret);
+            request.Headers.TryAddWithoutValidation("X-Authenticated-User-Id", userId.ToString());
+
+            using var response = await _httpClient.SendAsync(request, token);
+            if (!response.IsSuccessStatusCode)
             {
-                _logger.LogWarning("Azure OpenAI returned empty content for AI insights");
-                return Results.Ok(new
-                {
-                    isSuccess = false,
-                    message = "AI could not generate insights",
-                    data = (object?)null
-                });
+                var errBody = await response.Content.ReadAsStringAsync(token);
+                _logger.LogWarning("ai-service insights returned {StatusCode}: {Body}", (int)response.StatusCode, errBody);
+                return ServiceUnavailable();
             }
 
-            var trimmed = content.Trim();
-            // Remove markdown code blocks if present
-            if (trimmed.StartsWith("```"))
-            {
-                var lines = trimmed.Split('\n');
-                trimmed = string.Join('\n', lines.Skip(1).TakeWhile(l => !l.StartsWith("```")));
-            }
-
-            var llmResponse = JsonSerializer.Deserialize<LlmInsightsResponse>(trimmed, new JsonSerializerOptions
-            {
-                PropertyNameCaseInsensitive = true
-            });
-
+            var rawBody = await response.Content.ReadAsStringAsync(token);
+            var llmResponse = ParseInsightsResponse(rawBody);
             if (llmResponse == null)
             {
-                return Results.Ok(new
-                {
-                    isSuccess = false,
-                    message = "Failed to parse AI response",
-                    data = (object?)null
-                });
+                _logger.LogWarning("Failed to parse ai-service insights response for user {UserId}", userId);
+                return ServiceUnavailable();
             }
 
             var result = new AiInsightsDto(
@@ -139,30 +129,189 @@ public class AiInsightsService : IAiInsightsService
         }
         catch (Exception ex)
         {
-            _logger.LogError(ex, "Failed to generate AI insights for user {UserId}", userId);
-            return Results.Ok(new
-            {
-                isSuccess = false,
-                message = "Failed to generate AI insights",
-                data = (object?)null
-            });
+            _logger.LogError(ex, "Failed to generate AI insights via ai-service for user {UserId}", userId);
+            return ServiceUnavailable();
         }
     }
 
-    private decimal CalculateSkillBand<T>(List<T> results, Func<T, int> getCorrect, Func<T, int> getTotal)
+    private static IResult ServiceUnavailable() => Results.Json(
+        new
+        {
+            isSuccess = false,
+            message = "AI insights service is currently unavailable.",
+            data = (object?)null
+        },
+        statusCode: StatusCodes.Status503ServiceUnavailable);
+
+    internal static LlmInsightsResponse? ParseInsightsResponse(string rawBody)
     {
-        var validResults = results.Where(r => getTotal(r) > 0).ToList();
-        if (!validResults.Any()) return 0;
-        
-        var avgAccuracy = validResults.Average(r => (decimal)getCorrect(r) / getTotal(r));
-        return Math.Round(1.0m + (avgAccuracy * 8.0m), 1);
+        if (string.IsNullOrWhiteSpace(rawBody)) return null;
+
+        try
+        {
+            using var doc = JsonDocument.Parse(rawBody);
+            var root = doc.RootElement;
+
+            if (root.ValueKind == JsonValueKind.Object)
+            {
+                // Direct JSON matching LlmInsightsResponse
+                if (root.TryGetProperty("summary", out _))
+                {
+                    return root.Deserialize<LlmInsightsResponse>(JsonOptions);
+                }
+
+                // Assistant turn wrapper: { agent_reply: "...", coaching_payload: ... }
+                if (root.TryGetProperty("agent_reply", out var replyProp) && replyProp.ValueKind == JsonValueKind.String)
+                {
+                    var replyText = ExtractJsonFromText(replyProp.GetString());
+                    if (!string.IsNullOrWhiteSpace(replyText))
+                    {
+                        var parsed = JsonSerializer.Deserialize<LlmInsightsResponse>(replyText, JsonOptions);
+                        if (parsed != null && !string.IsNullOrWhiteSpace(parsed.Summary))
+                            return parsed;
+                    }
+                }
+            }
+        }
+        catch (JsonException)
+        {
+            var extracted = ExtractJsonFromText(rawBody);
+            if (!string.IsNullOrWhiteSpace(extracted))
+            {
+                try
+                {
+                    return JsonSerializer.Deserialize<LlmInsightsResponse>(extracted, JsonOptions);
+                }
+                catch { }
+            }
+        }
+
+        return null;
     }
 
-    private Task<(List<(string type, decimal accuracy)>? strengths, List<(string type, decimal accuracy)>? weaknesses)> 
+    private static string? ExtractJsonFromText(string? text)
+    {
+        if (string.IsNullOrWhiteSpace(text)) return null;
+        var trimmed = text.Trim();
+        if (trimmed.StartsWith("```"))
+        {
+            var lines = trimmed.Split('\n');
+            trimmed = string.Join('\n', lines.Skip(1).TakeWhile(l => !l.StartsWith("```"))).Trim();
+        }
+        var start = trimmed.IndexOf('{');
+        var end = trimmed.LastIndexOf('}');
+        if (start >= 0 && end > start)
+            return trimmed[start..(end + 1)];
+        return null;
+    }
+
+    internal static async Task<Dictionary<string, string>> ComputeSkillTrendsAsync(
+        AttemptDbContext context,
+        Guid userId,
+        CancellationToken token)
+    {
+        var samplesBySkill = new Dictionary<string, List<(DateTime Date, decimal Band)>>(StringComparer.OrdinalIgnoreCase)
+        {
+            ["READING"] = new(),
+            ["LISTENING"] = new(),
+            ["WRITING"] = new(),
+            ["SPEAKING"] = new(),
+        };
+
+        var gradedAttempts = await context.Attempts
+            .AsNoTracking()
+            .Where(a => a.UserId == userId
+                && a.Status == AttemptStatus.Graded
+                && a.ScaledScore.HasValue)
+            .OrderBy(a => a.SubmittedAt ?? a.CreatedAt)
+            .ToListAsync(token);
+
+        foreach (var attempt in gradedAttempts)
+        {
+            var skill = AnalyticsService.ExtractAttemptSkill(attempt.PaperJson);
+            if (!string.Equals(skill, "READING", StringComparison.OrdinalIgnoreCase)
+                && !string.Equals(skill, "LISTENING", StringComparison.OrdinalIgnoreCase))
+            {
+                // Keep Placement separate — never classify Placement attempts under Reading.
+                continue;
+            }
+
+            var isListening = string.Equals(skill, "LISTENING", StringComparison.OrdinalIgnoreCase);
+            var band = IeltsBandConverter.FromScaledPercent(attempt.ScaledScore!.Value, isListening: isListening);
+            samplesBySkill[isListening ? "LISTENING" : "READING"].Add((attempt.SubmittedAt ?? attempt.CreatedAt, band));
+        }
+
+        var activities = await context.LearnerActivities
+            .AsNoTracking()
+            .Where(a => a.UserId == userId
+                && a.ActivityType != "EXAM_ATTEMPT"
+                && a.EvidenceWeight > 0
+                && a.NormalizedScore.HasValue)
+            .OrderBy(a => a.OccurredAtUtc)
+            .ToListAsync(token);
+
+        foreach (var act in activities)
+        {
+            var sk = act.Skill.Trim().ToUpperInvariant();
+            if (!samplesBySkill.TryGetValue(sk, out var list)) continue;
+
+            decimal band;
+            if (act.Score.HasValue && (act.MaxScore is 9.0 || (act.MaxScore is null && sk is "WRITING" or "SPEAKING" && act.Score.Value <= 9.0)))
+                band = IeltsBandConverter.RoundHalfBand((decimal)act.Score.Value);
+            else if (sk is "READING" or "LISTENING")
+                band = IeltsBandConverter.FromScaledPercent((decimal)(act.NormalizedScore!.Value * 100.0), isListening: sk == "LISTENING");
+            else
+                band = IeltsBandConverter.RoundHalfBand((decimal)(act.NormalizedScore!.Value * 9.0));
+
+            if (band <= 0) continue;
+            list.Add((act.OccurredAtUtc, band));
+        }
+
+        var trends = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+        foreach (var (skill, rawSamples) in samplesBySkill)
+        {
+            var ordered = rawSamples.OrderBy(s => s.Date).ToList();
+            if (ordered.Count == 0)
+            {
+                trends[skill] = "no data";
+                continue;
+            }
+            if (ordered.Count == 1)
+            {
+                trends[skill] = $"insufficient data (1 attempt at Band {ordered[0].Band:F1})";
+                continue;
+            }
+
+            var split = ordered.Count / 2;
+            var earlyAvg = ordered.Take(split).Average(s => s.Band);
+            var lateAvg = ordered.Skip(split).Average(s => s.Band);
+            var delta = lateAvg - earlyAvg;
+            var direction = delta >= 0.5m ? "improving" : delta <= -0.5m ? "declining" : "stable";
+            trends[skill] = $"{direction} (early avg {earlyAvg:F1} -> recent avg {lateAvg:F1} across {ordered.Count} attempts)";
+        }
+
+        return trends;
+    }
+
+    private async Task<(List<(string type, decimal accuracy)>? strengths, List<(string type, decimal accuracy)>? weaknesses)>
         GetStrengthsWeaknesses(Guid userId, CancellationToken token)
     {
-        // Note: AttemptAnswer doesn't have QuestionType field
-        // This data is optional for AI insights - can be enhanced later
-        return Task.FromResult<(List<(string type, decimal accuracy)>? strengths, List<(string type, decimal accuracy)>? weaknesses)>((null, null));
+        var (strengthDtos, weaknessDtos) = await AnalyticsService.ComputeStrengthsWeaknessesAsync(_context, userId, token);
+
+        static string LabelWithSkill(QuestionTypeAccuracyDto dto)
+        {
+            if (string.IsNullOrWhiteSpace(dto.Skill)) return dto.Type;
+            var skillTitle = CultureInfo.InvariantCulture.TextInfo.ToTitleCase(dto.Skill.ToLowerInvariant());
+            return dto.Type.StartsWith(skillTitle, StringComparison.OrdinalIgnoreCase)
+                ? dto.Type
+                : $"{skillTitle} - {dto.Type}";
+        }
+
+        var strengths = strengthDtos.Take(5).Select(s => (LabelWithSkill(s), (decimal)s.Accuracy)).ToList();
+        var weaknesses = weaknessDtos.Take(5).Select(w => (LabelWithSkill(w), (decimal)w.Accuracy)).ToList();
+        return (
+            strengths.Count > 0 ? strengths : null,
+            weaknesses.Count > 0 ? weaknesses : null
+        );
     }
 }

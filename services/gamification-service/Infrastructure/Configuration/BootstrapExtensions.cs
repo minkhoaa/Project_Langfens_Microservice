@@ -2,11 +2,11 @@ using Shared.Security.Roles;
 
 namespace Microsoft.Extensions.DependencyInjection;
 
-// u2500u2500u2500 Bootstrap extensions (gamification-service specific) u2500u2500u2500u2500u2500u2500u2500u2500u2500u2500u2500u2500u2500u2500u2500u2500u2500u2500u2500u2500u2500u2500u2500u2500
+// ── Bootstrap extensions (gamification-service specific) ────────────────────
 
 public static class GamificationBootstrapExtensions
 {
-    // u2500u2500 Authorization (gamification-service specific) u2500u2500u2500u2500u2500u2500u2500u2500u2500u2500u2500u2500u2500u2500u2500u2500u2500u2500u2500u2500u2500u2500u2500
+    // ── Authorization (gamification-service specific) ─────────────────────────
 
     public static IServiceCollection AddGamificationAuthorization(this IServiceCollection services)
     {
@@ -14,7 +14,8 @@ public static class GamificationBootstrapExtensions
         {
             opts.FallbackPolicy = new Microsoft.AspNetCore.Authorization.AuthorizationPolicyBuilder()
                 .RequireAuthenticatedUser().Build();
-            opts.AddPolicy(Roles.User,  p => p.RequireRole(Roles.User));
+            opts.AddPolicy(Roles.User,  p => p.RequireRole(Roles.User, Roles.ContentReviewer, Roles.Admin));
+            opts.AddPolicy("LearnerAccess", p => p.RequireRole(Roles.User, Roles.ContentReviewer, Roles.Admin));
             opts.AddPolicy(Roles.Admin, p => p.RequireRole(Roles.Admin));
         });
         return services;

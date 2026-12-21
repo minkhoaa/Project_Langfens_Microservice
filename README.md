@@ -22,6 +22,8 @@ Traditional IELTS preparation suffers from expensive and delayed manual grading,
 - **Event-driven gamification** and **SM2-based spaced repetition**.
 - A **scalable microservices architecture** (.NET 10 + Python) leveraging asynchronous message queues and independent data stores.
 
+**Research handoff:** [Thesis checkpoint (RQ1 and RQ2)](research/CHECKPOINT.md) records frozen inputs, offline checks, and what is not ready for production.
+
 ## Key Capabilities
 
 ### AI & Machine Learning
@@ -205,8 +207,12 @@ The project uses **.NET Aspire** to orchestrate 20+ containers effortlessly in d
    ```bash
    git clone <repo-url>
    cd Project_Langfens_Microservice
-   cp deploy/envs/*.env .env # Add necessary secrets or placeholders
    ```
+   Put each service's local settings in `deploy/envs/<service>.env`. If `Parameters__exam-internal-api-key` is not set yet (or `EXAMSERVICE__INTERNAL__API__KEY` in `deploy/envs/{exam,attempt}.env`), add it to `deploy/envs/apphost.env` (or `AppHost/.env` / `.env`):
+   ```bash
+   printf 'Parameters__exam-internal-api-key=%s\n' "$(openssl rand -hex 32)" >> deploy/envs/apphost.env
+   ```
+   AppHost injects the same key into exam and attempt. Both stay waiting if the key is missing.
 
 2. **Run via AppHost:**
    ```bash
@@ -216,7 +222,7 @@ The project uses **.NET Aspire** to orchestrate 20+ containers effortlessly in d
 
 3. **Access:**
    - Gateway API: `http://localhost:5000`
-   - Aspire Telemetry Dashboard: `http://localhost:18888`
+   - Aspire Dashboard: open the sign-in URL printed by AppHost (default port `15178`).
 
 ## Deployment
 

@@ -5,7 +5,6 @@ namespace exam_service.Features.Exams.AdminEndpoint.ExamEndpoint;
 
 public static class AdminExamHandler
 {
-    // GIỮ NGUYÊN TÊN METHOD
     public static Task<IResult> AddExamHandler(
         [FromBody] DtoAdmin.AdminExamCreate dto,
         CancellationToken token,

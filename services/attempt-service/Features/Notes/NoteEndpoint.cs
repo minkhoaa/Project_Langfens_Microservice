@@ -29,12 +29,17 @@ public static class NoteEndpoint
 
         public static Task<IResult> GetNotes(
             [FromQuery] Guid? attemptId,
-            [FromQuery] int page,
-            [FromQuery] int pageSize,
+            [FromQuery] int? page,
+            [FromQuery] int? pageSize,
             NoteService service,
             IUserContext userContext,
             CancellationToken ct) =>
-            service.GetNotes(userContext.UserId, attemptId, page > 0 ? page : 1, pageSize > 0 ? pageSize : 20, ct);
+            service.GetNotes(
+                userContext.UserId,
+                attemptId,
+                page is > 0 ? page.Value : 1,
+                pageSize is > 0 ? Math.Min(pageSize.Value, 100) : 20,
+                ct);
 
         public static Task<IResult> GetNoteById(
             Guid noteId,

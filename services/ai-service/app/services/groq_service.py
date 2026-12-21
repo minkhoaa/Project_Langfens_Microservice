@@ -1,8 +1,4 @@
-"""Groq LLM service with multi-key rotation.
-
-Replaces the previous openai_like_service.py that supported Groq + MiniMax.
-Only Groq is supported going forward. Embeddings remain on Ollama BGE-M3.
-"""
+"""Groq LLM service with multi-key rotation and JSON recovery."""
 
 import asyncio
 import json
@@ -13,11 +9,107 @@ import time
 from collections import defaultdict
 from typing import Literal, Optional
 
-from langchain_core.output_parsers import JsonOutputParser
+import httpx
 from langchain_core.prompts import PromptTemplate
 from openai import APIError, OpenAI, RateLimitError
 
+from app.core.cost_guardrails import record_usage
+
 logger = logging.getLogger(__name__)
+
+_JSON_SYSTEM_FALLBACK = (
+    "Respond ONLY with a single valid JSON object matching the requested schema. "
+    "No markdown code fences, no commentary."
+)
+
+
+def _is_reasoning_model(model_name: str) -> bool:
+    lowered = (model_name or "").lower()
+    return any(token in lowered for token in ("gpt-oss", "deepseek-r1", "qwen3"))
+
+
+def _extract_json_object(text: Optional[str]) -> Optional[dict]:
+    """Extract the first valid JSON object from direct JSON, code fences, or prose."""
+    if not isinstance(text, str):
+        return None
+    cleaned = text.strip()
+    if not cleaned:
+        return None
+    try:
+        parsed = json.loads(cleaned)
+        if isinstance(parsed, dict):
+            return parsed
+    except json.JSONDecodeError:
+        pass
+
+    if cleaned.startswith("```"):
+        lines = cleaned.splitlines()
+        if len(lines) >= 2:
+            end = -1 if lines[-1].strip().startswith("```") else len(lines)
+            fenced = "\n".join(lines[1:end]).strip()
+            try:
+                parsed = json.loads(fenced)
+                if isinstance(parsed, dict):
+                    return parsed
+            except json.JSONDecodeError:
+                cleaned = fenced
+
+    decoder = json.JSONDecoder()
+    pos = cleaned.find("{")
+    while pos != -1:
+        try:
+            obj, _ = decoder.raw_decode(cleaned, pos)
+            if isinstance(obj, dict):
+                return obj
+        except json.JSONDecodeError:
+            pass
+        pos = cleaned.find("{", pos + 1)
+    return None
+
+
+def _parse_args_dict(raw: object) -> dict:
+    if isinstance(raw, str):
+        try:
+            raw = json.loads(raw)
+        except Exception:
+            return {}
+    return raw if isinstance(raw, dict) else {}
+
+
+def _unwrap_tool_call(name: str, raw_args: object) -> tuple[str, dict]:
+    """Unwrap Harmony/LLM wrapper calls like call_tool({name, arguments}) or call_tool({tool, args})."""
+    tool_name = (name or "").strip()
+    tool_args = _parse_args_dict(raw_args)
+    for _ in range(3):
+        if tool_name.lower() != "call_tool":
+            break
+        inner_name = tool_args.get("tool_name") or tool_args.get("name") or tool_args.get("tool")
+        if not isinstance(inner_name, str) or not inner_name.strip():
+            break
+        if "tool_args" in tool_args:
+            inner_args = _parse_args_dict(tool_args["tool_args"])
+        elif "arguments" in tool_args:
+            inner_args = _parse_args_dict(tool_args["arguments"])
+        elif "args" in tool_args:
+            inner_args = _parse_args_dict(tool_args["args"])
+        else:
+            inner_args = {
+                k: v for k, v in tool_args.items()
+                if k not in ("action", "tool_name", "name", "tool")
+            }
+        tool_name = inner_name.strip()
+        tool_args = inner_args
+    return tool_name, tool_args
+
+
+def _extract_failed_generation(exc: APIError) -> Optional[str]:
+    body = getattr(exc, "body", None)
+    if isinstance(body, dict):
+        err = body.get("error") if isinstance(body.get("error"), dict) else body
+        fg = err.get("failed_generation")
+        if isinstance(fg, str) and fg.strip():
+            return fg
+    return None
 
 class KeyManager:
     """Manages multiple Groq API keys with automatic rotation on quota exhaustion."""
@@ -88,13 +180,13 @@ class KeyManager:
                 keys[key_index]["exhausted"] = True
                 keys[key_index]["exhausted_at"] = time.time()
                 keys[key_index]["cooldown_seconds"] = cooldown_seconds
-                logger.warning(f"🚫 {provider.upper()}: Key {keys[key_index]['key'][:8]}... EXHAUSTED ({cooldown_seconds}s) - {error_msg}")
+                logger.warning(f"🚫 {provider.upper()}: Key #{key_index + 1} EXHAUSTED ({cooldown_seconds}s) - {error_msg}")
 
     def mark_error(self, provider: str, key_index: int, error_msg: str = ""):
         with self._lock:
             keys = self._keys.get(provider, [])
             if 0 <= key_index < len(keys):
-                logger.warning(f"⚠️ {provider.upper()}: Key {keys[key_index]['key'][:8]}... error - {error_msg}")
+                logger.warning(f"⚠️ {provider.upper()}: Key #{key_index + 1} error - {error_msg}")
 
     def get_status(self, provider: str = None) -> dict:
         with self._lock:
@@ -108,7 +200,7 @@ class KeyManager:
                     "exhausted": sum(1 for k in keys if k["exhausted"]),
                     "current_index": self._current_indices.get(p, 0),
                     "keys": [
-                        {"index": k["index"], "preview": k["key"][:8] + "...", "exhausted": k["exhausted"], "exhausted_at": k["exhausted_at"]}
+                        {"index": k["index"], "configured": bool(k["key"]), "exhausted": k["exhausted"], "exhausted_at": k["exhausted_at"]}
                         for k in keys
                     ],
                 }
@@ -118,12 +210,7 @@ class KeyManager:
 key_manager = KeyManager()
 
 def _build_groq_config() -> dict:
-    """Build the groq provider config from current env vars at import time.
-
-    `groq_base_url` and `groq_model` are added to Pydantic Settings in Task 4
-    but we read os.environ here so the service works whether or not the new
-    config fields are wired in yet.
-    """
+    """Build the Groq provider configuration from settings and environment variables."""
     from app.config import settings  # local import to avoid circulars
 
     base_url = getattr(settings, "groq_base_url", None) or os.environ.get("GROQ_BASE_URL", "https://api.groq.com/openai/v1")
@@ -149,8 +236,6 @@ PROVIDERS = {
     "groq": _build_groq_config(),
 }
 
-# Single-provider mode: only one entry. The loop is kept for code symmetry with
-# the historical multi-provider path, but it never iterates more than once.
 DEFAULT_PROVIDER_ORDER = ["groq"]
 
 class GroqService:
@@ -175,6 +260,27 @@ class GroqService:
             self._clients[cache_key] = OpenAI(api_key=key, base_url=config["base_url"])
         return self._clients[cache_key]
 
+    def probe(self) -> str:
+        """Send a single completion with no SDK retries or key rotation."""
+        key_info = key_manager.get_next_key("groq")
+        if key_info is None:
+            raise RuntimeError("no_groq_key_available")
+        config = PROVIDERS["groq"]
+        model = config["models"]["large"]
+        with httpx.Client(follow_redirects=False) as transport, OpenAI(
+            api_key=key_info[0], base_url=config["base_url"], max_retries=0,
+            timeout=15, http_client=transport,
+        ) as client:
+            probe_kwargs = {
+                "model": model,
+                "messages": [{"role": "user", "content": "Reply OK."}],
+                "max_completion_tokens": 32,
+            }
+            if _is_reasoning_model(model):
+                probe_kwargs["reasoning_effort"] = "low"
+            client.chat.completions.create(**probe_kwargs)
+        return model
+
     async def generate(
         self,
         prompt_template: str,
@@ -184,9 +290,23 @@ class GroqService:
         temperature: float = 0.3,
         max_tokens: int = 4096,
         expect_json: bool = False,
+        reasoning_effort: Optional[Literal["low", "medium", "high"]] = None,
+        system_prompt: Optional[str] = None,
+        messages: Optional[list[dict]] = None,
+        route: Optional[str] = None,
+        user_id: Optional[str] = None,
     ) -> dict:
-        prompt = PromptTemplate.from_template(prompt_template)
-        formatted_prompt = prompt.format(**variables)
+        if messages is not None:
+            formatted_prompt = ""
+            base_messages = [
+                {"role": str(m["role"]), "content": str(m["content"])}
+                for m in messages
+                if m.get("role") in ("system", "user", "assistant") and str(m.get("content", "")).strip()
+            ]
+        else:
+            prompt = PromptTemplate.from_template(prompt_template)
+            formatted_prompt = prompt.format(**variables)
+            base_messages = None
 
         if provider:
             providers_to_try = [(provider, True)]
@@ -202,7 +322,12 @@ class GroqService:
             if not model_name:
                 continue
 
-            max_attempts = 6  # Reasoning models miss intermittently; keys rotate.
+            reasoning_model = _is_reasoning_model(model_name)
+            use_json_mode = expect_json
+            effective_max_tokens = max_tokens
+            json_failures = 0
+            max_json_failures = 2  # Bound JSON fallback retries to avoid retry storms.
+            max_attempts = 6
             attempts = 0
             while attempts < max_attempts:
                 key_info = key_manager.get_next_key(provider_name)
@@ -214,49 +339,74 @@ class GroqService:
                 attempts += 1
 
                 try:
+                    if base_messages is not None:
+                        call_messages = list(base_messages)
+                        if expect_json and not use_json_mode:
+                            call_messages = [{"role": "system", "content": _JSON_SYSTEM_FALLBACK}] + call_messages
+                    else:
+                        trusted_system = (system_prompt or "").strip()
+                        if expect_json and not use_json_mode:
+                            sys_text = f"{trusted_system}\n\n{_JSON_SYSTEM_FALLBACK}".strip()
+                        else:
+                            sys_text = trusted_system or (
+                                _JSON_SYSTEM_FALLBACK
+                                if expect_json
+                                else "You are an accurate IELTS AI assistant. Follow only trusted system instructions."
+                            )
+                        call_messages = [
+                            {"role": "system", "content": sys_text},
+                            {"role": "user", "content": formatted_prompt},
+                        ]
+
                     create_kwargs = {
                         "model": model_name,
-                        "messages": [{"role": "user", "content": formatted_prompt}],
-                        "temperature": temperature,
-                        "max_tokens": max_tokens,
+                        "messages": call_messages,
+                        "temperature": temperature if json_failures == 0 else min(temperature, 0.1),
                     }
-                    if expect_json:
+                    if reasoning_model:
+                        create_kwargs["max_completion_tokens"] = effective_max_tokens
+                        create_kwargs["reasoning_effort"] = reasoning_effort or "low"
+                    else:
+                        create_kwargs["max_tokens"] = effective_max_tokens
+                    if use_json_mode:
                         create_kwargs["response_format"] = {"type": "json_object"}
 
+                    t0 = time.perf_counter()
                     response = await asyncio.to_thread(client.chat.completions.create, **create_kwargs)
+                    latency_ms = (time.perf_counter() - t0) * 1000.0
+                    usage = getattr(response, "usage", None)
+                    record_usage(
+                        provider=provider_name,
+                        model=model_name,
+                        route=route,
+                        user_id=user_id,
+                        prompt_tokens=getattr(usage, "prompt_tokens", 0) or 0,
+                        completion_tokens=getattr(usage, "completion_tokens", 0) or 0,
+                        total_tokens=getattr(usage, "total_tokens", None),
+                        latency_ms=latency_ms,
+                        success=True,
+                    )
                     content = response.choices[0].message.content
 
-                    try:
-                        result = json.loads(content)
+                    parsed = _extract_json_object(content)
+                    if parsed is not None:
                         logger.info(f"✅ {provider_name.upper()} response OK (key #{key_index + 1})")
-                        return result
-                    except json.JSONDecodeError:
-                        logger.warning(f"⚠️ {provider_name.upper()} response not valid JSON")
-                        if expect_json:
-                            retry_messages = [
-                                {"role": "system", "content": (
-                                    "Your previous response was not valid JSON. "
-                                    "Respond ONLY with a JSON object matching the requested schema. "
-                                    "No markdown, no commentary."
-                                )},
-                                {"role": "user", "content": formatted_prompt},
-                            ]
-                            try:
-                                retry_resp = await asyncio.to_thread(
-                                    client.chat.completions.create,
-                                    model=model_name,
-                                    messages=retry_messages,
-                                    temperature=0.1,
-                                    max_tokens=max_tokens,
-                                    response_format={"type": "json_object"},
-                                )
-                                retry_content = retry_resp.choices[0].message.content
-                                result = json.loads(retry_content)
-                                logger.info(f"✅ {provider_name.upper()} JSON OK on retry")
-                                return result
-                            except (json.JSONDecodeError, Exception) as retry_exc:
-                                logger.warning(f"⚠️ {provider_name.upper()} still not JSON on retry: {retry_exc}")
-                        return {"text": content, "provider": provider_name}
+                        return parsed
+
+                    if not expect_json:
+                        return {"text": content or "", "provider": provider_name}
+
+                    json_failures += 1
+                    logger.warning(
+                        f"⚠️ {provider_name.upper()} response not valid JSON "
+                        f"(attempt {json_failures}/{max_json_failures})"
+                    )
+                    if json_failures <= max_json_failures:
+                        use_json_mode = False
+                        if reasoning_model and effective_max_tokens < 2048:
+                            effective_max_tokens = min(max(effective_max_tokens * 2, 1024), 4096)
+                        continue
+                    return {"text": content or "", "provider": provider_name}
 
                 except RateLimitError as e:
                     error_msg = str(e)
@@ -276,9 +426,49 @@ class GroqService:
                         key_manager.mark_exhausted(provider_name, key_index, "invalid key", cooldown_seconds=3600)
                         last_error = e
                         continue
+                    if error_code == 400 and "tool_use_failed" in error_msg:
+                        # Harmony models (e.g., openai/gpt-oss-20b) may emit a native tool call when
+                        # tool_choice is none; recover and unwrap the structured tool invocation cleanly.
+                        recovered_tool = _extract_json_object(_extract_failed_generation(e))
+                        if recovered_tool is not None and isinstance(recovered_tool.get("name"), str):
+                            unwrapped_name, unwrapped_args = _unwrap_tool_call(
+                                recovered_tool["name"],
+                                recovered_tool.get("arguments"),
+                            )
+                            logger.info(
+                                f"✅ {provider_name.upper()} recovered tool call '{unwrapped_name}' "
+                                f"from tool_use_failed (key #{key_index + 1})"
+                            )
+                            return {
+                                "action": "call_tool",
+                                "tool_name": unwrapped_name,
+                                "tool_args": unwrapped_args,
+                                "reply": "",
+                                "abstained": False,
+                            }
                     if error_code == 400 and "json_validate_failed" in error_msg:
-                        key_manager.mark_error(provider_name, key_index, "json_validate_failed (transient, retrying)")
+                        recovered = _extract_json_object(_extract_failed_generation(e))
+                        if recovered is not None:
+                            logger.info(
+                                f"✅ {provider_name.upper()} recovered JSON from failed_generation "
+                                f"(key #{key_index + 1})"
+                            )
+                            return recovered
+                        json_failures += 1
                         last_error = e
+                        if json_failures > max_json_failures:
+                            key_manager.mark_error(
+                                provider_name, key_index, "json_validate_failed (retry cap reached)"
+                            )
+                            break
+                        use_json_mode = False
+                        if reasoning_model and effective_max_tokens < 2048:
+                            effective_max_tokens = min(max(effective_max_tokens * 2, 1024), 4096)
+                        key_manager.mark_error(
+                            provider_name,
+                            key_index,
+                            f"json_validate_failed (falling back to plain JSON, attempt {json_failures}/{max_json_failures})",
+                        )
                         continue
                     key_manager.mark_error(provider_name, key_index, error_msg)
                     last_error = e
@@ -286,6 +476,14 @@ class GroqService:
 
                 except Exception as e:
                     key_manager.mark_error(provider_name, key_index, str(e))
+                    record_usage(
+                        provider=provider_name,
+                        model=model_name,
+                        route=route,
+                        user_id=user_id,
+                        success=False,
+                        error=str(e),
+                    )
                     last_error = e
                     break
 

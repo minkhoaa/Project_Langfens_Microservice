@@ -1,7 +1,5 @@
 using System.Text.Json;
-using System.Text.Json.Serialization;
 using Aspire.Npgsql.EntityFrameworkCore.PostgreSQL;
-using HealthChecks.RabbitMQ;
 using Microsoft.AspNetCore.Diagnostics.HealthChecks;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Storage;
@@ -27,6 +25,9 @@ AppContext.SetSwitch("System.Net.Http.SocketsHttpHandler.Http2UnencryptedSupport
 
 var builder = WebApplication.CreateBuilder(args);
 
+// ── ServiceDefaults (OTel + Health + Discovery) ───────────────────────────────
+builder.AddServiceDefaults();
+
 // ── Helpers ───────────────────────────────────────────────────────────────────
 static string EnvOrDefault(string key, string fallback) =>
     Environment.GetEnvironmentVariable(key) ?? fallback;
@@ -38,6 +39,11 @@ builder.Services.AddLangfensCors();
 builder.Services.AddLangfensSwagger("Attempt Service");
 builder.Services.AddLangfensJson();
 
+var internalApiKey = Environment.GetEnvironmentVariable("EXAMSERVICE__INTERNAL__API__KEY")
+    ?? throw new InvalidOperationException("EXAMSERVICE__INTERNAL__API__KEY is required");
+if (string.IsNullOrWhiteSpace(internalApiKey))
+    throw new InvalidOperationException("EXAMSERVICE__INTERNAL__API__KEY is required");
+
 // ── gRPC client ───────────────────────────────────────────────────────────────
 var examGrpcAddress = Environment.GetEnvironmentVariable("ExamService__GrpcAddress")
     ?? "http://exam-service:8081";
@@ -46,6 +52,13 @@ builder.Services
     {
         o.Address = new Uri(examGrpcAddress);
     })
+    .AddCallCredentials((context, metadata) =>
+    {
+        metadata.Add("X-Internal-Key", internalApiKey);
+        return Task.CompletedTask;
+    })
+    // Exam uses h2c on the internal network, just like the keyed HTTP client below.
+    .ConfigureChannel(o => o.UnsafeUseInsecureChannelCallCredentials = true)
     .ConfigurePrimaryHttpMessageHandler(() => new SocketsHttpHandler
     {
         EnableMultipleHttp2Connections = true,
@@ -56,8 +69,6 @@ builder.Services
 
 
 // ── Internal HTTP client ─────────────────────────────────────────────────────
-var internalApiKey = Environment.GetEnvironmentVariable("EXAMSERVICE__INTERNAL__API__KEY")
-    ?? throw new InvalidOperationException("EXAMSERVICE__INTERNAL__API__KEY is required");
 builder.Services.AddHttpClient("ExamServiceInternal", (sp, http) =>
 {
     http.BaseAddress = new Uri(EnvOrDefault("EXAMSERVICE__EXAM__ADDRESS", "http://exam-service:8080"));
@@ -77,12 +88,33 @@ if (string.IsNullOrEmpty(aiServiceUrl))
     aiServiceUrl = "http://localhost:8092";
 }
 Console.WriteLine($"[INFO] AI service URL: {aiServiceUrl}");
+var aiGatewaySecret = EnvOrDefault("GATEWAY_INTERNAL_AUTH_SECRET", null);
+void ApplyAiInternalAuth(HttpClient http)
+{
+    if (!string.IsNullOrWhiteSpace(aiGatewaySecret))
+    {
+        http.DefaultRequestHeaders.TryAddWithoutValidation("X-Gateway-Internal-Secret", aiGatewaySecret);
+    }
+    http.DefaultRequestHeaders.TryAddWithoutValidation("X-Authenticated-User-Id", "service-attempt");
+}
 builder.Services.AddHttpClient<IReadingExplainerClient, ReadingExplainerClient>(http =>
 {
     http.BaseAddress = new Uri(aiServiceUrl);
     http.Timeout = TimeSpan.FromSeconds(10);
+    ApplyAiInternalAuth(http);
 });
 builder.Services.AddHttpClient<IListeningExplainerClient, ListeningExplainerClient>(http =>
+{
+    http.BaseAddress = new Uri(aiServiceUrl);
+    http.Timeout = TimeSpan.FromSeconds(10);
+    ApplyAiInternalAuth(http);
+});
+builder.Services.AddHttpClient<IAiInsightsService, AiInsightsService>(http =>
+{
+    http.BaseAddress = new Uri(aiServiceUrl);
+    http.Timeout = TimeSpan.FromSeconds(15);
+});
+builder.Services.AddHttpClient<IAdminTelemetryService, AdminTelemetryService>(http =>
 {
     http.BaseAddress = new Uri(aiServiceUrl);
     http.Timeout = TimeSpan.FromSeconds(10);
@@ -108,17 +140,25 @@ builder.AddNpgsqlDbContext<AttemptDbContext>("attempt-db", configureDbContextOpt
 var attemptConnectionString = builder.Configuration.GetConnectionString("attempt-db")
     ?? throw new InvalidOperationException("attempt-db connection string is required");
 
-var amqpUri = new Uri($"amqp://{rabbitUser}:{rabbitPass}@{rabbitHost}:{rabbitPort}/{rabbitVhost}");
-
+// AddMassTransit registers the bus/endpoints health check using its own RabbitMQ.Client version.
 builder.Services.AddHealthChecks()
-    .AddNpgSql(attemptConnectionString, name: "attempt-db", failureStatus: HealthStatus.Unhealthy, tags: new[] { "db", "postgresql" })
-    .AddRabbitMQ(o => o.ConnectionUri = amqpUri, name: "rabbitmq", failureStatus: HealthStatus.Unhealthy, tags: new[] { "messaging" });
+    .AddNpgSql(attemptConnectionString, name: "attempt-db", failureStatus: HealthStatus.Unhealthy, tags: new[] { "db", "postgresql" });
 
-// ── MassTransit (RabbitMQ) ────────────────────────────────────────────────────
+// ── MassTransit (RabbitMQ + EF Core Outbox/Inbox) ────────────────────────────
 builder.Services.AddMassTransit(cfg =>
 {
     cfg.AddConsumer<WritingGradedConsumer>();
     cfg.AddConsumer<SpeakingGradedConsumer>();
+    cfg.AddConsumer<LearningActivityCompletedConsumer>();
+    cfg.AddConsumer<VocabularyActivatedConsumer>();
+    cfg.AddConsumer<UserErasureRequestedConsumer>();
+
+    cfg.AddEntityFrameworkOutbox<AttemptDbContext>(o =>
+    {
+        o.UsePostgres();
+        o.UseBusOutbox();
+    });
+
     cfg.UsingRabbitMq((ctx, bus) =>
     {
         bus.Host(rabbitHost, rabbitPort, rabbitVhost, h =>
@@ -126,8 +166,36 @@ builder.Services.AddMassTransit(cfg =>
             h.Username(rabbitUser);
             h.Password(rabbitPass);
         });
-        bus.ReceiveEndpoint("writing-graded-response", e => e.ConfigureConsumer<WritingGradedConsumer>(ctx));
-        bus.ReceiveEndpoint("speaking-graded-response", e => e.ConfigureConsumer<SpeakingGradedConsumer>(ctx));
+        bus.ReceiveEndpoint("writing-graded-response", e =>
+        {
+            e.UseMessageRetry(r => r.Intervals(50, 150, 400, 1000, 2000));
+            e.UseEntityFrameworkOutbox<AttemptDbContext>(ctx);
+            e.ConfigureConsumer<WritingGradedConsumer>(ctx);
+        });
+        bus.ReceiveEndpoint("speaking-graded-response", e =>
+        {
+            e.UseMessageRetry(r => r.Intervals(50, 150, 400, 1000, 2000));
+            e.UseEntityFrameworkOutbox<AttemptDbContext>(ctx);
+            e.ConfigureConsumer<SpeakingGradedConsumer>(ctx);
+        });
+        bus.ReceiveEndpoint("attempt-learning-activity-completed", e =>
+        {
+            e.UseMessageRetry(r => r.Intervals(50, 150, 400, 1000, 2000));
+            e.UseEntityFrameworkOutbox<AttemptDbContext>(ctx);
+            e.ConfigureConsumer<LearningActivityCompletedConsumer>(ctx);
+        });
+        bus.ReceiveEndpoint("attempt-vocabulary-activated", e =>
+        {
+            e.UseMessageRetry(r => r.Intervals(50, 150, 400, 1000, 2000));
+            e.UseEntityFrameworkOutbox<AttemptDbContext>(ctx);
+            e.ConfigureConsumer<VocabularyActivatedConsumer>(ctx);
+        });
+        bus.ReceiveEndpoint("attempt-user-erasure-requested", e =>
+        {
+            e.UseMessageRetry(r => r.Intervals(50, 150, 400, 1000, 2000));
+            e.UseEntityFrameworkOutbox<AttemptDbContext>(ctx);
+            e.ConfigureConsumer<UserErasureRequestedConsumer>(ctx);
+        });
     });
 });
 
@@ -139,13 +207,12 @@ builder.Services.AddScoped<IAnalyticsService, AnalyticsService>();
 builder.Services.AddScoped<IBandPredictorService, BandPredictorService>();
 builder.Services.AddScoped<IRecommendationService, RecommendationService>();
 builder.Services.AddScoped<IStudyPlanService, StudyPlanService>();
+builder.Services.AddScoped<IDiagnosticProfileService, DiagnosticProfileService>();
 builder.Services.AddScoped<BookmarkService>();
 builder.Services.AddScoped<NoteService>();
 
 // ── DI: Graders ───────────────────────────────────────────────────────────────
 builder.Services.AddSingleton<IAnswerKeyBuilder, AnswerKeyBuilder>();
-builder.Services.AddSingleton<IBuildQuestionIdSet, BuildQuestionIdSet>();
-builder.Services.AddSingleton<IQuestionIndex, QuestionIndex>();
 builder.Services.AddSingleton<IIndexBuilder, IndexBuilder>();
 builder.Services.AddSingleton<IAnswerValidator, AnswerValidator>();
 
@@ -166,29 +233,11 @@ builder.Services.AddSingleton<IQuestionGraderRegistration, FlowChartGraderRegist
 builder.Services.AddSingleton<IQuestionGraderRegistration, ShortAnswerGraderRegistration>();
 builder.Services.AddSingleton<IQuestionGraderFactory, QuestionGraderFactory>();
 builder.Services.AddScoped<IPlacementWorkflow, PlacementWorkflow>();
+builder.Services.AddHostedService<PlacementTimeoutHostedService>();
 
 // ── DI: RAG explainer orchestrator ───────────────────────────────────────
 builder.Services.AddSingleton<ISectionContextLookup, SectionContextLookup>();
 builder.Services.AddScoped<ISkillRagExplainer, SkillRagExplainer>();
-
-// ── DI: Azure OpenAI (optional) ───────────────────────────────────────────────
-var azureEndpoint = Environment.GetEnvironmentVariable("AZURE_OPENAI__ENDPOINT");
-var azureApiKey   = Environment.GetEnvironmentVariable("AZURE_OPENAI__APIKEY");
-var azureDeployment = EnvOrDefault("AZURE_OPENAI__DEPLOYMENT", "gpt-4o-mini");
-if (!string.IsNullOrEmpty(azureEndpoint) && !string.IsNullOrEmpty(azureApiKey))
-{
-    builder.Services.AddSingleton(_ => new OpenAI.Chat.ChatClient(
-        model: azureDeployment,
-        credential: new System.ClientModel.ApiKeyCredential(azureApiKey),
-        options: new OpenAI.OpenAIClientOptions { Endpoint = new Uri(azureEndpoint) }
-    ));
-    builder.Services.AddScoped<IAiInsightsService, AiInsightsService>();
-    Console.WriteLine($"[INFO] Azure OpenAI enabled with deployment: {azureDeployment}");
-}
-else
-{
-    Console.WriteLine("[WARN] Azure OpenAI not configured, AI insights will be disabled");
-}
 
 builder.Services.AddHttpContextAccessor();
 builder.Services.AddResponseCompression();
@@ -204,11 +253,7 @@ static string? DiscoverAiServiceUrl()
     {
         var socket = Environment.GetEnvironmentVariable("DOCKER_HOST") ?? "unix:///var/run/docker.sock";
         if (!socket.StartsWith("unix://")) return null;
-        var sockPath = socket["unix://".Length..];
 
-        // Use a short-lived curl probe via shell: docker inspect --format
-        // is simpler and more portable than binding a Docker.DotNet client
-        // for this single use case.
         var psi = new System.Diagnostics.ProcessStartInfo
         {
             FileName = "docker",
@@ -226,16 +271,6 @@ static string? DiscoverAiServiceUrl()
         p.WaitForExit(2000);
         if (string.IsNullOrEmpty(cid)) return null;
 
-        var psi2 = new System.Diagnostics.ProcessStartInfo
-        {
-            FileName = "docker",
-            ArgumentList = { "inspect", "--format", "{{index (indexOf .HostPort \"\") }}", cid },
-            RedirectStandardOutput = true,
-            RedirectStandardError = true,
-            UseShellExecute = false,
-        };
-        // We actually need a JSON path; the cleanest cross-platform call is
-        // `docker port <cid> 8080/tcp` which prints e.g. "0.0.0.0:32832".
         var psi3 = new System.Diagnostics.ProcessStartInfo
         {
             FileName = "docker",
@@ -269,39 +304,23 @@ var app = builder.Build();
 using (var scope = app.Services.CreateScope())
 {
     var db = scope.ServiceProvider.GetRequiredService<AttemptDbContext>();
-    var all     = db.Database.GetMigrations().ToList();
-    var applied = (await db.Database.GetAppliedMigrationsAsync()).ToList();
-    var pending = (await db.Database.GetPendingMigrationsAsync()).ToList();
-    Console.WriteLine($"[EF] All:     {string.Join(", ", all)}");
-    Console.WriteLine($"[EF] Applied: {string.Join(", ", applied)}");
-    Console.WriteLine($"[EF] Pending: {string.Join(", ", pending)}");
-    await db.Database.MigrateAsync();
+    if (db.Database.IsRelational())
+    {
+        var all     = db.Database.GetMigrations().ToList();
+        var applied = (await db.Database.GetAppliedMigrationsAsync()).ToList();
+        var pending = (await db.Database.GetPendingMigrationsAsync()).ToList();
+        Console.WriteLine($"[EF] All:     {string.Join(", ", all)}");
+        Console.WriteLine($"[EF] Applied: {string.Join(", ", applied)}");
+        Console.WriteLine($"[EF] Pending: {string.Join(", ", pending)}");
+        await db.Database.MigrateAsync();
+    }
 }
 
-app.MapHealthChecks("/health", new HealthCheckOptions
-{
-    ResponseWriter = async (context, report) =>
-    {
-        context.Response.ContentType = "application/json";
-        var result = new
-        {
-            status = report.Status.ToString(),
-            checks = report.Entries.Select(e => new
-            {
-                name = e.Key,
-                status = e.Value.Status.ToString(),
-                description = e.Value.Description,
-                duration = e.Value.Duration.TotalMilliseconds
-            })
-        };
-        await context.Response.WriteAsync(JsonSerializer.Serialize(result, new JsonSerializerOptions { PropertyNamingPolicy = JsonNamingPolicy.CamelCase }));
-    }
-});
+app.MapDefaultEndpoints();
 
 app.UseResponseCompression();
 app.UseCors("FE");
-app.UseSwagger();
-app.UseSwaggerUI();
+app.UseLangfensSwagger();
 app.UseAuthentication();
 app.UseAuthorization();
 app.MapAttemptEndpoint();

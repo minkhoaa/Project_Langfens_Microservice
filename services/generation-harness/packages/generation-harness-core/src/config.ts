@@ -1,0 +1,224 @@
+import { existsSync, readFileSync } from "fs";
+import { basename, dirname, join, resolve, sep } from "path";
+import { getCorePackageRoot, resolveRuntimePaths } from "./runtime-paths.ts";
+import { normalizePath } from "./utils/paths.ts";
+import { stripBom } from "./utils/text.ts";
+
+// =============================================================================
+// Package Detection
+// =============================================================================
+
+/** Detect the esbuild-bundled Node.js distribution. */
+declare const GENERATION_HARNESS_BUNDLED_NODE: boolean;
+export const isBundledNode = typeof GENERATION_HARNESS_BUNDLED_NODE !== "undefined" && GENERATION_HARNESS_BUNDLED_NODE;
+
+// =============================================================================
+// Install Method Detection
+// =============================================================================
+
+export type InstallMethod = "npm" | "pnpm" | "yarn" | "unknown";
+
+export interface SelfUpdateCommand {
+	command: string;
+	args: string[];
+	display: string;
+	steps?: SelfUpdateCommand[];
+}
+export type SelfUpdatePackageTarget = string | { packageName: string; installSpec?: string };
+
+/** This subsystem is owned by its source checkout and npm lockfile. */
+export function detectInstallMethod(): InstallMethod { return "unknown"; }
+export function getSelfUpdateCommand(
+	_packageName: string, _npmCommand?: string[], _target?: SelfUpdatePackageTarget,
+): SelfUpdateCommand | undefined { return undefined; }
+export function getSelfUpdateUnavailableInstruction(
+	_packageName: string, _npmCommand?: string[], _target?: SelfUpdatePackageTarget,
+): string { return "Update the Langfens Harness source checkout and reinstall its pinned npm lockfile."; }
+export function getUpdateInstruction(packageName: string): string {
+	return getSelfUpdateUnavailableInstruction(packageName);
+}
+
+// =============================================================================
+// Package Asset Paths (shipped with executable)
+// =============================================================================
+
+/**
+ * Get the base directory for resolving package assets (themes, package.json, README.md, CHANGELOG.md).
+ * Resolves the package root containing package.json, ignoring dist metadata when the source root exists.
+ */
+export function findNodePackageDir(startDir: string): string {
+	let dir = startDir;
+	while (dir !== dirname(dir)) {
+		if (existsSync(join(dir, "package.json"))) {
+			const parent = dirname(dir);
+			// Keep dist-relative asset paths rooted at the package, not dist/dist/.
+			if (basename(dir) === "dist" && existsSync(join(parent, "package.json"))) {
+				return parent;
+			}
+			return dir;
+		}
+		dir = dirname(dir);
+	}
+	return startDir;
+}
+
+export function getPackageDir(): string {
+	return getCorePackageRoot();
+}
+
+/** Get path to package.json */
+export function getPackageJsonPath(): string {
+	return join(getPackageDir(), "package.json");
+}
+
+/** Get path to README.md */
+export function getReadmePath(): string {
+	const rootReadme = resolve(join(getPackageDir(), "../..", "README.md"));
+	if (existsSync(rootReadme)) {
+		return rootReadme;
+	}
+	const localReadme = resolve(join(getPackageDir(), "README.md"));
+	if (existsSync(localReadme)) {
+		return localReadme;
+	}
+	return rootReadme;
+}
+
+/** Get path to docs directory */
+export function getDocsPath(): string {
+	return resolve(join(getPackageDir(), "docs"));
+}
+
+/** Get path to examples directory */
+export function getExamplesPath(): string {
+	return resolve(join(getPackageDir(), "examples"));
+}
+
+/** Get path to CHANGELOG.md */
+export function getChangelogPath(): string {
+	return resolve(join(getPackageDir(), "CHANGELOG.md"));
+}
+
+export type InstallChange = { kind: "updated"; version: string } | { kind: "removed" };
+
+/**
+ * Detect that the package this process runs from changed on disk, for example after update
+ * in another terminal. Code loaded on demand can then be missing or from another version.
+ *
+ * Checks the package.json read at startup. Resolving it again would walk up past a deleted install
+ * and could find an unrelated package.json, such as one in the home directory.
+ */
+export function detectInstallChange(packageJsonPath = startupPackageJsonPath): InstallChange | undefined {
+	if (!packageJsonPath) return undefined;
+	let installed: PackageJson;
+	try {
+		installed = JSON.parse(stripBom(readFileSync(packageJsonPath, "utf-8"))) as PackageJson;
+	} catch (error) {
+		return (error as NodeJS.ErrnoException).code === "ENOENT" ? { kind: "removed" } : undefined;
+	}
+	return installed.version && installed.version !== VERSION
+		? { kind: "updated", version: installed.version }
+		: undefined;
+}
+
+// =============================================================================
+// App Config (from package.json generationConfig)
+// =============================================================================
+
+interface PackageJson {
+	name?: string;
+	version?: string;
+	generationConfig?: {
+		name?: string;
+		configDir?: string;
+	};
+}
+
+let pkg: PackageJson = {};
+/** The package.json this process started from, if one existed. */
+let startupPackageJsonPath: string | undefined;
+try {
+	const packageJsonPath = getPackageJsonPath();
+	pkg = JSON.parse(stripBom(readFileSync(packageJsonPath, "utf-8"))) as PackageJson;
+	startupPackageJsonPath = packageJsonPath;
+} catch (e: unknown) {
+	const err = e as NodeJS.ErrnoException;
+	if (err.code !== "ENOENT") throw e;
+}
+
+export const PACKAGE_NAME: string = pkg.name || "generation-harness-core";
+export const APP_NAME: string = "generation-harness";
+export const APP_TITLE: string = "Langfens Harness";
+export const CONFIG_DIR_NAME: string = pkg.generationConfig?.configDir || ".generation";
+export const VERSION: string = pkg.version || "1.4.0";
+
+// e.g., GENERATION_HARNESS_AGENT_DIR
+export const ENV_AGENT_DIR = "GENERATION_HARNESS_AGENT_DIR";
+export const ENV_SESSION_DIR = "GENERATION_HARNESS_SESSION_DIR";
+
+export function expandTildePath(path: string): string {
+	return normalizePath(path);
+}
+
+// =============================================================================
+// User Config Paths (~/.generation/agent/*)
+// =============================================================================
+
+/** Get the agent config directory (e.g., ~/.generation/agent/) */
+export function getAgentDir(): string {
+	const envDir = process.env[ENV_AGENT_DIR];
+	if (envDir) {
+		return expandTildePath(envDir);
+	}
+	return resolveRuntimePaths().agentDir;
+}
+
+/** Bound ancestor discovery in standalone processes; ordinary SDK behavior is unchanged. */
+export function getStandaloneDiscoveryRoot(cwd: string): string | undefined {
+	const workspace = process.env.GENERATION_HARNESS_WORKSPACE_DIR;
+	const root = workspace ? resolve(workspace) : resolve(cwd);
+	const current = resolve(cwd);
+	return current === root || current.startsWith(`${root}${sep}`) ? root : current;
+}
+
+/** Get path to models.json */
+export function getModelsPath(): string {
+	return join(getAgentDir(), "models.json");
+}
+
+/** Get path to auth.json */
+export function getAuthPath(): string {
+	return join(getAgentDir(), "auth.json");
+}
+
+/** Get path to settings.json */
+export function getSettingsPath(): string {
+	return join(getAgentDir(), "settings.json");
+}
+
+/** Get path to tools directory */
+export function getToolsDir(): string {
+	return join(getAgentDir(), "tools");
+}
+
+/** Get path to managed binaries directory (fd, rg) */
+export function getBinDir(): string {
+	return join(getAgentDir(), "bin");
+}
+
+/** Get path to prompt templates directory */
+export function getPromptsDir(): string {
+	return join(getAgentDir(), "prompts");
+}
+
+/** Get path to sessions directory */
+export function getSessionsDir(agentDir: string = getAgentDir()): string {
+	return resolve(agentDir) === resolve(getAgentDir())
+		? resolveRuntimePaths().sessionsDir
+		: join(agentDir, "sessions");
+}
+
+/** Get path to debug log file */
+export function getDebugLogPath(): string {
+	return join(getAgentDir(), `${APP_NAME}-debug.log`);
+}

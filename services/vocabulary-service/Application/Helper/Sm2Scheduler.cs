@@ -13,7 +13,7 @@ public class Sm2Scheduler
         if (grade < 3)
         {
             newReps = 0;
-            newInterval = 1; // theo SM-2, có thể dùng 0/1 tuỳ chính sách; chọn 1 để quay lại sớm
+            newInterval = 1; // SM-2 reset on failed recall: schedule review for the next day
         }
         else
         {

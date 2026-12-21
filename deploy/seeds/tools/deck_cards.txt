@@ -1,0 +1,337 @@
+## seed_deck-academic-writing.sql | a1000000-0000-4000-8000-000000000001 | ielts-academic-writing-essentials | IELTS Academic Writing Essentials | ielts | Core vocabulary for IELTS Writing Task 2 — linking words, hedging language, and academic expressions that boost your Coherence & Lexical Resource scores.
+Furthermore | In addition; moreover. | Furthermore, the evidence suggests that early intervention yields better outcomes. | Linking word — adds a supporting point
+Nevertheless | In spite of that; however. | The study was small; nevertheless, its findings are significant. | Linking word — introduces a contrast
+Consequently | As a result. | He failed to prepare; consequently, he performed poorly. | Linking word — shows cause and effect
+Substantiate | To provide evidence to support or prove the truth of something. | The researcher could not substantiate her claims with data. | Academic verb — formal for "prove"
+Predominantly | Mainly; for the most part. | The workforce is predominantly female in this sector. | Adverb — indicates majority
+Detrimental | Causing harm or damage. | Excessive screen time can be detrimental to children's development. | Adjective — formal for "harmful"
+Mitigate | To make something less severe or harmful. | Governments should take steps to mitigate the effects of climate change. | Academic verb — reduce negative impact
+Pivotal | Of crucial importance. | Education plays a pivotal role in social mobility. | Adjective — very important
+Corroborate | To confirm or give support to a statement or theory. | The witness corroborated the defendant's account of events. | Academic verb — confirm with evidence
+Inevitably | As is certain to happen; unavoidably. | Rapid urbanisation inevitably leads to housing shortages. | Adverb — something that must happen
+A plethora of | A large or excessive amount of. | A plethora of research has been conducted on this topic. | Phrase — means "a lot of" (formal)
+Conversely | Introducing a statement or idea that reverses the one before. | Urban areas offer more jobs. Conversely, rural areas provide a better quality of life. | Linking word — introduces opposite view
+Notwithstanding | Despite; in spite of. | Notwithstanding the high cost, the council approved the project. | Preposition — formal concession
+Albeit | Although; even though. | The results were encouraging, albeit based on a small sample. | Conjunction — formal "although"
+Moreover | In addition to what has been said. | Moreover, the new policy reduces administrative costs. | Linking word — adds a stronger point
+Hence | For this reason; as a consequence. | The population is ageing; hence demand for care will rise. | Adverb — shows result
+Whereas | In contrast with the fact that. | Urban areas are densely populated, whereas rural areas are sparse. | Conjunction — compares two facts
+Elucidate | To make something clear by explaining it in detail. | The author elucidates the causes of the economic downturn. | Academic verb — explain clearly
+Advocate | To publicly support a particular idea or policy. | Many experts advocate a four-day working week. | Verb — argue in favour of
+Underpin | To support or form the basis of an argument or system. | Strong evidence underpins the committee's recommendation. | Verb — be the foundation of
+Ramification | A complex or unwelcome consequence of an action. | The ramifications of the decision are still being felt. | Noun — knock-on effect
+Discrepancy | A lack of agreement between facts or figures. | There is a discrepancy between the two sets of data. | Noun — mismatch
+Arguably | Used to say that something can be supported by reasoned argument. | Rice is arguably the most important crop in Asia. | Adverb — hedging language
+To a certain extent | Partly, but not completely. | To a certain extent, technology has made workers more productive. | Phrase — hedging language
+
+## seed_deck-arts-culture.sql | a1000000-0000-4000-8000-000000000008 | ielts-arts-culture | IELTS Arts & Culture | ielts | Vocabulary for discussing art, music, literature, cultural traditions, and creative expression — important for Speaking Part 2 and Writing.
+Contemporary art | Art produced in the present period, typically from the late 20th century onwards. | The gallery specialises in contemporary art from Southeast Asian artists. | Noun phrase — modern art
+Cultural heritage | The legacy of physical artefacts and intangible attributes inherited from past generations. | Traditional Vietnamese water puppetry is an important part of the country's cultural heritage. | Noun phrase — traditions from the past
+Masterpiece | A work of outstanding artistry or skill. | The Mona Lisa is widely regarded as Leonardo da Vinci's masterpiece. | Noun — greatest work of art
+Aesthetic | Concerned with beauty or the appreciation of beauty. | Japanese architecture is admired for its minimalist aesthetic. | Adjective — related to beauty
+Folklore | The traditional beliefs, customs, and stories of a community, passed through generations by word of mouth. | Vietnamese folklore includes many tales about dragons and fairies. | Noun — traditional stories/customs
+Performing arts | Forms of creative activity performed in front of an audience, such as drama, music, and dance. | The school offers courses in all the performing arts. | Noun phrase — live arts (theatre, dance, music)
+Abstract | Existing in thought or as an idea but not having a physical or concrete existence; in art, not representing reality. | Abstract art can be difficult to interpret. | Adjective — non-representational
+Patron of the arts | A person who gives financial or other support to artists or artistic projects. | The Medici family were famous patrons of the arts during the Renaissance. | Noun phrase — arts supporter/sponsor
+Literary genre | A category of literary composition, such as poetry, fiction, or drama. | Science fiction has become one of the most popular literary genres. | Noun phrase — type of literature
+Indigenous | Originating or occurring naturally in a particular place; native. | Indigenous Australian art is one of the oldest continuing artistic traditions. | Adjective — native/original inhabitants
+Renaissance | A revival of or renewed interest in something; historically, the cultural rebirth in Europe (14th-17th century). | There has been a renaissance of interest in traditional crafts. | Noun — rebirth/revival
+Cinematography | The art of making motion pictures; the technique of film photography. | The film was praised for its breathtaking cinematography. | Noun — film camera art
+Exhibition | A public display of works of art or items of interest. | The museum is hosting an exhibition of modern photography. | Noun — public art display
+Sculpture | A three-dimensional work of art made by carving or shaping material. | A bronze sculpture stands in the centre of the square. | Noun — 3D artwork
+Heritage | Valued traditions, buildings or objects passed down from the past. | The old quarter is part of the nation's heritage. | Noun — inherited culture
+Curator | A person who manages the collection of a museum or gallery. | The curator selected thirty paintings for the show. | Noun — museum manager
+Folk music | Traditional music of a community, passed down by ear. | Folk music often reflects the daily life of rural people. | Noun — traditional music
+Avant-garde | New and experimental ideas, especially in the arts. | The festival features avant-garde theatre from young directors. | Adjective — experimental
+Craftsmanship | Skill in making something by hand. | The craftsmanship of the lacquer boxes is outstanding. | Noun — handmade skill
+Stage presence | The ability of a performer to attract the audience's attention. | The singer has remarkable stage presence. | Noun phrase — performer charisma
+Cultural diversity | The existence of many different cultures within a society. | Cultural diversity makes big cities exciting places to live. | Noun phrase — many cultures together
+Traditional costume | Clothing that is typical of a particular culture or region. | Dancers wore traditional costume during the spring festival. | Noun phrase — cultural dress
+
+## seed_deck-business-work.sql | a1000000-0000-4000-8000-000000000007 | ielts-business-work | IELTS Business & Work | ielts | Professional vocabulary for discussing employment, entrepreneurship, and the modern workplace — useful for Speaking Part 3 and Writing Task 2.
+Entrepreneur | A person who sets up a business, taking on financial risks in the hope of profit. | Many young entrepreneurs are drawn to the tech industry. | Noun — business founder
+Revenue | Income generated from business activities. | The company's revenue increased by 30% last year. | Noun — business income
+Work-life balance | The division of one's time and focus between work and personal life. | Flexible hours help employees maintain a better work-life balance. | Noun phrase — work vs personal time
+Monopoly | The exclusive possession or control of the supply of a commodity or service. | The government regulates industries to prevent monopolies. | Noun — single company controlling a market
+Stakeholder | A person with an interest or concern in a business or project. | All stakeholders were consulted before the merger was approved. | Noun — interested party
+Outsource | To obtain goods or services from an outside supplier, often in another country. | Many companies outsource customer service to reduce costs. | Verb — hire external provider
+Corporate social responsibility | A business model where companies integrate social and environmental concerns into their operations. | Corporate social responsibility is increasingly important to consumers. | Noun phrase — CSR, ethical business
+Unemployment rate | The percentage of the labour force that is without work but available for and seeking employment. | The unemployment rate dropped to 4.2% last quarter. | Noun phrase — jobless percentage
+Meritocracy | A system where people are chosen based on their ability rather than wealth or status. | Singapore prides itself on being a meritocracy. | Noun — advancement by merit
+Layoff | The act of dismissing employees, typically for economic reasons. | The company announced mass layoffs affecting 2,000 workers. | Noun — job dismissal
+Franchise | An authorisation granted by a company to an individual or group to sell its products or services. | Opening a franchise is less risky than starting an independent business. | Noun — licensed business model
+Burnout | Physical or mental collapse caused by overwork or stress. | Employee burnout is a growing concern in high-pressure industries. | Noun — exhaustion from overwork
+Startup | A newly established business, often based on an innovative idea. | She launched a startup that sells reusable packaging. | Noun — new innovative company
+Profit margin | The difference between income and costs, shown as a percentage. | Supermarkets usually operate on a low profit margin. | Noun phrase — profit as a percentage
+Telecommute | To work from home using the internet and phone. | More employees now telecommute two days a week. | Verb — work remotely
+Colleague | A person you work with. | My colleagues organised a farewell lunch for me. | Noun — co-worker
+Promotion | A move to a higher position within an organisation. | He earned a promotion after two years of hard work. | Noun — career step up
+Job security | The likelihood that a person will keep their job. | Many graduates value job security above a high salary. | Noun phrase — stable employment
+Flexible hours | A system that lets employees choose when they start and finish work. | Flexible hours help parents balance work and childcare. | Noun phrase — adjustable schedule
+Workforce | All the people who work in a company, industry or country. | The country has a young and well-educated workforce. | Noun — total employees
+Negotiate | To discuss something in order to reach an agreement. | They negotiated a better salary before accepting the offer. | Verb — bargain
+Deadline | A time or date by which something must be finished. | The team worked late to meet the deadline. | Noun — final due date
+
+## seed_deck-education-learning.sql | a1000000-0000-4000-8000-000000000005 | ielts-education-learning | IELTS Education & Learning | ielts | Essential vocabulary for discussing schooling, higher education, teaching methods, and lifelong learning — one of the most common IELTS topics.
+Curriculum | The subjects comprising a course of study in a school or college. | The national curriculum should include more practical skills. | Noun — set of subjects taught
+Pedagogy | The method and practice of teaching. | Modern pedagogy emphasises student-centred learning. | Noun — teaching methods
+Academic achievement | The extent to which a student has attained their educational goals. | Academic achievement is influenced by both home and school environments. | Noun phrase — educational success
+Critical thinking | The objective analysis of an issue in order to form a judgement. | Universities should develop students' critical thinking skills. | Noun phrase — analytical reasoning
+Rote learning | Memorisation technique based on repetition. | Rote learning is effective for vocabulary but not for understanding concepts. | Noun phrase — learning by memorising
+Extracurricular | Activities pursued in addition to the normal course of study. | Extracurricular activities help students develop social skills. | Adjective — outside the classroom
+Literacy | The ability to read and write. | Digital literacy is now considered as important as traditional literacy. | Noun — reading/writing ability
+Scholarship | A grant or payment made to support a student's education. | She received a full scholarship to study at Oxford. | Noun — financial aid for study
+Vocational training | Education that prepares people for a specific trade or craft. | Vocational training in plumbing and carpentry is in high demand. | Noun phrase — job-specific training
+Lifelong learning | The ongoing, voluntary, and self-motivated pursuit of knowledge. | Lifelong learning is essential in a rapidly changing job market. | Noun phrase — continuous education
+Tuition | A sum of money charged for teaching by a school, college, or university. | Rising tuition fees prevent many students from attending university. | Noun — fee for education
+Plagiarism | The practice of taking someone else's work or ideas and passing them as one's own. | Universities have strict policies against plagiarism. | Noun — copying others' work
+Compulsory education | Schooling that children are legally required to attend. | Compulsory education in many countries ends at sixteen. | Noun phrase — mandatory schooling
+Peer pressure | The influence of people of the same age on a person's behaviour. | Peer pressure can affect how teenagers behave at school. | Noun phrase — classmates' influence
+Distance learning | A way of studying in which students learn remotely. | Distance learning allows people to study while working. | Noun phrase — studying remotely
+Vocational | Relating to skills needed for a particular job or trade. | Vocational courses prepare students for careers in construction. | Adjective — job-related
+Tutor | A private teacher who gives extra help to a student. | She hired a tutor to improve her maths results. | Noun — private teacher
+Dropout | A person who leaves school or university before finishing. | The dropout rate fell after the school introduced free meals. | Noun — early leaver
+Self-discipline | The ability to control yourself and keep working without being told. | Online courses demand a high level of self-discipline. | Noun — self-control
+Syllabus | A list of topics covered in a course of study. | The syllabus includes ten units on academic writing. | Noun — course outline
+Mixed-ability class | A class whose students have different levels of skill. | Teaching a mixed-ability class requires careful planning. | Noun phrase — varied-level group
+Hands-on learning | Learning by doing practical activities. | Hands-on learning helps children remember science concepts. | Noun phrase — learning by doing
+
+## seed_deck-environment-climate.sql | a1000000-0000-4000-8000-000000000002 | ielts-environment-climate-change | IELTS Environment & Climate Change | ielts | Essential vocabulary for discussing environmental issues, sustainability, and climate change — common IELTS Writing & Speaking topics.
+Sustainable | Able to be maintained at a certain rate or level; avoiding the depletion of natural resources. | We need sustainable farming practices to feed future generations. | Adjective — eco-friendly, long-term
+Carbon footprint | The total amount of greenhouse gases produced directly and indirectly by human activities. | Flying has a much larger carbon footprint than taking the train. | Noun phrase — environmental impact
+Biodiversity | The variety of life in a particular habitat or ecosystem. | Deforestation threatens biodiversity in tropical rainforests. | Noun — variety of species
+Emission | The production and discharge of something, especially gas or radiation. | Car emissions are a major contributor to air pollution. | Noun — release of pollutants
+Renewable energy | Energy from a source that is not depleted when used, such as wind or solar power. | Solar and wind are the fastest-growing forms of renewable energy. | Noun phrase — clean energy sources
+Deforestation | The action of clearing a wide area of trees. | Deforestation in the Amazon has accelerated in recent years. | Noun — cutting down forests
+Ecological balance | A state of dynamic equilibrium within a community of organisms. | Introducing invasive species can disrupt the ecological balance. | Noun phrase — natural harmony
+Fossil fuels | Natural fuels such as coal, oil, and natural gas formed from ancient organic matter. | Burning fossil fuels releases carbon dioxide into the atmosphere. | Noun phrase — non-renewable energy
+Conservation | The protection of plants, animals, and natural areas from damaging effects of human activity. | Wildlife conservation requires international cooperation. | Noun — protecting nature
+Endangered species | A species that is at risk of extinction. | The giant panda was once classified as an endangered species. | Noun phrase — animals at risk
+Greenhouse effect | The trapping of the sun's warmth in the planet's lower atmosphere due to greenhouse gases. | The greenhouse effect is intensified by human activities. | Noun phrase — global warming cause
+Eco-friendly | Not harmful to the environment. | Many consumers now prefer eco-friendly packaging. | Adjective — environmentally safe
+Global warming | The gradual rise in the average temperature of the Earth. | Global warming is melting glaciers across the world. | Noun phrase — rising temperatures
+Pollutant | A substance that makes air, water or soil dirty and harmful. | Factories must limit the pollutants they release into rivers. | Noun — harmful substance
+Recycling | The process of treating waste so that it can be used again. | Recycling reduces the amount of rubbish sent to landfill. | Noun — reusing waste
+Landfill | A place where waste is buried under the ground. | The city's landfill will be full within ten years. | Noun — waste burial site
+Solar panel | A device that turns sunlight into electricity. | Many households have installed solar panels on their roofs. | Noun phrase — sunlight collector
+Drought | A long period with very little or no rain. | The drought destroyed crops across the region. | Noun — long dry period
+Habitat loss | The destruction of the natural homes of plants and animals. | Habitat loss is the main threat to tropical birds. | Noun phrase — vanishing wildlife homes
+Carbon neutral | Having no net release of carbon dioxide into the atmosphere. | The airline aims to become carbon neutral by 2050. | Adjective — zero net emissions
+Air quality | A measure of how clean or polluted the air is. | Air quality in the capital is worst in winter. | Noun phrase — cleanliness of air
+Single-use plastic | Plastic items that are thrown away after one use. | Many countries are banning single-use plastic bags. | Noun phrase — disposable plastic
+
+## seed_deck-food-nutrition.sql | a1000000-0000-4000-8000-000000000009 | ielts-food-nutrition | IELTS Food & Nutrition | ielts | Vocabulary for discussing food culture, nutrition science, organic farming, and dietary habits — a frequent topic in IELTS Speaking and Writing.
+Organic food | Food produced without the use of synthetic pesticides, fertilisers, or genetically modified organisms. | Demand for organic food has increased significantly over the past decade. | Noun phrase — natural, chemical-free food
+Processed food | Food that has been altered from its natural state, often with added preservatives or chemicals. | A diet high in processed food is linked to various health problems. | Noun phrase — industrially prepared food
+Malnutrition | Lack of proper nutrition, caused by not having enough to eat or not eating the right foods. | Malnutrition remains a serious problem in many developing countries. | Noun — poor nutrition
+Culinary | Of or for cooking. | Bangkok is known for its vibrant culinary scene. | Adjective — related to cooking
+Food additive | A substance added to food to preserve it or improve its flavour, appearance, or texture. | Many consumers are concerned about the health effects of food additives. | Noun phrase — added ingredient
+Dietary fibre | The indigestible part of plant foods that aids digestion. | Whole grains are an excellent source of dietary fibre. | Noun phrase — plant-based nutrient for digestion
+Genetically modified | Having had genetic material altered through genetic engineering. | The debate over genetically modified crops continues worldwide. | Adjective phrase — GMO
+Staple food | A food that is eaten routinely and in such quantities that it constitutes a dominant portion of a diet. | Rice is the staple food in most Southeast Asian countries. | Noun phrase — main food in a diet
+Gastronomy | The practice or art of choosing, cooking, and eating good food. | French gastronomy is celebrated worldwide. | Noun — art of fine dining
+Preservative | A substance used to preserve food, preventing decomposition or fermentation. | Many people try to avoid products with artificial preservatives. | Noun — keeps food fresh longer
+Gluten-free | Containing no gluten, a protein found in wheat and related grains. | Gluten-free options are now widely available in most supermarkets. | Adjective — without wheat protein
+Farm-to-table | A movement where food is sourced directly from local farms to restaurants or consumers. | Farm-to-table restaurants emphasise fresh, locally sourced ingredients. | Adjective phrase — local, direct sourcing
+Appetite | A natural desire to eat food. | Long walks in the mountains gave us a healthy appetite. | Noun — desire for food
+Nutrient | A substance that living things need to grow and stay healthy. | Vegetables are rich in essential nutrients. | Noun — healthy substance
+Calorie | A unit used to measure the energy value of food. | A single can of soft drink contains over a hundred calories. | Noun — energy unit
+Fast food | Food that is prepared and served quickly, often high in fat. | Fast food outlets have multiplied in city centres. | Noun — quick takeaway meals
+Vegetarian | A person who does not eat meat or fish. | Her brother became a vegetarian for ethical reasons. | Noun — meat-free eater
+Home-cooked | Prepared at home rather than bought ready-made. | Home-cooked meals are usually healthier than takeaways. | Adjective — made at home
+Portion size | The amount of food served to one person. | Larger portion sizes may encourage people to overeat. | Noun phrase — serving amount
+Food waste | Edible food that is thrown away. | Households produce a large share of national food waste. | Noun phrase — discarded food
+Famine | An extreme shortage of food in a region. | Drought led to a severe famine in the region. | Noun — severe food shortage
+Eat out | To have a meal in a restaurant instead of at home. | They eat out once a week to celebrate. | Phrasal verb — dine in a restaurant
+
+## seed_deck-health-lifestyle.sql | a1000000-0000-4000-8000-000000000004 | ielts-health-lifestyle | IELTS Health & Lifestyle | ielts | Vocabulary for discussing physical health, mental well-being, diet, and healthy habits — frequently tested in IELTS Speaking Part 1 and Writing Task 2.
+Sedentary lifestyle | A way of life that involves little physical activity. | A sedentary lifestyle increases the risk of heart disease. | Noun phrase — inactive living
+Well-being | The state of being comfortable, healthy, or happy. | Regular exercise contributes significantly to mental well-being. | Noun — overall health/happiness
+Preventive medicine | Medical care focused on preventing disease rather than treating it. | Vaccination is a cornerstone of preventive medicine. | Noun phrase — stopping illness before it starts
+Chronic disease | A long-lasting health condition that persists for months or years. | Diabetes is a chronic disease that affects millions worldwide. | Noun phrase — long-term illness
+Balanced diet | A diet that contains the right proportions of all necessary nutrients. | Nutritionists recommend a balanced diet rich in fruits and vegetables. | Noun phrase — healthy eating
+Obesity | The condition of being grossly overweight. | Childhood obesity has become a global health concern. | Noun — extreme overweight
+Immune system | The body's defence mechanism against disease and infection. | A strong immune system helps protect against common illnesses. | Noun phrase — body's defence
+Mental health | A person's condition with regard to their psychological and emotional well-being. | Schools should prioritise students' mental health alongside academic achievement. | Noun phrase — psychological health
+Life expectancy | The average period that a person is expected to live. | Life expectancy in Japan is among the highest in the world. | Noun phrase — average lifespan
+Remedy | A medicine or treatment for a disease or injury. | Ginger tea is a popular home remedy for sore throats. | Noun — cure or treatment
+Epidemic | A widespread occurrence of an infectious disease in a community at a particular time. | The obesity epidemic affects both developed and developing nations. | Noun — disease outbreak
+Rehabilitation | The process of helping someone regain health or normal life through therapy. | Physical rehabilitation is essential after a serious injury. | Noun — recovery process
+Check-up | A routine medical examination to see if you are healthy. | I go for a dental check-up twice a year. | Noun — routine examination
+Vaccination | The giving of a medicine to protect against a disease. | Vaccination has almost eliminated polio in many countries. | Noun — protective injection
+Workout | A session of physical exercise. | A short workout every morning improves my energy. | Noun — exercise session
+Stress management | Techniques used to control and reduce stress. | Stress management is taught in many workplaces. | Noun phrase — coping with pressure
+Sleep deprivation | A lack of enough sleep over a period of time. | Sleep deprivation harms memory and concentration. | Noun phrase — not enough sleep
+Physical activity | Any movement of the body that uses energy. | Children should do an hour of physical activity every day. | Noun phrase — body movement
+Addiction | A strong need to keep doing something harmful. | Smartphone addiction is a growing concern among teenagers. | Noun — harmful dependence
+Mental well-being | A person's emotional and psychological state of health. | Spending time in nature improves mental well-being. | Noun phrase — emotional health
+Healthcare system | The organisations and services that provide medical care. | The healthcare system struggles to serve an ageing population. | Noun phrase — national medical services
+Preventive measure | An action taken to stop a problem before it starts. | Washing hands is a simple preventive measure against infection. | Noun phrase — action to avoid illness
+
+## seed_deck-speaking-conversations.sql | a1000000-0000-4000-8000-000000000010 | ielts-speaking-conversations | IELTS Speaking Conversations | speaking | Natural phrases and expressions for IELTS Speaking Parts 1-3 — fillers, opinion starters, hedging language, and idiomatic expressions that boost fluency scores.
+To be honest... | Used to introduce an honest opinion, often one that is slightly negative. | To be honest, I find public speaking quite nerve-wracking. | Opinion starter — Part 1 & 3
+I'd have to say... | A natural way to begin an answer, buying thinking time. | I'd have to say that my hometown has changed a lot in recent years. | Fluency filler — sounds natural
+It's on the tip of my tongue | Used when you almost remember something but can't quite recall it. | What's the name of that restaurant? It's on the tip of my tongue. | Idiom — almost remember
+By and large | On the whole; generally speaking. | By and large, I think the education system works well. | Phrase — generally, mostly
+Having said that... | Used to introduce a contrasting point after stating something. | The city is beautiful. Having said that, it can be very expensive. | Contrast phrase — Part 3
+I'm quite keen on... | A natural way to express enthusiasm for something. | I'm quite keen on photography — I take my camera everywhere. | Expressing preference — Part 1
+A blessing in disguise | Something that seems bad at first but turns out to be good. | Losing that job was a blessing in disguise — I found a much better one. | Idiom — good from bad
+I'm inclined to think... | A hedged way to express your opinion, showing sophistication. | I'm inclined to think that technology has done more good than harm. | Hedging — sounds academic
+Once in a blue moon | Very rarely. | I only eat fast food once in a blue moon. | Idiom — very rarely
+It boils down to... | The most important or basic aspect of something. | Success in language learning really boils down to consistent practice. | Phrase — the key point is...
+I couldn't agree more | Complete agreement with someone's opinion. | I couldn't agree more — public transport should be free for students. | Strong agreement — Part 3
+At the end of the day | Used to give the most important fact or reason after considering everything. | At the end of the day, it's your decision to make. | Phrase — ultimately, in conclusion
+Speaking of which... | Used to link a new comment to the topic just mentioned. | Speaking of which, I need to book my flight home. | Linking phrase — smooth topic change
+As far as I'm concerned | Used to give your personal opinion. | As far as I'm concerned, public transport should be free. | Opinion phrase — personal view
+I'd say that... | Used to give an opinion in a polite, less direct way. | I'd say that online shopping is more convenient than visiting stores. | Opinion phrase — softer opinion
+To tell you the truth | Used to say something honestly and openly. | To tell you the truth, I have never enjoyed cooking. | Filler phrase — honest comment
+Let me think... | Used to give yourself a moment before answering. | Let me think... I suppose my favourite place is the beach. | Filler phrase — buys time
+Funnily enough | Used to introduce a surprising or amusing fact. | Funnily enough, I met my best friend on the first day of school. | Phrase — introduces a coincidence
+It's a piece of cake | Something that is very easy to do. | The speaking test was a piece of cake once I had practised. | Idiom — very easy
+Under the weather | Feeling slightly ill. | I was feeling under the weather, so I stayed at home. | Idiom — slightly unwell
+On the other hand | Used to introduce a contrasting point. | Cities are exciting; on the other hand, they can be noisy. | Phrase — adds contrast
+Break the ice | To make people feel more relaxed when they first meet. | A simple joke helped to break the ice at the meeting. | Idiom — ease an awkward start
+
+## seed_deck-technology-innovation.sql | a1000000-0000-4000-8000-000000000003 | ielts-technology-innovation | IELTS Technology & Innovation | ielts | Key vocabulary for discussing digital transformation, artificial intelligence, and the impact of technology on society.
+Artificial intelligence | The simulation of human intelligence by machines. | Artificial intelligence is transforming healthcare diagnostics. | Noun phrase — AI
+Automation | The use of machines or technology to perform tasks without human intervention. | Automation in factories has reduced the need for manual labour. | Noun — machines doing human jobs
+Obsolete | No longer produced or used; out of date. | Landline phones are becoming obsolete in many countries. | Adjective — outdated
+Breakthrough | A sudden, dramatic, and important discovery or development. | The vaccine was a major breakthrough in the fight against the disease. | Noun — major advance
+Digital divide | The gap between those who have access to technology and those who do not. | The digital divide is widening between rural and urban communities. | Noun phrase — tech inequality
+Cybersecurity | The protection of computer systems and networks from digital attacks. | Cybersecurity has become a top priority for governments worldwide. | Noun — digital security
+Innovation | A new method, idea, or product. | Open-source software has driven innovation in the tech industry. | Noun — new invention or idea
+Tech-savvy | Well informed about or proficient in the use of modern technology. | Today's teenagers are generally more tech-savvy than their parents. | Adjective — good with technology
+Disruptive technology | An innovation that significantly alters the way an industry operates. | Ride-sharing apps are a disruptive technology in the transport sector. | Noun phrase — game-changing tech
+User interface | The point of interaction between a user and a computer system. | A well-designed user interface makes software intuitive to use. | Noun phrase — UI
+Algorithm | A set of rules or calculations used by a computer to solve problems. | Social media algorithms determine what content appears in your feed. | Noun — computer logic/rules
+Surveillance | Close observation, especially of a suspected person or group. | Facial recognition technology has raised concerns about mass surveillance. | Noun — monitoring/watching
+Cutting-edge | Using the newest and most advanced ideas or methods. | The hospital uses cutting-edge technology for surgery. | Adjective — most advanced
+Gadget | A small device with a particular practical purpose. | He loves buying the latest gadgets. | Noun — small device
+Data privacy | The protection of personal information stored online. | Data privacy laws protect customers from misuse of their details. | Noun phrase — protecting personal data
+Social media | Websites and apps that let people share content and communicate. | Social media has changed how people get their news. | Noun phrase — online networks
+Virtual reality | A computer-created environment that seems real to the user. | Virtual reality is used to train airline pilots. | Noun phrase — simulated environment
+Cloud storage | Saving files on internet servers instead of on your own device. | Cloud storage lets me open my documents on any device. | Noun phrase — online file storage
+Machine learning | A type of AI in which computers improve by learning from data. | Machine learning helps banks detect fraudulent payments. | Noun phrase — computers learning from data
+Online platform | A website or app that provides services or content. | The school launched an online platform for homework. | Noun phrase — web-based service
+Screen time | The amount of time spent using a phone, tablet or computer. | Parents are advised to limit their children's screen time. | Noun phrase — time on devices
+Hacker | A person who gains unauthorised access to computer systems. | A hacker stole thousands of customer records from the website. | Noun — illegal computer intruder
+
+## seed_deck-travel-tourism.sql | a1000000-0000-4000-8000-000000000006 | ielts-travel-tourism | IELTS Travel & Tourism | ielts | Vocabulary for discussing travel experiences, tourism impacts, and cultural exploration — essential for Speaking Part 2 and Writing Task 2.
+Ecotourism | Tourism directed towards exotic, often threatened, natural environments, intended to support conservation efforts. | Ecotourism in Costa Rica has helped protect its rainforests. | Noun — responsible travel
+Itinerary | A planned route or journey; a list of places to visit. | Our itinerary included three cities in two weeks. | Noun — travel plan
+Heritage site | A place officially recognised for its cultural or natural significance. | Ha Long Bay is a UNESCO World Heritage Site. | Noun phrase — protected landmark
+Overcrowding | The condition of having more people than a place can comfortably hold. | Overcrowding in Venice has led to restrictions on tourist numbers. | Noun — too many visitors
+Off the beaten track | In or to a place where few people go; away from popular routes. | We found a wonderful restaurant off the beaten track. | Idiom — not a tourist hotspot
+Sustainable tourism | Tourism that takes full account of its current and future economic, social, and environmental impacts. | Sustainable tourism aims to minimise negative effects on local communities. | Noun phrase — responsible tourism
+Cultural immersion | Deep involvement in the culture and daily life of a foreign place. | Homestays provide a richer cultural immersion than hotels. | Noun phrase — experiencing local culture
+Backpacking | Travelling with a backpack, typically on a low budget. | Backpacking through Southeast Asia is popular among young travellers. | Noun — budget travel with a rucksack
+Hospitality | The friendly and generous reception and entertainment of guests. | Vietnamese hospitality is renowned among international tourists. | Noun — welcoming behaviour
+Souvenir | A thing that is kept as a reminder of a person, place, or event. | I bought a handmade scarf as a souvenir from my trip to Scotland. | Noun — travel memento
+Local cuisine | The style of cooking and food that is traditional in a particular region. | Sampling the local cuisine is one of the best parts of travelling. | Noun phrase — regional food
+Jet lag | Extreme tiredness felt after a long flight across different time zones. | It took me three days to recover from jet lag after flying to New York. | Noun — tiredness from time zones
+Sightseeing | The activity of visiting interesting places as a tourist. | We spent the morning sightseeing in the old town. | Noun — visiting attractions
+Package holiday | A holiday in which travel and accommodation are sold together. | A package holiday can be cheaper than booking each part separately. | Noun phrase — all-in-one trip
+Accommodation | A place to stay, such as a hotel or hostel. | Accommodation near the beach is expensive in summer. | Noun — place to stay
+Tourist attraction | A place that many tourists visit because it is interesting. | The ancient temple is the city's main tourist attraction. | Noun phrase — popular site
+Peak season | The busiest period of the year for tourism. | Prices double during the peak season. | Noun phrase — busiest time
+Landmark | A famous building or place that is easy to recognise. | The tower is the most famous landmark in the city. | Noun — recognisable site
+Guided tour | A visit led by a person who explains what you see. | We joined a guided tour of the royal palace. | Noun phrase — led visit
+Culture shock | Confusion felt when experiencing an unfamiliar way of life. | I experienced culture shock when I first lived abroad. | Noun phrase — foreign-life confusion
+Boarding pass | A document that allows you to get on a plane. | Please show your boarding pass at the gate. | Noun phrase — flight entry ticket
+Tourist trap | A place that attracts tourists and charges them high prices. | The restaurant near the square was a tourist trap. | Noun phrase — overpriced attraction
+
+## seed_deck-toeic-office-workplace.sql | a1000000-0000-4000-8400-000000000001 | toeic-office-workplace | TOEIC Office & Workplace Essentials | TOEIC | Everyday office vocabulary for TOEIC Listening and Reading Parts 1-7 — meetings, schedules, equipment, memos, and workplace announcements.
+Agenda | A list of topics to be discussed at a meeting. | The manager emailed the agenda before the meeting. | Noun — meeting plan
+Minutes | An official written record of what was said at a meeting. | Ms. Tran will take the minutes during the board meeting. | Noun — meeting record
+Attendee | A person who is present at an event or meeting. | All attendees must sign in at the front desk. | Noun — participant
+Postpone | To move an event to a later time. | The presentation has been postponed until next Tuesday. | Verb — delay to later
+Reschedule | To change the time of a planned event. | Could we reschedule our appointment for Friday morning? | Verb — set a new time
+Memo | A short written message sent within an organisation. | A memo about the new parking rules was sent to staff. | Noun — internal note
+Supervisor | A person who oversees the work of other employees. | Please ask your supervisor to approve the request. | Noun — team overseer
+Personnel | The people employed by an organisation. | Only authorised personnel may enter the server room. | Noun — staff
+Submit | To hand in a document for approval or consideration. | Employees must submit their expense reports by Monday. | Verb — hand in
+Deadline extension | Extra time allowed to finish a task. | The client agreed to a deadline extension of two days. | Noun phrase — more time to finish
+On behalf of | Representing another person or group. | I am writing on behalf of the marketing department. | Phrase — as a representative of
+In charge of | Having control or responsibility for something. | Mr. Lee is in charge of the new branch. | Phrase — responsible for
+Out of order | Not working properly. | The photocopier on the second floor is out of order. | Phrase — broken
+Enclosed | Included in the same envelope or email. | Please find the enclosed brochure for your reference. | Adjective — included with a letter
+Inquire | To ask for information about something. | I am writing to inquire about your office cleaning services. | Verb — ask formally
+Vacancy | A job or position that is available. | There is a vacancy for an accountant in our London office. | Noun — open job position
+Orientation | Training that introduces new employees to a company. | New staff attend orientation on their first day. | Noun — new-staff training
+Overtime | Time worked beyond normal working hours. | Staff were paid extra for working overtime. | Noun — extra working hours
+Reimbursement | Payment returned to someone for money they spent. | Submit your receipts to receive a reimbursement. | Noun — money paid back
+Facility | A building or space provided for a particular purpose. | The company's training facility opens next month. | Noun — purpose-built space
+Inventory | A complete list of goods held in stock. | The clerk checks the inventory every Friday. | Noun — stock list
+Notify | To formally inform someone of something. | Please notify the receptionist if you will be late. | Verb — inform officially
+
+## seed_deck-toeic-business-finance.sql | a1000000-0000-4000-8400-000000000002 | toeic-business-finance-contracts | TOEIC Business, Finance & Contracts | TOEIC | Core TOEIC vocabulary for finance, sales, contracts, marketing, and customer service — frequent in Reading Parts 5-7 and Listening Parts 3-4.
+Invoice | A document listing goods or services provided and the amount owed. | The supplier sent an invoice for the office furniture. | Noun — bill for goods
+Budget | A plan showing how much money can be spent. | The department must stay within its annual budget. | Noun — spending plan
+Revenue | Income received by a business. | Online sales increased the company's revenue last quarter. | Noun — business income
+Shipment | A load of goods sent to a customer. | The shipment should arrive within three working days. | Noun — delivered goods
+Warranty | A written promise to repair or replace a faulty product. | The laptop comes with a two-year warranty. | Noun — repair guarantee
+Refund | A sum of money paid back to a customer. | You can request a full refund within thirty days. | Noun — money returned
+Client | A person or company that pays for professional services. | The client approved the design without changes. | Noun — service customer
+Contract | A legal agreement between two or more parties. | Both sides signed the contract on Monday. | Noun — legal agreement
+Renew | To extend the period during which something is valid. | Please renew your membership before it expires. | Verb — extend validity
+Terms and conditions | The rules that apply to an agreement or purchase. | Read the terms and conditions before you sign up. | Noun phrase — agreement rules
+Quarterly | Happening every three months. | The firm publishes a quarterly financial report. | Adjective — every three months
+Merger | The joining of two companies into one. | The merger created the largest retailer in the region. | Noun — companies combining
+Subsidiary | A company controlled by a larger parent company. | The bank opened a subsidiary in Singapore. | Noun — controlled company
+Promotional | Used to advertise or encourage sales. | The store is offering promotional discounts this week. | Adjective — sales-boosting
+Brochure | A small booklet containing information about a product or service. | The travel agent gave us a colourful brochure. | Noun — advertising booklet
+Competitor | A person or company that competes with another. | Our main competitor has lowered its prices. | Noun — rival business
+Market share | The percentage of total sales in a market held by one company. | The new model increased our market share by five percent. | Noun phrase — portion of sales
+Outstanding balance | An amount of money that has not yet been paid. | Please pay the outstanding balance by the end of the month. | Noun phrase — unpaid amount
+Complimentary | Given free of charge. | Guests receive a complimentary breakfast. | Adjective — free
+Expire | To stop being valid after a certain date. | The discount coupon expires at the end of June. | Verb — become invalid
+Place an order | To ask a company to supply goods. | I would like to place an order for fifty folders. | Phrase — request goods
+Estimate | A rough calculation of the likely cost of something. | The contractor gave us an estimate for the repairs. | Noun — approximate cost
+
+## seed_deck-vstep-argumentative-writing.sql | a1000000-0000-4000-8400-000000000003 | vstep-argumentative-writing | VSTEP Argumentative Writing Toolkit | VSTEP | Connectors, opinion phrases, and academic collocations for VSTEP Writing Task 2 (B1-C1) — structure essays clearly and express balanced arguments.
+In my opinion | Used to introduce your personal view. | In my opinion, schools should teach financial skills. | Opinion phrase — state your position
+It is widely believed that | Used to introduce a common idea before discussing it. | It is widely believed that exams are the fairest way to test students. | Phrase — introduce a common view
+On the one hand | Used to present the first side of an argument. | On the one hand, cars are convenient for families. | Phrase — first point of contrast
+On the other hand | Used to present a contrasting side of an argument. | On the other hand, they cause serious air pollution. | Phrase — second point of contrast
+For instance | Used to introduce a specific example. | Many cities face traffic problems, for instance Hanoi and Bangkok. | Linking phrase — give an example
+As a result | Used to show the consequence of something. | Prices rose sharply; as a result, fewer people could afford rent. | Linking phrase — show a result
+In addition | Used to add another point. | In addition, online courses are usually cheaper. | Linking phrase — add a point
+However | Used to introduce a contrast with what was said before. | The plan is popular; however, it is very expensive. | Linking word — show contrast
+In conclusion | Used to begin the final summary of an essay. | In conclusion, the benefits of the policy outweigh the costs. | Linking phrase — start the ending
+To sum up | Used to briefly restate the main points. | To sum up, both sides of the argument have strong points. | Linking phrase — brief summary
+Play a vital role | To be extremely important in something. | Teachers play a vital role in shaping children's attitudes. | Collocation — be very important
+Have a negative impact on | To cause harmful effects on something. | Noise from traffic has a negative impact on residents' health. | Collocation — harm something
+Be in favour of | To support or agree with something. | Most students are in favour of longer holidays. | Phrase — support an idea
+Be opposed to | To disagree strongly with something. | Many residents are opposed to the new airport. | Phrase — disagree with an idea
+Outweigh | To be greater or more important than something else. | The advantages of remote work outweigh the disadvantages. | Verb — be more significant than
+Address the problem | To take action to deal with an issue. | The government must address the problem of unemployment. | Collocation — deal with an issue
+A growing number of | An increasing amount of people or things. | A growing number of young people prefer renting to buying. | Phrase — increasingly many
+Draw a conclusion | To decide something is true after considering evidence. | We cannot draw a conclusion from such limited data. | Collocation — reach a judgement
+Common practice | Something that is usual or widely done. | Working overtime is common practice in this industry. | Noun phrase — usual habit
+Benefit from | To gain an advantage from something. | Rural communities benefit from improved roads. | Phrasal verb — gain advantage
+Rely on | To depend on someone or something. | Many families rely on public transport. | Phrasal verb — depend on
+Take into account | To consider something when making a decision. | Planners must take into account the needs of older people. | Phrase — consider carefully
+
+## seed_deck-vstep-society-speaking.sql | a1000000-0000-4000-8400-000000000004 | vstep-society-speaking | VSTEP Speaking: Society & Daily Life | VSTEP | Useful words and phrases for VSTEP Speaking Parts 1-3 — daily routines, family, community, urban life, and expressing opinions about social issues.
+Daily routine | The usual things you do every day. | My daily routine starts with a run before breakfast. | Noun phrase — everyday schedule
+Extended family | A family group that includes grandparents, aunts, uncles and cousins. | Many Vietnamese people live near their extended family. | Noun phrase — wider family
+Nuclear family | A family made up of parents and their children only. | The nuclear family is common in big cities. | Noun phrase — parents and children
+Community | A group of people who live in the same area. | Our community organises a clean-up day every month. | Noun — local group
+Neighbourhood | A particular area of a town and the people living there. | I grew up in a quiet neighbourhood near the river. | Noun — local area
+Public transport | Buses, trains and other services that anyone can use. | Public transport is cheap and reliable in my city. | Noun phrase — shared travel services
+Rush hour | The busiest time of day for traffic. | I avoid travelling during rush hour. | Noun phrase — heavy traffic time
+Cost of living | The amount of money needed to pay for basic needs. | The cost of living is rising in large cities. | Noun phrase — price of basic needs
+Generation gap | A difference in attitudes between younger and older people. | There is often a generation gap over music and fashion. | Noun phrase — young versus old views
+Volunteer | A person who works without payment to help others. | She volunteers at an animal shelter every weekend. | Noun and verb — unpaid helper
+Hobby | An activity that you do for pleasure in your free time. | My hobby is taking photographs of old buildings. | Noun — free-time activity
+Get along with | To have a friendly relationship with someone. | I get along well with my classmates. | Phrasal verb — be friendly with
+Look forward to | To feel happy about something that will happen. | I'm looking forward to the weekend. | Phrasal verb — anticipate happily
+Take part in | To join in an activity. | Students take part in many clubs at our school. | Phrasal verb — participate
+Social networking | Using websites or apps to keep in touch with other people. | Social networking helps me keep in touch with relatives abroad. | Noun phrase — online connection
+Lifestyle | The way in which a person lives. | A busy lifestyle leaves little time for cooking. | Noun — way of living
+Urban area | A town or city rather than the countryside. | Most young people want to work in urban areas. | Noun phrase — city region
+Rural | Relating to the countryside. | Rural life is quieter and slower than city life. | Adjective — countryside
+Convenient | Easy to use or suitable for your needs. | Online banking is very convenient for busy people. | Adjective — easy and suitable
+Crowded | Full of people. | The market gets very crowded on Sundays. | Adjective — packed with people
+Tradition | A custom passed from one generation to the next. | Eating together at Tet is an important tradition. | Noun — inherited custom
+In my experience | Used to give an opinion based on things that happened to you. | In my experience, learning a language takes patience. | Phrase — opinion from personal life

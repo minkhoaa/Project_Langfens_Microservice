@@ -24,10 +24,17 @@ public class WritingSubmission
     public string? Level { get; set; } = ExamLevel.B1;
     public int? TimeSpentSeconds { get; set; }
 
+    public Guid? ParentSubmissionId { get; set; }
+    public int RevisionNumber { get; set; } = 1;
+    public string? RevisionDiffJson { get; set; }
+
     public DateTime SubmittedAt { get; set; } = DateTime.UtcNow;
 
     [JsonIgnore]
     public WritingExam WritingExam { get; set; } = null!;
+
+    [JsonIgnore]
+    public WritingSubmission? ParentSubmission { get; set; }
 
     [JsonIgnore]
     public ICollection<WritingEvaluation> WritingEvaluations { get; set; } = new List<WritingEvaluation>();

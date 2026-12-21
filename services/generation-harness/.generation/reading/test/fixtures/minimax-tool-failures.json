@@ -1,0 +1,842 @@
+{
+  "provenance": "Verbatim failing calls from all supplied canonical JSONL; mirror calls deduplicated by id. Corrected inputs are explicit test-only edits, not automatic runtime coercion or semantic fixes.",
+  "cases": [
+    {
+      "source": "benchmarks/runs/high-run-1/runtime/reading/sessions/2026-10-31T15-32-37-897Z_01a19297-6588-77b9-a70b-d90df31a99ad/b9841dbe-a011-452a-99b8-f986ca10a653/run-0/session.jsonl",
+      "line": 28,
+      "id": "call_KTWswj7cWUsKVyu7MJHqY5mR",
+      "name": "create_single_choice",
+      "arguments": {
+        "explanationMd": "The passage reports that Salim and colleagues argued in 2008 that clearing mangroves for shrimp ponds partly offsets carbon losses, and immediately adds that this claim is disputed by ecologists who note that pond aquaculture emits methane and nitrous oxide. The passage therefore presents a contested claim rather than the writer's own endorsement of it.",
+        "groupId": "group-c",
+        "id": "q06",
+        "idx": 6,
+        "options": [
+          {
+            "contentMd": "False",
+            "isCorrect": false
+          },
+          {
+            "contentMd": "True",
+            "isCorrect": false
+          },
+          {
+            "contentMd": "Not Given",
+            "isCorrect": true
+          }
+        ],
+        "promptMd": "Bruguiera bark from West Africa was an important source of the tannin used in tanning leather.",
+        "sectionId": "section-1",
+        "type": "TRUE_FALSE_NOT_GIVEN"
+      },
+      "diagnostics": [
+        {
+          "code": "FIELD_REQUIRED",
+          "path": "/difficulty"
+        }
+      ],
+      "corrections": [
+        "Fixture-only explicit difficulty=3; no production default."
+      ],
+      "corrected": {
+        "explanationMd": "The passage reports that Salim and colleagues argued in 2008 that clearing mangroves for shrimp ponds partly offsets carbon losses, and immediately adds that this claim is disputed by ecologists who note that pond aquaculture emits methane and nitrous oxide. The passage therefore presents a contested claim rather than the writer's own endorsement of it.",
+        "groupId": "group-c",
+        "id": "q06",
+        "idx": 6,
+        "options": [
+          {
+            "contentMd": "False",
+            "isCorrect": false
+          },
+          {
+            "contentMd": "True",
+            "isCorrect": false
+          },
+          {
+            "contentMd": "Not Given",
+            "isCorrect": true
+          }
+        ],
+        "promptMd": "Bruguiera bark from West Africa was an important source of the tannin used in tanning leather.",
+        "sectionId": "section-1",
+        "type": "TRUE_FALSE_NOT_GIVEN",
+        "difficulty": 3
+      }
+    },
+    {
+      "source": "benchmarks/runs/high-run-1/runtime/reading/sessions/2026-10-31T15-32-37-897Z_01a19297-6588-77b9-a70b-d90df31a99ad/b9841dbe-a011-452a-99b8-f986ca10a653/run-0/session.jsonl",
+      "line": 28,
+      "id": "call_VEFU8Jpv9AHlfvbo2evzCwLN",
+      "name": "create_single_choice",
+      "arguments": {
+        "explanationMd": "The passage attributes the argument that clearing mangroves for shrimp ponds partly offsets carbon losses to Salim and colleagues in 2008 and records that ecologists dispute it. The writer therefore does not agree with the claim, so the statement does not match the views given in the passage.",
+        "groupId": "group-c",
+        "id": "q07",
+        "idx": 7,
+        "options": [
+          {
+            "contentMd": "Yes",
+            "isCorrect": false
+          },
+          {
+            "contentMd": "No",
+            "isCorrect": true
+          },
+          {
+            "contentMd": "Not Given",
+            "isCorrect": false
+          }
+        ],
+        "promptMd": "The writer endorses the claim of Salim and colleagues that clearing mangroves for shrimp ponds partly offsets carbon losses.",
+        "sectionId": "section-1",
+        "type": "YES_NO_NOT_GIVEN"
+      },
+      "diagnostics": [
+        {
+          "code": "FIELD_REQUIRED",
+          "path": "/difficulty"
+        }
+      ],
+      "corrections": [
+        "Fixture-only explicit difficulty=3; no production default."
+      ],
+      "corrected": {
+        "explanationMd": "The passage attributes the argument that clearing mangroves for shrimp ponds partly offsets carbon losses to Salim and colleagues in 2008 and records that ecologists dispute it. The writer therefore does not agree with the claim, so the statement does not match the views given in the passage.",
+        "groupId": "group-c",
+        "id": "q07",
+        "idx": 7,
+        "options": [
+          {
+            "contentMd": "Yes",
+            "isCorrect": false
+          },
+          {
+            "contentMd": "No",
+            "isCorrect": true
+          },
+          {
+            "contentMd": "Not Given",
+            "isCorrect": false
+          }
+        ],
+        "promptMd": "The writer endorses the claim of Salim and colleagues that clearing mangroves for shrimp ponds partly offsets carbon losses.",
+        "sectionId": "section-1",
+        "type": "YES_NO_NOT_GIVEN",
+        "difficulty": 3
+      }
+    },
+    {
+      "source": "benchmarks/runs/high-run-1/runtime/reading/sessions/2026-10-31T15-32-37-897Z_01a19297-6588-77b9-a70b-d90df31a99ad/b9841dbe-a011-452a-99b8-f986ca10a653/run-0/session.jsonl",
+      "line": 28,
+      "id": "call_Ay2IWXYo7NZmqj0L2yU9IAEH",
+      "name": "create_single_choice",
+      "arguments": {
+        "explanationMd": "The fourth paragraph notes that the fine sediments of mature Rhizophora stands raise the forest floor by several millimetres a year, so the writer does point out that mangroves build up the ground on which they grow.",
+        "groupId": "group-c",
+        "id": "q08",
+        "idx": 8,
+        "options": [
+          {
+            "contentMd": "Not Given",
+            "isCorrect": false
+          },
+          {
+            "contentMd": "No",
+            "isCorrect": false
+          },
+          {
+            "contentMd": "Yes",
+            "isCorrect": true
+          }
+        ],
+        "promptMd": "The writer points out that mangrove forests can raise the level of the ground on which they grow.",
+        "sectionId": "section-1",
+        "type": "YES_NO_NOT_GIVEN"
+      },
+      "diagnostics": [
+        {
+          "code": "FIELD_REQUIRED",
+          "path": "/difficulty"
+        }
+      ],
+      "corrections": [
+        "Fixture-only explicit difficulty=3; no production default."
+      ],
+      "corrected": {
+        "explanationMd": "The fourth paragraph notes that the fine sediments of mature Rhizophora stands raise the forest floor by several millimetres a year, so the writer does point out that mangroves build up the ground on which they grow.",
+        "groupId": "group-c",
+        "id": "q08",
+        "idx": 8,
+        "options": [
+          {
+            "contentMd": "Not Given",
+            "isCorrect": false
+          },
+          {
+            "contentMd": "No",
+            "isCorrect": false
+          },
+          {
+            "contentMd": "Yes",
+            "isCorrect": true
+          }
+        ],
+        "promptMd": "The writer points out that mangrove forests can raise the level of the ground on which they grow.",
+        "sectionId": "section-1",
+        "type": "YES_NO_NOT_GIVEN",
+        "difficulty": 3
+      }
+    },
+    {
+      "source": "benchmarks/runs/high-run-1/runtime/reading/sessions/2026-10-31T15-32-37-897Z_01a19297-6588-77b9-a70b-d90df31a99ad/b9841dbe-a011-452a-99b8-f986ca10a653/run-0/session.jsonl",
+      "line": 28,
+      "id": "call_heAWveZKupuUz5ZXKlTxLOvu",
+      "name": "create_single_choice",
+      "arguments": {
+        "explanationMd": "The fourth paragraph states that landward, in a band of intermediate salinity around 15 to 25 parts per thousand, Avicennia and Sonneratia dominate, while Rhizophora and Bruguiera grow at the seaward fringe and Lumnitzera racemosa and Excoecaria agallocha form the fringe beyond the daily tide.",
+        "groupId": "group-c",
+        "id": "q09",
+        "idx": 9,
+        "options": [
+          {
+            "contentMd": "A. Lumnitzera racemosa and Excoecaria agallocha",
+            "isCorrect": false
+          },
+          {
+            "contentMd": "B. Rhizophora and Bruguiera",
+            "isCorrect": false
+          },
+          {
+            "contentMd": "C. Avicennia and Sonneratia",
+            "isCorrect": true
+          },
+          {
+            "contentMd": "D. Avicennia and Bruguiera",
+            "isCorrect": false
+          }
+        ],
+        "promptMd": "According to the passage, which pair of trees dominates the landward band of intermediate salinity?",
+        "sectionId": "section-1",
+        "type": "MULTIPLE_CHOICE_SINGLE"
+      },
+      "diagnostics": [
+        {
+          "code": "FIELD_REQUIRED",
+          "path": "/difficulty"
+        }
+      ],
+      "corrections": [
+        "Fixture-only explicit difficulty=3; no production default."
+      ],
+      "corrected": {
+        "explanationMd": "The fourth paragraph states that landward, in a band of intermediate salinity around 15 to 25 parts per thousand, Avicennia and Sonneratia dominate, while Rhizophora and Bruguiera grow at the seaward fringe and Lumnitzera racemosa and Excoecaria agallocha form the fringe beyond the daily tide.",
+        "groupId": "group-c",
+        "id": "q09",
+        "idx": 9,
+        "options": [
+          {
+            "contentMd": "A. Lumnitzera racemosa and Excoecaria agallocha",
+            "isCorrect": false
+          },
+          {
+            "contentMd": "B. Rhizophora and Bruguiera",
+            "isCorrect": false
+          },
+          {
+            "contentMd": "C. Avicennia and Sonneratia",
+            "isCorrect": true
+          },
+          {
+            "contentMd": "D. Avicennia and Bruguiera",
+            "isCorrect": false
+          }
+        ],
+        "promptMd": "According to the passage, which pair of trees dominates the landward band of intermediate salinity?",
+        "sectionId": "section-1",
+        "type": "MULTIPLE_CHOICE_SINGLE",
+        "difficulty": 3
+      }
+    },
+    {
+      "source": "benchmarks/runs/high-run-1/runtime/reading/sessions/2026-10-31T15-32-37-897Z_01a19297-6588-77b9-a70b-d90df31a99ad/b9841dbe-a011-452a-99b8-f986ca10a653/run-0/session.jsonl",
+      "line": 28,
+      "id": "call_1z46Z2HMlP2a01SFbSKMFh5t",
+      "name": "create_single_choice",
+      "arguments": {
+        "explanationMd": "The final paragraph states that hydrological restoration, which involves breaching embankments to restore tidal exchange to degraded mudflats, is often the most effective measure, whereas direct planting is the most expensive and assisted natural regeneration costs a fraction as much.",
+        "groupId": "group-c",
+        "id": "q10",
+        "idx": 10,
+        "options": [
+          {
+            "contentMd": "A. assisted natural regeneration",
+            "isCorrect": false
+          },
+          {
+            "contentMd": "B. hydrological restoration by breaching embankments",
+            "isCorrect": true
+          },
+          {
+            "contentMd": "C. direct planting of nursery-raised seedlings",
+            "isCorrect": false
+          },
+          {
+            "contentMd": "D. post-tsunami replanting in belts",
+            "isCorrect": false
+          }
+        ],
+        "promptMd": "Which restoration approach does the passage describe as often the most effective measure?",
+        "sectionId": "section-1",
+        "type": "MULTIPLE_CHOICE_SINGLE"
+      },
+      "diagnostics": [
+        {
+          "code": "FIELD_REQUIRED",
+          "path": "/difficulty"
+        }
+      ],
+      "corrections": [
+        "Fixture-only explicit difficulty=3; no production default."
+      ],
+      "corrected": {
+        "explanationMd": "The final paragraph states that hydrological restoration, which involves breaching embankments to restore tidal exchange to degraded mudflats, is often the most effective measure, whereas direct planting is the most expensive and assisted natural regeneration costs a fraction as much.",
+        "groupId": "group-c",
+        "id": "q10",
+        "idx": 10,
+        "options": [
+          {
+            "contentMd": "A. assisted natural regeneration",
+            "isCorrect": false
+          },
+          {
+            "contentMd": "B. hydrological restoration by breaching embankments",
+            "isCorrect": true
+          },
+          {
+            "contentMd": "C. direct planting of nursery-raised seedlings",
+            "isCorrect": false
+          },
+          {
+            "contentMd": "D. post-tsunami replanting in belts",
+            "isCorrect": false
+          }
+        ],
+        "promptMd": "Which restoration approach does the passage describe as often the most effective measure?",
+        "sectionId": "section-1",
+        "type": "MULTIPLE_CHOICE_SINGLE",
+        "difficulty": 3
+      }
+    },
+    {
+      "source": "benchmarks/runs/high-run-1/runtime/reading/sessions/2026-10-31T15-32-37-897Z_01a19297-6588-77b9-a70b-d90df31a99ad/b9841dbe-a011-452a-99b8-f986ca10a653/run-0/session.jsonl",
+      "line": 28,
+      "id": "call_V20FEHNtiiOtkjCeufV9WdR1",
+      "name": "create_short_answer",
+      "arguments": {
+        "explanationMd": "The second paragraph states that Rhizophora bark was boiled for tannin used in tanning leather and processing tin ore, so the substance obtained by boiling the bark is tannin.",
+        "groupId": "group-c",
+        "id": "q11",
+        "idx": 11,
+        "promptMd": "Write NO MORE THAN TWO WORDS for the answer.\n\nWhat substance was obtained by boiling the bark of Rhizophora?",
+        "sectionId": "section-1",
+        "shortAnswerAcceptTexts": [
+          "tannin"
+        ]
+      },
+      "diagnostics": [
+        {
+          "code": "FIELD_REQUIRED",
+          "path": "/difficulty"
+        }
+      ],
+      "corrections": [
+        "Fixture-only explicit difficulty=3; no production default."
+      ],
+      "corrected": {
+        "explanationMd": "The second paragraph states that Rhizophora bark was boiled for tannin used in tanning leather and processing tin ore, so the substance obtained by boiling the bark is tannin.",
+        "groupId": "group-c",
+        "id": "q11",
+        "idx": 11,
+        "promptMd": "Write NO MORE THAN TWO WORDS for the answer.\n\nWhat substance was obtained by boiling the bark of Rhizophora?",
+        "sectionId": "section-1",
+        "shortAnswerAcceptTexts": [
+          "tannin"
+        ],
+        "difficulty": 3
+      }
+    },
+    {
+      "source": "benchmarks/runs/high-run-2/runtime/reading/sessions/2026-10-31T15-41-06-507Z_01a1929f-284a-7504-8e7d-88b5789ea6e7/3305c4e5-78eb-49e5-9a7d-58b3002c5a19/run-0/session.jsonl",
+      "line": 30,
+      "id": "call_01a192a39e387479a744dc24",
+      "name": "create_completion",
+      "arguments": {
+        "id": "q10",
+        "sectionId": "section-1",
+        "groupId": "group-4",
+        "idx": 10,
+        "type": "SUMMARY_COMPLETION",
+        "difficulty": 2,
+        "promptMd": "Summary: Mangrove forests fringe the coastlines of tropical and subtropical countries, occupying tidal, saline and periodically flooded land of roughly 15 million hectares in some [1] countries and territories. Write NO MORE THAN TWO WORDS for the answer.",
+        "explanationMd": "The first paragraph states that mangroves 'occupy roughly 15 million hectares of tidal, saline and periodically flooded land in some 118 countries and territories'. The blank therefore takes the number 118.",
+        "blankAcceptTexts": {
+          "1": [
+            118,
+            "118 countries"
+          ]
+        }
+      },
+      "diagnostics": [
+        {
+          "code": "BUILDER_ARGUMENT_INVALID",
+          "path": "/blankAcceptTexts/1/0"
+        },
+        {
+          "code": "BUILDER_ARGUMENT_INVALID",
+          "path": "/blankAcceptTexts"
+        }
+      ],
+      "corrections": [
+        "Fixture-only numeric alternatives explicitly authored as strings."
+      ],
+      "corrected": {
+        "id": "q10",
+        "sectionId": "section-1",
+        "groupId": "group-4",
+        "idx": 10,
+        "type": "SUMMARY_COMPLETION",
+        "difficulty": 2,
+        "promptMd": "Summary: Mangrove forests fringe the coastlines of tropical and subtropical countries, occupying tidal, saline and periodically flooded land of roughly 15 million hectares in some [1] countries and territories. Write NO MORE THAN TWO WORDS for the answer.",
+        "explanationMd": "The first paragraph states that mangroves 'occupy roughly 15 million hectares of tidal, saline and periodically flooded land in some 118 countries and territories'. The blank therefore takes the number 118.",
+        "blankAcceptTexts": {
+          "1": [
+            "118",
+            "118 countries"
+          ]
+        }
+      }
+    },
+    {
+      "source": "benchmarks/runs/high-run-2/runtime/reading/sessions/2026-10-31T15-41-06-507Z_01a1929f-284a-7504-8e7d-88b5789ea6e7/3305c4e5-78eb-49e5-9a7d-58b3002c5a19/run-0/session.jsonl",
+      "line": 35,
+      "id": "call_01a192a3c5f276b0b9e13b79",
+      "name": "create_completion",
+      "arguments": {
+        "blankAcceptTexts": {
+          "1": [
+            "118 countries",
+            118
+          ]
+        },
+        "difficulty": 2,
+        "explanationMd": "The first paragraph states that mangroves 'occupy roughly 15 million hectares of tidal, saline and periodically flooded land in some 118 countries and territories'. The blank therefore takes the number of countries, 118.",
+        "groupId": "group-4",
+        "id": "q10",
+        "idx": 10,
+        "promptMd": "Summary: Mangrove forests fringe the coastlines of tropical and subtropical countries, occupying tidal, saline and periodically flooded land of roughly 15 million hectares in some [1] countries and territories. Write NO MORE THAN TWO WORDS for the answer.",
+        "sectionId": "section-1",
+        "type": "SUMMARY_COMPLETION"
+      },
+      "diagnostics": [
+        {
+          "code": "BUILDER_ARGUMENT_INVALID",
+          "path": "/blankAcceptTexts/1/1"
+        },
+        {
+          "code": "BUILDER_ARGUMENT_INVALID",
+          "path": "/blankAcceptTexts"
+        }
+      ],
+      "corrections": [
+        "Fixture-only numeric alternatives explicitly authored as strings."
+      ],
+      "corrected": {
+        "blankAcceptTexts": {
+          "1": [
+            "118 countries",
+            "118"
+          ]
+        },
+        "difficulty": 2,
+        "explanationMd": "The first paragraph states that mangroves 'occupy roughly 15 million hectares of tidal, saline and periodically flooded land in some 118 countries and territories'. The blank therefore takes the number of countries, 118.",
+        "groupId": "group-4",
+        "id": "q10",
+        "idx": 10,
+        "promptMd": "Summary: Mangrove forests fringe the coastlines of tropical and subtropical countries, occupying tidal, saline and periodically flooded land of roughly 15 million hectares in some [1] countries and territories. Write NO MORE THAN TWO WORDS for the answer.",
+        "sectionId": "section-1",
+        "type": "SUMMARY_COMPLETION"
+      }
+    },
+    {
+      "source": "benchmarks/runs/medium-run-1/runtime/reading/sessions/2026-10-31T15-15-08-563Z_01a19287-6292-7296-a1eb-c1519b1c8c73/b271f5c1-d3c1-43c7-bcd8-79b66e89b42f/run-0/session.jsonl",
+      "line": 34,
+      "id": "call_01a1928ef3b3703a9202f1fc",
+      "name": "create_completion",
+      "arguments": {
+        "blankAcceptTexts": {
+          "1": [
+            2020
+          ]
+        },
+        "difficulty": 4,
+        "explanationMd": "The passage reports that Global Mangrove Watch estimates net global extent fell by about 5,000 square kilometres \"between 1996 and 2020, roughly 0.13 per cent each year\", so the missing end year is 2020.",
+        "groupId": "g3",
+        "id": "q-11",
+        "idx": 11,
+        "promptMd": "Complete the summary below. Write NO MORE THAN TWO WORDS AND/OR A NUMBER for each answer.\n\nGlobal Mangrove Watch estimates that net global extent fell by about 5,000 square kilometres between 1996 and [1].",
+        "sectionId": "section-1",
+        "type": "SUMMARY_COMPLETION"
+      },
+      "diagnostics": [
+        {
+          "code": "BUILDER_ARGUMENT_INVALID",
+          "path": "/blankAcceptTexts/1/0"
+        },
+        {
+          "code": "BUILDER_ARGUMENT_INVALID",
+          "path": "/blankAcceptTexts"
+        }
+      ],
+      "corrections": [
+        "Fixture-only numeric alternatives explicitly authored as strings."
+      ],
+      "corrected": {
+        "blankAcceptTexts": {
+          "1": [
+            "2020"
+          ]
+        },
+        "difficulty": 4,
+        "explanationMd": "The passage reports that Global Mangrove Watch estimates net global extent fell by about 5,000 square kilometres \"between 1996 and 2020, roughly 0.13 per cent each year\", so the missing end year is 2020.",
+        "groupId": "g3",
+        "id": "q-11",
+        "idx": 11,
+        "promptMd": "Complete the summary below. Write NO MORE THAN TWO WORDS AND/OR A NUMBER for each answer.\n\nGlobal Mangrove Watch estimates that net global extent fell by about 5,000 square kilometres between 1996 and [1].",
+        "sectionId": "section-1",
+        "type": "SUMMARY_COMPLETION"
+      }
+    },
+    {
+      "source": "benchmarks/runs/medium-run-2/runtime/reading/sessions/2026-10-31T15-23-39-569Z_01a1928f-2eb0-72a2-bb59-6049f4b4cc93/d7ce8e28-adbd-406b-89b3-c694c3bb30f9/run-0/session.jsonl",
+      "line": 31,
+      "id": "call_g0SWVJUBQn9VlnJ0AruOXA1M",
+      "name": "create_short_answer",
+      "arguments": {
+        "id": "q12-sa-saline-germination",
+        "sectionId": "section-1",
+        "groupId": "grp-4-short-answer",
+        "idx": 12,
+        "type": "SHORT_ANSWER",
+        "difficulty": 3,
+        "promptMd": "Which mangrove species does the passage say is able to germinate in saline substrates?\n\nWrite NO MORE THAN TWO WORDS.",
+        "explanationMd": "The passage states: \"Salt tolerance is uneven: Avicennia marina germinates in saline substrates, whereas Bruguiera and Ceriops, which lack its salt-secreting glands, are confined to less saline parts of the intertidal zone.\"",
+        "shortAnswerAcceptTexts": [
+          "Avicennia marina",
+          "Avicennia"
+        ]
+      },
+      "diagnostics": [
+        {
+          "code": "FIELD_UNKNOWN",
+          "path": "/"
+        }
+      ],
+      "corrections": [
+        "Fixture-only remove unsupported type."
+      ],
+      "corrected": {
+        "id": "q12-sa-saline-germination",
+        "sectionId": "section-1",
+        "groupId": "grp-4-short-answer",
+        "idx": 12,
+        "difficulty": 3,
+        "promptMd": "Which mangrove species does the passage say is able to germinate in saline substrates?\n\nWrite NO MORE THAN TWO WORDS.",
+        "explanationMd": "The passage states: \"Salt tolerance is uneven: Avicennia marina germinates in saline substrates, whereas Bruguiera and Ceriops, which lack its salt-secreting glands, are confined to less saline parts of the intertidal zone.\"",
+        "shortAnswerAcceptTexts": [
+          "Avicennia marina",
+          "Avicennia"
+        ]
+      }
+    },
+    {
+      "source": "benchmarks/runs/medium-run-2/runtime/reading/sessions/2026-10-31T15-23-39-569Z_01a1928f-2eb0-72a2-bb59-6049f4b4cc93/d7ce8e28-adbd-406b-89b3-c694c3bb30f9/run-0/session.jsonl",
+      "line": 31,
+      "id": "call_8yGmP4JD6EyFz6fWNeeRQ55O",
+      "name": "create_short_answer",
+      "arguments": {
+        "id": "q13-sa-protection-framework",
+        "sectionId": "section-1",
+        "groupId": "grp-4-short-answer",
+        "idx": 13,
+        "type": "SHORT_ANSWER",
+        "difficulty": 3,
+        "promptMd": "Which international framework, signed at Ramsar in 1971, is described as the main instrument for protecting mangroves?\n\nWrite NO MORE THAN THREE WORDS.",
+        "explanationMd": "The passage states: \"The Convention on Wetlands, signed at Ramsar in 1971, provides the main international framework for protecting mangroves.\"",
+        "shortAnswerAcceptTexts": [
+          "Convention on Wetlands",
+          "The Convention on Wetlands"
+        ]
+      },
+      "diagnostics": [
+        {
+          "code": "FIELD_UNKNOWN",
+          "path": "/"
+        }
+      ],
+      "corrections": [
+        "Fixture-only remove unsupported type."
+      ],
+      "corrected": {
+        "id": "q13-sa-protection-framework",
+        "sectionId": "section-1",
+        "groupId": "grp-4-short-answer",
+        "idx": 13,
+        "difficulty": 3,
+        "promptMd": "Which international framework, signed at Ramsar in 1971, is described as the main instrument for protecting mangroves?\n\nWrite NO MORE THAN THREE WORDS.",
+        "explanationMd": "The passage states: \"The Convention on Wetlands, signed at Ramsar in 1971, provides the main international framework for protecting mangroves.\"",
+        "shortAnswerAcceptTexts": [
+          "Convention on Wetlands",
+          "The Convention on Wetlands"
+        ]
+      }
+    },
+    {
+      "source": "benchmarks/runs/medium-run-2/runtime/reading/sessions/2026-10-31T15-23-39-569Z_01a1928f-2eb0-72a2-bb59-6049f4b4cc93/d7ce8e28-adbd-406b-89b3-c694c3bb30f9/run-0/session.jsonl",
+      "line": 37,
+      "id": "call_7EqjTQZXELfepaqDFXjOuKdE",
+      "name": "create_short_answer",
+      "arguments": {
+        "id": "q12-sa-saline-germination",
+        "sectionId": "section-1",
+        "groupId": "grp-4-short-answer",
+        "idx": 12,
+        "difficulty": 3,
+        "options": "",
+        "promptMd": "Which mangrove species does the passage say is able to germinate in saline substrates?\n\nWrite NO MORE THAN TWO WORDS.",
+        "explanationMd": "The passage states: \"Salt tolerance is uneven: Avicennia marina germinates in saline substrates, whereas Bruguiera and Ceriops, which lack its salt-secreting glands, are confined to less saline parts of the intertidal zone.\"",
+        "shortAnswerAcceptTexts": [
+          "Avicennia marina",
+          "Avicennia"
+        ]
+      },
+      "diagnostics": [
+        {
+          "code": "FIELD_UNKNOWN",
+          "path": "/"
+        }
+      ],
+      "corrections": [
+        "Fixture-only remove unsupported options."
+      ],
+      "corrected": {
+        "id": "q12-sa-saline-germination",
+        "sectionId": "section-1",
+        "groupId": "grp-4-short-answer",
+        "idx": 12,
+        "difficulty": 3,
+        "promptMd": "Which mangrove species does the passage say is able to germinate in saline substrates?\n\nWrite NO MORE THAN TWO WORDS.",
+        "explanationMd": "The passage states: \"Salt tolerance is uneven: Avicennia marina germinates in saline substrates, whereas Bruguiera and Ceriops, which lack its salt-secreting glands, are confined to less saline parts of the intertidal zone.\"",
+        "shortAnswerAcceptTexts": [
+          "Avicennia marina",
+          "Avicennia"
+        ]
+      }
+    },
+    {
+      "source": "benchmarks/runs/minimal-run-1/runtime/reading/sessions/2026-10-31T14-59-40-421Z_01a19279-3905-723b-a623-4ad1fc39ee5f/b3d264f5-e49c-42c7-85d6-615c3eaa1007/run-0/session.jsonl",
+      "line": 34,
+      "id": "call_01a1927d3a32719f8a923aa7",
+      "name": "create_completion",
+      "arguments": {
+        "blankAcceptTexts": {
+          "1": [
+            6.6
+          ]
+        },
+        "difficulty": 2,
+        "explanationMd": "The passage states that \"Sasmito and colleagues have estimated a global restoration potential of around 6.6 million hectares of degraded mangrove land\".",
+        "groupId": "group-completion",
+        "id": "q-10",
+        "idx": 10,
+        "promptMd": "Complete the summary below. Write NO MORE THAN TWO WORDS AND/OR A NUMBER for the answer.\n\nSasmito and colleagues have estimated a global restoration potential of around [1] million hectares of degraded mangrove land.",
+        "sectionId": "section-1",
+        "type": "SUMMARY_COMPLETION"
+      },
+      "diagnostics": [
+        {
+          "code": "BUILDER_ARGUMENT_INVALID",
+          "path": "/blankAcceptTexts/1/0"
+        },
+        {
+          "code": "BUILDER_ARGUMENT_INVALID",
+          "path": "/blankAcceptTexts"
+        }
+      ],
+      "corrections": [
+        "Fixture-only numeric alternatives explicitly authored as strings."
+      ],
+      "corrected": {
+        "blankAcceptTexts": {
+          "1": [
+            "6.6"
+          ]
+        },
+        "difficulty": 2,
+        "explanationMd": "The passage states that \"Sasmito and colleagues have estimated a global restoration potential of around 6.6 million hectares of degraded mangrove land\".",
+        "groupId": "group-completion",
+        "id": "q-10",
+        "idx": 10,
+        "promptMd": "Complete the summary below. Write NO MORE THAN TWO WORDS AND/OR A NUMBER for the answer.\n\nSasmito and colleagues have estimated a global restoration potential of around [1] million hectares of degraded mangrove land.",
+        "sectionId": "section-1",
+        "type": "SUMMARY_COMPLETION"
+      }
+    },
+    {
+      "source": "benchmarks/runs/minimal-run-1/runtime/reading/sessions/2026-10-31T14-59-40-421Z_01a19279-3905-723b-a623-4ad1fc39ee5f/b3d264f5-e49c-42c7-85d6-615c3eaa1007/run-0/session.jsonl",
+      "line": 39,
+      "id": "call_01a1927d534171c4946e676c",
+      "name": "create_completion",
+      "arguments": {
+        "blankAcceptTexts": {
+          "1": [
+            6.6
+          ]
+        },
+        "difficulty": 2,
+        "explanationMd": "The passage states that \"Sasmito and colleagues have estimated a global restoration potential of around 6.6 million hectares of degraded mangrove land\".",
+        "groupId": "group-completion",
+        "id": "q-10",
+        "idx": 10,
+        "promptMd": "Complete the summary below. Write NO MORE THAN TWO WORDS AND/OR A NUMBER for the answer.\n\nSasmito and colleagues have estimated a global restoration potential of around [1] million hectares of degraded mangrove land.",
+        "sectionId": "section-1",
+        "type": "SUMMARY_COMPLETION"
+      },
+      "diagnostics": [
+        {
+          "code": "BUILDER_ARGUMENT_INVALID",
+          "path": "/blankAcceptTexts/1/0"
+        },
+        {
+          "code": "BUILDER_ARGUMENT_INVALID",
+          "path": "/blankAcceptTexts"
+        }
+      ],
+      "corrections": [
+        "Fixture-only numeric alternatives explicitly authored as strings."
+      ],
+      "corrected": {
+        "blankAcceptTexts": {
+          "1": [
+            "6.6"
+          ]
+        },
+        "difficulty": 2,
+        "explanationMd": "The passage states that \"Sasmito and colleagues have estimated a global restoration potential of around 6.6 million hectares of degraded mangrove land\".",
+        "groupId": "group-completion",
+        "id": "q-10",
+        "idx": 10,
+        "promptMd": "Complete the summary below. Write NO MORE THAN TWO WORDS AND/OR A NUMBER for the answer.\n\nSasmito and colleagues have estimated a global restoration potential of around [1] million hectares of degraded mangrove land.",
+        "sectionId": "section-1",
+        "type": "SUMMARY_COMPLETION"
+      }
+    },
+    {
+      "source": "benchmarks/runs/off-run-1/runtime/reading/sessions/2026-10-31T11-46-06-534Z_01a191c8-0246-740c-9c89-7b4312b64b16/bf5576bd-9589-44c8-986c-60dfecaeefb3/run-0/session.jsonl",
+      "line": 33,
+      "id": "call_01a191cbfb50715ebd24163e",
+      "name": "create_completion",
+      "arguments": {
+        "blankAcceptTexts": {
+          "1": [
+            2019
+          ]
+        },
+        "difficulty": 2,
+        "explanationMd": "The passage records that 'the Sundarbans were designated a Ramsar site in 2019 and a UNESCO World Heritage Site in 1997'.",
+        "groupId": "g6",
+        "id": "q12",
+        "idx": 12,
+        "promptMd": "- The Sundarbans was designated a Ramsar site in [1] and a UNESCO World Heritage Site in 1997.",
+        "sectionId": "section-1",
+        "type": "NOTE_COMPLETION"
+      },
+      "diagnostics": [
+        {
+          "code": "BUILDER_ARGUMENT_INVALID",
+          "path": "/blankAcceptTexts/1/0"
+        },
+        {
+          "code": "BUILDER_ARGUMENT_INVALID",
+          "path": "/blankAcceptTexts"
+        }
+      ],
+      "corrections": [
+        "Fixture-only numeric alternatives explicitly authored as strings."
+      ],
+      "corrected": {
+        "blankAcceptTexts": {
+          "1": [
+            "2019"
+          ]
+        },
+        "difficulty": 2,
+        "explanationMd": "The passage records that 'the Sundarbans were designated a Ramsar site in 2019 and a UNESCO World Heritage Site in 1997'.",
+        "groupId": "g6",
+        "id": "q12",
+        "idx": 12,
+        "promptMd": "- The Sundarbans was designated a Ramsar site in [1] and a UNESCO World Heritage Site in 1997.",
+        "sectionId": "section-1",
+        "type": "NOTE_COMPLETION"
+      }
+    },
+    {
+      "source": "benchmarks/runs/off-run-1/runtime/reading/sessions/2026-10-31T11-46-06-534Z_01a191c8-0246-740c-9c89-7b4312b64b16/bf5576bd-9589-44c8-986c-60dfecaeefb3/run-0/session.jsonl",
+      "line": 37,
+      "id": "call_01a191cc05d3723abd5cad9d",
+      "name": "create_completion",
+      "arguments": {
+        "blankAcceptTexts": {
+          "1": [
+            2019
+          ]
+        },
+        "difficulty": 2,
+        "explanationMd": "The passage records that 'the Sundarbans were designated a Ramsar site in 2019 and a UNESCO World Heritage Site in 1997'.",
+        "groupId": "g6",
+        "id": "q12",
+        "idx": 12,
+        "promptMd": "- The Sundarbans was designated a Ramsar site in [1] and a UNESCO World Heritage Site in 1997.",
+        "sectionId": "section-1",
+        "type": "NOTE_COMPLETION"
+      },
+      "diagnostics": [
+        {
+          "code": "BUILDER_ARGUMENT_INVALID",
+          "path": "/blankAcceptTexts/1/0"
+        },
+        {
+          "code": "BUILDER_ARGUMENT_INVALID",
+          "path": "/blankAcceptTexts"
+        }
+      ],
+      "corrections": [
+        "Fixture-only numeric alternatives explicitly authored as strings."
+      ],
+      "corrected": {
+        "blankAcceptTexts": {
+          "1": [
+            "2019"
+          ]
+        },
+        "difficulty": 2,
+        "explanationMd": "The passage records that 'the Sundarbans were designated a Ramsar site in 2019 and a UNESCO World Heritage Site in 1997'.",
+        "groupId": "g6",
+        "id": "q12",
+        "idx": 12,
+        "promptMd": "- The Sundarbans was designated a Ramsar site in [1] and a UNESCO World Heritage Site in 1997.",
+        "sectionId": "section-1",
+        "type": "NOTE_COMPLETION"
+      }
+    }
+  ]
+}

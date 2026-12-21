@@ -15,6 +15,7 @@ public interface IAdminService
     Task<IResult> UpdateExam(Guid examId, UpdateSpeakingExamRequest request, CancellationToken token);
     Task<IResult> DeleteExam(Guid examId, CancellationToken token);
     Task<IResult> GetAllExams(CancellationToken token);
+    Task<IResult> ImportExams(ImportSpeakingExamsRequest request, CancellationToken token);
 }
 
 public class AdminService : IAdminService
@@ -43,7 +44,7 @@ public class AdminService : IAdminService
             CreatedAt = DateTime.UtcNow,
             Tags = request.Tag,
             ImageUrl = request.ImageUrl ?? string.Empty,
-            CreatedBy = request.CreatedBy,
+            CreatedBy = _user.UserId,
         };
         _context.SpeakingExams.Add(newExam);
         await _context.SaveChangesAsync(token);
@@ -72,11 +73,19 @@ public class AdminService : IAdminService
 
     public async Task<IResult> GetAllExams(CancellationToken token)
     {
-        var exams = await _context.SpeakingExams.AsNoTracking()
+        var rows = await _context.SpeakingExams.AsNoTracking()
             .OrderByDescending(x => x.CreatedAt)
-            .Select(x => new SpeakingExamResponse(x.Id, x.Title, x.TaskText, x.ExamType, x.Level, x.Tags, x.ImageUrl,
-                x.CreatedAt, x.CreatedBy))
+            .Select(x => new
+            {
+                x.Id, x.Title, x.TaskText, x.ExamType, x.Level, x.Tags, x.ImageUrl,
+                x.CreatedAt, x.CreatedBy,
+                AttemptCount = x.SpeakingSubmissions.Count()
+            })
             .ToListAsync(token);
+
+        var exams = rows.Select(x => SpeakingCatalogMapper.ToResponse(
+            x.Id, x.Title, x.TaskText, x.ExamType, x.Level, x.Tags,
+            x.ImageUrl, x.CreatedAt, x.CreatedBy, x.AttemptCount)).ToList();
 
         return Results.Ok(new ApiResultDto(true, "Fetched all speaking exams", exams));
     }
@@ -96,6 +105,73 @@ public class AdminService : IAdminService
         await _context.SaveChangesAsync(token);
 
         return Results.Ok(new ApiResultDto(true, "Deleted exam successfully", new { exam.Id }));
+    }
+
+    public async Task<IResult> ImportExams(ImportSpeakingExamsRequest request, CancellationToken token)
+    {
+        var items = request.Exams is { Count: > 0 }
+            ? request.Exams
+            : (!string.IsNullOrWhiteSpace(request.Title) && !string.IsNullOrWhiteSpace(request.TaskText)
+                ? [new ImportSpeakingExamItem(
+                    request.Title!,
+                    request.TaskText!,
+                    request.ExamType ?? SpeakingCategory.SPEAKING_PART1,
+                    request.Level ?? "B1",
+                    request.Tag,
+                    request.ImageUrl,
+                    request.SourceArtifactSha256)]
+                : []);
+
+        if (items.Count == 0)
+            return Results.BadRequest(new ApiResultDto(false, "Provide at least one speaking exam item to import.", new { }));
+
+        var imported = new List<object>();
+        foreach (var item in items)
+        {
+            if (string.IsNullOrWhiteSpace(item.Title) || string.IsNullOrWhiteSpace(item.TaskText))
+                return Results.BadRequest(new ApiResultDto(false, "Each speaking exam requires Title and TaskText.", new { }));
+
+            ValidateExamType(item.ExamType);
+
+            SpeakingExam? existing = null;
+            if (!string.IsNullOrWhiteSpace(item.SourceArtifactSha256))
+            {
+                existing = await _context.SpeakingExams
+                    .FirstOrDefaultAsync(x => x.SourceArtifactSha256 == item.SourceArtifactSha256, token);
+            }
+
+            if (existing is not null)
+            {
+                existing.Title = item.Title.Trim();
+                existing.TaskText = item.TaskText.Trim();
+                existing.ExamType = item.ExamType;
+                existing.Level = item.Level ?? existing.Level;
+                existing.Tags = item.Tag ?? existing.Tags;
+                if (!string.IsNullOrWhiteSpace(item.ImageUrl))
+                    existing.ImageUrl = item.ImageUrl;
+                imported.Add(new { existing.Id, existing.Title, action = "updated", existing.SourceArtifactSha256 });
+            }
+            else
+            {
+                var created = new SpeakingExam
+                {
+                    Title = item.Title.Trim(),
+                    TaskText = item.TaskText.Trim(),
+                    ExamType = item.ExamType,
+                    Level = item.Level ?? "B1",
+                    Tags = item.Tag,
+                    ImageUrl = item.ImageUrl ?? string.Empty,
+                    SourceArtifactSha256 = item.SourceArtifactSha256,
+                    CreatedAt = DateTime.UtcNow,
+                    CreatedBy = _user.UserId,
+                };
+                _context.SpeakingExams.Add(created);
+                imported.Add(new { created.Id, created.Title, action = "created", created.SourceArtifactSha256 });
+            }
+        }
+
+        await _context.SaveChangesAsync(token);
+        return Results.Ok(new ApiResultDto(true, $"Imported {imported.Count} speaking exam(s).", new { count = imported.Count, items = imported }));
     }
 
     private static void ValidateExamType(SpeakingCategory examType)

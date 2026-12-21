@@ -1,0 +1,22 @@
+{
+	"extends": "./tsconfig.base.json",
+	"compilerOptions": {
+		"noEmit": true,
+		"module": "NodeNext",
+		"moduleResolution": "NodeNext",
+		"paths": {
+			"generation-ai": ["./packages/ai/src/index.ts"],
+			"generation-ai/oauth": ["./packages/ai/src/oauth.ts"],
+			"generation-ai/*": ["./packages/ai/src/*.ts", "./packages/ai/src/providers/*.ts"],
+			"generation-ai/dist/*": ["./packages/ai/src/*"],
+			"generation-agent-core": ["./packages/agent/src/index.ts"],
+			"generation-harness-core": ["./packages/generation-harness-core/src/index.ts"],
+			"generation-harness-core/*": ["./packages/generation-harness-core/src/*"],
+			"generation-subagents": ["./packages/generation-subagents/src/index.ts"],
+			"generation-subagents/*": ["./packages/generation-subagents/src/*"],
+			"typebox": ["./node_modules/typebox"]
+		}
+	},
+	"include": ["packages/*/src/**/*"],
+	"exclude": ["**/dist/**"]
+}

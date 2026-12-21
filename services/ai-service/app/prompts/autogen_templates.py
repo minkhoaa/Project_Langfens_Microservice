@@ -1,7 +1,6 @@
 """Shared prompt template constants for autogen endpoints.
 
-Mirror of langfens-fe-app/src/app/admin/_lib/llmPromptBuilder.ts.
-Keep in sync manually OR via codegen (future Sprint 9).
+Mirrors langfens-fe-app/src/app/admin/_lib/llmPromptBuilder.ts.
 """
 from __future__ import annotations
 

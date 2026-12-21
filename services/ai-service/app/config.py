@@ -1,6 +1,8 @@
 import os
 from pathlib import Path
+from typing import Literal
 
+from pydantic import Field
 from pydantic_settings import BaseSettings
 
 
@@ -18,6 +20,8 @@ class Settings(BaseSettings):
     qdrant_collection_speaking_memory: str = "speaking_memory"
     qdrant_collection_reading: str = "reading_samples"
     qdrant_collection_listening: str = "listening_samples"
+    min_grammar_rag_score: float = Field(default=0.43, ge=0.0, le=1.0)
+    kb_admin_key: str = ""
 
     # --- Redis ---
     redis_host: str = "localhost"
@@ -46,22 +50,11 @@ class Settings(BaseSettings):
     groq_base_url: str = "https://api.groq.com/openai/v1"
     groq_model: str = "openai/gpt-oss-20b"
 
-    # --- Legacy / speaking-only ---
-    # These fields are NOT used by the LLM-judge path (which is Groq-only).
-    # They exist because out-of-scope speaking code still reads them:
-    #   - app/routers/speaking.py
-    #   - app/services/ollama_service.py (roleplay)
-    #   - app/services/roleplay_chat_service.py (uses Gemini as an LLM-fallback)
-    # They are slated for removal in a separate "speaking provider cleanup" task
-    # that will route all speaking paths through the same Groq pipeline.
+    # --- Local Ollama chat (speaking roleplay) ---
+    # Groq is the only cloud LLM provider; local models remain supported
+    # via Ollama (bge-m3 embeddings + optional local roleplay) and local LoRA/ENS3.
     ollama_model: str = "qwen2.5"
     ollama_temperature: float = 0.3
-    gemini_api_key: str = ""
-    gemini_embedding_model: str = "models/gemini-embedding-001"
-    gemini_chat_model: str = "gemini-2.5-flash"
-    gemini_chat_temperature: float = 0.3
-    gemini_chat_max_tokens: int = 12288
-    gemini_chat_timeout: int = 60
 
     # --- Local LoRA (Qwen2.5 fine-tuned, speaking grading) ---
     # Set USE_LOCAL_LORA=true in ai.env to activate.
@@ -78,19 +71,41 @@ class Settings(BaseSettings):
     lora_top_p: float = 0.9
     lora_repetition_penalty: float = 1.1
 
-    # --- Local Pronunciation Scorer (Wav2Vec2 fine-tuned) ---
+    # --- Gateway Auth & Internal Services ---
+    gateway_internal_auth_secret: str = ""
+    require_gateway_auth: bool = False
+    speaking_service_url: str = "http://speaking-service:8080"
+    attempt_service_url: str = "http://attempt-service:8080"
+    writing_service_url: str = "http://writing-service:8080"
+    vocabulary_service_url: str = "http://vocabulary-service:8080"
+    dictionary_service_url: str = "http://dictionary-service:8080"
+    assistant_action_secret: str = ""
+
+    # --- Rate Limiting & Telemetry ---
+    rate_limit_enabled: bool = True
+    rate_limit_default_per_minute: int = 60
+    groq_cost_per_1k_input_tokens: float = 0.0001
+    groq_cost_per_1k_output_tokens: float = 0.0002
+
+    # --- Hybrid RAG & Reranker (1D) ---
+    essay_excerpt_limit: int = 2500
+    enable_bm25_hybrid: bool = True
+    reranker_model_path: str = ""
+
+    # --- Local Pronunciation Scorer & Fluency (1B) ---
     pronunciation_scorer_path: str = "/app/models/pronunciation-scorer-v2/best_checkpoint.pt"
     pronunciation_device: str = "cpu"
+    pronunciation_engine: Literal["ens3", "p2b_e2e_u16", "p2b_prod_conformer"] = "ens3"
+    p2b_model_dir: Path = Path("/app/models/koel0-18k-v2")
+    p2b_koel_dir: Path | None = None
+    ens3_model_dir: Path = Path("/app/models/koel-ens3")
+    enable_multi_accent_g2p: bool = False
+    enable_fluency_metrics: bool = True
 
-    @property
-    def ollama_url(self) -> str:
-        """Full URL for POST /api/generate (chat)."""
-        return f"{self.ollama_base_url.rstrip('/')}/api/generate"
-
-    @property
-    def ollama_embed_url(self) -> str:
-        """Full URL for POST /api/embed (embeddings)."""
-        return f"{self.ollama_base_url.rstrip('/')}/api/embed"
+    # --- Voice Assistant STT/VAD/TTS (1C M2) ---
+    whisper_model_size: str = "base"
+    vad_model_path: str = ""
+    tts_model_path: str = ""
 
     class Config:
         # Resolve env_file in this order:

@@ -30,7 +30,7 @@ public class UserCreatedConsumer : IConsumer<UserCreatedEvent>
             {
                 Id = Guid.NewGuid(),
                 UserId = msg.UserId,
-                DisplayName = msg.Email, // Use email for leaderboard display
+                DisplayName = UserStats.SanitizeDisplayName(msg.Email),
                 TotalXp = 0,
                 Level = 1,
                 CurrentStreak = 0,
@@ -49,8 +49,8 @@ public class UserCreatedConsumer : IConsumer<UserCreatedEvent>
         await _notificationService.CreateNotification(
             msg.UserId,
             Notification.Types.Welcome,
-            "Chào mừng bạn đến với Langfens! 🎉",
-            "Chúc mừng bạn đã gia nhập cộng đồng học tiếng Anh Langfens! Hãy bắt đầu hành trình chinh phục IELTS của bạn ngay hôm nay.",
+            "Welcome to Langfens!",
+            "Welcome to the Langfens IELTS learning community! Start your IELTS preparation journey today.",
             $"{{\"email\":\"{msg.Email}\",\"joinedAt\":\"{msg.CreatedAt:O}\"}}"
         );
 
@@ -58,8 +58,8 @@ public class UserCreatedConsumer : IConsumer<UserCreatedEvent>
         await _notificationService.CreateNotification(
             msg.UserId,
             Notification.Types.StudyReminder,
-            "Mẹo học tập 💡",
-            "Hãy thử làm bài Placement Test để đánh giá trình độ hiện tại của bạn. Sau đó, hệ thống sẽ đề xuất lộ trình học phù hợp nhất!",
+            "Study Tip",
+            "Take the Placement Test to assess your current IELTS level and unlock a personalized study plan.",
             null
         );
     }

@@ -65,7 +65,7 @@ public class RecommendationService(AttemptDbContext context, IExamGateway examGa
                     exam.Title?.ToUpper().Contains(weakness.Name.ToUpper()) == true)
                 {
                     relevanceScore += weakness.Score;
-                    matchingReasons.Add($"Cải thiện kỹ năng {weakness.Name}");
+                    matchingReasons.Add($"Improve {weakness.Name} skills");
                 }
             }
             
@@ -76,7 +76,7 @@ public class RecommendationService(AttemptDbContext context, IExamGateway examGa
                 if (ExamLikelyContainsQuestionType(exam, weakness.Name))
                 {
                     relevanceScore += weakness.Score * 0.5;
-                    matchingReasons.Add($"Luyện tập {FormatQuestionType(weakness.Name)}");
+                    matchingReasons.Add($"Practice {FormatQuestionType(weakness.Name)}");
                 }
             }
             
@@ -109,7 +109,7 @@ public class RecommendationService(AttemptDbContext context, IExamGateway examGa
                     exam.Id,
                     exam.Title ?? "Untitled",
                     exam.Category ?? "READING",
-                    new List<string> { "Luyện tập tổng hợp" },
+                    new List<string> { "General practice" },
                     50,
                     exam.QuestionCount
                 ));
@@ -132,9 +132,20 @@ public class RecommendationService(AttemptDbContext context, IExamGateway examGa
             .OrderByDescending(a => a.SubmittedAt)
             .Take(20) // Analyze recent 20 attempts
             .ToListAsync(token);
-        
-        if (attempts.Count == 0) return weaknesses;
-        
+
+        var diagnosticWeaknesses = await context.LearnerDiagnosticProfiles
+            .AsNoTracking()
+            .Where(p => p.UserId == userId && p.IsWeak)
+            .ToListAsync(token);
+
+        var weakSkillSnapshots = await context.LearnerSkillSnapshots
+            .AsNoTracking()
+            .Where(s => s.UserId == userId && s.EwmaMastery < 0.65 && s.WeightedSampleCount > 0)
+            .ToListAsync(token);
+
+        if (attempts.Count == 0 && diagnosticWeaknesses.Count == 0 && weakSkillSnapshots.Count == 0)
+            return weaknesses;
+
         // Analyze by skill
         var skillStats = new Dictionary<string, (int correct, int total)>();
         var questionTypeStats = new Dictionary<string, (int correct, int total)>();
@@ -145,15 +156,18 @@ public class RecommendationService(AttemptDbContext context, IExamGateway examGa
             
             foreach (var answer in attempt.Answers.Where(a => a.IsCorrect.HasValue))
             {
-                // Per skill
-                var skill = paperInfo.Sections.GetValueOrDefault(answer.SectionId)?.Skill ?? "READING";
+                // Per skill: prefer question.skill (sections do not carry a skill column)
+                var qInfo = paperInfo.Questions.GetValueOrDefault(answer.QuestionId);
+                var skill = !string.IsNullOrWhiteSpace(qInfo?.Skill)
+                    ? qInfo.Skill
+                    : paperInfo.Sections.GetValueOrDefault(answer.SectionId)?.Skill ?? "READING";
                 if (!skillStats.ContainsKey(skill))
                     skillStats[skill] = (0, 0);
                 var s = skillStats[skill];
                 skillStats[skill] = (s.correct + (answer.IsCorrect == true ? 1 : 0), s.total + 1);
                 
                 // Per question type
-                var qType = paperInfo.Questions.GetValueOrDefault(answer.QuestionId)?.Type ?? "UNKNOWN";
+                var qType = qInfo?.Type ?? "UNKNOWN";
                 if (!questionTypeStats.ContainsKey(qType))
                     questionTypeStats[qType] = (0, 0);
                 var q = questionTypeStats[qType];
@@ -185,7 +199,32 @@ public class RecommendationService(AttemptDbContext context, IExamGateway examGa
                 }
             }
         }
-        
+
+        // Merge hysteresis-confirmed diagnostic weaknesses across all 4 skills + grammar/vocab/pronunciation
+        foreach (var diag in diagnosticWeaknesses)
+        {
+            if (!weaknesses.Any(w => w.Type == WeaknessType.Skill && string.Equals(w.Name, diag.Skill, StringComparison.OrdinalIgnoreCase)))
+            {
+                weaknesses.Add(new Weakness(WeaknessType.Skill, diag.Skill, Math.Max(2.0, (1.0 - diag.EwmaMastery) * 10.0)));
+            }
+            if (diag.KcTag.StartsWith("qtype.", StringComparison.OrdinalIgnoreCase))
+            {
+                var qTypeName = diag.KcTag["qtype.".Length..].ToUpperInvariant();
+                if (!weaknesses.Any(w => w.Type == WeaknessType.QuestionType && string.Equals(w.Name, qTypeName, StringComparison.OrdinalIgnoreCase)))
+                {
+                    weaknesses.Add(new Weakness(WeaknessType.QuestionType, qTypeName, Math.Max(1.5, (1.0 - diag.EwmaMastery) * 8.0)));
+                }
+            }
+        }
+
+        foreach (var snap in weakSkillSnapshots)
+        {
+            if (!weaknesses.Any(w => w.Type == WeaknessType.Skill && string.Equals(w.Name, snap.Skill, StringComparison.OrdinalIgnoreCase)))
+            {
+                weaknesses.Add(new Weakness(WeaknessType.Skill, snap.Skill, Math.Max(1.5, (1.0 - snap.EwmaMastery) * 10.0)));
+            }
+        }
+
         return weaknesses.OrderByDescending(w => w.Score).ToList();
     }
     
@@ -193,7 +232,6 @@ public class RecommendationService(AttemptDbContext context, IExamGateway examGa
     {
         // Heuristic based on exam category and common patterns
         var category = exam.Category?.ToUpper() ?? "";
-        var title = exam.Title?.ToUpper() ?? "";
         
         return questionType.ToUpper() switch
         {
@@ -202,8 +240,8 @@ public class RecommendationService(AttemptDbContext context, IExamGateway examGa
             "MATCHING_HEADING" => category.Contains("READING"),
             "MATCHING_FEATURES" => category.Contains("READING") || category.Contains("LISTENING"),
             "SUMMARY_COMPLETION" => category.Contains("READING") || category.Contains("LISTENING"),
-            "MCQ_SINGLE" => true, // Common in all
-            "MCQ_MULTIPLE" => true,
+            "MCQ_SINGLE" or "MULTIPLE_CHOICE_SINGLE" or "MULTIPLE_CHOICE_SINGLE_IMAGE" => true,
+            "MCQ_MULTIPLE" or "MULTIPLE_CHOICE_MULTIPLE" => true,
             "SHORT_ANSWER" => category.Contains("READING") || category.Contains("LISTENING"),
             "TABLE_COMPLETION" => category.Contains("LISTENING"),
             "MAP_LABEL" => category.Contains("LISTENING"),
@@ -221,8 +259,8 @@ public class RecommendationService(AttemptDbContext context, IExamGateway examGa
             "matching heading" => "Matching Headings",
             "matching features" => "Matching Features",
             "summary completion" => "Summary Completion",
-            "mcq single" => "Multiple Choice",
-            "mcq multiple" => "Multiple Selection",
+            "mcq single" or "multiple choice single" or "multiple choice single image" => "Multiple Choice",
+            "mcq multiple" or "multiple choice multiple" => "Multiple Selection",
             "short answer" => "Short Answer",
             "table completion" => "Table Completion",
             "map label" => "Map Labelling",
@@ -235,7 +273,7 @@ public class RecommendationService(AttemptDbContext context, IExamGateway examGa
     private enum WeaknessType { Skill, QuestionType }
     
     private record SectionInfo(string? Title, string? Skill);
-    private record QuestionInfo(string? Content, string? Type);
+    private record QuestionInfo(string? Content, string? Type, string? Skill = null);
     
     private record PaperInfo(
         Dictionary<Guid, SectionInfo> Sections,
@@ -254,6 +292,24 @@ public class RecommendationService(AttemptDbContext context, IExamGateway examGa
             if (paperJson.RootElement.TryGetProperty("sections", out var sectionsEl) && 
                 sectionsEl.ValueKind == System.Text.Json.JsonValueKind.Array)
             {
+                static void ExtractQuestions(System.Text.Json.JsonElement questionsEl, Dictionary<Guid, QuestionInfo> questions)
+                {
+                    foreach (var q in questionsEl.EnumerateArray())
+                    {
+                        if (q.TryGetProperty("id", out var qIdEl) && 
+                            Guid.TryParse(qIdEl.GetString(), out var qId))
+                        {
+                            var type = q.TryGetProperty("type", out var tp) ? tp.GetString()
+                                : (q.TryGetProperty("Type", out var tp2) ? tp2.GetString() : null);
+                            var content = q.TryGetProperty("promptMd", out var c) ? c.GetString()
+                                : (q.TryGetProperty("PromptMd", out var c2) ? c2.GetString() : null);
+                            var qSkill = q.TryGetProperty("skill", out var qs) ? qs.GetString()
+                                : (q.TryGetProperty("Skill", out var qs2) ? qs2.GetString() : null);
+                            questions[qId] = new QuestionInfo(content, type, qSkill);
+                        }
+                    }
+                }
+
                 foreach (var section in sectionsEl.EnumerateArray())
                 {
                     if (section.TryGetProperty("id", out var idEl) && Guid.TryParse(idEl.GetString(), out var sectionId))
@@ -271,18 +327,16 @@ public class RecommendationService(AttemptDbContext context, IExamGateway examGa
                                 if (grp.TryGetProperty("questions", out var questionsEl) && 
                                     questionsEl.ValueKind == System.Text.Json.JsonValueKind.Array)
                                 {
-                                    foreach (var q in questionsEl.EnumerateArray())
-                                    {
-                                        if (q.TryGetProperty("id", out var qIdEl) && 
-                                            Guid.TryParse(qIdEl.GetString(), out var qId))
-                                        {
-                                            var type = q.TryGetProperty("type", out var tp) ? tp.GetString() : null;
-                                            var content = q.TryGetProperty("promptMd", out var c) ? c.GetString() : null;
-                                            questions[qId] = new QuestionInfo(content, type);
-                                        }
-                                    }
+                                    ExtractQuestions(questionsEl, questions);
                                 }
                             }
+                        }
+
+                        // Also extract direct questions array (historical REST snapshots)
+                        if (section.TryGetProperty("questions", out var directQuestionsEl) &&
+                            directQuestionsEl.ValueKind == System.Text.Json.JsonValueKind.Array)
+                        {
+                            ExtractQuestions(directQuestionsEl, questions);
                         }
                     }
                 }

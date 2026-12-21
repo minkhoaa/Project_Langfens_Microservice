@@ -15,7 +15,7 @@ public class UserContext : IUserContext
     public UserContext(IHttpContextAccessor context)
     {
 
-        User = context.HttpContext!.User ?? new ClaimsPrincipal(new ClaimsIdentity());
+        User = context.HttpContext?.User ?? new ClaimsPrincipal(new ClaimsIdentity());
         var idValue = User.FindFirstValue(CustomClaims.Sub)
             ?? User.FindFirst(CustomClaims.Sub)?.Value
             ?? User.FindFirst("uid")?.Value;

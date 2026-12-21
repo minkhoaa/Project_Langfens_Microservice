@@ -1,3 +1,4 @@
+using MassTransit;
 using Microsoft.EntityFrameworkCore;
 using vocabulary_service.Domains.Entities;
 
@@ -8,6 +9,9 @@ public class VocabularyDbContext(DbContextOptions<VocabularyDbContext> options) 
     protected override void OnModelCreating(ModelBuilder app)
     { 
         base.OnModelCreating(app);
+        app.AddInboxStateEntity();
+        app.AddOutboxMessageEntity();
+        app.AddOutboxStateEntity();
         app.Entity<Deck>(e =>
         {
             e.ToTable("deck");

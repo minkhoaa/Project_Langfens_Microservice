@@ -1,3 +1,4 @@
+import asyncio
 import logging
 
 import requests
@@ -21,6 +22,20 @@ async def embed_texts(texts: list[str]) -> list[list[float]]:
 _MAX_EMBED_CHARS = 4000  # bge-m3 native context is 8K tokens; cap chars defensively
 
 
+def _post_embed(safe_text: str) -> dict:
+    resp = requests.post(
+        f"{settings.ollama_base_url}/api/embeddings",
+        json={
+            "model": settings.ollama_embed_model,
+            "prompt": safe_text,
+            "options": {"num_gpu": 0},
+        },
+        timeout=60,
+    )
+    resp.raise_for_status()
+    return resp.json()
+
+
 async def embed_query(text: str) -> list[float]:
     """Generate embedding for a single text using the configured Ollama model.
 
@@ -31,17 +46,7 @@ async def embed_query(text: str) -> list[float]:
     """
     safe_text = text[:_MAX_EMBED_CHARS]
     try:
-        resp = requests.post(
-            f"{settings.ollama_base_url}/api/embeddings",
-            json={
-                "model": settings.ollama_embed_model,
-                "prompt": safe_text,
-                "options": {"num_gpu": 0},
-            },
-            timeout=60,
-        )
-        resp.raise_for_status()
-        data = resp.json()
+        data = await asyncio.to_thread(_post_embed, safe_text)
         if "error" in data and "embedding" not in data:
             raise RuntimeError(f"Ollama embed error: {data['error']}")
         embedding = data.get("embedding", [])

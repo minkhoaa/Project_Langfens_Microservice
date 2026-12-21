@@ -1,21 +1,24 @@
-﻿using Microsoft.EntityFrameworkCore.Migrations;
+﻿using Microsoft.EntityFrameworkCore.Infrastructure;
+using Microsoft.EntityFrameworkCore.Migrations;
+using speaking_service.Infrastructure.Persistence;
 
 #nullable disable
 
 namespace speaking_service.Migrations
 {
     /// <inheritdoc />
+    [DbContext(typeof(SpeakingDbContext))]
+    [Migration("20260608000000_AddImageUrlToSpeakingExam")]
     public partial class AddImageUrlToSpeakingExam : Migration
     {
         /// <inheritdoc />
         protected override void Up(MigrationBuilder migrationBuilder)
         {
-            migrationBuilder.AddColumn<string>(
-                name: "ImageUrl",
-                table: "speaking_exams",
-                type: "text",
-                nullable: false,
-                defaultValue: "");
+            // This migration was previously undiscoverable; preserve columns created manually on older databases.
+            migrationBuilder.Sql("""
+                ALTER TABLE speaking_exams
+                ADD COLUMN IF NOT EXISTS "ImageUrl" text NOT NULL DEFAULT '';
+                """);
         }
 
         /// <inheritdoc />

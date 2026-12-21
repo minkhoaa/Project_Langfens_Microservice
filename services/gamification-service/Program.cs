@@ -1,5 +1,4 @@
 using Aspire.Npgsql.EntityFrameworkCore.PostgreSQL;
-using HealthChecks.RabbitMQ;
 using MassTransit;
 using Microsoft.AspNetCore.Diagnostics.HealthChecks;
 using Microsoft.EntityFrameworkCore;
@@ -11,6 +10,9 @@ using gamification_service.Infrastructure.Persistence;
 using System.Text.Json;
 
 var builder = WebApplication.CreateBuilder(args);
+
+// ── ServiceDefaults (OTel + Health + Discovery) ──────────────────────────
+builder.AddServiceDefaults();
 
 // ── Shared bootstrap ────────────────────────────────────────────────────
 builder.Services.AddLangfensAuth(key => Environment.GetEnvironmentVariable(key));
@@ -29,11 +31,9 @@ var rabbitPort = ushort.TryParse(Environment.GetEnvironmentVariable("RABBITMQ__P
 // Get connection string before adding health checks
 var connectionString = builder.Configuration.GetConnectionString("gamification-db") ?? throw new InvalidOperationException("gamification-db connection string is required");
 
-var amqpUri = new Uri($"amqp://{rabbitUser}:{rabbitPass}@{rabbitHost}:{rabbitPort}/{rabbitVhost}");
-
+// AddMassTransit registers the bus/endpoints health check using its own RabbitMQ.Client version.
 builder.Services.AddHealthChecks()
-    .AddNpgSql(connectionString, name: "gamification-db", failureStatus: HealthStatus.Unhealthy, tags: new[] { "db", "postgresql" })
-    .AddRabbitMQ(o => o.ConnectionUri = amqpUri, name: "rabbitmq", failureStatus: HealthStatus.Unhealthy, tags: new[] { "messaging" });
+    .AddNpgSql(connectionString, name: "gamification-db", failureStatus: HealthStatus.Unhealthy, tags: new[] { "db", "postgresql" });
 
 // ── Database ─────────────────────────────────────────────────────────────
 builder.AddNpgsqlDbContext<GamificationDbContext>("gamification-db", configureDbContextOptions: opts =>
@@ -41,13 +41,27 @@ builder.AddNpgsqlDbContext<GamificationDbContext>("gamification-db", configureDb
     opts.UseNpgsql(npgsqlOpts => npgsqlOpts.ExecutionStrategy(deps => new Microsoft.EntityFrameworkCore.Storage.NonRetryingExecutionStrategy(deps)));
 });
 
-// ── MassTransit (RabbitMQ) ────────────────────────────────────────────────
+// ── MassTransit (RabbitMQ + EF Core Outbox/Inbox) ────────────────────────
 builder.Services.AddMassTransit(cfg =>
 {
     cfg.AddConsumer<AttemptCompletedConsumer>();
     cfg.AddConsumer<CardReviewedConsumer>();
     cfg.AddConsumer<LessonCompletedConsumer>();
     cfg.AddConsumer<UserCreatedConsumer>();
+    cfg.AddConsumer<LearningActivityCompletedConsumer>();
+    cfg.AddConsumer<UserErasureRequestedConsumer>();
+
+    cfg.AddEntityFrameworkOutbox<GamificationDbContext>(o =>
+    {
+        o.UsePostgres();
+        o.UseBusOutbox();
+    });
+
+    cfg.AddConfigureEndpointsCallback((ctx, _, e) =>
+    {
+        e.UseMessageRetry(r => r.Intervals(50, 150, 400, 1000, 2000));
+        e.UseEntityFrameworkOutbox<GamificationDbContext>(ctx);
+    });
 
     cfg.UsingRabbitMq((ctx, bus) =>
     {
@@ -75,28 +89,9 @@ using (var scope = app.Services.CreateScope())
         await db.Database.MigrateAsync();
 }
 
-app.MapHealthChecks("/health", new HealthCheckOptions
-{
-    ResponseWriter = async (context, report) =>
-    {
-        context.Response.ContentType = "application/json";
-        var result = new
-        {
-            status = report.Status.ToString(),
-            checks = report.Entries.Select(e => new
-            {
-                name = e.Key,
-                status = e.Value.Status.ToString(),
-                description = e.Value.Description,
-                duration = e.Value.Duration.TotalMilliseconds
-            })
-        };
-        await context.Response.WriteAsync(JsonSerializer.Serialize(result, new JsonSerializerOptions { PropertyNamingPolicy = JsonNamingPolicy.CamelCase }));
-    }
-});
+app.MapDefaultEndpoints();
 
-app.UseSwagger();
-app.UseSwaggerUI();
+app.UseLangfensSwagger();
 app.UseCors("FE");
 app.UseAuthentication();
 app.UseAuthorization();

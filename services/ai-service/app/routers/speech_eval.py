@@ -33,9 +33,11 @@ router = APIRouter(prefix="/v1/speech", tags=["Speech Evaluation"])
 class WordErrorOut(BaseModel):
     word: str
     type: Literal["missing", "incorrect"]
+    source: Literal["asr_text_alignment"] = "asr_text_alignment"
 
 
 class EvaluateResponse(BaseModel):
+    error_source: Literal["asr_text_alignment"] = "asr_text_alignment"
     transcript: str = Field(..., description="What the model heard in the audio")
     errors: Optional[List[WordErrorOut]] = Field(
         default=None,
@@ -45,7 +47,7 @@ class EvaluateResponse(BaseModel):
         default=None,
         ge=0.0,
         le=1.0,
-        description="Pronunciation / accuracy score in [0.0, 1.0] (None if no target)",
+        description="Optional global acoustic estimate, not a word/phoneme diagnosis (null when unavailable)",
     )
 
 
@@ -93,7 +95,7 @@ async def evaluate_speech(
         logger.exception("Transcription failed")
         raise HTTPException(
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
-            detail=f"Transcription error: {exc}",
+            detail="Audio transcription failed. Please try again.",
         ) from exc
 
     # --- step 2: compare text ---
@@ -105,7 +107,7 @@ async def evaluate_speech(
             logger.exception("Text comparison failed")
             raise HTTPException(
                 status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
-                detail=f"Text comparison error: {exc}",
+                detail="Text comparison failed. Please try again.",
             ) from exc
 
     # --- step 3: score ---
@@ -116,7 +118,7 @@ async def evaluate_speech(
         logger.exception("Scoring failed")
         raise HTTPException(
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
-            detail=f"Scoring error: {exc}",
+            detail="Pronunciation scoring failed. Please try again.",
         ) from exc
 
     errors_out = None

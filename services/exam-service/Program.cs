@@ -7,7 +7,9 @@ using exam_service.Features.Exams.AdminEndpoint.SectionEndpoint;
 using exam_service.Features.Exams.InternalEndpoint;
 using exam_service.Features.Exams.PublicEndpoint;
 using exam_service.Features.QuestionBank;
+using exam_service.Features.RabbitMq;
 using exam_service.Infrastructure.Persistence;
+using MassTransit;
 using Microsoft.AspNetCore.Diagnostics.HealthChecks;
 using Microsoft.AspNetCore.Server.Kestrel.Core;
 using Microsoft.EntityFrameworkCore;
@@ -20,15 +22,12 @@ var builder = WebApplication.CreateBuilder(args);
 // ── Aspire service defaults (OTel, discovery, resilience, /health, /alive) ──
 builder.AddServiceDefaults();
 
-// ── Helpers ─────────────────────────────────────────────────────────────────
-static string EnvOrDefault(string key, string fallback) =>
-    Environment.GetEnvironmentVariable(key) ?? fallback;
-
 // ── Shared bootstrap (JWT, Auth policies, CORS, Swagger) ────────────────────────────
 builder.Services.AddLangfensAuth(key => Environment.GetEnvironmentVariable(key));
 builder.Services.AddExamAuthorization();
 builder.Services.AddLangfensCors();
 builder.Services.AddLangfensSwagger("Exam Service");
+builder.Services.AddHttpContextAccessor();
 
 // ── Database ───────────────────────────────────────────────────────────────
 // Npgsql 8+ requires explicit opt-in for jsonb → CLR type mapping (Dictionary, List, etc.)
@@ -48,12 +47,43 @@ builder.Services.AddScoped<IInternalExamService, InternalExamService>();
 builder.Services.AddScoped<IAdminQuestionService, AdminQuestionService>();
 builder.Services.AddScoped<IQuestionBankService, QuestionBankService>();
 
+// ── RabbitMQ (GDPR erasure consumer) ─────────────────────────────────────
+var rabbitHost = Environment.GetEnvironmentVariable("RABBITMQ__HOST") ?? "localhost";
+var rabbitUser = Environment.GetEnvironmentVariable("RABBITMQ__USERNAME") ?? "guest";
+var rabbitPass = Environment.GetEnvironmentVariable("RABBITMQ__PASSWORD") ?? "guest";
+var rabbitVhost = Environment.GetEnvironmentVariable("RABBITMQ__VHOST") ?? "/";
+var rabbitPort = ushort.TryParse(Environment.GetEnvironmentVariable("RABBITMQ__PORT"), out var rPort) ? rPort : (ushort)5672;
+var rabbitUseSsl = bool.TryParse(Environment.GetEnvironmentVariable("RABBITMQ__USESSL"), out var rSsl) && rSsl;
+
+builder.Services.AddMassTransit(cfg =>
+{
+    cfg.AddConsumer<UserErasureRequestedConsumer>();
+    cfg.UsingRabbitMq((ctx, bus) =>
+    {
+        bus.Host(rabbitHost, rabbitPort, rabbitVhost, h =>
+        {
+            h.Username(rabbitUser);
+            h.Password(rabbitPass);
+            if (rabbitUseSsl)
+                h.UseSsl(s => s.Protocol = System.Security.Authentication.SslProtocols.Tls12);
+        });
+        bus.ReceiveEndpoint("exam-user-erasure-requested", e =>
+        {
+            e.UseMessageRetry(r => r.Exponential(5, TimeSpan.FromSeconds(1), TimeSpan.FromSeconds(30), TimeSpan.FromSeconds(2)));
+            e.ConfigureConsumer<UserErasureRequestedConsumer>(ctx);
+        });
+    });
+});
+
 // ── gRPC + HTTP ports ───────────────────────────────────────────────────
 // Under Aspire, ASPNETCORE_URLS is injected and Kestrel binds to those endpoints
 // (HTTP/1.1 + HTTP/2 multiplexed on the same port). Only configure explicit
 // HTTP/gRPC ports when running outside Aspire (compose path).
 var aspireUrls = Environment.GetEnvironmentVariable("ASPNETCORE_URLS");
-if (string.IsNullOrEmpty(aspireUrls))
+var hasExplicitKestrelPorts =
+    !string.IsNullOrEmpty(Environment.GetEnvironmentVariable("Kestrel__HttpPort")) ||
+    !string.IsNullOrEmpty(Environment.GetEnvironmentVariable("Kestrel__GrpcPort"));
+if (string.IsNullOrEmpty(aspireUrls) || hasExplicitKestrelPorts)
 {
     var httpPort = int.TryParse(Environment.GetEnvironmentVariable("Kestrel__HttpPort"), out var hp) ? hp : 8080;
     var grpcPort = int.TryParse(Environment.GetEnvironmentVariable("Kestrel__GrpcPort"), out var gp) ? gp : 8081;
@@ -80,10 +110,6 @@ using (var scope = app.Services.CreateScope())
         Console.WriteLine($"[EF] Pending migrations: {pending.Count} => {string.Join(", ", pending)}");
         await db.Database.MigrateAsync();
     }
-
-    // Seed canonical IELTS Reading practice exams (idempotent — skipped when slug present).
-    await exam_service.Data.ReadingSeeder.SeedReadingExamAsync(db);
-    await exam_service.Data.GeneratedReadingSeeder.SeedAsync(db);
 }
 
 app.MapDefaultEndpoints();
@@ -93,8 +119,7 @@ app.MapDefaultEndpoints();
 var webRoot = app.Environment.WebRootPath ?? Path.Combine(app.Environment.ContentRootPath, "wwwroot");
 Directory.CreateDirectory(Path.Combine(webRoot, "uploads", "images"));
 
-app.UseSwagger();
-app.UseSwaggerUI();
+app.UseLangfensSwagger();
 app.UseStaticFiles();
 app.UseCors("FE");
 app.UseAuthentication();
@@ -103,7 +128,7 @@ app.UseAuthorization();
 // gRPC and HTTP/1.1 are multiplexed on the same Kestrel pipeline.
 // Under Aspire, ASPNETCORE_URLS is dynamic; clients distinguish gRPC from HTTP via content-type.
 // Under compose, ConfigureLangfensKestrel binds separate HTTP and HTTP/2 ports.
-app.MapGrpcService<ExamInternalGrpcService>().AllowAnonymous();
+app.MapGrpcService<ExamInternalGrpcService>().RequireAuthorization(InternalExamAccess.Policy);
 
 app.MapPublicExamEndpoints();
 app.MapAdminExamEndpoint();

@@ -14,6 +14,9 @@ public class SpeakingSubmission
 
     public Guid? UserId { get; set; }
     public Guid? ExamId { get; set; }
+
+    // Keep the report identifier in history after private audio and reports expire.
+    public Guid? PronunciationAnalysisId { get; set; }
     public string TaskTextSnapshot { get; set; } = string.Empty;
 
     public string TranscriptRaw { get; set; } = string.Empty;

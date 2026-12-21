@@ -22,13 +22,15 @@ class GoldenEssay:
     """A golden standard essay with verified band scores."""
     essay_id: str
     topic: str
-    question_type: str  # "discussion" | "opinion" | "problem_solution" | "advantage_disadvantage"
+    question_type: str  # "discussion" | "opinion" | "problem_solution" | "advantage_disadvantage" | "line_chart" | ...
     essay_text: str
     overall_band: float
     breakdown: BandBreakdown
     strengths: list[str] = field(default_factory=list)
     weaknesses: list[str] = field(default_factory=list)
     notes: Optional[str] = None
+    task_type: str = "TASK_2"
+    chart_description: Optional[str] = None
 
 
 # =============================================================================
@@ -695,14 +697,282 @@ To conclude, I believe that the best approach to dealing with criminals combines
 
 
 # =============================================================================
+# TASK 1 GOLDEN ESSAYS (15 clean-room essays, Bands 4.5 - 8.5)
+# =============================================================================
+
+TASK1_ESSAYS = [
+    GoldenEssay(
+        essay_id="t1_band45_line_01",
+        task_type="TASK_1",
+        topic="The line graph shows the average monthly rainfall in millimetres across three coastal towns (Harbourview, Saltmarsh, and Pebblebay) from January to June.",
+        chart_description="Line graph of monthly rainfall (mm) Jan-Jun: Harbourview 95, 88, 74, 52, 38, 25; Saltmarsh 60, 62, 68, 72, 65, 58; Pebblebay 40, 45, 55, 70, 82, 90.",
+        question_type="line_chart",
+        essay_text="""The line graph show how much rain fall in three coastal towns from January to June. The towns are Harbourview, Saltmarsh and Pebblebay.
+
+In January, Harbourview have the highest rain at 95 mm. After that it go down every month and in June it is only 25 mm. This is a very big drop for Harbourview during six months. Saltmarsh start at 60 mm in January and it stay nearly the same level. In April it reach 72 mm which is highest for Saltmarsh, then it drop a little to 58 mm in June.
+
+Pebblebay is different because the rain is going up. In January Pebblebay only get 40 mm, lower than the other towns. However it increase steadily each month to 70 mm in April and 90 mm in June. By June Pebblebay have more rain than Harbourview and Saltmarsh.
+
+Overall, rain in Harbourview went down while Pebblebay went up and Saltmarsh stayed almost flat.""",
+        overall_band=4.5,
+        breakdown=BandBreakdown(vocabulary=4.5, coherence=5.0, grammar=4.0, task_response=4.5),
+        notes="Clean-room Task 1 Band 4.5: frequent verb/agreement errors, basic lexis, mechanical listing with short overview.",
+    ),
+    GoldenEssay(
+        essay_id="t1_band50_bar_02",
+        task_type="TASK_1",
+        topic="The bar chart compares the percentage of households using four types of domestic heating (gas, electricity, solar panels, and wood stoves) in Northbrook in 2005 and 2025.",
+        chart_description="Bar chart of Northbrook household heating (%): Gas 58% (2005) -> 42% (2025); Electricity 28% -> 31%; Solar panels 4% -> 21%; Wood stoves 10% -> 6%.",
+        question_type="bar_chart",
+        essay_text="""The bar chart gives information about four types of heating used by households in Northbrook in two years, 2005 and 2025.
+
+In 2005, gas was the most popular heating type with 58 percent of homes. Electricity was second at 28 percent. Wood stoves were used by 10 percent of households, while only 4 percent of homes used solar panels at that time.
+
+Twenty years later in 2025, the numbers changed. Gas remained the biggest source, although it fell to 42 percent. On the other hand, electricity rose slightly from 28 percent to 31 percent. The biggest growth was in solar panels, which went up from 4 percent to 21 percent. Meanwhile, wood stoves decreased from 10 percent to 6 percent.
+
+To sum up, gas and wood stoves became less common between 2005 and 2025, whereas solar panels and electricity increased in Northbrook homes. Gas stayed the main heating fuel in both years despite its drop.""",
+        overall_band=5.0,
+        breakdown=BandBreakdown(vocabulary=5.0, coherence=5.5, grammar=5.0, task_response=5.0),
+        notes="Clean-room Task 1 Band 5.0: accurate figures, basic repetitive phrasing, clear simple comparison.",
+    ),
+    GoldenEssay(
+        essay_id="t1_band55_pie_03",
+        task_type="TASK_1",
+        topic="The pie charts illustrate how municipal waste in Greendale was managed in 2010 and 2020 across four methods: landfill, recycling, composting, and incineration.",
+        chart_description="Two pie charts for Greendale municipal waste (%): 2010: Landfill 64%, Recycling 20%, Composting 9%, Incineration 7%; 2020: Landfill 33%, Recycling 39%, Composting 18%, Incineration 10%.",
+        question_type="pie_chart",
+        essay_text="""The two pie charts compare four methods of waste management in Greendale in the years 2010 and 2020.
+
+Overall, reliance on landfill declined dramatically over the ten-year period, while recycling and composting both grew significantly. By 2020, recycling had replaced landfill as the single largest method.
+
+In 2010, nearly two-thirds of all municipal waste, at 64%, was sent to landfill. Recycling accounted for 20%, which was less than a third of the landfill figure. The remaining waste was divided between composting at 9% and incineration at just 7%.
+
+By 2020, the distribution had shifted noticeably. The share of waste going to landfill almost halved to 33%. In contrast, recycling nearly doubled from 20% to 39%, becoming the main method. Composting also doubled its share, rising from 9% to 18%. Incineration experienced a modest increase as well, reaching 10% in 2020. Overall, Greendale processed two-thirds of its municipal waste through non-landfill options by the end of the decade.""",
+        overall_band=5.5,
+        breakdown=BandBreakdown(vocabulary=5.5, coherence=6.0, grammar=5.5, task_response=5.5),
+        notes="Clean-room Task 1 Band 5.5: clear overview and accurate proportions, moderate lexical range.",
+    ),
+    GoldenEssay(
+        essay_id="t1_band60_table_04",
+        task_type="TASK_1",
+        topic="The table displays passenger numbers (in millions) and on-time arrival rates (%) for five regional rail operators in 2023.",
+        chart_description="Table of 5 regional rail operators (2023): ValleyRail 18.4M passengers, 89% on-time; CoastLine 24.1M, 82%; MetroLink 41.5M, 76%; Highland Express 9.2M, 93%; RiverTransit 14.8M, 85%.",
+        question_type="table",
+        essay_text="""The table provides data on total annual passengers and punctuality rates for five regional rail operators during 2023.
+
+Overall, MetroLink carried by far the largest number of passengers, yet it recorded the lowest on-time arrival rate. Conversely, Highland Express served the fewest travellers while achieving the highest punctuality.
+
+Looking at passenger volume, MetroLink topped the table with 41.5 million journeys, followed by CoastLine at 24.1 million and ValleyRail at 18.4 million. RiverTransit and Highland Express carried significantly smaller totals of 14.8 million and 9.2 million passengers respectively, meaning MetroLink handled over four times as many riders as Highland Express.
+
+In terms of reliability, a clear inverse pattern emerges among the busiest networks. Highland Express led with 93% of trains arriving on schedule, and ValleyRail ranked second at 89%. RiverTransit and CoastLine achieved 85% and 82% punctuality, whereas MetroLink lagged behind all other operators at 76%, roughly seventeen percentage points below the top-performing operator.""",
+        overall_band=6.0,
+        breakdown=BandBreakdown(vocabulary=6.0, coherence=6.0, grammar=6.0, task_response=6.0),
+        notes="Clean-room Task 1 Band 6.0: clear inverse trend identified, clean grouping by metric.",
+    ),
+    GoldenEssay(
+        essay_id="t1_band60_process_05",
+        task_type="TASK_1",
+        topic="The diagram outlines the stages involved in producing commercial sea salt from seawater using solar evaporation ponds.",
+        chart_description="Process diagram (6 stages): 1. Seawater pumped into intake reservoir -> 2. Settling pond removes sand/silt -> 3. Concentrating ponds evaporate water via sun/wind -> 4. Crystallizer beds form salt crystals -> 5. Mechanical harvesting & washing -> 6. Drying, sieving, and bagging for distribution.",
+        question_type="process",
+        essay_text="""The diagram illustrates the six-stage process by which commercial sea salt is produced from seawater through solar evaporation.
+
+Overall, the production method relies on natural sunlight and wind to evaporate water across a sequence of shallow ponds before the harvested crystals are washed, dried, and packaged.
+
+In the initial stage, seawater is pumped into a large intake reservoir and then transferred into a settling pond, where heavier particles such as sand and silt sink to the bottom. Next, the clarified brine flows into a series of concentrating ponds. Here, prolonged exposure to sun and wind gradually increases the salt concentration as water evaporates.
+
+Once the brine reaches saturation, it is channelled into shallow crystallizer beds where solid salt crystals form on the floor. These crystals are subsequently gathered by mechanical harvesters and rinsed in a washing unit to remove residual impurities. Finally, the cleaned salt is dried, passed through grading sieves to separate crystal sizes, and packed into bags for commercial distribution.""",
+        overall_band=6.0,
+        breakdown=BandBreakdown(vocabulary=6.0, coherence=6.5, grammar=6.0, task_response=6.0),
+        notes="Clean-room Task 1 Band 6.0: accurate passive sequencing and stage grouping.",
+    ),
+    GoldenEssay(
+        essay_id="t1_band65_line_06",
+        task_type="TASK_1",
+        topic="The line graph tracks weekly average bicycle rentals (in thousands) across three seasonal quarters in 2024 for commuter passes, casual day passes, and tourist e-bikes.",
+        chart_description="Line graph (Q1-Q3 2024, thousands/week): Commuter passes 42k (Q1), 54k (Q2), 51k (Q3); Casual day passes 12k (Q1), 35k (Q2), 48k (Q3); Tourist e-bikes 8k (Q1), 22k (Q2), 39k (Q3).",
+        question_type="line_chart",
+        essay_text="""The line graph compares weekly average bicycle rentals across three user categories during the first three quarters of 2024.
+
+Overall, commuter passes consistently generated the highest weekly rental volume, though their lead narrowed considerably by Q3 as both casual day passes and tourist e-bikes expanded sharply from Q1 lows.
+
+In Q1, commuter passes dominated at 42,000 rentals per week, more than triple the figure for casual day passes (12,000) and over five times that of tourist e-bikes (8,000). During Q2, commuter usage rose to a peak of 54,000 before easing slightly to 51,000 in Q3.
+
+By contrast, leisure-oriented rentals grew uninterruptedly across the period. Casual day passes nearly tripled between Q1 and Q2 to 35,000 and climbed further to 48,000 in Q3, almost matching commuter demand. Tourist e-bikes followed a similar upward trajectory, rising from 8,000 in Q1 to 22,000 in Q2 and reaching 39,000 weekly rentals by Q3, nearly five times their opening level.""",
+        overall_band=6.5,
+        breakdown=BandBreakdown(vocabulary=6.5, coherence=6.5, grammar=6.5, task_response=6.5),
+        notes="Clean-room Task 1 Band 6.5: strong comparative ratios and clear trend contrast.",
+    ),
+    GoldenEssay(
+        essay_id="t1_band65_map_07",
+        task_type="TASK_1",
+        topic="The two maps show the redevelopment of Meadowbank Park between 2000 and 2024.",
+        chart_description="Map comparison (2000 vs 2024): 2000 had open lawn in centre, gravel footpath, small car park in south-west, tennis courts in north-east, and old pavilion in north-west. 2024 replaces lawn with boating lake and boardwalk, replaces gravel path with paved cycle loop, expands car park into electric bus bay, converts tennis courts into an indoor sports hub, and turns old pavilion into a lakeside cafe.",
+        question_type="map",
+        essay_text="""The two maps illustrate the major physical changes made to Meadowbank Park between 2000 and 2024.
+
+Overall, the park evolved from a largely open green space with basic facilities into a more structured recreational complex featuring water amenities, modernised transport access, and indoor sports infrastructure.
+
+In the centre of the site, the large open lawn present in 2000 was excavated to create a boating lake bordered by a timber boardwalk. Similarly, the original gravel footpath encircling the grounds was upgraded into a continuous paved cycle loop. On the north-western edge, the old timber pavilion was retained in footprint but converted into a lakeside cafe overlooking the new water feature.
+
+Further structural developments took place along the perimeter. In the north-east corner, the outdoor tennis courts were demolished and replaced by an indoor sports hub. Meanwhile, in the south-west, the small car park was expanded and reconfigured to accommodate an electric bus bay, improving public transit links to the park.""",
+        overall_band=6.5,
+        breakdown=BandBreakdown(vocabulary=6.5, coherence=7.0, grammar=6.5, task_response=6.5),
+        notes="Clean-room Task 1 Band 6.5: accurate spatial orientation and passive transformation verbs.",
+    ),
+    GoldenEssay(
+        essay_id="t1_band70_bar_08",
+        task_type="TASK_1",
+        topic="The bar chart compares median annual starting salaries (in thousands of USD) for university graduates across six disciplines in 2018 and 2024.",
+        chart_description="Bar chart (USD thousands, 2018 vs 2024): Software Engineering 68 -> 84; Nursing 54 -> 66; Civil Engineering 58 -> 67; Accounting 51 -> 57; Journalism 38 -> 41; Fine Arts 34 -> 37.",
+        question_type="bar_chart",
+        essay_text="""The bar chart contrasts median annual starting salaries for graduates in six academic fields between 2018 and 2024.
+
+Overall, starting pay increased across every discipline over the six-year span, although the gap between technical or healthcare professions and creative or media fields widened markedly. Software engineering remained the highest-paid field throughout, while fine arts stayed at the bottom.
+
+In 2018, software engineering graduates earned a median of $68,000, ahead of civil engineering at $58,000 and nursing at $54,000. By 2024, software engineering experienced both the largest absolute and proportional gain, climbing by $16,000 to reach $84,000. Nursing also posted substantial growth of $12,000 to hit $66,000, virtually catching up with civil engineering, which rose more modestly from $58,000 to $67,000.
+
+By comparison, salaries in non-STEM sectors grew at a slower pace. Accounting rose by $6,000 from $51,000 to $57,000, whereas journalism and fine arts recorded minimal gains of just $3,000 each, finishing at $41,000 and $37,000 respectively in 2024.""",
+        overall_band=7.0,
+        breakdown=BandBreakdown(vocabulary=7.0, coherence=7.0, grammar=7.0, task_response=7.0),
+        notes="Clean-room Task 1 Band 7.0: computes absolute differences cleanly and groups high-growth vs slow-growth fields.",
+    ),
+    GoldenEssay(
+        essay_id="t1_band70_table_09",
+        task_type="TASK_1",
+        topic="The table presents electricity generation by source (in TWh) across four European countries (Norway, France, Germany, and Spain) in 2022.",
+        chart_description="Table (TWh, 2022): Norway (Hydro 129, Wind 15, Solar 0.3, Fossil 2.7, Nuclear 0); France (Hydro 50, Wind 39, Solar 20, Fossil 56, Nuclear 280); Germany (Hydro 18, Wind 125, Solar 61, Fossil 274, Nuclear 35); Spain (Hydro 22, Wind 62, Solar 33, Fossil 103, Nuclear 58).",
+        question_type="table",
+        essay_text="""The table breaks down total electricity generation in terawatt-hours across five energy sources for four European nations in 2022.
+
+Overall, each country displayed a distinct dominant energy profile: Norway relied overwhelmingly on hydropower, France depended primarily on nuclear power, and both Germany and Spain still drew their largest individual share from fossil fuels despite substantial wind output.
+
+Norway generated 129 TWh from hydroelectricity, dwarfing its minor contributions from wind (15 TWh), fossil fuels (2.7 TWh), and solar (0.3 TWh), with zero nuclear production. Conversely, France produced 280 TWh from nuclear reactors—more than all other French sources combined—supplemented by 56 TWh from fossil fuels, 50 TWh from hydro, and 59 TWh combined from wind and solar.
+
+Germany recorded the highest overall fossil-fuel output at 274 TWh, alongside Europe's largest wind contribution in this group (125 TWh) and 61 TWh of solar power. Spain presented a more balanced distribution, led by fossil fuels at 103 TWh, followed by wind (62 TWh), nuclear (58 TWh), solar (33 TWh), and hydro (22 TWh).""",
+        overall_band=7.0,
+        breakdown=BandBreakdown(vocabulary=7.0, coherence=7.0, grammar=7.0, task_response=7.0),
+        notes="Clean-room Task 1 Band 7.0: synthesizes dominant profiles per country without mechanical cell-by-cell listing.",
+    ),
+    GoldenEssay(
+        essay_id="t1_band75_mixed_10",
+        task_type="TASK_1",
+        topic="The line graph shows annual public library visits per capita in Riverton from 2014 to 2024, while the pie chart illustrates the breakdown of library services used in 2024.",
+        chart_description="Line graph (visits/capita): 2014: 4.8, 2016: 4.3, 2018: 3.9, 2020: 2.1, 2022: 3.4, 2024: 4.5. Pie chart (2024 services): Study & co-working spaces 38%, Physical book loans 27%, Digital media/e-books 22%, Community workshops 13%.",
+        question_type="mixed_chart",
+        essay_text="""The line graph tracks per-capita annual visits to Riverton's public libraries between 2014 and 2024, while the pie chart shows how visitors used library services in 2024.
+
+Overall, physical attendance declined steadily until a sharp trough in 2020 before rebounding close to its 2014 baseline by 2024, by which time workspace and digital usage outweighed traditional book borrowing.
+
+Between 2014 and 2018, visits per resident edged down from 4.8 to 3.9, then fell steeply to a low of 2.1 in 2020. Following this disruption, attendance recovered briskly to 3.4 visits in 2022 and reached 4.5 in 2024, just 0.3 visits shy of the opening figure.
+
+The 2024 service breakdown explains this post-2020 revival. Study and co-working spaces formed the single largest draw at 38% of total usage, surpassing physical book loans at 27%. Digital media and e-books accounted for a further 22%, while community workshops represented the remaining 13%, demonstrating that non-lending services now drive nearly three-quarters of library engagement.""",
+        overall_band=7.5,
+        breakdown=BandBreakdown(vocabulary=7.5, coherence=7.5, grammar=7.5, task_response=7.5),
+        notes="Clean-room Task 1 Band 7.5: integrates both visuals seamlessly and computes combined share accurately.",
+    ),
+    GoldenEssay(
+        essay_id="t1_band75_process_11",
+        task_type="TASK_1",
+        topic="The diagram details how closed-loop PET plastic bottle recycling converts used bottles into new food-grade containers.",
+        chart_description="Process diagram (7 steps): 1. Collection & optical sorting -> 2. Label removal & hot-caustic washing -> 3. Grinding into plastic flakes -> 4. Sink-float density separation -> 5. Melting & pelletising -> 6. Solid-state polycondensation (decontamination) -> 7. Injection moulding & blow-moulding into new bottles.",
+        question_type="process",
+        essay_text="""The diagram depicts the closed-loop industrial process used to transform discarded PET plastic bottles into new food-grade containers.
+
+Overall, the cycle comprises seven sequential stages, progressing from physical sorting and contamination removal through thermal pelletisation and chemical upgrading before final remoulding.
+
+Initially, collected bottles undergo optical sorting to isolate clear PET from other polymers, after which labels are stripped and the containers are washed in a hot caustic bath. The cleaned bottles are then shredded into small flakes and fed into a sink-float tank, where differences in density separate heavier PET flakes from lighter cap and ring fragments.
+
+Subsequently, the purified flakes are melted and extruded into uniform pellets. Because food-contact packaging requires high molecular integrity and purity, these pellets pass through solid-state polycondensation, a heated vacuum stage that restores polymer chain length and removes volatile contaminants. Finally, the food-grade pellets are injection-moulded into preforms and blow-moulded into new bottles, completing the circular supply loop.""",
+        overall_band=7.5,
+        breakdown=BandBreakdown(vocabulary=7.5, coherence=7.5, grammar=7.5, task_response=7.5),
+        notes="Clean-room Task 1 Band 7.5: precise technical lexis, clear stage division, varied passive/active structures.",
+    ),
+    GoldenEssay(
+        essay_id="t1_band80_bar_12",
+        task_type="TASK_1",
+        topic="The grouped bar chart compares urban commute mode shares (%) in four cities (Portland, Zurich, Singapore, and Melbourne) in 2023.",
+        chart_description="Grouped bar chart (% mode share, 2023): Portland (Private car 61%, Public transit 16%, Cycling/walking 23%); Zurich (Car 24%, Transit 44%, Cycling/walking 32%); Singapore (Car 22%, Transit 64%, Cycling/walking 14%); Melbourne (Car 57%, Transit 25%, Cycling/walking 18%).",
+        question_type="bar_chart",
+        essay_text="""The grouped bar chart compares the proportion of urban commuters using private cars, public transit, and active travel (cycling or walking) across four cities in 2023.
+
+Overall, the four cities divide cleanly into car-centric and transit-oriented models: private vehicles accounted for roughly three-fifths of trips in Portland and Melbourne, whereas public transit and active travel together represented over three-quarters of all commutes in Singapore and Zurich.
+
+In Portland and Melbourne, private car usage dominated at 61% and 57% respectively. However, their secondary modes diverged: Portland recorded the second-highest active travel share at 23% alongside a modest 16% transit share, whereas Melbourne balanced 25% public transit with 18% cycling and walking.
+
+By contrast, Singapore and Zurich kept private car reliance below a quarter of trips (22% and 24% respectively). Singapore achieved the highest public transit share by a wide margin at 64%, though its active travel rate was the lowest of the four cities at 14%. Zurich displayed the most evenly distributed sustainable profile, combining 44% public transit with a group-leading 32% share for cycling and walking.""",
+        overall_band=8.0,
+        breakdown=BandBreakdown(vocabulary=8.0, coherence=8.0, grammar=8.0, task_response=8.0),
+        notes="Clean-room Task 1 Band 8.0: incisive clustering of cities, natural comparisons, exact data fidelity.",
+    ),
+    GoldenEssay(
+        essay_id="t1_band80_line_13",
+        task_type="TASK_1",
+        topic="The line graph illustrates the cost per megawatt-hour (USD) of utility-scale solar PV, onshore wind, and coal-fired power from 2012 to 2024.",
+        chart_description="Line graph (USD/MWh, 2012-2024): Solar PV: 2012 $185, 2015 $110, 2018 $64, 2021 $42, 2024 $36; Onshore wind: 2012 $88, 2015 $71, 2018 $54, 2021 $39, 2024 $35; Coal: 2012 $95, 2015 $98, 2018 $104, 2021 $112, 2024 $118.",
+        question_type="line_chart",
+        essay_text="""The line graph charts changes in the levelised generation cost (in USD per megawatt-hour) of utility-scale solar photovoltaics, onshore wind, and coal-fired electricity between 2012 and 2024.
+
+Overall, renewable generation costs fell sharply—most dramatically for solar PV—while coal costs crept steadily upward, resulting in a complete price inversion where both wind and solar became roughly three times cheaper than coal by 2024.
+
+In 2012, solar PV was by far the costliest option at $185/MWh, nearly double coal ($95/MWh) and more than twice onshore wind ($88/MWh). Yet solar prices plunged fastest, dropping to $110/MWh in 2015 and undercutting coal well before 2018, when solar stood at $64/MWh. After 2018, the pace of decline moderated, with solar edging down to $42/MWh in 2021 and $36/MWh in 2024.
+
+Onshore wind followed a steadier downward path, already marginally cheaper than coal in 2012 and declining continuously to $54/MWh in 2018 and $35/MWh in 2024—virtually matching solar. Over the exact same period, coal moved in the opposite direction, rising gradually from $95/MWh to $118/MWh.""",
+        overall_band=8.0,
+        breakdown=BandBreakdown(vocabulary=8.0, coherence=8.0, grammar=8.0, task_response=8.0),
+        notes="Clean-room Task 1 Band 8.0: identifies crossover points, rate changes, and final 3x cost ratio.",
+    ),
+    GoldenEssay(
+        essay_id="t1_band85_map_14",
+        task_type="TASK_1",
+        topic="The two plans compare the ground-floor layout of the Alderwick Civic Museum before its 2015 renovation and as redesigned in 2024.",
+        chart_description="Floor plans (2015 vs 2024): 2015 had narrow central ticket desk, cloakroom on left, two long rectangular fossil/coin galleries on east side, darkroom archive in north-west, and staff-only loading bay at rear north. 2024 opens an atrium lobby with self-service kiosks, moves cloakroom next to north-east lift, merges east galleries into an interactive natural history hall, converts north-west archive into a public digital lab, and turns rear loading bay into a courtyard sculpture garden.",
+        question_type="map",
+        essay_text="""The two floor plans compare the ground-level layout of the Alderwick Civic Museum prior to its 2015 renovation and following its 2024 redesign.
+
+Overall, the refurbishment transformed a compartmentalised, staff-oriented floor plan into an open, visitor-centred space by removing internal partitions, automating ticketing, and opening previously restricted back-of-house areas to the public.
+
+In the southern entrance zone, the narrow central ticket desk was dismantled to create an expansive atrium lobby fitted with self-service kiosks. The cloakroom, previously positioned on the western wall, was relocated to the north-eastern corridor beside the lift, freeing space along the western wing. Further north, the enclosed darkroom archive in the north-west corner was converted into a public digital lab, while the staff-only loading bay along the northern rear was landscaped into an open-air courtyard sculpture garden.
+
+Along the eastern side, the two separate rectangular rooms formerly housing the fossil and coin galleries were knocked through into a single unified interactive natural history hall, markedly improving circulation from the atrium through to the rear garden.""",
+        overall_band=8.5,
+        breakdown=BandBreakdown(vocabulary=8.5, coherence=8.5, grammar=8.5, task_response=8.5),
+        notes="Clean-room Task 1 Band 8.5: architectural precision, cohesive spatial synthesis, natural idiomatic prose.",
+    ),
+    GoldenEssay(
+        essay_id="t1_band85_table_15",
+        task_type="TASK_1",
+        topic="The table summarises water withdrawal by sector (in cubic kilometres per year) and total renewable freshwater availability across four river basins in 2020.",
+        chart_description="Table (km3/yr, 2020): Basin A (Renewable 140, Agriculture 58, Industry 14, Municipal 9); Basin B (Renewable 52, Agriculture 38, Industry 7, Municipal 6); Basin C (Renewable 210, Agriculture 42, Industry 31, Municipal 15); Basin D (Renewable 30, Agriculture 21, Industry 8, Municipal 4).",
+        question_type="table",
+        essay_text="""The table details annual freshwater withdrawals across agriculture, industry, and municipal supply alongside total renewable freshwater availability for four river basins in 2020.
+
+Overall, agriculture constituted the largest single consumer in every basin, though water stress varied sharply: Basin D's combined withdrawals exceeded its renewable supply, and Basin B consumed nearly all of its available water, whereas Basins A and C operated well within sustainable margins.
+
+In absolute terms, Basin A recorded the highest agricultural demand at 58 km³ per year, yet its total withdrawal of 81 km³ represented well under two-thirds of its 140 km³ renewable capacity. Basin C exhibited the most comfortable surplus, drawing 88 km³ in total—with a relatively prominent industrial share of 31 km³—against 210 km³ of renewable supply.
+
+By contrast, the two smaller basins faced acute pressure. Basin B withdrew 51 km³ against just 52 km³ of renewable water, leaving a negligible 1 km³ buffer, with agriculture alone absorbing 38 km³. Basin D was in net deficit, withdrawing 33 km³ across its three sectors despite having only 30 km³ of annual renewable freshwater.""",
+        overall_band=8.5,
+        breakdown=BandBreakdown(vocabulary=8.5, coherence=8.5, grammar=8.5, task_response=8.5),
+        notes="Clean-room Task 1 Band 8.5: calculates totals vs renewable capacity accurately, identifying deficit in Basin D.",
+    ),
+]
+
+
+# =============================================================================
 # Complete Golden Dataset
 # =============================================================================
 
-GOLDEN_DATASET: list[GoldenEssay] = (
+GOLDEN_TASK2_DATASET: list[GoldenEssay] = (
     BAND_6_ESSAYS +
     BAND_7_ESSAYS +
     BAND_8_ESSAYS +
     BAND_9_ESSAYS
+)
+
+GOLDEN_DATASET: list[GoldenEssay] = (
+    GOLDEN_TASK2_DATASET +
+    TASK1_ESSAYS
 )
 
 

@@ -39,15 +39,21 @@ def build_reading_prompt(
     options: list[str],
     user_answer: str,
     correct_answer: str,
+    corpus_hints: str | None = None,
 ) -> str:
     branch = QUESTION_TYPE_BRANCHES.get(question_type, QUESTION_TYPE_BRANCHES["MCQ"])
     options_block = "\n".join(options) if options else "(no options)"
+    corpus_block = (
+        f"\nSTRATEGY HINTS (from curated reading guides):\n{corpus_hints}\n"
+        if corpus_hints
+        else ""
+    )
     return f"""You are an IELTS Reading examiner explaining a single item to a learner.
 
 ITEM TYPE: {question_type}
 PASSAGE:
 {passage}
-
+{corpus_block}
 QUESTION:
 {question}
 
@@ -61,7 +67,6 @@ Your job:
 - Use {branch}
 - Produce a JSON object with these fields:
   {{
-    "criterion_band": 6.5,
     "explanation": "2-4 sentence explanation of why the correct answer is correct.",
     "passage_quote": "The exact passage sentence(s) that support the answer.",
     "distractor_analysis": "For MCQ: 1 sentence per distractor explaining why it fails. For other types, empty string.",
@@ -69,7 +74,6 @@ Your job:
   }}
 
 Rules:
-- `criterion_band` is a float 0.0-9.0 in 0.5 increments reflecting comprehension quality for this item.
 - `passage_quote` MUST be a verbatim substring of PASSAGE.
 - `suggestions` MUST be 1-3 items.
 - Return ONLY valid JSON.

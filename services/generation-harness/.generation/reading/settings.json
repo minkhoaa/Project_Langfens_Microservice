@@ -1,0 +1,14 @@
+{
+  "subagents": {
+    "disableBuiltins": true,
+    "agentScanDirs": [
+      "./agents"
+    ]
+  },
+  "retry": {
+    "enabled": false
+  },
+  "skills": [
+    "./skills"
+  ]
+}

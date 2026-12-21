@@ -1,4 +1,5 @@
 using course_service.Domains.Entities;
+using MassTransit;
 using Microsoft.EntityFrameworkCore;
 
 namespace course_service.Infrastructure
@@ -9,6 +10,9 @@ namespace course_service.Infrastructure
         protected override void OnModelCreating(ModelBuilder model)
         {
             base.OnModelCreating(model);
+            model.AddInboxStateEntity();
+            model.AddOutboxMessageEntity();
+            model.AddOutboxStateEntity();
             model.Entity<Course>(course =>
             {
                 course.ToTable("course");

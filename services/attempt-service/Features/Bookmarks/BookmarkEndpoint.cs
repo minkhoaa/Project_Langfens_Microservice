@@ -30,12 +30,19 @@ public static class BookmarkEndpoint
             [FromQuery] string? skill,
             [FromQuery] string? questionType,
             [FromQuery] bool? hasNote,
-            [FromQuery] int page,
-            [FromQuery] int pageSize,
+            [FromQuery] int? page,
+            [FromQuery] int? pageSize,
             BookmarkService service,
             IUserContext userContext,
             CancellationToken ct) =>
-            service.GetBookmarks(userContext.UserId, skill, questionType, hasNote, page, pageSize, ct);
+            service.GetBookmarks(
+                userContext.UserId,
+                skill,
+                questionType,
+                hasNote,
+                Math.Max(1, page ?? 1),
+                Math.Clamp(pageSize ?? 20, 1, 100),
+                ct);
 
         public static Task<IResult> DeleteBookmark(
             Guid questionId,

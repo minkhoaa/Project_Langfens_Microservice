@@ -15,9 +15,15 @@ public static class PublicExamHandler
         string? category,
         string? level,
         string? questionTypes,
-        int page,
-        int pageSize,
-        [FromServices] IExamService svc,
-        CancellationToken ct
-    ) => svc.ListPublishedAsync(category, level, questionTypes, page, pageSize, ct);
+        int page = 1,
+        int pageSize = 20,
+        string? skill = null,
+        string? examMode = null,
+        int? partNumber = null,
+        string? track = null,
+        string? source = null,
+        string? search = null,
+        [FromServices] IExamService svc = default!,
+        CancellationToken ct = default
+    ) => svc.ListPublishedAsync(category, level, questionTypes, page, pageSize, ct, skill, examMode, partNumber, track, source, search);
 }

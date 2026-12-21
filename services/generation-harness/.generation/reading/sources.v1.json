@@ -1,0 +1,170 @@
+{
+  "verification": "source-only",
+  "revision": "1f14aee58e6b91cc79fae5bf479b0424f5a38772",
+  "snapshot": "working-tree; per-file hashes are authoritative",
+  "contractHash": "6345070a86b3271bc2ae348a0afcb33c928b42a1b55346809cb566a21c6478c5",
+  "sources": [
+    {
+      "id": "hierarchy",
+      "path": "services/_shared/Shared.PublicContracts/Contracts/Exam/InternalExamDto/SharedInternalExamDto.cs",
+      "symbols": [
+        "InternalExamDto"
+      ],
+      "sha256": "5a72c9c294625be19e269232f4b8d775845bc527085fda4a6a1857582b59a3c3"
+    },
+    {
+      "id": "shared-normalizer",
+      "path": "services/_shared/Shared.PublicContracts/Contracts/Exam/InternalExamDto/PaperWideNormalizer.cs",
+      "symbols": [
+        "Normalize",
+        "NormalizeJsonElement"
+      ],
+      "sha256": "3a0d90cb4cd862184403eacb8f68746befedb148590beb2368b83b01ea6a9dbe"
+    },
+    {
+      "id": "exam-normalizer",
+      "path": "services/exam-service/Application/Common/PaperWideNormalizer.ExamService.cs",
+      "symbols": [
+        "Normalize"
+      ],
+      "sha256": "9f032a9fb8ad77502e31cffbfa9c130f0852b3acb0ec157f81e5331dbf3df8fa"
+    },
+    {
+      "id": "admin-dto",
+      "path": "services/exam-service/Contracts/Exams/Dto.Admin.cs",
+      "symbols": [
+        "AdminQuestionUpsert",
+        "AdminQuestionUpdate"
+      ],
+      "sha256": "c9648b896e5cf5317da46885fce03e0f08843f4953ff0efcc9c3c6f5b2f6e2b8"
+    },
+    {
+      "id": "internal-dto",
+      "path": "services/exam-service/Contracts/Exams/Dto.Internal.cs",
+      "symbols": [
+        "InternalExamDto"
+      ],
+      "sha256": "3dafe018e1ea0bb2389704a81758f80c9635db191679b1c2ab5e782937ba2df5"
+    },
+    {
+      "id": "public-dto",
+      "path": "services/exam-service/Contracts/Exams/Dto.Public.cs",
+      "symbols": [
+        "PublicQuestionRecord",
+        "PublicFlowChartNode"
+      ],
+      "sha256": "08d05fe1cdb1c77d767cd64f19c86dad7726fb55b4da50590f9c7c6c3153101f"
+    },
+    {
+      "id": "grader",
+      "path": "services/attempt-service/Features/Helpers/Grader.cs",
+      "symbols": [
+        "CompletionGrader",
+        "MatchingHeadingGrader",
+        "FlowChartGrader"
+      ],
+      "sha256": "3f52015f37fc27ccb3571eb3864e32a1de17a48c292a428303ef0603cd08a5fc"
+    },
+    {
+      "id": "normalization",
+      "path": "services/attempt-service/Features/Helpers/GraderHelper.cs",
+      "symbols": [
+        "TextNorm",
+        "AnswerValidator"
+      ],
+      "sha256": "8f4765218f7176cd2913c98121e8b66c647e0bac575ecbbfee71cb213281de91"
+    },
+    {
+      "id": "key-builder",
+      "path": "services/attempt-service/Features/Helpers/AnswerKeyBuilder.cs",
+      "symbols": [
+        "IndexBuilder",
+        "AnswerKeyBuilder"
+      ],
+      "sha256": "ab1412a38b868184e97ce0e7cac4d42faaf55f67daaee22026a189429e1c290d"
+    },
+    {
+      "id": "grader-registration",
+      "path": "services/attempt-service/Features/Helpers/QuestionGraderRegistration.cs",
+      "symbols": [
+        "QuestionGraderRegistration"
+      ],
+      "sha256": "8f7f0d87b352cb8a6f7c00c0811de178b435c3be325c9e10457ba05532cea68e"
+    },
+    {
+      "id": "submission-dto",
+      "path": "services/attempt-service/Contracts/Attempt/AttemptDtos.cs",
+      "symbols": [
+        "AnswerItem",
+        "SubmitRequest"
+      ],
+      "sha256": "f30ad5346e3774163341214c8d46f2946f9927a3ac8096e60ff1bc338fa3b8b3"
+    },
+    {
+      "id": "delivery-membership",
+      "path": "services/exam-service/Application/Common/ExamDeliveryLayout.cs",
+      "symbols": [
+        "Groups",
+        "FlowKeys"
+      ],
+      "sha256": "6d9c2fdebeefe08eaf56c6b91bff06faabfbc064569771bd51b67495be97e7aa"
+    },
+    {
+      "id": "proto-mapper",
+      "path": "services/exam-service/Application/Common/ProtoHelper.cs",
+      "symbols": [
+        "MapToProto"
+      ],
+      "sha256": "16b12da35be590e4fbaf88ea872865d65ce694439078b12e34549f0805ab3dc9"
+    },
+    {
+      "id": "snapshot-reader",
+      "path": "services/attempt-service/Features/Helpers/AttemptSnapshotReader.cs",
+      "symbols": [
+        "AttemptSnapshotReader"
+      ],
+      "sha256": "dab68ffd8372388914247e3bdff877477ada60ae4dadce0bbf0a0f2f50ef4460"
+    },
+    {
+      "id": "admin-service",
+      "path": "services/exam-service/Features/Exams/AdminEndpoint/QuestionEndpoint/AdminQuestion_Service.cs",
+      "symbols": [
+        "AdminQuestionService"
+      ],
+      "sha256": "2f8164289c5fb3dac4bd00674a89c851f6ebd07f00497e93d587d78e8cb6412e"
+    },
+    {
+      "id": "public-service",
+      "path": "services/exam-service/Features/Exams/PublicEndpoint/ExamService.cs",
+      "symbols": [
+        "GetBySlugAsync"
+      ],
+      "sha256": "82aec013b41468bd16367bfeb414606a7029cfc0b20c4a1e273a63b240f04a48"
+    },
+    {
+      "id": "autosave",
+      "path": "services/attempt-service/Features/Attempt/AttemptEndpoint/AttemptService.cs",
+      "symbols": [
+        "Autosave"
+      ],
+      "sha256": "fab765b65d7cb952957b06db07b1051634d8b484affb58aedad6db04a265a816"
+    }
+  ],
+  "divergences": [
+    {
+      "code": "CANONICAL_BACKEND_CLEAR_DIFFERENCE",
+      "source": "submission-dto",
+      "detail": "Canonical clear requires empty selections and textAnswer as an empty string. Backend REST additionally treats explicit textAnswer:null as text clearing and omission as preserving text. Tools keep the unchanged canonical policy."
+    },
+    {
+      "code": "SOURCE_CONTRACT_DIVERGENCE",
+      "source": "grader",
+      "detail": "Canonical metadata describes historical case-sensitive Steps/Labels; inspected FlowChartGrader accepts case-insensitive legacy properties. Canonical flow answers remain arrays."
+    },
+    {
+      "code": "TRANSPORT_ORDER_DIFFERENCE",
+      "source": "shared-normalizer",
+      "detail": "Typed normalization sorts by idx; JSON snapshot normalization traverses supplied array order. No transport round-trip has been executed here."
+    }
+  ]
+}

@@ -40,7 +40,10 @@ public record CurrentProgressDto(
 public record ProgressMetricsDto(
     int ScoreProgress,
     int TimeProgress,
-    string Status // ON_TRACK, BEHIND, AHEAD
+    string Status, // ON_TRACK, BEHIND, AHEAD
+    int AdherencePercent = 0,
+    int CompletedTasks = 0,
+    int PlannedTasks = 0
 );
 
 public record GoalProgressDto(

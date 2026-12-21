@@ -1,0 +1,121 @@
+{
+  "$schema": "urn:langfens:reading-blueprints:1.0.0",
+  "version": "1.0.0",
+  "description": "Standardized frozen requests and blueprints for IELTS Reading RQ2 benchmark evaluation across Arm A (Direct), Arm B (Sequential Self-Review), and Arm C (Multi-Agent Specialist).",
+  "defaultQuestionCount": 13,
+  "defaultPassageWordRange": [750, 950],
+  "defaultCEFR": "B2-C1",
+  "standardGroups": [
+    {
+      "groupId": "group-1",
+      "questionType": "true_false_not_given",
+      "itemCount": 5,
+      "instructions": "Do the following statements agree with the information given in Reading Passage 1? Write TRUE if the statement agrees with the information, FALSE if the statement contradicts the information, or NOT GIVEN if there is no information on this."
+    },
+    {
+      "groupId": "group-2",
+      "questionType": "summary_completion",
+      "itemCount": 4,
+      "wordLimit": "NO MORE THAN TWO WORDS",
+      "instructions": "Complete the summary below. Choose NO MORE THAN TWO WORDS from the passage for each answer."
+    },
+    {
+      "groupId": "group-3",
+      "questionType": "single_choice",
+      "itemCount": 4,
+      "instructions": "Choose the correct letter, A, B, C or D."
+    }
+  ],
+  "requests": [
+    {
+      "id": "REQ-01",
+      "topic": "Mangrove Ecosystems and Coastal Resilience",
+      "field": "Ecology & Marine Conservation",
+      "targetCEFR": "B2-C1"
+    },
+    {
+      "id": "REQ-02",
+      "topic": "The Urban Heat Island Effect and Mitigation Strategies",
+      "field": "Urban Climatology & Architecture",
+      "targetCEFR": "B2-C1"
+    },
+    {
+      "id": "REQ-03",
+      "topic": "Deep-Sea Bioluminescence and Photophore Adaptation",
+      "field": "Marine Biology & Physiology",
+      "targetCEFR": "B2-C1"
+    },
+    {
+      "id": "REQ-04",
+      "topic": "Maritime Trade and Wayfinding in Ancient Polynesia",
+      "field": "Anthropology & Navigation History",
+      "targetCEFR": "B2-C1"
+    },
+    {
+      "id": "REQ-05",
+      "topic": "Glacier Mass Balance and High-Altitude Water Towers",
+      "field": "Glaciology & Hydrology",
+      "targetCEFR": "B2-C1"
+    },
+    {
+      "id": "REQ-06",
+      "topic": "Evolution and Mechanics of Early Horology and Clock Towers",
+      "field": "History of Technology & Mechanical Engineering",
+      "targetCEFR": "B2-C1"
+    },
+    {
+      "id": "REQ-07",
+      "topic": "Decipherment of Ancient Scripts and the Rosetta Stone",
+      "field": "Linguistics & Epigraphy",
+      "targetCEFR": "B2-C1"
+    },
+    {
+      "id": "REQ-08",
+      "topic": "Mycorrhizal Networks and Underground Forest Communication",
+      "field": "Botany & Soil Microbiology",
+      "targetCEFR": "B2-C1"
+    },
+    {
+      "id": "REQ-09",
+      "topic": "Thermodynamics and Deep Geothermal Energy Exploitation",
+      "field": "Renewable Energy & Geophysics",
+      "targetCEFR": "B2-C1"
+    },
+    {
+      "id": "REQ-10",
+      "topic": "Biosonar and Echolocation in Microbats and Odontocetes",
+      "field": "Comparative Zoology & Neurobiology",
+      "targetCEFR": "B2-C1"
+    },
+    {
+      "id": "REQ-11",
+      "topic": "Agricultural Terraces and Microclimate Management in the Andes",
+      "field": "Historical Agronomy & Civil Engineering",
+      "targetCEFR": "B2-C1"
+    },
+    {
+      "id": "REQ-12",
+      "topic": "Biomimicry and Mechanical Properties of Recombinant Spider Silk",
+      "field": "Materials Science & Bioengineering",
+      "targetCEFR": "B2-C1"
+    },
+    {
+      "id": "REQ-13",
+      "topic": "Astrophysical Origins of Extragalactic Fast Radio Bursts",
+      "field": "Radio Astronomy & Cosmology",
+      "targetCEFR": "B2-C1"
+    },
+    {
+      "id": "REQ-14",
+      "topic": "Sanitary Reform and the Transition to the Germ Theory of Disease",
+      "field": "History of Medicine & Public Health",
+      "targetCEFR": "B2-C1"
+    },
+    {
+      "id": "REQ-15",
+      "topic": "Transport and Ecological Fate of Microplastics in River Basins",
+      "field": "Environmental Chemistry & Ecotoxicology",
+      "targetCEFR": "B2-C1"
+    }
+  ]
+}

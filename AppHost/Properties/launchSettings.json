@@ -10,7 +10,9 @@
         "DOTNET_ENVIRONMENT": "Development",
         "DOTNET_ASPIRE_SHOW_DASHBOARD_RESOURCES": "true",
         "ASPIRE_ALLOW_UNSECURED_TRANSPORT": "true",
-        "ASPIRE_DASHBOARD_OTLP_HTTP_ENDPOINT_URL": "http://localhost:19148"
+        "ASPIRE_DASHBOARD_OTLP_HTTP_ENDPOINT_URL": "http://localhost:19148",
+        "LangfensDemo__EnableGenerationHarness": "true",
+        "LangfensDemo__GenerationMode": "evidence"
       }
     }
   }

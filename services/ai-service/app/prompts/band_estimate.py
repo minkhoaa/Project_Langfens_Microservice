@@ -1,6 +1,6 @@
 """Pre-LLM band estimator.
 
-Used by `grade_service._estimate_band` to obtain a deterministic, LLM-derived
+Used by `grade_service._estimate_band_with_llm` to obtain a deterministic, LLM-derived
 band for the student's essay BEFORE the full grading prompt runs. The estimate
 is then used to:
   1. Scope the RAG band_overall filter (so the LLM sees references near the

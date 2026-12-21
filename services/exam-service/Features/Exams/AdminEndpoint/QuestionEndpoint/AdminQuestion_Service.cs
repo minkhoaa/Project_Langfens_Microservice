@@ -1,3 +1,4 @@
+using exam_service.Features.Exams.AdminEndpoint.ExamEndpoint;
 using System;
 using exam_service.Contracts.Exams;
 using exam_service.Domains.Entities;
@@ -45,14 +46,16 @@ public class AdminQuestionService : IAdminQuestionService
     /// in PromptMd. Returns a 400 IResult otherwise.
     /// Public for unit testing (InternalsVisibleTo("exam-service.Tests")).
     /// </summary>
-    internal static IResult? ValidatePayload(
+    public static IResult? ValidatePayload(
         string type,
         string? promptMd,
         Dictionary<string, string[]?>? blankAcceptTexts,
         Dictionary<string, string[]?>? matchPairs,
         IEnumerable<string>? orderCorrects,
         IEnumerable<string>? shortAnswerAcceptTexts,
-        IConfiguration? config = null)
+        IConfiguration? config = null,
+        Dictionary<string, string[]?>? blankAcceptRegex = null,
+        IEnumerable<string>? shortAnswerAcceptRegex = null)
     {
         bool HasText(IEnumerable<string?>? seq) => seq?.Any(x => !string.IsNullOrWhiteSpace(x)) ?? false;
         bool DictNonEmpty(Dictionary<string, string[]?>? d) =>
@@ -67,10 +70,10 @@ public class AdminQuestionService : IAdminQuestionService
             case QuestionType.MultipleChoiceMultiple:
             case QuestionType.TrueFalseNotGiven:
             case QuestionType.YesNoNotGiven:
-                if (DictNonEmpty(blankAcceptTexts)) return Reject($"{type}: BlankAcceptTexts must be empty.");
+                if (DictNonEmpty(blankAcceptTexts) || DictNonEmpty(blankAcceptRegex)) return Reject($"{type}: BlankAcceptTexts/Regex must be empty.");
                 if (DictNonEmpty(matchPairs))       return Reject($"{type}: MatchPairs must be empty.");
                 if (HasText(orderCorrects))         return Reject($"{type}: OrderCorrects must be empty.");
-                if (HasText(shortAnswerAcceptTexts))return Reject($"{type}: ShortAnswerAcceptTexts must be empty.");
+                if (HasText(shortAnswerAcceptTexts) || HasText(shortAnswerAcceptRegex)) return Reject($"{type}: ShortAnswerAcceptTexts/Regex must be empty.");
                 break;
 
             case QuestionType.SummaryCompletion:
@@ -80,13 +83,17 @@ public class AdminQuestionService : IAdminQuestionService
             case QuestionType.SentenceCompletion:
             case QuestionType.DiagramLabel:
             case QuestionType.MapLabel:
-                if (!DictNonEmpty(blankAcceptTexts)) return Reject($"{type}: BlankAcceptTexts is required (non-empty dict).");
+                if (!DictNonEmpty(blankAcceptTexts) && !DictNonEmpty(blankAcceptRegex))
+                    return Reject($"{type}: BlankAcceptTexts or BlankAcceptRegex is required (non-empty dict).");
                 if (DictNonEmpty(matchPairs))        return Reject($"{type}: MatchPairs must be empty.");
                 if (HasText(orderCorrects))          return Reject($"{type}: OrderCorrects must be empty.");
-                if (HasText(shortAnswerAcceptTexts)) return Reject($"{type}: ShortAnswerAcceptTexts must be empty.");
-                // Sprint 7 Phase 10: enforce [N] ↔ BlankAcceptTexts parity.
+                if (HasText(shortAnswerAcceptTexts) || HasText(shortAnswerAcceptRegex)) return Reject($"{type}: ShortAnswerAcceptTexts/Regex must be empty.");
+                // Sprint 7 Phase 10: enforce [N] ↔ BlankAcceptTexts/Regex parity.
                 // Skip DIAGRAM/MAP word-bank markers (handled separately).
-                if (blankAcceptTexts != null && !string.IsNullOrEmpty(promptMd) &&
+                var allBlankKeys = (blankAcceptTexts?.Keys ?? Enumerable.Empty<string>())
+                    .Union(blankAcceptRegex?.Keys ?? Enumerable.Empty<string>(), StringComparer.OrdinalIgnoreCase)
+                    .ToList();
+                if (allBlankKeys.Count > 0 && !string.IsNullOrEmpty(promptMd) &&
                     !((type == QuestionType.DiagramLabel || type == QuestionType.MapLabel) &&
                       System.Text.RegularExpressions.Regex.IsMatch(promptMd, @"\[(Diagram|Map):\s*[^\]]+\]")))
                 {
@@ -96,7 +103,7 @@ public class AdminQuestionService : IAdminQuestionService
                     {
                         inPrompt.Add(m.Groups[1].Value);
                     }
-                    var missing = blankAcceptTexts.Keys.Where(k => !inPrompt.Contains(k)).ToList();
+                    var missing = allBlankKeys.Where(k => !inPrompt.Contains(k)).ToList();
                     if (missing.Count > 0)
                     {
                         var enforce = config?.GetValue<bool>("Langfens:PromptFormatEnforce") ?? true;
@@ -108,8 +115,9 @@ public class AdminQuestionService : IAdminQuestionService
                 break;
 
             case QuestionType.ShortAnswer:
-                if (!HasText(shortAnswerAcceptTexts)) return Reject($"{type}: ShortAnswerAcceptTexts is required (non-empty list).");
-                if (DictNonEmpty(blankAcceptTexts))   return Reject($"{type}: BlankAcceptTexts must be empty.");
+                if (!HasText(shortAnswerAcceptTexts) && !HasText(shortAnswerAcceptRegex))
+                    return Reject($"{type}: ShortAnswerAcceptTexts or ShortAnswerAcceptRegex is required (non-empty list).");
+                if (DictNonEmpty(blankAcceptTexts) || DictNonEmpty(blankAcceptRegex)) return Reject($"{type}: BlankAcceptTexts/Regex must be empty.");
                 if (DictNonEmpty(matchPairs))         return Reject($"{type}: MatchPairs must be empty.");
                 if (HasText(orderCorrects))           return Reject($"{type}: OrderCorrects must be empty.");
                 break;
@@ -122,44 +130,53 @@ public class AdminQuestionService : IAdminQuestionService
                 if (!DictNonEmpty(matchPairs))        return Reject($"{type}: MatchPairs is required (non-empty dict).");
                 if (matchPairs != null)
                     foreach (var kv in matchPairs)
-                        if (kv.Value == null || kv.Value.Length < 2 || string.IsNullOrWhiteSpace(kv.Value[0]))
-                            return Reject($"{type}: MatchPairs[{kv.Key}] must have [acceptedKey, displayLabel].");
-                if (DictNonEmpty(blankAcceptTexts))   return Reject($"{type}: BlankAcceptTexts must be empty.");
+                        if (kv.Value == null || kv.Value.Length < 1 || string.IsNullOrWhiteSpace(kv.Value[0]))
+                            return Reject($"{type}: MatchPairs[{kv.Key}] must have a non-empty accepted key.");
+                if (DictNonEmpty(blankAcceptTexts) || DictNonEmpty(blankAcceptRegex)) return Reject($"{type}: BlankAcceptTexts/Regex must be empty.");
                 if (HasText(orderCorrects))           return Reject($"{type}: OrderCorrects must be empty.");
-                if (HasText(shortAnswerAcceptTexts))  return Reject($"{type}: ShortAnswerAcceptTexts must be empty.");
+                if (HasText(shortAnswerAcceptTexts) || HasText(shortAnswerAcceptRegex)) return Reject($"{type}: ShortAnswerAcceptTexts/Regex must be empty.");
                 break;
 
             case QuestionType.FlowChart:
-                if (!HasText(orderCorrects)) return Reject($"{type}: OrderCorrects is required (non-empty list).");
-                if (orderCorrects != null)
-                    foreach (var k in orderCorrects)
-                        if (!System.Text.RegularExpressions.Regex.IsMatch(k ?? "", "^[a-z0-9]+(?:-[a-z0-9]+)*$"))
-                            return Reject($"{type}: OrderCorrects key '{k}' must match ^[a-z0-9]+(?:-[a-z0-9]+)*$.");
-                if (DictNonEmpty(blankAcceptTexts))   return Reject($"{type}: BlankAcceptTexts must be empty.");
+                var validOrderKeys = (orderCorrects ?? Enumerable.Empty<string>())
+                    .Where(k => !string.IsNullOrWhiteSpace(k))
+                    .ToList();
+                if (validOrderKeys.Count < 2)
+                    return Reject($"{type}: OrderCorrects requires at least 2 distinct step keys.");
+                if (validOrderKeys.Distinct(StringComparer.Ordinal).Count() != validOrderKeys.Count)
+                    return Reject($"{type}: OrderCorrects must not contain duplicate step keys.");
+                foreach (var k in validOrderKeys)
+                    if (!System.Text.RegularExpressions.Regex.IsMatch(k, "^[a-z0-9]+(?:-[a-z0-9]+)*$"))
+                        return Reject($"{type}: OrderCorrects key '{k}' must match ^[a-z0-9]+(?:-[a-z0-9]+)*$.");
+                if (DictNonEmpty(blankAcceptTexts) || DictNonEmpty(blankAcceptRegex)) return Reject($"{type}: BlankAcceptTexts/Regex must be empty.");
                 if (DictNonEmpty(matchPairs))         return Reject($"{type}: MatchPairs must be empty.");
-                if (HasText(shortAnswerAcceptTexts)) return Reject($"{type}: ShortAnswerAcceptTexts must be empty.");
+                if (HasText(shortAnswerAcceptTexts) || HasText(shortAnswerAcceptRegex)) return Reject($"{type}: ShortAnswerAcceptTexts/Regex must be empty.");
                 break;
+
+            default:
+                return Reject($"Unsupported question type: '{type}'.");
         }
         return null; // OK
     }
-    public async Task<IResult> AddAsync(
+    public Task<IResult> AddAsync(
         CancellationToken token,
         [FromBody] DtoAdmin.AdminQuestionUpsert dto
     )
-    {
-        var existedSection =
-            _context.ExamSections.AsNoTracking().FirstOrDefault(section => section.Id == dto.SectionId);
-        if (existedSection == null) return Results.BadRequest(new ApiResultDto(false, "Not found section", null!));
-        await using var transaction = await _context.Database.BeginTransactionAsync(token);
-        try
+        => ExamRevision.WriteAsync(_context, async () =>
         {
+            var existedSection = await _context.ExamSections.AsNoTracking()
+                .FirstOrDefaultAsync(section => section.Id == dto.SectionId, token);
+            if (existedSection == null) return Results.BadRequest(new ApiResultDto(false, "Not found section", null!));
+            if (!await ValidGroup(dto.SectionId, dto.GroupId, token))
+                return Results.BadRequest(new ApiResultDto(false, "Group must belong to the question section", null!));
             var requiresAudio = string.Equals(dto.Skill, QuestionSkill.Listening, StringComparison.OrdinalIgnoreCase);
             if (requiresAudio && string.IsNullOrWhiteSpace(existedSection.AudioUrl))
                 return Results.BadRequest(new ApiResultDto(false, "Listening section is missing audioUrl", null!));
 
             var validationError = ValidatePayload(
                 dto.Type, dto.PromptMd, dto.BlankAcceptTexts, dto.MatchPairs,
-                dto.OrderCorrects, dto.ShortAnswerAcceptTexts, _config);
+                dto.OrderCorrects, dto.ShortAnswerAcceptTexts, _config,
+                dto.BlankAcceptRegex, dto.ShortAnswerAcceptRegex);
             if (validationError != null) return validationError;
 
             var orderCorrects = dto.OrderCorrects?.Where(x => !string.IsNullOrWhiteSpace(x)).ToList();
@@ -172,15 +189,19 @@ public class AdminQuestionService : IAdminQuestionService
             if (desired < 1) desired = 1;
             if (desired > maxIdx + 1) desired = maxIdx + 1;
             if (desired <= maxIdx)
-                await _context.ExamQuestions
-                    .Where(x => x.SectionId == dto.SectionId && x.Idx >= desired)
-                    .ExecuteUpdateAsync(s => s.SetProperty(d => d.Idx, d => d.Idx + 1), token);
+            {
+                var shifted = await _context.ExamQuestions
+                    .Where(x => x.SectionId == dto.SectionId && x.Idx >= desired).ToListAsync(token);
+                foreach (var question in shifted) question.Idx++;
+            }
             var ques = new ExamQuestion
             {
                 Difficulty = dto.Difficulty,
                 ExplanationMd = dto.ExplanationMd,
                 Idx = desired,
                 SectionId = dto.SectionId,
+                GroupId = dto.GroupId,
+                WordList = dto.WordList,
                 Type = dto.Type,
                 Skill = dto.Skill,
                 PromptMd = dto.PromptMd,
@@ -190,90 +211,90 @@ public class AdminQuestionService : IAdminQuestionService
                 MatchPairs = dto.MatchPairs,
                 OrderCorrects = orderCorrects,
                 ShortAnswerAcceptTexts = shortTexts,
-                ShortAnswerAcceptRegex = shortRegex
+                ShortAnswerAcceptRegex = shortRegex,
+                ModelAnswers = dto.ModelAnswers,
+                KcTag = dto.KcTag,
+                EvidenceJson = dto.EvidenceJson
             };
             _context.ExamQuestions.Add(ques);
 
+            await ExamRevision.InvalidateAsync(_context, token, existedSection.ExamId);
             await _context.SaveChangesAsync(token);
-            await transaction.CommitAsync(token);
             return Results.Ok(new ApiResultDto(true, "Created question successfully", ques));
-        }
-        catch (Exception e)
-        {
-            await transaction.RollbackAsync(token);
-            return Results.BadRequest(new ApiResultDto(false, e.Message, null!));
-        }
-    }
+        }, token);
 
-    public async Task<IResult> UpdateAsync(
+    public Task<IResult> UpdateAsync(
         CancellationToken token,
         [FromBody] DtoAdmin.AdminQuestionUpdate dto,
         [FromRoute] Guid id
     )
-    {
-        try
+        => ExamRevision.WriteAsync(_context, async () =>
         {
+            var section = await _context.ExamSections.AsNoTracking().FirstOrDefaultAsync(x => x.Id == dto.SectionId, token);
+            if (section == null) return Results.BadRequest(new ApiResultDto(false, "Not found section", null!));
+            if (!await ValidGroup(dto.SectionId, dto.GroupId, token))
+                return Results.BadRequest(new ApiResultDto(false, "Group must belong to the question section", null!));
             var requiresAudio = string.Equals(dto.Skill, QuestionSkill.Listening, StringComparison.OrdinalIgnoreCase);
-            if (requiresAudio)
-            {
-                var section = await _context.ExamSections.AsNoTracking()
-                    .Where(x => x.Id == dto.SectionId)
-                    .Select(x => new { x.AudioUrl })
-                    .FirstOrDefaultAsync(token);
-                if (section == null)
-                    return Results.BadRequest(new ApiResultDto(false, "Not found section", null!));
-                if (string.IsNullOrWhiteSpace(section.AudioUrl))
-                    return Results.BadRequest(new ApiResultDto(false, "Listening section is missing audioUrl", null!));
-            }
+            if (requiresAudio && string.IsNullOrWhiteSpace(section.AudioUrl))
+                return Results.BadRequest(new ApiResultDto(false, "Listening section is missing audioUrl", null!));
 
             var validationError = ValidatePayload(
                 dto.Type, dto.PromptMd, dto.BlankAcceptTexts, dto.MatchPairs,
-                dto.OrderCorrects, dto.ShortAnswerAcceptTexts, _config);
+                dto.OrderCorrects, dto.ShortAnswerAcceptTexts, _config,
+                dto.BlankAcceptRegex, dto.ShortAnswerAcceptRegex);
             if (validationError != null) return validationError;
 
             var orderCorrects = dto.OrderCorrects?.Where(x => !string.IsNullOrWhiteSpace(x)).ToList();
             var shortTexts = dto.ShortAnswerAcceptTexts?.Where(x => !string.IsNullOrWhiteSpace(x)).ToList();
             var shortRegex = dto.ShortAnswerAcceptRegex?.Where(x => !string.IsNullOrWhiteSpace(x)).ToList();
-            var affectedRow = await _context.ExamQuestions.Where(x => x.Id == id)
-                .ExecuteUpdateAsync(question => question
-                        .SetProperty(x => x.SectionId, dto.SectionId)
-                        .SetProperty(x => x.Idx, dto.Idx)
-                        .SetProperty(x => x.Type, dto.Type)
-                        .SetProperty(x => x.Skill, dto.Skill)
-                        .SetProperty(x => x.Difficulty, dto.Difficulty)
-                        .SetProperty(x => x.PromptMd, dto.PromptMd)
-                        .SetProperty(x => x.ExplanationMd, dto.ExplanationMd)
-                        .SetProperty(x => x.ImageUrl, dto.ImageUrl)
-                        .SetProperty(x => x.BlankAcceptTexts, dto.BlankAcceptTexts)
-                        .SetProperty(x => x.BlankAcceptRegex, dto.BlankAcceptRegex)
-                        .SetProperty(x => x.MatchPairs, dto.MatchPairs)
-                        .SetProperty(x => x.OrderCorrects, orderCorrects)
-                        .SetProperty(x => x.ShortAnswerAcceptTexts, shortTexts)
-                        .SetProperty(x => x.ShortAnswerAcceptRegex, shortRegex)
-                    , token);
+            var question = await _context.ExamQuestions.FirstOrDefaultAsync(x => x.Id == id, token);
+            var affectedRow = 0;
+            if (question != null)
+            {
+                var previousExam = await _context.ExamSections.Where(s => s.Id == question.SectionId)
+                    .Select(s => s.ExamId).SingleAsync(token);
+                question.SectionId = dto.SectionId;
+                question.GroupId = dto.GroupId;
+                question.WordList = dto.WordList;
+                question.ModelAnswers = dto.ModelAnswers ?? question.ModelAnswers;
+                question.KcTag = dto.KcTag ?? question.KcTag;
+                question.EvidenceJson = dto.EvidenceJson ?? question.EvidenceJson;
+                question.Idx = dto.Idx ?? question.Idx;
+                question.Type = dto.Type;
+                question.Skill = dto.Skill;
+                question.Difficulty = dto.Difficulty;
+                question.PromptMd = dto.PromptMd;
+                question.ExplanationMd = dto.ExplanationMd;
+                question.ImageUrl = dto.ImageUrl;
+                question.BlankAcceptTexts = dto.BlankAcceptTexts;
+                question.BlankAcceptRegex = dto.BlankAcceptRegex;
+                question.MatchPairs = dto.MatchPairs;
+                question.OrderCorrects = orderCorrects;
+                question.ShortAnswerAcceptTexts = shortTexts;
+                question.ShortAnswerAcceptRegex = shortRegex;
+                await ExamRevision.InvalidateAsync(_context, token, previousExam, section.ExamId);
+                await _context.SaveChangesAsync(token);
+                affectedRow = 1;
+            }
             return Results.Ok(new ApiResultDto(true, $"Updated {affectedRow} row", null!));
-        }
-        catch (Exception e)
-        {
-            return Results.BadRequest(new ApiResultDto(false, e.Message, null!));
-        }
-    }
+        }, token);
 
-    public async Task<IResult> DeleteAsync(
-        CancellationToken token,
-        [FromRoute] Guid id)
-    {
-        try
+    private Task<bool> ValidGroup(Guid sectionId, Guid? groupId, CancellationToken token) =>
+        groupId == null ? Task.FromResult(true) : _context.ExamQuestionGroups.AsNoTracking()
+            .AnyAsync(g => g.Id == groupId && g.SectionId == sectionId, token);
+
+    public Task<IResult> DeleteAsync(CancellationToken token, Guid id) =>
+        ExamRevision.WriteAsync(_context, async () =>
         {
-            var affectedRow = await _context.ExamQuestions.Where(x => x.Id == id)
-                .ExecuteDeleteAsync(token);
-            return Results.Ok(new ApiResultDto(true, $"Deleted {affectedRow}", null!));
-        }
-        catch (Exception e)
-        {
-            return Results.BadRequest(new ApiResultDto(false, e.Message, null!));
-        }
-    }
+            var question = await _context.ExamQuestions.SingleOrDefaultAsync(x => x.Id == id, token);
+            if (question == null) return Results.Ok(new ApiResultDto(true, "Deleted 0", null!));
+            var examId = await _context.ExamSections.Where(s => s.Id == question.SectionId)
+                .Select(s => s.ExamId).SingleAsync(token);
+            _context.ExamQuestions.Remove(question);
+            await ExamRevision.InvalidateAsync(_context, token, examId);
+            await _context.SaveChangesAsync(token);
+            return Results.Ok(new ApiResultDto(true, "Deleted 1", null!));
+        }, token);
 
     public async Task<IResult> GetBySectionIdAsync(Guid sectionId, CancellationToken token)
     {
@@ -294,12 +315,27 @@ public class AdminQuestionService : IAdminQuestionService
                 q.GroupId,
                 q.ModelAnswers,
                 q.WordList,
+                q.KcTag,
+                q.EvidenceJson,
                 q.OrderCorrects,
                 q.ShortAnswerAcceptTexts,
                 q.ShortAnswerAcceptRegex,
                 q.BlankAcceptTexts,
                 q.BlankAcceptRegex,
-                q.MatchPairs
+                q.MatchPairs,
+                Options = q.Options
+                    .OrderBy(o => o.Idx)
+                    .Select(o => new
+                    {
+                        o.Id,
+                        o.QuestionId,
+                        o.Idx,
+                        o.ContentMd,
+                        o.IsCorrect,
+                        o.ImageUrl,
+                        o.AltText
+                    })
+                    .ToList()
             })
             .ToListAsync(token);
 

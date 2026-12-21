@@ -1,0 +1,15 @@
+{
+	"extends": "../../tsconfig.base.json",
+	"compilerOptions": {
+		"outDir": "./dist",
+		"paths": {
+			"generation-agent-core": ["../agent/dist/index.d.ts"],
+			"generation-agent-core/*": ["../agent/dist/*.d.ts"],
+			"generation-ai": ["../ai/dist/index.d.ts"],
+			"generation-ai/*": ["../ai/dist/*.d.ts", "../ai/dist/providers/*.d.ts"]
+		},
+		"rootDir": "./src"
+	},
+	"include": ["src/**/*.ts", "src/**/*.d.ts"],
+	"exclude": ["node_modules", "dist", "src/experimental"]
+}

@@ -2,6 +2,8 @@ from fastapi import APIRouter
 
 from app.config import settings
 from app.schemas import (
+    GrammarBatchDetectRequest,
+    GrammarBatchDetectResponse,
     GrammarBatchExplainRequest,
     GrammarBatchExplainResponse,
     GrammarDetectRequest,
@@ -40,3 +42,8 @@ async def grammar_batch_explain(req: GrammarBatchExplainRequest):
 @router.post("/detect", response_model=GrammarDetectResponse)
 async def grammar_detect(req: GrammarDetectRequest):
     return await grammar_service.detect(req)
+
+
+@router.post("/batch-detect", response_model=GrammarBatchDetectResponse)
+async def grammar_batch_detect(req: GrammarBatchDetectRequest):
+    return await grammar_service.detect_batch(req.items, chunk_size=req.chunk_size)

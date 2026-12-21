@@ -1,0 +1,1519 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:langfens:reading-exam:1.0.0",
+  "title": "Langfens IELTS Reading Exam — Canonical Hierarchy Schema v1",
+  "description": "Canonical Reading Exam hierarchy (Exam -> Section -> QuestionGroup -> Question) mirroring .generation/reading/hierarchy.ts and question-types.v1.schema.json. Use #/$defs/StudentExam for public/blind-solver validation.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "id",
+    "sections"
+  ],
+  "properties": {
+    "id": {
+      "$ref": "#/$defs/LocalOrPersistedId"
+    },
+    "complete": {
+      "type": "boolean"
+    },
+    "expectedQuestionCount": {
+      "$ref": "#/$defs/PositiveIndex"
+    },
+    "slug": {
+      "$ref": "#/$defs/NonBlankText"
+    },
+    "title": {
+      "$ref": "#/$defs/NonBlankText"
+    },
+    "descriptionMd": {
+      "$ref": "#/$defs/NullableNonBlankText"
+    },
+    "category": {
+      "$ref": "#/$defs/NonBlankText"
+    },
+    "level": {
+      "$ref": "#/$defs/NonBlankText"
+    },
+    "durationMin": {
+      "$ref": "#/$defs/PositiveIndex"
+    },
+    "imageUrl": {
+      "$ref": "#/$defs/NullableNonBlankText"
+    },
+    "sections": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "$ref": "#/$defs/Section"
+      }
+    }
+  },
+  "$defs": {
+    "NonBlankText": {
+      "type": "string",
+      "minLength": 1,
+      "pattern": "\\S"
+    },
+    "LocalOrPersistedId": {
+      "type": "string",
+      "minLength": 1,
+      "pattern": "\\S",
+      "description": "Stable authoring identity: local ID or persisted UUID. A verified identity map to actual backend UUIDs is required before building submission/admin payloads. Never derive UUIDs from option positions."
+    },
+    "PositiveIndex": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 2147483647
+    },
+    "QuestionType": {
+      "type": "string",
+      "enum": [
+        "MULTIPLE_CHOICE_SINGLE",
+        "MULTIPLE_CHOICE_MULTIPLE",
+        "TRUE_FALSE_NOT_GIVEN",
+        "YES_NO_NOT_GIVEN",
+        "MULTIPLE_CHOICE_SINGLE_IMAGE",
+        "SUMMARY_COMPLETION",
+        "TABLE_COMPLETION",
+        "NOTE_COMPLETION",
+        "FORM_COMPLETION",
+        "SENTENCE_COMPLETION",
+        "SHORT_ANSWER",
+        "DIAGRAM_LABEL",
+        "MAP_LABEL",
+        "MATCHING_HEADING",
+        "MATCHING_INFORMATION",
+        "MATCHING_FEATURES",
+        "MATCHING_ENDINGS",
+        "CLASSIFICATION",
+        "FLOW_CHART"
+      ]
+    },
+    "AcceptedTexts": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "$ref": "#/$defs/NonBlankText"
+      },
+      "description": "Accepted alternatives for one scoring target, not additional answer slots."
+    },
+    "BlankTextMap": {
+      "type": "object",
+      "minProperties": 1,
+      "propertyNames": {
+        "pattern": "^[1-9][0-9]*$"
+      },
+      "additionalProperties": {
+        "$ref": "#/$defs/AcceptedTexts"
+      },
+      "description": "Positive decimal blank IDs, without a blank-q prefix or leading zero. IDs need not start at 1 and are scoped to this Question."
+    },
+    "BlankRegexMap": {
+      "type": "object",
+      "minProperties": 1,
+      "propertyNames": {
+        "pattern": "^[1-9][0-9]*$"
+      },
+      "additionalProperties": {
+        "$ref": "#/$defs/AcceptedTexts"
+      },
+      "description": ".NET regex patterns, not JavaScript RegExp. Canonical authoring requires accepted text for every regex-bearing blank as well."
+    },
+    "MatchPair": {
+      "type": "array",
+      "minItems": 2,
+      "maxItems": 2,
+      "prefixItems": [
+        {
+          "$ref": "#/$defs/NonBlankText"
+        },
+        {
+          "$ref": "#/$defs/NonBlankText"
+        }
+      ],
+      "items": false,
+      "description": "[gradingKey, displayLabel]. Classification also uses both elements. The current .NET grader accepts either value; do not assume the label is excluded from grading. Additional aliases and one-element legacy arrays are not canonical authoring."
+    },
+    "MatchMap": {
+      "type": "object",
+      "minProperties": 1,
+      "propertyNames": {
+        "pattern": "^[1-9][0-9]*$"
+      },
+      "additionalProperties": {
+        "$ref": "#/$defs/MatchPair"
+      }
+    },
+    "FlowKey": {
+      "type": "string",
+      "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$"
+    },
+    "PrivateOption": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "idx",
+        "contentMd",
+        "isCorrect"
+      ],
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/LocalOrPersistedId"
+        },
+        "idx": {
+          "$ref": "#/$defs/PositiveIndex"
+        },
+        "contentMd": {
+          "$ref": "#/$defs/NonBlankText"
+        },
+        "isCorrect": {
+          "type": "boolean"
+        },
+        "imageUrl": {
+          "$ref": "#/$defs/NonBlankText"
+        },
+        "altText": {
+          "$ref": "#/$defs/NonBlankText"
+        }
+      },
+      "dependentRequired": {
+        "imageUrl": [
+          "altText"
+        ],
+        "altText": [
+          "imageUrl"
+        ]
+      }
+    },
+    "PublicOption": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "idx",
+        "contentMd"
+      ],
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/LocalOrPersistedId"
+        },
+        "idx": {
+          "$ref": "#/$defs/PositiveIndex"
+        },
+        "contentMd": {
+          "$ref": "#/$defs/NonBlankText"
+        },
+        "imageUrl": {
+          "$ref": "#/$defs/NonBlankText"
+        },
+        "altText": {
+          "$ref": "#/$defs/NonBlankText"
+        }
+      },
+      "dependentRequired": {
+        "imageUrl": [
+          "altText"
+        ],
+        "altText": [
+          "imageUrl"
+        ]
+      }
+    },
+    "QuestionBase": {
+      "type": "object",
+      "required": [
+        "id",
+        "sectionId",
+        "idx",
+        "type",
+        "skill",
+        "difficulty",
+        "promptMd",
+        "options"
+      ],
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/LocalOrPersistedId"
+        },
+        "sectionId": {
+          "$ref": "#/$defs/LocalOrPersistedId"
+        },
+        "groupId": {
+          "$ref": "#/$defs/LocalOrPersistedId"
+        },
+        "idx": {
+          "$ref": "#/$defs/PositiveIndex"
+        },
+        "type": {
+          "$ref": "#/$defs/QuestionType"
+        },
+        "skill": {
+          "enum": [
+            "READING",
+            "LISTENING"
+          ]
+        },
+        "difficulty": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 5
+        },
+        "promptMd": {
+          "$ref": "#/$defs/NonBlankText"
+        },
+        "explanationMd": {
+          "$ref": "#/$defs/NonBlankText"
+        },
+        "imageUrl": {
+          "$ref": "#/$defs/NonBlankText"
+        },
+        "options": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/PrivateOption"
+          }
+        },
+        "evidence": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/EvidenceSpan"
+            },
+            {
+              "type": "array",
+              "minItems": 1,
+              "items": {
+                "$ref": "#/$defs/EvidenceSpan"
+              }
+            }
+          ]
+        },
+        "kcTag": {
+          "$ref": "#/$defs/NonBlankText"
+        },
+        "modelAnswers": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/NonBlankText"
+          }
+        }
+      },
+      "description": "Private authoring base. Optional fields are omitted, not null. Group membership is optional because the backend permits ungrouped Questions. Final type schemas close unevaluated properties. Writing/Speaking and arbitrary extension fields are outside this contract."
+    },
+    "SingleChoiceQuestion": {
+      "allOf": [
+        {
+          "$ref": "#/$defs/QuestionBase"
+        }
+      ],
+      "properties": {
+        "options": {
+          "minItems": 2,
+          "contains": {
+            "type": "object",
+            "required": [
+              "isCorrect"
+            ],
+            "properties": {
+              "isCorrect": {
+                "const": true
+              }
+            }
+          },
+          "minContains": 1,
+          "maxContains": 1
+        }
+      }
+    },
+    "MultipleChoiceQuestion": {
+      "allOf": [
+        {
+          "$ref": "#/$defs/QuestionBase"
+        }
+      ],
+      "properties": {
+        "options": {
+          "minItems": 3,
+          "contains": {
+            "type": "object",
+            "required": [
+              "isCorrect"
+            ],
+            "properties": {
+              "isCorrect": {
+                "const": true
+              }
+            }
+          },
+          "minContains": 2
+        }
+      },
+      "description": "At least two correct choices; at least one incorrect distractor is enforced by the concrete type."
+    },
+    "CompletionQuestion": {
+      "allOf": [
+        {
+          "$ref": "#/$defs/QuestionBase"
+        }
+      ],
+      "required": [
+        "blankAcceptTexts"
+      ],
+      "properties": {
+        "options": {
+          "maxItems": 0
+        },
+        "blankAcceptTexts": {
+          "$ref": "#/$defs/BlankTextMap"
+        },
+        "blankAcceptRegex": {
+          "$ref": "#/$defs/BlankRegexMap"
+        }
+      }
+    },
+    "MatchingQuestion": {
+      "allOf": [
+        {
+          "$ref": "#/$defs/QuestionBase"
+        }
+      ],
+      "required": [
+        "matchPairs"
+      ],
+      "properties": {
+        "options": {
+          "minItems": 2,
+          "items": {
+            "properties": {
+              "isCorrect": {
+                "const": false
+              }
+            }
+          }
+        },
+        "matchPairs": {
+          "$ref": "#/$defs/MatchMap"
+        }
+      },
+      "description": "Options are a public bank; isCorrect is always false. Correct assignments exist only in private matchPairs."
+    },
+    "MatchingExerciseQuestion": {
+      "allOf": [
+        {
+          "$ref": "#/$defs/MatchingQuestion"
+        }
+      ],
+      "properties": {
+        "options": {
+          "minItems": 3
+        },
+        "matchPairs": {
+          "minProperties": 2
+        }
+      },
+      "description": "New MATCHING_* authoring is a complete exercise with at least two explicit numbered targets and an unused bank distractor. The whole Question is still one scoring unit."
+    },
+    "MULTIPLE_CHOICE_SINGLE": {
+      "allOf": [
+        {
+          "$ref": "#/$defs/SingleChoiceQuestion"
+        }
+      ],
+      "properties": {
+        "type": {
+          "const": "MULTIPLE_CHOICE_SINGLE"
+        }
+      },
+      "unevaluatedProperties": false
+    },
+    "MULTIPLE_CHOICE_MULTIPLE": {
+      "allOf": [
+        {
+          "$ref": "#/$defs/MultipleChoiceQuestion"
+        }
+      ],
+      "properties": {
+        "type": {
+          "const": "MULTIPLE_CHOICE_MULTIPLE"
+        },
+        "options": {
+          "contains": {
+            "type": "object",
+            "required": [
+              "isCorrect"
+            ],
+            "properties": {
+              "isCorrect": {
+                "const": false
+              }
+            }
+          },
+          "minContains": 1
+        }
+      },
+      "unevaluatedProperties": false
+    },
+    "TRUE_FALSE_NOT_GIVEN": {
+      "allOf": [
+        {
+          "$ref": "#/$defs/SingleChoiceQuestion"
+        }
+      ],
+      "properties": {
+        "type": {
+          "const": "TRUE_FALSE_NOT_GIVEN"
+        },
+        "skill": {
+          "const": "READING"
+        },
+        "options": {
+          "minItems": 3,
+          "maxItems": 3,
+          "items": {
+            "properties": {
+              "contentMd": {
+                "enum": [
+                  "True",
+                  "False",
+                  "Not Given"
+                ]
+              }
+            }
+          },
+          "allOf": [
+            {
+              "contains": {
+                "required": [
+                  "contentMd"
+                ],
+                "properties": {
+                  "contentMd": {
+                    "const": "True"
+                  }
+                }
+              }
+            },
+            {
+              "contains": {
+                "required": [
+                  "contentMd"
+                ],
+                "properties": {
+                  "contentMd": {
+                    "const": "False"
+                  }
+                }
+              }
+            },
+            {
+              "contains": {
+                "required": [
+                  "contentMd"
+                ],
+                "properties": {
+                  "contentMd": {
+                    "const": "Not Given"
+                  }
+                }
+              }
+            }
+          ]
+        }
+      },
+      "unevaluatedProperties": false
+    },
+    "YES_NO_NOT_GIVEN": {
+      "allOf": [
+        {
+          "$ref": "#/$defs/SingleChoiceQuestion"
+        }
+      ],
+      "properties": {
+        "type": {
+          "const": "YES_NO_NOT_GIVEN"
+        },
+        "skill": {
+          "const": "READING"
+        },
+        "options": {
+          "minItems": 3,
+          "maxItems": 3,
+          "items": {
+            "properties": {
+              "contentMd": {
+                "enum": [
+                  "Yes",
+                  "No",
+                  "Not Given"
+                ]
+              }
+            }
+          },
+          "allOf": [
+            {
+              "contains": {
+                "required": [
+                  "contentMd"
+                ],
+                "properties": {
+                  "contentMd": {
+                    "const": "Yes"
+                  }
+                }
+              }
+            },
+            {
+              "contains": {
+                "required": [
+                  "contentMd"
+                ],
+                "properties": {
+                  "contentMd": {
+                    "const": "No"
+                  }
+                }
+              }
+            },
+            {
+              "contains": {
+                "required": [
+                  "contentMd"
+                ],
+                "properties": {
+                  "contentMd": {
+                    "const": "Not Given"
+                  }
+                }
+              }
+            }
+          ]
+        }
+      },
+      "unevaluatedProperties": false
+    },
+    "MULTIPLE_CHOICE_SINGLE_IMAGE": {
+      "allOf": [
+        {
+          "$ref": "#/$defs/SingleChoiceQuestion"
+        }
+      ],
+      "properties": {
+        "type": {
+          "const": "MULTIPLE_CHOICE_SINGLE_IMAGE"
+        }
+      },
+      "anyOf": [
+        {
+          "required": [
+            "imageUrl"
+          ]
+        },
+        {
+          "properties": {
+            "options": {
+              "items": {
+                "required": [
+                  "imageUrl",
+                  "altText"
+                ]
+              }
+            }
+          }
+        }
+      ],
+      "unevaluatedProperties": false,
+      "description": "Either a question-context image or an image and alt text on every option. Never require a redundant question image when the images belong to options."
+    },
+    "SUMMARY_COMPLETION": {
+      "allOf": [
+        {
+          "$ref": "#/$defs/CompletionQuestion"
+        }
+      ],
+      "properties": {
+        "type": {
+          "const": "SUMMARY_COMPLETION"
+        }
+      },
+      "unevaluatedProperties": false
+    },
+    "TABLE_COMPLETION": {
+      "allOf": [
+        {
+          "$ref": "#/$defs/CompletionQuestion"
+        }
+      ],
+      "properties": {
+        "type": {
+          "const": "TABLE_COMPLETION"
+        }
+      },
+      "unevaluatedProperties": false
+    },
+    "NOTE_COMPLETION": {
+      "allOf": [
+        {
+          "$ref": "#/$defs/CompletionQuestion"
+        }
+      ],
+      "properties": {
+        "type": {
+          "const": "NOTE_COMPLETION"
+        }
+      },
+      "unevaluatedProperties": false
+    },
+    "FORM_COMPLETION": {
+      "allOf": [
+        {
+          "$ref": "#/$defs/CompletionQuestion"
+        }
+      ],
+      "properties": {
+        "type": {
+          "const": "FORM_COMPLETION"
+        }
+      },
+      "unevaluatedProperties": false
+    },
+    "SENTENCE_COMPLETION": {
+      "allOf": [
+        {
+          "$ref": "#/$defs/CompletionQuestion"
+        }
+      ],
+      "properties": {
+        "type": {
+          "const": "SENTENCE_COMPLETION"
+        }
+      },
+      "unevaluatedProperties": false
+    },
+    "SHORT_ANSWER": {
+      "allOf": [
+        {
+          "$ref": "#/$defs/QuestionBase"
+        }
+      ],
+      "required": [
+        "shortAnswerAcceptTexts"
+      ],
+      "properties": {
+        "type": {
+          "const": "SHORT_ANSWER"
+        },
+        "options": {
+          "maxItems": 0
+        },
+        "shortAnswerAcceptTexts": {
+          "$ref": "#/$defs/AcceptedTexts"
+        },
+        "shortAnswerAcceptRegex": {
+          "$ref": "#/$defs/AcceptedTexts"
+        }
+      },
+      "unevaluatedProperties": false
+    },
+    "DIAGRAM_LABEL": {
+      "allOf": [
+        {
+          "$ref": "#/$defs/CompletionQuestion"
+        }
+      ],
+      "required": [
+        "imageUrl"
+      ],
+      "properties": {
+        "type": {
+          "const": "DIAGRAM_LABEL"
+        }
+      },
+      "unevaluatedProperties": false
+    },
+    "MAP_LABEL": {
+      "allOf": [
+        {
+          "$ref": "#/$defs/CompletionQuestion"
+        }
+      ],
+      "required": [
+        "imageUrl"
+      ],
+      "properties": {
+        "type": {
+          "const": "MAP_LABEL"
+        }
+      },
+      "unevaluatedProperties": false
+    },
+    "MATCHING_HEADING": {
+      "allOf": [
+        {
+          "$ref": "#/$defs/MatchingExerciseQuestion"
+        }
+      ],
+      "properties": {
+        "type": {
+          "const": "MATCHING_HEADING"
+        }
+      },
+      "unevaluatedProperties": false
+    },
+    "MATCHING_INFORMATION": {
+      "allOf": [
+        {
+          "$ref": "#/$defs/MatchingExerciseQuestion"
+        }
+      ],
+      "properties": {
+        "type": {
+          "const": "MATCHING_INFORMATION"
+        },
+        "wordList": {
+          "type": "array",
+          "minItems": 1,
+          "uniqueItems": true,
+          "items": {
+            "$ref": "#/$defs/NonBlankText"
+          }
+        }
+      },
+      "unevaluatedProperties": false,
+      "description": "Canonical task is paragraph matching using explicit numbered statements and the options bank. An optional public wordList is preserved as data, not permission to reinterpret this type as completion; current admin/gRPC propagation is unsupported."
+    },
+    "MATCHING_FEATURES": {
+      "allOf": [
+        {
+          "$ref": "#/$defs/MatchingExerciseQuestion"
+        }
+      ],
+      "properties": {
+        "type": {
+          "const": "MATCHING_FEATURES"
+        }
+      },
+      "unevaluatedProperties": false
+    },
+    "MATCHING_ENDINGS": {
+      "allOf": [
+        {
+          "$ref": "#/$defs/MatchingExerciseQuestion"
+        }
+      ],
+      "properties": {
+        "type": {
+          "const": "MATCHING_ENDINGS"
+        }
+      },
+      "unevaluatedProperties": false
+    },
+    "CLASSIFICATION": {
+      "allOf": [
+        {
+          "$ref": "#/$defs/MatchingQuestion"
+        }
+      ],
+      "properties": {
+        "type": {
+          "const": "CLASSIFICATION"
+        }
+      },
+      "unevaluatedProperties": false
+    },
+    "FLOW_CHART": {
+      "allOf": [
+        {
+          "$ref": "#/$defs/QuestionBase"
+        }
+      ],
+      "required": [
+        "orderCorrects"
+      ],
+      "properties": {
+        "type": {
+          "const": "FLOW_CHART"
+        },
+        "options": {
+          "maxItems": 0
+        },
+        "orderCorrects": {
+          "type": "array",
+          "minItems": 2,
+          "uniqueItems": true,
+          "items": {
+            "$ref": "#/$defs/FlowKey"
+          }
+        }
+      },
+      "unevaluatedProperties": false,
+      "description": "Platform process ordering only. Standard IELTS flow-chart blank completion is not represented by this type. BlankAcceptTexts and MatchPairs are forbidden."
+    },
+    "FlowNode": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "key",
+        "label"
+      ],
+      "properties": {
+        "key": {
+          "$ref": "#/$defs/FlowKey"
+        },
+        "label": {
+          "$ref": "#/$defs/NonBlankText"
+        }
+      }
+    },
+    "StudentQuestion": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "idx",
+        "type",
+        "skill",
+        "difficulty",
+        "promptMd",
+        "options"
+      ],
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/LocalOrPersistedId"
+        },
+        "sectionId": {
+          "$ref": "#/$defs/LocalOrPersistedId"
+        },
+        "groupId": {
+          "$ref": "#/$defs/LocalOrPersistedId"
+        },
+        "idx": {
+          "$ref": "#/$defs/PositiveIndex"
+        },
+        "type": {
+          "$ref": "#/$defs/QuestionType"
+        },
+        "skill": {
+          "enum": [
+            "READING",
+            "LISTENING"
+          ]
+        },
+        "difficulty": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 5
+        },
+        "promptMd": {
+          "$ref": "#/$defs/NonBlankText"
+        },
+        "imageUrl": {
+          "$ref": "#/$defs/NonBlankText"
+        },
+        "options": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/PublicOption"
+          }
+        },
+        "wordList": {
+          "type": "array",
+          "minItems": 1,
+          "uniqueItems": true,
+          "items": {
+            "$ref": "#/$defs/NonBlankText"
+          }
+        },
+        "flowChartNodes": {
+          "type": "array",
+          "minItems": 2,
+          "uniqueItems": true,
+          "items": {
+            "$ref": "#/$defs/FlowNode"
+          }
+        }
+      },
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "type": {
+                "enum": [
+                  "MULTIPLE_CHOICE_SINGLE",
+                  "MULTIPLE_CHOICE_MULTIPLE",
+                  "TRUE_FALSE_NOT_GIVEN",
+                  "YES_NO_NOT_GIVEN",
+                  "MULTIPLE_CHOICE_SINGLE_IMAGE",
+                  "MATCHING_HEADING",
+                  "MATCHING_INFORMATION",
+                  "MATCHING_FEATURES",
+                  "MATCHING_ENDINGS",
+                  "CLASSIFICATION"
+                ]
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "options": {
+                "minItems": 2
+              }
+            }
+          },
+          "else": {
+            "properties": {
+              "options": {
+                "maxItems": 0
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "type": {
+                "const": "FLOW_CHART"
+              }
+            }
+          },
+          "then": {
+            "required": [
+              "flowChartNodes"
+            ]
+          },
+          "else": {
+            "not": {
+              "required": [
+                "flowChartNodes"
+              ]
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "type": {
+                "enum": [
+                  "DIAGRAM_LABEL",
+                  "MAP_LABEL"
+                ]
+              }
+            }
+          },
+          "then": {
+            "required": [
+              "imageUrl"
+            ]
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "type": {
+                "const": "MULTIPLE_CHOICE_SINGLE_IMAGE"
+              }
+            }
+          },
+          "then": {
+            "anyOf": [
+              {
+                "required": [
+                  "imageUrl"
+                ]
+              },
+              {
+                "properties": {
+                  "options": {
+                    "items": {
+                      "required": [
+                        "imageUrl",
+                        "altText"
+                      ]
+                    }
+                  }
+                }
+              }
+            ]
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "type": {
+                "enum": [
+                  "TRUE_FALSE_NOT_GIVEN",
+                  "YES_NO_NOT_GIVEN"
+                ]
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "skill": {
+                "const": "READING"
+              },
+              "options": {
+                "minItems": 3,
+                "maxItems": 3
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "not": {
+              "properties": {
+                "type": {
+                  "const": "MATCHING_INFORMATION"
+                }
+              }
+            }
+          },
+          "then": {
+            "not": {
+              "required": [
+                "wordList"
+              ]
+            }
+          }
+        }
+      ],
+      "description": "Canonical student/blind-solver artifact, not the exact current HTTP/proto DTO. No grading keys, correctness flags, explanations, model answers, evidence or reviews, even if null/empty. Semantic privacy and faithful projection checks remain mandatory."
+    },
+    "Uuid": {
+      "type": "string",
+      "format": "uuid",
+      "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
+    },
+    "SubmissionBase": {
+      "type": "object",
+      "required": [
+        "questionId",
+        "sectionId",
+        "selectedOptionIds"
+      ],
+      "properties": {
+        "questionId": {
+          "$ref": "#/$defs/Uuid"
+        },
+        "sectionId": {
+          "$ref": "#/$defs/Uuid"
+        },
+        "selectedOptionIds": {
+          "type": "array",
+          "uniqueItems": true,
+          "items": {
+            "$ref": "#/$defs/Uuid"
+          }
+        }
+      }
+    },
+    "SingleChoiceSubmission": {
+      "allOf": [
+        {
+          "$ref": "#/$defs/SubmissionBase"
+        }
+      ],
+      "properties": {
+        "selectedOptionIds": {
+          "minItems": 1,
+          "maxItems": 1
+        }
+      },
+      "unevaluatedProperties": false
+    },
+    "MultipleChoiceSubmission": {
+      "allOf": [
+        {
+          "$ref": "#/$defs/SubmissionBase"
+        }
+      ],
+      "properties": {
+        "selectedOptionIds": {
+          "minItems": 2
+        }
+      },
+      "unevaluatedProperties": false
+    },
+    "TextSubmission": {
+      "allOf": [
+        {
+          "$ref": "#/$defs/SubmissionBase"
+        }
+      ],
+      "required": [
+        "textAnswer"
+      ],
+      "properties": {
+        "selectedOptionIds": {
+          "maxItems": 0
+        },
+        "textAnswer": {
+          "type": "string"
+        }
+      },
+      "unevaluatedProperties": false,
+      "description": "Completed textual answer or an explicit text clear. For completion/matching/flow, parse textAnswer and validate the decoded value against the registry's decodedAnswerSchema. JSON Schema alone does not parse JSON embedded inside a string."
+    },
+    "ClearSubmission": {
+      "allOf": [
+        {
+          "$ref": "#/$defs/SubmissionBase"
+        }
+      ],
+      "required": [
+        "textAnswer"
+      ],
+      "properties": {
+        "selectedOptionIds": {
+          "maxItems": 0
+        },
+        "textAnswer": {
+          "const": ""
+        }
+      },
+      "unevaluatedProperties": false,
+      "description": "Explicitly clear selected and textual state. Absence/null is not a clear command. Applicable to every type; partial autosave validation is separate from completed-answer validation."
+    },
+    "CompletionAnswerValue": {
+      "type": "object",
+      "minProperties": 1,
+      "propertyNames": {
+        "pattern": "^[1-9][0-9]*$"
+      },
+      "additionalProperties": {
+        "type": "string"
+      }
+    },
+    "MatchingAnswerValue": {
+      "type": "object",
+      "minProperties": 1,
+      "propertyNames": {
+        "pattern": "^[1-9][0-9]*$"
+      },
+      "additionalProperties": {
+        "type": "string"
+      }
+    },
+    "ShortAnswerValue": {
+      "type": "string"
+    },
+    "FlowAnswerValue": {
+      "type": "array",
+      "minItems": 2,
+      "uniqueItems": true,
+      "items": {
+        "$ref": "#/$defs/FlowKey"
+      }
+    },
+    "EvidenceSpan": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "quote"
+      ],
+      "properties": {
+        "start": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "end": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "quote": {
+          "$ref": "#/$defs/NonBlankText"
+        },
+        "sourceId": {
+          "$ref": "#/$defs/NonBlankText"
+        },
+        "questionId": {
+          "$ref": "#/$defs/LocalOrPersistedId"
+        }
+      }
+    },
+    "PrivateQuestion": {
+      "oneOf": [
+        {
+          "$ref": "#/$defs/MULTIPLE_CHOICE_SINGLE"
+        },
+        {
+          "$ref": "#/$defs/MULTIPLE_CHOICE_MULTIPLE"
+        },
+        {
+          "$ref": "#/$defs/TRUE_FALSE_NOT_GIVEN"
+        },
+        {
+          "$ref": "#/$defs/YES_NO_NOT_GIVEN"
+        },
+        {
+          "$ref": "#/$defs/MULTIPLE_CHOICE_SINGLE_IMAGE"
+        },
+        {
+          "$ref": "#/$defs/SUMMARY_COMPLETION"
+        },
+        {
+          "$ref": "#/$defs/TABLE_COMPLETION"
+        },
+        {
+          "$ref": "#/$defs/NOTE_COMPLETION"
+        },
+        {
+          "$ref": "#/$defs/FORM_COMPLETION"
+        },
+        {
+          "$ref": "#/$defs/SENTENCE_COMPLETION"
+        },
+        {
+          "$ref": "#/$defs/SHORT_ANSWER"
+        },
+        {
+          "$ref": "#/$defs/DIAGRAM_LABEL"
+        },
+        {
+          "$ref": "#/$defs/MAP_LABEL"
+        },
+        {
+          "$ref": "#/$defs/MATCHING_HEADING"
+        },
+        {
+          "$ref": "#/$defs/MATCHING_INFORMATION"
+        },
+        {
+          "$ref": "#/$defs/MATCHING_FEATURES"
+        },
+        {
+          "$ref": "#/$defs/MATCHING_ENDINGS"
+        },
+        {
+          "$ref": "#/$defs/CLASSIFICATION"
+        },
+        {
+          "$ref": "#/$defs/FLOW_CHART"
+        }
+      ]
+    },
+    "NullableNonBlankText": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/NonBlankText"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "QuestionGroup": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "idx",
+        "questions"
+      ],
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/LocalOrPersistedId"
+        },
+        "idx": {
+          "$ref": "#/$defs/PositiveIndex"
+        },
+        "sectionId": {
+          "$ref": "#/$defs/LocalOrPersistedId"
+        },
+        "startIdx": {
+          "$ref": "#/$defs/PositiveIndex"
+        },
+        "endIdx": {
+          "$ref": "#/$defs/PositiveIndex"
+        },
+        "instructionMd": {
+          "type": "string"
+        },
+        "questions": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "$ref": "#/$defs/PrivateQuestion"
+          }
+        }
+      }
+    },
+    "Section": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "idx"
+      ],
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/LocalOrPersistedId"
+        },
+        "idx": {
+          "$ref": "#/$defs/PositiveIndex"
+        },
+        "examId": {
+          "$ref": "#/$defs/LocalOrPersistedId"
+        },
+        "title": {
+          "$ref": "#/$defs/NonBlankText"
+        },
+        "instructionsMd": {
+          "$ref": "#/$defs/NullableNonBlankText"
+        },
+        "passageMd": {
+          "$ref": "#/$defs/NullableNonBlankText"
+        },
+        "audioUrl": {
+          "$ref": "#/$defs/NullableNonBlankText"
+        },
+        "transcriptMd": {
+          "$ref": "#/$defs/NullableNonBlankText"
+        },
+        "questionGroups": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/QuestionGroup"
+          }
+        },
+        "questions": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/PrivateQuestion"
+          }
+        }
+      },
+      "anyOf": [
+        {
+          "required": [
+            "questionGroups"
+          ]
+        },
+        {
+          "required": [
+            "questions"
+          ]
+        }
+      ]
+    },
+    "StudentQuestionGroup": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "idx",
+        "questions"
+      ],
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/LocalOrPersistedId"
+        },
+        "idx": {
+          "$ref": "#/$defs/PositiveIndex"
+        },
+        "sectionId": {
+          "$ref": "#/$defs/LocalOrPersistedId"
+        },
+        "startIdx": {
+          "$ref": "#/$defs/PositiveIndex"
+        },
+        "endIdx": {
+          "$ref": "#/$defs/PositiveIndex"
+        },
+        "instructionMd": {
+          "type": "string"
+        },
+        "questions": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/StudentQuestion"
+          }
+        }
+      }
+    },
+    "StudentSection": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "idx"
+      ],
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/LocalOrPersistedId"
+        },
+        "idx": {
+          "$ref": "#/$defs/PositiveIndex"
+        },
+        "examId": {
+          "$ref": "#/$defs/LocalOrPersistedId"
+        },
+        "title": {
+          "$ref": "#/$defs/NonBlankText"
+        },
+        "instructionsMd": {
+          "$ref": "#/$defs/NullableNonBlankText"
+        },
+        "passageMd": {
+          "$ref": "#/$defs/NullableNonBlankText"
+        },
+        "audioUrl": {
+          "$ref": "#/$defs/NullableNonBlankText"
+        },
+        "questionGroups": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/StudentQuestionGroup"
+          }
+        },
+        "questions": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/StudentQuestion"
+          }
+        }
+      }
+    },
+    "StudentExam": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "sections"
+      ],
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/LocalOrPersistedId"
+        },
+        "slug": {
+          "$ref": "#/$defs/NonBlankText"
+        },
+        "title": {
+          "$ref": "#/$defs/NonBlankText"
+        },
+        "descriptionMd": {
+          "$ref": "#/$defs/NullableNonBlankText"
+        },
+        "category": {
+          "$ref": "#/$defs/NonBlankText"
+        },
+        "level": {
+          "$ref": "#/$defs/NonBlankText"
+        },
+        "durationMin": {
+          "$ref": "#/$defs/PositiveIndex"
+        },
+        "imageUrl": {
+          "$ref": "#/$defs/NullableNonBlankText"
+        },
+        "sections": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "$ref": "#/$defs/StudentSection"
+          }
+        }
+      }
+    }
+  }
+}

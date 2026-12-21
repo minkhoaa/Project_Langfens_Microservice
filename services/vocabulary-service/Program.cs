@@ -1,27 +1,25 @@
-using System.Net;
 using Aspire.Npgsql.EntityFrameworkCore.PostgreSQL;
 using MassTransit;
-using Microsoft.AspNetCore.Diagnostics.HealthChecks;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Diagnostics.HealthChecks;
-using HealthChecks.RabbitMQ;
-using Shared.Bootstrap;
-using Shared.Security.Scopes;
-using System.Text.Json;
 using vocabulary_service.Application;
 using vocabulary_service.Features;
 using vocabulary_service.Features.Admin;
 using vocabulary_service.Features.Public;
+using vocabulary_service.Features.RabbitMq;
 using vocabulary_service.Features.User;
 using vocabulary_service.Infrastructure.Persistence;
 
 var builder = WebApplication.CreateBuilder(args);
+
+builder.AddServiceDefaults();
 
 // ── Shared bootstrap ────────────────────────────────────────────────────
 builder.Services.AddLangfensAuth(key => Environment.GetEnvironmentVariable(key));
 builder.Services.AddVocabularyAuthorization();
 builder.Services.AddLangfensCors();
 builder.Services.AddLangfensSwagger("Vocabulary Service");
+builder.Services.AddHttpContextAccessor();
 
 // ── Database ─────────────────────────────────────────────────────────────
 builder.AddNpgsqlDbContext<VocabularyDbContext>("vocabulary-db", configureDbContextOptions: opts =>
@@ -40,12 +38,8 @@ var rabbitPass = Environment.GetEnvironmentVariable("RABBITMQ__PASSWORD")
 var rabbitVhost = EnvOrDefault("RABBITMQ__VHOST", "/");
 var rabbitPort = ushort.TryParse(Environment.GetEnvironmentVariable("RABBITMQ__PORT"), out var port) ? port : (ushort)5672;
 
-var amqpUri = new Uri($"amqp://{rabbitUser}:{rabbitPass}@{rabbitHost}:{rabbitPort}/{rabbitVhost}");
-
 // ── Health checks ────────────────────────────────────────────────────────
-// NOTE: AspNetCore.HealthChecks.Rabbitmq 9.x requires registering an IConnection
-// in DI rather than passing a connection URI directly. Until that infra is added,
-// the RabbitMQ health probe is omitted here (MassTransit handles its own retries).
+// AddMassTransit registers the bus/endpoints health check using its own RabbitMQ.Client version.
 builder.Services.AddHealthChecks()
     .AddNpgSql(
         connectionString: builder.Configuration.GetConnectionString("vocabulary-db")!,
@@ -53,9 +47,19 @@ builder.Services.AddHealthChecks()
         failureStatus: HealthStatus.Unhealthy,
         tags: new[] { "db", "postgresql" });
 
-// ── MassTransit (RabbitMQ) ──────────────────────────────────────────────────
+// ── MassTransit (RabbitMQ + EF Core Outbox/Inbox) ────────────────────────
 builder.Services.AddMassTransit(x =>
 {
+    x.AddConsumer<UserErasureRequestedConsumer>();
+    x.AddEntityFrameworkOutbox<VocabularyDbContext>(o =>
+    {
+        o.UsePostgres();
+        o.UseBusOutbox();
+    });
+    x.AddConfigureEndpointsCallback((context, _, endpointCfg) =>
+    {
+        endpointCfg.UseEntityFrameworkOutbox<VocabularyDbContext>(context);
+    });
     x.UsingRabbitMq((ctx, cfg) =>
     {
         cfg.Host(rabbitHost, rabbitPort, rabbitVhost, h =>
@@ -63,44 +67,30 @@ builder.Services.AddMassTransit(x =>
             h.Username(rabbitUser);
             h.Password(rabbitPass);
         });
+        cfg.ConfigureEndpoints(ctx);
     });
 });
 
-// ── AI client (Azure OpenAI) ─────────────────────────────────────────────
-var azureEndpoint = Environment.GetEnvironmentVariable("AZURE_OPENAI__ENDPOINT");
-var azureApiKey = Environment.GetEnvironmentVariable("AZURE_OPENAI__APIKEY");
-var azureDeployment = Environment.GetEnvironmentVariable("AZURE_OPENAI__DEPLOYMENT") ?? "gpt-4o-mini";
-
-if (!string.IsNullOrWhiteSpace(azureEndpoint) && !string.IsNullOrWhiteSpace(azureApiKey))
+// ── AI client (ai-service HTTP) ──────────────────────────────────────────
+var aiServiceUrl = EnvOrDefault("AI_SERVICE_URL", "http://localhost:8092");
+builder.Services.AddHttpClient<IAiEnrichmentService, AiEnrichmentService>(client =>
 {
-    builder.Services.AddSingleton(_ => new OpenAI.Chat.ChatClient(
-        model: azureDeployment,
-        credential: new System.ClientModel.ApiKeyCredential(azureApiKey),
-        options: new OpenAI.OpenAIClientOptions { Endpoint = new Uri(azureEndpoint) }
-    ));
-    Console.WriteLine($"[INFO] Azure OpenAI enabled with deployment: {azureDeployment}");
-}
-else
+    client.BaseAddress = new Uri(aiServiceUrl);
+    client.Timeout = TimeSpan.FromSeconds(60);
+});
+builder.Services.AddHttpClient<IVocabularyExtractionService, VocabularyExtractionService>(client =>
 {
-    builder.Services.AddSingleton<OpenAI.Chat.ChatClient>(_ => null!);
-    Console.WriteLine("[WARN] Azure OpenAI not configured – AI enrichment disabled");
-}
+    client.BaseAddress = new Uri(aiServiceUrl);
+    client.Timeout = TimeSpan.FromSeconds(60);
+});
 
 // ── Services ─────────────────────────────────────────────────────────────
 builder.Services.AddScoped<IUserService, UserService>();
 builder.Services.AddScoped<IPublicService, PublicService>();
 builder.Services.AddScoped<IAdminService, AdminService>();
-builder.Services.AddScoped<IAiEnrichmentService, AiEnrichmentService>();
-builder.Services.AddScoped<IVocabularyExtractionService, VocabularyExtractionService>();
 
 // ── App ───────────────────────────────────────────────────────────────────
 var app = builder.Build();
-
-app.UseSwagger();
-app.UseSwaggerUI();
-app.UseCors("FE");
-app.UseAuthentication();
-app.UseAuthorization();
 
 using (var scope = app.Services.CreateScope())
 {
@@ -109,25 +99,12 @@ using (var scope = app.Services.CreateScope())
         await db.Database.MigrateAsync();
 }
 
-app.MapHealthChecks("/health", new HealthCheckOptions
-{
-    ResponseWriter = async (context, report) =>
-    {
-        context.Response.ContentType = "application/json";
-        var result = new
-        {
-            status = report.Status.ToString(),
-            checks = report.Entries.Select(e => new
-            {
-                name = e.Key,
-                status = e.Value.Status.ToString(),
-                description = e.Value.Description,
-                duration = e.Value.Duration.TotalMilliseconds
-            })
-        };
-        await context.Response.WriteAsync(JsonSerializer.Serialize(result, new JsonSerializerOptions { PropertyNamingPolicy = JsonNamingPolicy.CamelCase }));
-    }
-});
+app.MapDefaultEndpoints();
+
+app.UseLangfensSwagger();
+app.UseCors("FE");
+app.UseAuthentication();
+app.UseAuthorization();
 
 app.MapPublicVocabularyEndpoints();
 app.MapUserVocabularyEndpoints();

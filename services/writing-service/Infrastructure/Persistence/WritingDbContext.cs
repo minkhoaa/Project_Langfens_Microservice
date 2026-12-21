@@ -1,3 +1,4 @@
+using MassTransit;
 using Microsoft.EntityFrameworkCore;
 using writing_service.Domains.Entities;
 
@@ -18,6 +19,12 @@ public class WritingDbContext(DbContextOptions<WritingDbContext> context) : DbCo
             option.ToTable("writing_submissions");
             option.HasKey(o => o.Id);
             option.HasOne(o => o.WritingExam).WithMany(o => o.WritingSubmissions).HasForeignKey(o => o.ExamId);
+            option.HasOne(o => o.ParentSubmission)
+                .WithMany()
+                .HasForeignKey(o => o.ParentSubmissionId)
+                .OnDelete(DeleteBehavior.SetNull);
+            option.HasIndex(o => o.ParentSubmissionId);
+            option.HasIndex(o => o.UserId);
         });
         app.Entity<WritingEvaluation>(option =>
         {
@@ -25,9 +32,21 @@ public class WritingDbContext(DbContextOptions<WritingDbContext> context) : DbCo
             option.HasKey(o => o.Id);
             option.HasOne(o => o.WritingSubmission).WithMany(o => o.WritingEvaluations).HasForeignKey(o => o.SubmissionId);
         });
+        app.Entity<WritingGradingJob>(option =>
+        {
+            option.ToTable("writing_grading_jobs");
+            option.HasKey(o => o.Id);
+            option.HasIndex(o => o.UserId);
+            option.HasIndex(o => o.Status);
+        });
+
+        app.AddInboxStateEntity();
+        app.AddOutboxMessageEntity();
+        app.AddOutboxStateEntity();
     }
 
     public DbSet<WritingExam> WritingExams { get; set; }
     public DbSet<WritingSubmission> WritingSubmissions { get; set; }
     public DbSet<WritingEvaluation> WritingEvaluations { get; set; }
+    public DbSet<WritingGradingJob> WritingGradingJobs { get; set; }
 }

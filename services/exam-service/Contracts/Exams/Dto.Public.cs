@@ -11,7 +11,18 @@ public class Dto_Public
         int DurationMin,
         DateTime? updateAt,
         string ImageUrl,
-        List<string>? QuestionTypes
+        List<string>? QuestionTypes,
+        string? DescriptionMd = null,
+        string Skill = "READING",
+        string ExamMode = "SINGLE",
+        int? PartNumber = null,
+        string UnitLabel = "Reading Practice",
+        string Track = "ACADEMIC",
+        string SourceName = "Langfens Original",
+        int SectionCount = 0,
+        int QuestionCount = 0,
+        List<string>? QuestionTypeLabels = null,
+        List<string>? Tags = null
         );
 
     public record PubLicExamDetailRecord(
@@ -52,7 +63,10 @@ public class Dto_Public
         string? PromptMd,
         string? ImageUrl = null,
         IReadOnlyList<PublicOptionRecord>? Options = null,
-        List<string>? WordList = null);
+        List<string>? WordList = null,
+        IReadOnlyList<PublicFlowChartNode>? FlowChartNodes = null);
+
+    public record PublicFlowChartNode(string Key, string Label);
 
     public record PublicOptionRecord(int idx, string ContentMd, string? ImageUrl = null, string? AltText = null);
 }

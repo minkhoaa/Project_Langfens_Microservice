@@ -8,20 +8,21 @@ Core speech evaluation logic. Three composable functions:
 
 No paid APIs. Uses:
   • faster-whisper  (transcription)
-  • Word Error Rate (WER) based on text alignment (for pronunciation accuracy score)
+  • ASR text differences (not acoustic diagnoses) and an optional global acoustic score
 """
 
 from __future__ import annotations
 
 import logging
 import os
-import re
 import tempfile
 from dataclasses import dataclass
 from typing import List, Literal, Optional
 
 import numpy as np
 from faster_whisper import WhisperModel
+from app.config import settings
+from app.services.text_alignment import align_words, words
 
 logger = logging.getLogger(__name__)
 
@@ -30,19 +31,26 @@ logger = logging.getLogger(__name__)
 # ---------------------------------------------------------------------------
 
 _whisper_model: Optional[WhisperModel] = None
+_whisper_model_size_loaded: Optional[str] = None
 
-_WHISPER_MODEL_SIZE = "base"          # tiny | base | small | medium | large-v3
+
+def _resolve_whisper_model_size() -> str:
+    return (getattr(settings, "whisper_model_size", None) or "base").strip() or "base"
 
 
 def _get_whisper() -> WhisperModel:
-    global _whisper_model
-    if _whisper_model is None:
-        logger.info("Loading faster-whisper model: %s", _WHISPER_MODEL_SIZE)
+    global _whisper_model, _whisper_model_size_loaded
+    model_size = _resolve_whisper_model_size()
+    if _whisper_model is None or _whisper_model_size_loaded != model_size:
+        offline = os.getenv("HF_HUB_OFFLINE", "").strip().lower() in ("1", "true", "yes")
+        logger.info("Loading faster-whisper model: %s (local_files_only=%s)", model_size, offline)
         _whisper_model = WhisperModel(
-            _WHISPER_MODEL_SIZE,
+            model_size,
             device="cpu",
             compute_type="int8",
+            local_files_only=offline,
         )
+        _whisper_model_size_loaded = model_size
     return _whisper_model
 
 
@@ -90,61 +98,15 @@ def transcribe_audio(audio_bytes: bytes, language: str = "en") -> str:
 # Step 2 — Text comparison
 # ---------------------------------------------------------------------------
 
-def _normalize(text: str) -> List[str]:
-    """Lowercase, strip punctuation, split into tokens."""
-    text = text.lower()
-    text = re.sub(r"[^\w\s]", "", text)
-    return text.split()
-
-
 def compare_text(transcript: str, target: Optional[str]) -> Optional[List[WordError]]:
-    """
-    Compare the spoken transcript against the target sentence.
-
-    Strategy:
-    • Walk through both token lists using a simple greedy alignment.
-    • A target token not found in the transcript → "missing".
-    • A transcript token that doesn't match the current expected target token
-      → "incorrect".
-
-    Returns a list of WordError objects, or None if no target is provided.
-    """
+    """ASR/reference differences; missing/incorrect are legacy wire labels, not phoneme diagnoses."""
     if not target:
         return None
-
-    ref_tokens = _normalize(target)
-    hyp_tokens = _normalize(transcript)
-
-    errors: List[WordError] = []
-    ref_idx = 0
-    hyp_idx = 0
-
-    while ref_idx < len(ref_tokens) and hyp_idx < len(hyp_tokens):
-        ref_word = ref_tokens[ref_idx]
-        hyp_word = hyp_tokens[hyp_idx]
-
-        if ref_word == hyp_word:
-            ref_idx += 1
-            hyp_idx += 1
-        else:
-            # Look-ahead: check if hyp_word appears anywhere ahead in ref
-            future_ref = ref_tokens[ref_idx + 1:]
-            if hyp_word in future_ref:
-                # Current ref word was skipped (missing)
-                errors.append(WordError(word=ref_word, type="missing"))
-                ref_idx += 1
-            else:
-                # Current hyp word doesn't match — mark as incorrect
-                errors.append(WordError(word=hyp_word, type="incorrect"))
-                ref_idx += 1
-                hyp_idx += 1
-
-    # Any remaining reference tokens were not spoken
-    while ref_idx < len(ref_tokens):
-        errors.append(WordError(word=ref_tokens[ref_idx], type="missing"))
-        ref_idx += 1
-
-    return errors
+    expected = [w["normalized"] for w in words(target)]
+    heard = [w["normalized"] for w in words(transcript)]
+    return [WordError(word=expected[i] if kind == "omission" else heard[j],
+                      type="missing" if kind == "omission" else "incorrect")
+            for kind, i, j in align_words(expected, heard) if kind != "match"]
 
 
 # ---------------------------------------------------------------------------
@@ -158,12 +120,7 @@ def compute_score(
     errors: Optional[List[WordError]] = None,
     force_acoustic: bool = False,
 ) -> Optional[float]:
-    """
-    Compute a pronunciation / accuracy score in [0.0, 1.0].
-    Uses the fine-tuned acoustic Wav2Vec2 model if available.
-    If target is provided, scales the acoustic score by the text alignment accuracy (WER).
-    Returns the acoustic score directly if no target is provided.
-    """
+    """Optional global acoustic score. Text edits never establish pronunciation accuracy."""
     if not target and not force_acoustic:
         return None
     # 1. Compute acoustic score from model
@@ -173,28 +130,10 @@ def compute_score(
         acoustic_score = acoustic_scores["overall"]
     except Exception as exc:
         logger.warning(
-            "Could not run acoustic pronunciation scorer, falling back to text-only evaluation: %s",
+            "Acoustic pronunciation scorer unavailable: %s",
             exc
         )
-        acoustic_score = 1.0
-
-    # 2. Combine with text-alignment accuracy (WER) if target is provided
-    if target:
-        ref_tokens = _normalize(target)
-        if not ref_tokens:
-            return None
-
-        if errors is None:
-            errors = []
-
-        n_errors = len(errors)
-        error_rate = min(n_errors / len(ref_tokens), 1.0)
-        alignment_acc = 1.0 - error_rate
-        
-        # Combine score (e.g. alignment_acc acts as a gate / weight)
-        final_score = alignment_acc * acoustic_score
-    else:
-        # Free-form mode: score is solely acoustic pronunciation quality
-        final_score = acoustic_score
-
-    return round(float(np.clip(final_score, 0.0, 1.0)), 4)
+        return None
+    if not np.isfinite(acoustic_score):
+        return None
+    return round(float(np.clip(acoustic_score, 0.0, 1.0)), 4)

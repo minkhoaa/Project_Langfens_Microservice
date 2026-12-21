@@ -3,7 +3,7 @@ from unittest.mock import AsyncMock, patch
 
 import pytest
 
-from app.schemas import WritingGradeRequest
+from app.schemas import ReassembledEssay, WritingGradeRequest
 
 @pytest.mark.asyncio
 async def test_grade_writing_returns_envelope_with_evidence_ids():
@@ -15,18 +15,18 @@ async def test_grade_writing_returns_envelope_with_evidence_ids():
     )
 
     fake_refs_by_criterion = {
-        "ta": [],
+        "ta": [ReassembledEssay(parent_id="ref-ta-1", text="A clear opening position.", score=0.8, metadata={})],
         "cc": [],
-        "lr": [],
+        "lr": [ReassembledEssay(parent_id="ref-lr-1", text="Precise academic vocabulary.", score=0.7, metadata={})],
         "gr": [],
     }
 
     llm_result = {
         "ob": 6.5,
-        "ta": {"b": 6.0, "c": "...", "evidence_ids": ["ref-ta-1"]},
-        "cc": {"b": 6.0, "c": "...", "evidence_ids": []},
-        "lr": {"b": 7.0, "c": "...", "evidence_ids": ["ref-lr-1"]},
-        "gr": {"b": 6.0, "c": "...", "evidence_ids": []},
+        "ta": {"b": 6.0, "c": "Maintains a clear opening position.", "evidence_ids": ["ref-ta-1"]},
+        "cc": {"b": 6.0, "c": "Logical progression across paragraphs.", "evidence_ids": []},
+        "lr": {"b": 7.0, "c": "Uses precise academic vocabulary.", "evidence_ids": ["ref-lr-1"]},
+        "gr": {"b": 6.0, "c": "Accurate sentence structures.", "evidence_ids": []},
         "s": ["tip"],
         "p": "improved",
     }
@@ -65,8 +65,8 @@ async def test_grade_writing_returns_envelope_with_evidence_ids():
     # drift from the criteria.
     assert resp.envelope is not None
     assert resp.envelope.domain == "writing"
-    assert resp.envelope.overall_band == 6.0  # mean(6, 6, 7, 6) = 6.25 -> 6.0
-    assert resp.ob == 6.0
+    assert resp.envelope.overall_band == 6.5  # mean(6, 6, 7, 6) = 6.25 -> 6.5 (IELTS half-up)
+    assert resp.ob == 6.5
     crits = {c.name: c for c in resp.envelope.criteria}
     assert crits["task_response"].band == 6.0
     assert crits["task_response"].evidence_ids == ["ref-ta-1"]
@@ -226,8 +226,8 @@ async def test_grade_writing_does_not_clamp_when_llm_agrees_with_estimate():
         resp = await grade_writing(req)
 
     # No clamp: LLM band is within the +1.0 window. ob is the mean of the
-    # criteria (rounded to 0.5), per IELTS convention.
-    assert resp.ob == 6.0  # mean(6, 6, 7, 6) = 6.25 -> 6.0
+    # criteria (rounded half-up to nearest 0.5), per IELTS convention.
+    assert resp.ob == 6.5  # mean(6, 6, 7, 6) = 6.25 -> 6.5
 
 
 @pytest.mark.asyncio

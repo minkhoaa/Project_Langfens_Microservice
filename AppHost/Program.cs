@@ -1,8 +1,11 @@
 using Aspire.Hosting;
 using Aspire.Hosting.ApplicationModel;
 using CommunityToolkit.Aspire.MassTransit.RabbitMQ;
+using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.Hosting;
 
 var builder = DistributedApplication.CreateBuilder(args);
+builder.Configuration.AddAppHostEnvDefaults();
 
 // ── Shared infra ──────────────────────────────────────────────────────────
 // RabbitMQ: declare credentials as parameters so we can both hand them to
@@ -23,6 +26,27 @@ var redis = builder.AddRedis("redis");
 var qdrant = builder.AddContainer("qdrant", "qdrant/qdrant", "latest")
     .WithHttpEndpoint(targetPort: 6333, name: "http");
 
+var minioUser = builder.AddParameter("minio-root-user", "langfensminio");
+var minioPass = builder.AddParameter("minio-root-password", "langfensminiosecret", secret: true);
+var minio = builder.AddContainer("minio", "bitnamilegacy/minio", "latest")
+    .WithHttpEndpoint(targetPort: 9000, name: "http")
+    .WithContainerRuntimeArgs("--user", "0")
+    .WithEnvironment("MINIO_ROOT_USER", minioUser)
+    .WithEnvironment("MINIO_ROOT_PASSWORD", minioPass)
+    .WithEnvironment("MINIO_API_PORT_NUMBER", "9000")
+    .WithEnvironment("MINIO_CONSOLE_PORT_NUMBER", "9001")
+    .WithVolume("minio-data", "/bitnami/minio/data")
+    .WithLifetime(ContainerLifetime.Persistent);
+
+var minioInit = builder.AddContainer("minio-init", "bitnamilegacy/minio-client", "latest")
+    .WithEnvironment("MC_CONFIG_DIR", "/tmp/.mc")
+    .WithEnvironment("MINIO_ENDPOINT", minio.GetEndpoint("http"))
+    .WithEnvironment("MINIO_ROOT_USER", minioUser)
+    .WithEnvironment("MINIO_ROOT_PASSWORD", minioPass)
+    .WithEntrypoint("/bin/sh")
+    .WithArgs("-c", "i=0; until mc alias set myminio \"$MINIO_ENDPOINT\" \"$MINIO_ROOT_USER\" \"$MINIO_ROOT_PASSWORD\" >/dev/null 2>&1 || [ $i -ge 30 ]; do i=$((i+1)); sleep 1; done; mc mb --ignore-existing myminio/langfens-audio && mc anonymous set none myminio/langfens-audio && (mc ilm rule ls myminio/langfens-audio | grep -qiE 'Expiration|Enabled' || mc ilm rule add --expire-days 1 myminio/langfens-audio)")
+    .WaitFor(minio);
+
 // Ollama: chat/grading default to Groq (USE_OLLAMA=false), but EMBEDDINGS are
 // always served by Ollama, so bge-m3 must be present or all RAG features
 // (writing compare, grammar explain/search) 404. Persist the volume and pull
@@ -38,29 +62,46 @@ var ollama = builder.AddContainer("ollama", "ollama/ollama", "latest")
 var ollamaInit = builder.AddContainer("ollama-init", "ollama/ollama", "latest")
     .WithEnvironment("OLLAMA_HOST", ollama.GetEndpoint("http"))
     .WithEntrypoint("/bin/sh")
-    .WithArgs("-c", "ollama pull bge-m3")
+    .WithArgs("-c", "i=0; until ollama list >/dev/null 2>&1 || [ $i -ge 30 ]; do i=$((i+1)); sleep 1; done; if ollama show bge-m3 >/dev/null 2>&1; then echo 'bge-m3 already present'; else ollama pull bge-m3; fi")
     .WaitFor(ollama);
 
 // ── AI Service (Python, built from Dockerfile) ───────────────────────────
 // Declared here so all downstream .NET services can reference its endpoint
 // for AI_SERVICE_URL injection. Python ai-service listens on container port
 // 8080; Aspire allocates the host port dynamically.
+var pronunciationKey = builder.AddParameter("pronunciation-internal-api-key", secret: true);
+var ens3ModelSource = builder.Configuration["ENS3_MODEL_HOST_DIR"] ?? "../services/ai-service/models/koel-ens3";
+var gatewayAuthSecret = builder.AddParameter("gateway-internal-auth-secret", secret: true);
 var aiService = builder.AddDockerfile("ai-service", "../", "services/ai-service/Dockerfile")
     .WithHttpEndpoint(targetPort: 8080, name: "http")
     .WithBindMount("../services/ai-service/app", "/app/app")
+    .WithBindMount("../services/ai-service/data", "/app/data", isReadOnly: true)
+    .WithBindMount(ens3ModelSource, "/app/models/koel-ens3", isReadOnly: true)
     .WithEntrypoint("uvicorn")
     .WithArgs("app.main:app", "--host", "0.0.0.0", "--port", "8080",
               "--reload", "--reload-dir", "/app/app")
     .WithEnvironment("REDIS_HOST", redis.Resource.PrimaryEndpoint.Property(EndpointProperty.Host))
     .WithEnvironment("REDIS_PORT", redis.Resource.PrimaryEndpoint.Property(EndpointProperty.Port))
     .WithEnvironment("REDIS_PASSWORD", redis.Resource.PasswordParameter!)
-    .WithEnvironment("REDIS_SSL", "true")
+    .WithEnvironment("REDIS_SSL", "false")
     .WithEnvironment("QDRANT_HOST", qdrant.GetEndpoint("http").Property(EndpointProperty.Host))
     .WithEnvironment("QDRANT_PORT", qdrant.GetEndpoint("http").Property(EndpointProperty.Port))
+    .WithEnvironment("MINIO_ENDPOINT", minio.GetEndpoint("http"))
+    .WithEnvironment("MINIO_ACCESS_KEY", minioUser)
+    .WithEnvironment("MINIO_SECRET_KEY", minioPass)
+    .WithEnvironment("MINIO_BUCKET", "langfens-audio")
     .WithEnvironment("OLLAMA_BASE_URL", ollama.GetEndpoint("http"))
     .WithComposeEnvFile("ai")
+    .WithEnvironment("GATEWAY_INTERNAL_AUTH_SECRET", gatewayAuthSecret)
+    .WithEnvironment("REQUIRE_GATEWAY_AUTH", "true")
+    .WithEnvironment("PRONUNCIATION_INTERNAL_KEY", pronunciationKey)
+    .WithEnvironment("AI_INTERNAL_KEY", pronunciationKey)
+    .WithEnvironment("ENS3_MODEL_DIR", "/app/models/koel-ens3")
+    .WithEnvironment("HF_HUB_OFFLINE", "1")
+    .WithEnvironment("TRANSFORMERS_OFFLINE", "1")
     .WaitFor(redis)
     .WaitFor(qdrant)
+    .WaitFor(minio)
     .WaitForCompletion(ollamaInit);
 
 // ── Postgres servers (host ports kept for developer DX: psql/pgAdmin) ────
@@ -114,12 +155,17 @@ var attemptDb = attemptDbServer.AddDatabase("attempt-db");
 // Let Aspire allocate Kestrel ports. Agent 4 is making Kestrel ports env-
 // configurable (Kestrel__HttpPort / Kestrel__GrpcPort), but we deliberately
 // don't pin them — service discovery handles addressing.
+var examInternalApiKey = builder.AddParameter("exam-internal-api-key", secret: true);
 var exam = builder.AddProject("exam-service", "../services/exam-service/exam-service.csproj")
     .WithReference(examDb)
+    .WithReference(rabbitmq)
     .WithHttpEndpoint(name: "http", env: "Kestrel__HttpPort")
     .WithHttpEndpoint(name: "grpc", env: "Kestrel__GrpcPort")
     .WithComposeEnvFile("exam")
-    .WaitFor(examDb);
+    .WithRabbitMqEnv(rabbitmq, rabbitUser, rabbitPass)
+    .WithEnvironment("EXAMSERVICE__INTERNAL__API__KEY", examInternalApiKey)
+    .WaitFor(examDb)
+    .WaitFor(rabbitmq);
 
 // ── gamification-service ─────────────────────────────────────────────────
 var gamification = builder.AddProject("gamification-service", "../services/gamification-service/gamification-service.csproj")
@@ -198,9 +244,18 @@ var auth = builder.AddProject("auth-service", "../services/auth-service/auth-ser
     .WaitFor(redis)
     .WaitFor(rabbitmq);
 
+var authJwksUrl = ReferenceExpression.Create($"{auth.GetEndpoint("http")}/api/auth/.well-known/jwks.json");
+exam.WithEnvironment("JwtSettings__JwksUrl", authJwksUrl);
+gamification.WithEnvironment("JwtSettings__JwksUrl", authJwksUrl);
+course.WithEnvironment("JwtSettings__JwksUrl", authJwksUrl);
+dictionary.WithEnvironment("JwtSettings__JwksUrl", authJwksUrl);
+vocabulary.WithEnvironment("JwtSettings__JwksUrl", authJwksUrl);
+writing.WithEnvironment("JwtSettings__JwksUrl", authJwksUrl);
+speaking.WithEnvironment("JwtSettings__JwksUrl", authJwksUrl);
+
 // ── attempt-service ──────────────────────────────────────────────────────
 // EXAMSERVICE__INTERNAL__API__KEY is required (attempt-service throws on
-// startup without it). Dev placeholder only.
+// startup without it). Share the configured secret with exam-service.
 var attempt = builder.AddProject("attempt-service", "../services/attempt-service/attempt-service.csproj")
     .WithReference(attemptDb)
     .WithReference(rabbitmq)
@@ -208,21 +263,36 @@ var attempt = builder.AddProject("attempt-service", "../services/attempt-service
     .WithRabbitMqEnv(rabbitmq, rabbitUser, rabbitPass)
     .WithEnvironment("EXAMSERVICE__EXAM__ADDRESS", exam.GetEndpoint("http"))
     .WithEnvironment("ExamService__GrpcAddress", exam.GetEndpoint("grpc"))
-    .WithEnvironment("EXAMSERVICE__INTERNAL__API__KEY", "dev-internal-key-not-for-prod")
+    .WithEnvironment("EXAMSERVICE__INTERNAL__API__KEY", examInternalApiKey)
     .WithEnvironment("AI_SERVICE_URL", aiService.GetEndpoint("http"))
+    .WithEnvironment("GATEWAY_INTERNAL_AUTH_SECRET", gatewayAuthSecret)
+    .WithEnvironment("AI_INTERNAL_KEY", pronunciationKey)
+    .WithEnvironment("JwtSettings__JwksUrl", authJwksUrl)
     .WaitFor(aiService)
     .WaitFor(attemptDb)
     .WaitFor(rabbitmq)
     .WaitFor(exam);
 
-// AI URL injection into writing & speaking (aiService declared above infra section)
-writing.WithEnvironment("AI_SERVICE_URL", aiService.GetEndpoint("http"));
-speaking.WithEnvironment("AI_SERVICE_URL", aiService.GetEndpoint("http"));
+// AI URL + internal gateway auth secret injection into writing, speaking, and vocabulary
+writing.WithEnvironment("AI_SERVICE_URL", aiService.GetEndpoint("http"))
+    .WithEnvironment("GATEWAY_INTERNAL_AUTH_SECRET", gatewayAuthSecret);
+vocabulary.WithEnvironment("AI_SERVICE_URL", aiService.GetEndpoint("http"))
+    .WithEnvironment("GATEWAY_INTERNAL_AUTH_SECRET", gatewayAuthSecret);
+speaking.WithEnvironment("AI_SERVICE_URL", aiService.GetEndpoint("http"))
+    .WithEnvironment("GATEWAY_INTERNAL_AUTH_SECRET", gatewayAuthSecret)
+    .WithEnvironment("Pronunciation__WorkerUrl", aiService.GetEndpoint("http"))
+    .WithEnvironment("Pronunciation__ApiKey", pronunciationKey)
+    .WithEnvironment("Minio__Endpoint", minio.GetEndpoint("http"))
+    .WithEnvironment("Minio__AccessKey", minioUser)
+    .WithEnvironment("Minio__SecretKey", minioPass)
+    .WithEnvironment("Minio__Bucket", "langfens-audio")
+    .WaitFor(minio);
 
 // ── API Gateway ──────────────────────────────────────────────────────────
 // Reference every downstream so service discovery works, and override every
 // YARP cluster destination so we use Aspire-allocated endpoints instead of
 // the compose hostnames baked into gateway/api-gateway/appsettings.json.
+// Don't wait for downstreams: a failed service must not block unrelated routes.
 var gateway = builder.AddProject("api-gateway", "../gateway/api-gateway/api-gateway.csproj")
     .WithHttpEndpoint(port: 5000, name: "http", env: "ASPNETCORE_HTTP_PORTS")
     .WithReference(exam)
@@ -236,6 +306,9 @@ var gateway = builder.AddProject("api-gateway", "../gateway/api-gateway/api-gate
     .WithReference(course)
     .WithReference(email)
     .WithComposeEnvFile("gateway")
+    .WithEnvironment("GATEWAY_INTERNAL_AUTH_SECRET", gatewayAuthSecret)
+    .WithEnvironment("KB_ADMIN_KEY", pronunciationKey)
+    .WithEnvironment("JwtSettings__JwksUrl", ReferenceExpression.Create($"{auth.GetEndpoint("http")}/api/auth/.well-known/jwks.json"))
     .WithEnvironment("ReverseProxy__Clusters__auth-cluster__Destinations__d1__Address", auth.GetEndpoint("http"))
     .WithEnvironment("ReverseProxy__Clusters__exam-cluster__Destinations__d1__Address", exam.GetEndpoint("http"))
     .WithEnvironment("ReverseProxy__Clusters__attempt-cluster__Destinations__d1__Address", attempt.GetEndpoint("http"))
@@ -246,17 +319,29 @@ var gateway = builder.AddProject("api-gateway", "../gateway/api-gateway/api-gate
     .WithEnvironment("ReverseProxy__Clusters__email-cluster__Destinations__d1__Address", email.GetEndpoint("http"))
     .WithEnvironment("ReverseProxy__Clusters__dictionary-cluster__Destinations__d1__Address", dictionary.GetEndpoint("http"))
     .WithEnvironment("ReverseProxy__Clusters__gamification-cluster__Destinations__d1__Address", gamification.GetEndpoint("http"))
-    .WithEnvironment("ReverseProxy__Clusters__ai-cluster__Destinations__d1__Address", aiService.GetEndpoint("http"))
-    .WaitFor(exam)
-    .WaitFor(gamification)
-    .WaitFor(speaking)
-    .WaitFor(dictionary)
-    .WaitFor(vocabulary)
-    .WaitFor(writing)
-    .WaitFor(auth)
-    .WaitFor(attempt)
-    .WaitFor(course)
-    .WaitFor(email);
+    .WithEnvironment("ReverseProxy__Clusters__ai-cluster__Destinations__d1__Address", aiService.GetEndpoint("http"));
+
+if (builder.Environment.IsDevelopment() && builder.Configuration.GetValue<bool>("LangfensDemo:EnableGenerationHarness"))
+{
+    var generationMode = builder.Configuration["LangfensDemo:GenerationMode"] ?? "evidence";
+    var generation = builder.AddExecutable("generation-local", "node", "../services/generation-harness", "scripts/server.mjs")
+        .WithComposeEnvFile("gateway")
+        .WithEnvironment("GENERATION_SERVER_MODE", generationMode)
+        .WithEnvironment("GENERATION_HARNESS_OFFLINE", generationMode == "native" ? "0" : "1")
+        .WithEnvironment("PORT", "5050")
+        .WithHttpEndpoint(port: 5050, targetPort: 5050, name: "http", isProxied: false)
+        .ExcludeFromManifest();
+    if (generationMode == "native")
+    {
+        generation.WithEnvironment("GENERATION_SERVER_PROVIDER", builder.Configuration["LangfensDemo:GenerationProvider"]
+                ?? throw new InvalidOperationException("Set LangfensDemo:GenerationProvider to the approved provider"))
+            .WithEnvironment("GENERATION_SERVER_MODEL", builder.Configuration["LangfensDemo:GenerationModel"]
+                ?? throw new InvalidOperationException("Set LangfensDemo:GenerationModel to the approved model"));
+    }
+    generation.WithEnvironment("JwtSettings__JwksUrl", ReferenceExpression.Create($"{auth.GetEndpoint("http")}/api/auth/.well-known/jwks.json"));
+    gateway.WithEnvironment("ASPNETCORE_ENVIRONMENT", "Development")
+        .WithEnvironment("ReverseProxy__Clusters__generation-cluster__Destinations__d1__Address", generation.GetEndpoint("http"));
+}
 
 // ── Frontend ─────────────────────────────────────────────────────────────
 // The Next.js dev server (langfens-fe-app) is run outside Aspire — start it
@@ -276,27 +361,26 @@ finally
 // ── Helpers ──────────────────────────────────────────────────────────────
 internal static class AppHostExtensions
 {
-    private static readonly string EnvDir = Path.Combine(
-        AppContext.BaseDirectory, "..", "..", "..", "..", "deploy", "envs");
+    private static readonly string RepoRoot = FindRepoRoot();
+    private static readonly string EnvDir = Path.Combine(RepoRoot, "deploy", "envs");
 
-    /// <summary>
-    /// Loads deploy/envs/&lt;name&gt;.env and applies every key/value pair to the
-    /// service via WithEnvironment. The same env files compose uses, so secrets
-    /// (JwtSettings, SMTP, Azure OpenAI, Groq, etc.) reach the service without
-    /// duplicating them in AppHost. Skips RABBITMQ__*, CONNECTIONSTRING__*,
-    /// EXAMSERVICE__EXAM__ADDRESS and AI_SERVICE_URL because AppHost injects
-    /// those with Aspire-allocated values.
-    /// </summary>
-    public static IResourceBuilder<T> WithComposeEnvFile<T>(
-        this IResourceBuilder<T> service,
-        string name)
-        where T : IResourceWithEnvironment
+    private static string FindRepoRoot()
     {
-        var path = Path.GetFullPath(Path.Combine(EnvDir, $"{name}.env"));
-        if (!File.Exists(path))
+        foreach (var start in new[] { AppContext.BaseDirectory, Directory.GetCurrentDirectory() })
         {
-            return service;
+            for (var dir = new DirectoryInfo(start); dir is not null; dir = dir.Parent)
+            {
+                if (Directory.Exists(Path.Combine(dir.FullName, "deploy", "envs")))
+                    return dir.FullName;
+            }
         }
+        return Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, "..", "..", "..", ".."));
+    }
+
+    private static IEnumerable<(string Key, string Value)> ReadEnvFile(string path)
+    {
+        if (!File.Exists(path))
+            yield break;
 
         foreach (var raw in File.ReadAllLines(path))
         {
@@ -318,8 +402,82 @@ internal static class AppHostExtensions
             {
                 val = val[1..^1];
             }
-            val = val.Replace("\\n", "\n");
+            yield return (key, val.Replace("\\n", "\n"));
+        }
+    }
 
+    /// <summary>
+    /// Populates unset configuration keys (such as Parameters:exam-internal-api-key)
+    /// from AppHost/.env, .env, or deploy/envs/apphost.env, with a fallback to
+    /// EXAMSERVICE__INTERNAL__API__KEY in deploy/envs/{exam,attempt}.env.
+    /// </summary>
+    public static IConfigurationBuilder AddAppHostEnvDefaults(this ConfigurationManager config)
+    {
+        var defaults = new Dictionary<string, string?>(StringComparer.OrdinalIgnoreCase);
+
+        void ApplyFile(string path)
+        {
+            foreach (var (key, val) in ReadEnvFile(path))
+            {
+                var configKey = key.Replace("__", ":");
+                if (string.IsNullOrWhiteSpace(config[configKey]) && !defaults.ContainsKey(configKey))
+                {
+                    defaults[configKey] = val;
+                }
+            }
+        }
+
+        ApplyFile(Path.Combine(RepoRoot, "AppHost", ".env"));
+        ApplyFile(Path.Combine(RepoRoot, ".env"));
+        ApplyFile(Path.Combine(EnvDir, "apphost.env"));
+
+        const string examKeyParam = "Parameters:exam-internal-api-key";
+        if (string.IsNullOrWhiteSpace(config[examKeyParam]) && !defaults.ContainsKey(examKeyParam))
+        {
+            var examKey = ReadEnvFile(Path.Combine(EnvDir, "exam.env"))
+                .FirstOrDefault(kv => kv.Key == "EXAMSERVICE__INTERNAL__API__KEY").Value;
+            var attemptKey = ReadEnvFile(Path.Combine(EnvDir, "attempt.env"))
+                .FirstOrDefault(kv => kv.Key == "EXAMSERVICE__INTERNAL__API__KEY").Value;
+
+            if (!string.IsNullOrWhiteSpace(examKey) && !string.IsNullOrWhiteSpace(attemptKey) && examKey != attemptKey)
+            {
+                throw new InvalidOperationException(
+                    "EXAMSERVICE__INTERNAL__API__KEY differs between deploy/envs/exam.env and deploy/envs/attempt.env.");
+            }
+
+            var resolved = !string.IsNullOrWhiteSpace(examKey) ? examKey
+                : !string.IsNullOrWhiteSpace(attemptKey) ? attemptKey
+                : defaults.GetValueOrDefault("EXAMSERVICE:INTERNAL:API:KEY");
+
+            if (!string.IsNullOrWhiteSpace(resolved))
+            {
+                defaults[examKeyParam] = resolved;
+            }
+        }
+
+        if (defaults.Count > 0)
+        {
+            config.AddInMemoryCollection(defaults);
+        }
+        return config;
+    }
+
+    /// <summary>
+    /// Loads deploy/envs/&lt;name&gt;.env and applies every key/value pair to the
+    /// service via WithEnvironment. The same env files compose uses, so secrets
+    /// (JwtSettings, SMTP, Azure OpenAI, Groq, etc.) reach the service without
+    /// duplicating them in AppHost. Skips RABBITMQ__*, CONNECTIONSTRING__*,
+    /// EXAMSERVICE__EXAM__ADDRESS and AI_SERVICE_URL because AppHost injects
+    /// those with Aspire-allocated values.
+    /// </summary>
+    public static IResourceBuilder<T> WithComposeEnvFile<T>(
+        this IResourceBuilder<T> service,
+        string name)
+        where T : IResourceWithEnvironment
+    {
+        var path = Path.GetFullPath(Path.Combine(EnvDir, $"{name}.env"));
+        foreach (var (key, val) in ReadEnvFile(path))
+        {
             // Don't override values AppHost injects from the live resource graph.
             if (key.StartsWith("RABBITMQ__") ||
                 key.StartsWith("CONNECTIONSTRING__") ||
@@ -327,10 +485,17 @@ internal static class AppHostExtensions
                 key == "EXAMSERVICE__EXAM__ADDRESS" ||
                 key == "EXAMSERVICE__INTERNAL__API__KEY" ||
                 key == "AI_SERVICE_URL" ||
+                key == "JwtSettings__JwksUrl" ||
+                key is "Gateway__InternalAuthSecret" or "REQUIRE_GATEWAY_AUTH" ||
+                key is "PRONUNCIATION_INTERNAL_KEY" or "Pronunciation__WorkerUrl" or "Pronunciation__ApiKey"
+                    or "AI_INTERNAL_KEY" or "KB_ADMIN_KEY"
+                    or "ENS3_MODEL_DIR" or "HF_HUB_OFFLINE" or "TRANSFORMERS_OFFLINE" ||
                 key == "REDIS_HOST" ||
                 key == "REDIS_PORT" ||
                 key == "QDRANT_HOST" ||
-                key == "QDRANT_PORT")
+                key == "QDRANT_PORT" ||
+                key == "QDRANT_ENDPOINT" ||
+                key == "QDRANT_API_KEY")
             {
                 continue;
             }

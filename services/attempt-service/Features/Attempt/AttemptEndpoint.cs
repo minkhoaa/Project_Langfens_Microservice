@@ -26,6 +26,8 @@ public static class AttemptEndpointMapping
             .RequireAuthorization(AttemptScope.AttemptReadOwn);
         group.MapGet("/placement/status", AttemptHandler.GetPlacementCompletionStatus)
             .RequireAuthorization(AttemptScope.AttemptReadOwn);
+        group.MapGet("/public/exam-stats", AttemptHandler.GetPublicExamStats)
+            .AllowAnonymous();
 
     }
     public static void MapAdminEndpoint(this IEndpointRouteBuilder router)

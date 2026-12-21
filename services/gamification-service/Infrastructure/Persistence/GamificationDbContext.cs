@@ -1,4 +1,5 @@
 using gamification_service.Domains.Entities;
+using MassTransit;
 using Microsoft.EntityFrameworkCore;
 
 namespace gamification_service.Infrastructure.Persistence;
@@ -17,6 +18,9 @@ public class GamificationDbContext : DbContext
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         base.OnModelCreating(modelBuilder);
+        modelBuilder.AddInboxStateEntity();
+        modelBuilder.AddOutboxMessageEntity();
+        modelBuilder.AddOutboxStateEntity();
 
         modelBuilder.Entity<UserStats>(e =>
         {
@@ -44,6 +48,7 @@ public class GamificationDbContext : DbContext
             e.HasKey(x => x.Id);
             e.HasIndex(x => x.UserId);
             e.HasIndex(x => x.CreatedAt);
+            e.HasIndex(x => new { x.UserId, x.Source, x.SourceId }).IsUnique();
         });
 
         modelBuilder.Entity<Notification>(e =>

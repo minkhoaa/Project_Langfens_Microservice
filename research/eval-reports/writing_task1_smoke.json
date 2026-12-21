@@ -1,0 +1,15 @@
+{
+  "ok": true,
+  "task_type": "TASK_1",
+  "word_count": 140,
+  "bands": {
+    "ob": 8.0,
+    "ta": 8.0,
+    "cc": 8.0,
+    "lr": 8.0,
+    "gr": 7.5
+  },
+  "suggestions_count": 3,
+  "evidence_count": 6,
+  "criteria_with_citations": 4
+}

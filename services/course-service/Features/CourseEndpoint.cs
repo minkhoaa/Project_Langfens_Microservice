@@ -14,7 +14,7 @@ namespace course_service.Features
             app.MapGet("/api/getbyslug/{slug}", PublicEndpointHandler.GetCourseBySlugHandler).AllowAnonymous();
             app.MapGet("/api/getlessonbyslug/{slug}", PublicEndpointHandler.GetLessonBySlugHandler).AllowAnonymous();
             app.MapGet("/api/lesson/{lessonId:guid}", PublicEndpointHandler.GetLessonByIdHandler).AllowAnonymous();
-            app.MapGet("/api/{courseId}/{userId}:enroll", UserEndpointHandler.GetEnrolledByCourseIdHandler)
+            app.MapPost("/api/{courseId}/{userId}:enroll", UserEndpointHandler.GetEnrolledByCourseIdHandler)
                 .RequireAuthorization(CourseScope.CourseEnroll);
         }
         public static void MapLessonEndpoint(this IEndpointRouteBuilder app)
@@ -33,6 +33,10 @@ namespace course_service.Features
             app.MapDelete("/api/admin/delete/{courseId}", AdminEndpointHandler.DeleteCourseHandler)
                 .RequireAuthorization(CourseScope.CourseManage);
             app.MapPost("/api/admin/{courseId}/lesson/create", AdminEndpointHandler.CreateLessonHandler)
+                .RequireAuthorization(CourseScope.CourseManage);
+            app.MapPut("/api/admin/lesson/update/{lessonId:guid}", AdminEndpointHandler.UpdateLessonHandler)
+                .RequireAuthorization(CourseScope.CourseManage);
+            app.MapDelete("/api/admin/lesson/delete/{lessonId:guid}", AdminEndpointHandler.DeleteLessonHandler)
                 .RequireAuthorization(CourseScope.CourseManage);
         }
     }

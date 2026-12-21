@@ -1,0 +1,367 @@
+{
+  "totalRuns": 8,
+  "profiles": [
+    "off",
+    "minimal",
+    "medium",
+    "high"
+  ],
+  "byProfile": {
+    "off": {
+      "runsCount": 2,
+      "runs": [
+        "off-run-1",
+        "off-run-2"
+      ],
+      "wallClockMs": {
+        "median": 360007,
+        "min": 360006,
+        "max": 360008
+      },
+      "modelLatencyMs": {
+        "median": 346934,
+        "min": 334412,
+        "max": 359456
+      },
+      "turnCount": {
+        "median": 39,
+        "min": 36,
+        "max": 42
+      },
+      "totalTokens": {
+        "median": 1487258,
+        "min": 767447,
+        "max": 2207069
+      },
+      "inputTokens": {
+        "median": 158863.5,
+        "min": 110711,
+        "max": 207016
+      },
+      "outputTokens": {
+        "median": 38338,
+        "min": 25992,
+        "max": 50684
+      },
+      "reasoningTokens": {
+        "median": 19888,
+        "min": 12256,
+        "max": 27520
+      },
+      "cacheReadTokens": {
+        "median": 1290056.5,
+        "min": 630744,
+        "max": 1949369
+      },
+      "costUsd": {
+        "median": 0.17106804,
+        "min": 0.10224834000000001,
+        "max": 0.23988774
+      },
+      "toolCalls": {
+        "median": 63,
+        "min": 49,
+        "max": 77
+      },
+      "toolFailures": {
+        "median": 2,
+        "min": 0,
+        "max": 4
+      },
+      "repeatedCalls": {
+        "median": 9,
+        "min": 4,
+        "max": 14
+      },
+      "questionsAuthored": {
+        "median": 6.5,
+        "min": 0,
+        "max": 13
+      },
+      "passageWords": {
+        "median": 941,
+        "min": 891,
+        "max": 991
+      },
+      "effectiveThinkingObserved": [
+        "off",
+        "off"
+      ],
+      "pilotValidationStatuses": [
+        "UNVERIFIED",
+        "FAIL"
+      ],
+      "overallQualityStatuses": [
+        "UNVERIFIED",
+        "UNVERIFIED"
+      ]
+    },
+    "minimal": {
+      "runsCount": 2,
+      "runs": [
+        "minimal-run-1",
+        "minimal-run-2"
+      ],
+      "wallClockMs": {
+        "median": 420003.5,
+        "min": 360003,
+        "max": 480004
+      },
+      "modelLatencyMs": {
+        "median": 411982.5,
+        "min": 364209,
+        "max": 459756
+      },
+      "turnCount": {
+        "median": 50.5,
+        "min": 48,
+        "max": 53
+      },
+      "totalTokens": {
+        "median": 2306520.5,
+        "min": 2107735,
+        "max": 2505306
+      },
+      "inputTokens": {
+        "median": 220053.5,
+        "min": 218426,
+        "max": 221681
+      },
+      "outputTokens": {
+        "median": 54606.5,
+        "min": 54111,
+        "max": 55102
+      },
+      "reasoningTokens": {
+        "median": 25525,
+        "min": 23193,
+        "max": 27857
+      },
+      "cacheReadTokens": {
+        "median": 2031860.5,
+        "min": 1831943,
+        "max": 2231778
+      },
+      "costUsd": {
+        "median": 0.25345547999999996,
+        "min": 0.24135407999999997,
+        "max": 0.26555688
+      },
+      "toolCalls": {
+        "median": 89,
+        "min": 87,
+        "max": 91
+      },
+      "toolFailures": {
+        "median": 5,
+        "min": 2,
+        "max": 8
+      },
+      "repeatedCalls": {
+        "median": 11,
+        "min": 8,
+        "max": 14
+      },
+      "questionsAuthored": {
+        "median": 13,
+        "min": 13,
+        "max": 13
+      },
+      "passageWords": {
+        "median": 897.5,
+        "min": 896,
+        "max": 899
+      },
+      "effectiveThinkingObserved": [
+        "minimal",
+        "minimal"
+      ],
+      "pilotValidationStatuses": [
+        "UNVERIFIED",
+        "UNVERIFIED"
+      ],
+      "overallQualityStatuses": [
+        "UNVERIFIED",
+        "UNVERIFIED"
+      ]
+    },
+    "medium": {
+      "runsCount": 2,
+      "runs": [
+        "medium-run-1",
+        "medium-run-2"
+      ],
+      "wallClockMs": {
+        "median": 480004.5,
+        "min": 480003,
+        "max": 480006
+      },
+      "modelLatencyMs": {
+        "median": 474162,
+        "min": 463211,
+        "max": 485113
+      },
+      "turnCount": {
+        "median": 42,
+        "min": 42,
+        "max": 42
+      },
+      "totalTokens": {
+        "median": 1439189.5,
+        "min": 1180719,
+        "max": 1697660
+      },
+      "inputTokens": {
+        "median": 128929,
+        "min": 111279,
+        "max": 146579
+      },
+      "outputTokens": {
+        "median": 52321.5,
+        "min": 48529,
+        "max": 56114
+      },
+      "reasoningTokens": {
+        "median": 31486,
+        "min": 27031,
+        "max": 35941
+      },
+      "cacheReadTokens": {
+        "median": 1257939,
+        "min": 1020911,
+        "max": 1494967
+      },
+      "costUsd": {
+        "median": 0.17694084,
+        "min": 0.15287316,
+        "max": 0.20100851999999997
+      },
+      "toolCalls": {
+        "median": 58,
+        "min": 53,
+        "max": 63
+      },
+      "toolFailures": {
+        "median": 1.5,
+        "min": 0,
+        "max": 3
+      },
+      "repeatedCalls": {
+        "median": 8,
+        "min": 5,
+        "max": 11
+      },
+      "questionsAuthored": {
+        "median": 0,
+        "min": 0,
+        "max": 0
+      },
+      "passageWords": {
+        "median": 936.5,
+        "min": 896,
+        "max": 977
+      },
+      "effectiveThinkingObserved": [
+        "medium",
+        "medium"
+      ],
+      "pilotValidationStatuses": [
+        "FAIL",
+        "FAIL"
+      ],
+      "overallQualityStatuses": [
+        "UNVERIFIED",
+        "UNVERIFIED"
+      ]
+    },
+    "high": {
+      "runsCount": 2,
+      "runs": [
+        "high-run-1",
+        "high-run-2"
+      ],
+      "wallClockMs": {
+        "median": 480005.5,
+        "min": 480004,
+        "max": 480007
+      },
+      "modelLatencyMs": {
+        "median": 474504,
+        "min": 467427,
+        "max": 481581
+      },
+      "turnCount": {
+        "median": 55.5,
+        "min": 54,
+        "max": 57
+      },
+      "totalTokens": {
+        "median": 2687636,
+        "min": 2248265,
+        "max": 3127007
+      },
+      "inputTokens": {
+        "median": 226265.5,
+        "min": 224282,
+        "max": 228249
+      },
+      "outputTokens": {
+        "median": 63496,
+        "min": 59041,
+        "max": 67951
+      },
+      "reasoningTokens": {
+        "median": 33065.5,
+        "min": 30351,
+        "max": 35780
+      },
+      "cacheReadTokens": {
+        "median": 2397874.5,
+        "min": 1956032,
+        "max": 2839717
+      },
+      "costUsd": {
+        "median": 0.28794732,
+        "min": 0.26618772,
+        "max": 0.30970692
+      },
+      "toolCalls": {
+        "median": 98.5,
+        "min": 95,
+        "max": 102
+      },
+      "toolFailures": {
+        "median": 13,
+        "min": 12,
+        "max": 14
+      },
+      "repeatedCalls": {
+        "median": 10.5,
+        "min": 9,
+        "max": 12
+      },
+      "questionsAuthored": {
+        "median": 13,
+        "min": 13,
+        "max": 13
+      },
+      "passageWords": {
+        "median": 942.5,
+        "min": 897,
+        "max": 988
+      },
+      "effectiveThinkingObserved": [
+        "high",
+        "high"
+      ],
+      "pilotValidationStatuses": [
+        "UNVERIFIED",
+        "UNVERIFIED"
+      ],
+      "overallQualityStatuses": [
+        "UNVERIFIED",
+        "UNVERIFIED"
+      ]
+    }
+  }
+}

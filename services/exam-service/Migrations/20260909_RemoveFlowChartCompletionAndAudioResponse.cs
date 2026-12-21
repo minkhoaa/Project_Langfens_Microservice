@@ -1,3 +1,5 @@
+using exam_service.Infrastructure.Persistence;
+using Microsoft.EntityFrameworkCore.Infrastructure;
 using Microsoft.EntityFrameworkCore.Migrations;
 
 #nullable disable
@@ -5,6 +7,8 @@ using Microsoft.EntityFrameworkCore.Migrations;
 namespace exam_service.Migrations
 {
     /// <inheritdoc />
+    [DbContext(typeof(ExamDbContext))]
+    [Migration("20260909_RemoveFlowChartCompletionAndAudioResponse")]
     public partial class RemoveFlowChartCompletionAndAudioResponse : Migration
     {
         /// <inheritdoc />

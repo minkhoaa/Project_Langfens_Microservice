@@ -2,8 +2,7 @@
 Local Qwen2.5-LoRA model service.
 
 Loads the fine-tuned adapter once at startup and exposes an async
-``qwen_roleplay_generate`` function that the speaking router can call
-in place of the Ollama / Gemini paths.
+``qwen_roleplay_generate`` function for local speaking roleplay inference.
 
 Design principles
 -----------------
@@ -14,7 +13,7 @@ Design principles
 * **Non-blocking** — ``model.generate()`` is a blocking call; it is always
   dispatched to a thread-pool executor so the event loop is never stalled.
 * **Graceful degradation** — any exception during load or generation returns
-  ``("", "")`` so the caller can fall back to Ollama/Gemini.
+  an empty ``RoleplayLLMOutput`` so the caller can fall back to Ollama.
 """
 
 from __future__ import annotations
@@ -32,7 +31,7 @@ from app.prompts.roleplay_prompt import build_roleplay_messages, extract_feedbac
 
 if TYPE_CHECKING:
     from app.schemas import RoleplayScenario, WordErrorItem
-from app.schemas import RoleplayLLMOutput
+from app.schemas import FeedbackDetails, RoleplayLLMOutput
 
 logger = logging.getLogger(__name__)
 
@@ -272,8 +271,8 @@ async def qwen_roleplay_generate(
 
     Notes
     -----
-    * Falls back to ``("", "")`` on any exception so the caller can degrade
-      gracefully to Ollama or Gemini.
+    * Returns an empty ``RoleplayLLMOutput`` on any exception so the caller can
+      degrade gracefully to Ollama.
     * If the model is not yet loaded, triggers a lazy load first.
     """
     # Lazy load if not pre-warmed by lifespan
@@ -325,8 +324,11 @@ async def qwen_roleplay_generate(
     except Exception as exc:
         logger.error("qwen_service: JSON parsing failed: %s", exc)
         # Fallback to plain text if JSON extraction failed completely
-        feedback = extract_feedback_from_reply(reply)
-        return RoleplayLLMOutput(agent_reply=reply, feedback=feedback)
+        tip = extract_feedback_from_reply(reply)
+        return RoleplayLLMOutput(
+            agent_reply=reply,
+            feedback=FeedbackDetails(content=tip) if tip else FeedbackDetails(),
+        )
 
 async def qwen_generate(
     prompt: str,

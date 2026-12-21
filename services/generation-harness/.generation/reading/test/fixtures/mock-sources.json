@@ -1,0 +1,42 @@
+[
+  {
+    "sourceId": "mock-nature-2023-microplastics",
+    "title": "Accumulation of Microplastics in Marine Ecosystems",
+    "publisher": "Nature Publishing Group",
+    "url": "https://www.nature.com/articles/s41586-023-01234-x",
+    "doi": "10.1038/s41586-023-01234-x",
+    "year": 2023,
+    "content": "Pelagic fish larvae ingest microplastic fibers at rates significantly higher than previously recorded. In controlled mesocosm trials, concentration of synthetic polymers exceeding 50 particles per liter caused observable metabolic stress and decreased feeding efficiency in juvenile cod. Across three distinct ocean basins, fiber ingestion correlated with reduced lipid reserves.",
+    "topics": ["microplastics", "marine", "ocean", "pollution", "larvae", "fish"]
+  },
+  {
+    "sourceId": "mock-science-2021-mangrove-carbon",
+    "title": "Global Carbon Sequestration in Subtropical Mangrove Forests",
+    "publisher": "American Association for the Advancement of Science",
+    "url": "https://www.science.org/doi/10.1126/science.abf1234",
+    "doi": "10.1126/science.abf1234",
+    "year": 2021,
+    "content": "Mangrove sediment cores from 42 estuaries reveal that subterranean carbon deposits remain stable for centuries in anoxic conditions. Root aeration structures known as pneumatophores facilitate oxygen exchange while preserving deep mud stratigraphy. Disturbances that expose these sediments to atmospheric oxygen increase mineralization rates tenfold.",
+    "topics": ["mangrove", "carbon", "sequestration", "estuaries", "sediment", "pneumatophores"]
+  },
+  {
+    "sourceId": "mock-who-2022-air-quality",
+    "title": "Ambient Air Pollution and Respiratory Health Guidelines",
+    "publisher": "World Health Organization",
+    "url": "https://www.who.int/publications/i/item/9789240034228",
+    "doi": null,
+    "year": 2022,
+    "content": "Fine particulate matter measuring 2.5 microns or less (PM2.5) penetrates alveolar membranes and enters the bloodstream. Long-term exposure above 5 micrograms per cubic meter is associated with heightened risks of cardiovascular disease and impaired lung function in adolescents. Urban transit electrification and industrial filters reduce particulate concentrations significantly.",
+    "topics": ["air quality", "pollution", "pm2.5", "respiratory", "health", "particulate"]
+  },
+  {
+    "sourceId": "mock-cambridge-2020-ancient-irrigation",
+    "title": "Hydraulic Engineering in Bronze Age Mesopotamia",
+    "publisher": "Cambridge University Press",
+    "url": "https://www.cambridge.org/core/journals/antiquity/article/hydraulic-engineering/12345",
+    "doi": "10.1017/aqy.2020.98",
+    "year": 2020,
+    "content": "Excavations along the lower Euphrates basin reveal sophisticated gravity-fed canal networks dating to 2500 BCE. Silt sedimentation required periodic seasonal dredging, recorded extensively in cuneiform administrative tablets. Diverting river channels allowed intensive two-crop barley cultivation in arid alluvial soils.",
+    "topics": ["mesopotamia", "irrigation", "bronze age", "canal", "hydraulic", "history"]
+  }
+]

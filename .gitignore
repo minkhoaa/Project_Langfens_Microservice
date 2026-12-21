@@ -16,20 +16,29 @@ logs/
 *.swp
 *.swo
 *.orig
-deploy/envs/**
+deploy/envs/*
+!deploy/envs/*.env.example
+!deploy/envs/README.md
 /.gsd/
+/.generation/
+benchmarks/runs/
+.runtime/
+metrics/
+/services/generation-harness/.generation/**/runs/
+/research/eval-reports/rq2-blind-pack/
+**/test-results/
+**/.pytest_cache/
 # ------------------------------
 # Env and secrets (repo-wide)
 # ------------------------------
 WATCHDOG.yml
 .env
 .env.*
-**/.env
-**/.env.*
+*.env
+auth.json
 *.pem
 *.key
 *.cert
-/docs/*
 !/docs/sprint*/
 # ------------------------------
 # Node / JS / TS
@@ -73,6 +82,7 @@ npm-debug.log*
 **/obj/
 **/.vs/
 **/TestResults/
+*.trx
 *.user
 *.suo
 *.userosscache
@@ -108,8 +118,9 @@ frontend/**
 .fake
 services/email-sender-nest/.prettierrc
 services/speaking-service/Helper/whisper/models/*.bin
-# All appsettings.Development.json across the project
+# Local settings may hold secrets; Gateway's tracked development overlay contains routes only.
 **/appsettings.Development.json
+!gateway/api-gateway/appsettings.Development.json
 # Python virtual environments
 **/.venv/
 **/venv/
@@ -135,13 +146,23 @@ services/speaking-service/Helper/whisper/models/*.bin
 # ------------------------------
 # Keep: deploy/seeds/*.sql (final output)
 # Keep: scripts/pipeline_v2/*.py (pipeline code)
-# Exclude: ALL data/ directories (can regenerate)
+# Exclude regenerable data directories; ship the authored AI knowledge base.
 
-# All data directories (regenerable)
 data/
 !services/ai-service/app/data/
 !services/ai-service/app/data/scenarios/
 !services/ai-service/app/data/scenarios/*.json
+!services/ai-service/data/
+services/ai-service/data/*
+!services/ai-service/data/rag/
+services/ai-service/data/rag/*
+!services/ai-service/data/rag/grammar_knowledge.jsonl
+!services/ai-service/data/rag/writing_samples.jsonl
+!services/ai-service/data/rag/reading_samples.jsonl
+!services/ai-service/data/rag/listening_samples.jsonl
+!services/ai-service/data/rag/k1_band_descriptors.jsonl
+!services/ai-service/data/rag/k5_l1_vietnamese.jsonl
+!services/ai-service/data/rag/MANIFEST.json
 
 # Cleaned text (can regenerate)
 data/cleaned/
@@ -180,7 +201,6 @@ scripts/pipeline/
 
 # Playwright MCP cache
 .playwright-mcp/
-.gsd/MK-GAPS-CLOSURE-PLAN.md
 models/**/*.pt
 models/**/*.pth
 # ------------------------------
@@ -190,7 +210,35 @@ models/**/*.pth
 **/wwwroot/uploads/**/*
 !**/wwwroot/uploads/.gitkeep
 !**/wwwroot/uploads/**/.gitkeep
+!services/exam-service/wwwroot/uploads/exam-covers/
+!services/exam-service/wwwroot/uploads/exam-covers/*.svg
 models/**/*.ckpt
 models/**/*.bin
 
+# Local research inputs and per-utterance exports (publish aggregates only).
+/YOUTUBE.md
+/YOUTUBE_CANDIDATES_*.txt
+/scripts/mock_collector/
+/research/eval-reports/whisper_wer_results.json
+/research/pronunciation-rq1/evidence/exp6_blind_pack/
+**/.pronunciation-data/
+*.wav
+*.mp3
+*.webm
+*.mp4
+*.m4a
+*.flac
+*.ogg
+*.opus
+*.vtt
+*.srt
+*transcript*.txt
+*transcript*.json
+*transcript*.jsonl
+*transcript*.csv
 
+# Tool caches, local agent scratch, and intermediate LoRA training checkpoints
+/.superpowers/
+**/.ruff_cache/
+**/*.lscache
+models/qwen25-lora/checkpoint-*/

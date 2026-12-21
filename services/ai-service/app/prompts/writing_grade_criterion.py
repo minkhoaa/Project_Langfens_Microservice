@@ -1,9 +1,8 @@
 """Writing grade prompt with per-criterion evidence block.
 
-This is a parallel implementation of `writing_grade.build_grade_prompt`
-that injects a <criterion_evidence> block containing 4 named sections
-(ta, cc, lr, gr) and forces the LLM to emit `evidence_ids` per
-sub-band score.
+Builds the writing grading prompt with a <criterion_evidence> block
+containing 4 named sections (ta, cc, lr, gr) and forces the LLM to emit
+`evidence_ids` per sub-band score.
 
 The `gr` section additionally includes a "Grammar rules" subsection
 grounded on the `grammar_knowledge` Qdrant collection. These explicit
@@ -13,7 +12,7 @@ purely on essay-exemplar similarity. Rules are populated by
 `per_criterion_rag.retrieve()` and passed in via the `grammar_rules`
 key of `rag_by_criterion`.
 """
-from typing import Iterable
+import re
 
 # Reuse the existing per-task examiner prompt bodies.
 from app.prompts.writing_grade import (
@@ -21,6 +20,12 @@ from app.prompts.writing_grade import (
     WRITING_GRADE_PROMPT_TASK2,
 )
 from app.services.grammar_service import format_grammar_rules_for_gr_evidence
+from app.services.per_criterion_rag import (
+    ESSAY_EXCERPT_LIMIT,
+    GRAMMAR_RULE_EXCERPT_LIMIT,
+    _essay_excerpt_limit,
+    get_k1_descriptor,
+)
 
 CRITERION_HEADERS = {
     "ta": "## Task Response",
@@ -30,29 +35,28 @@ CRITERION_HEADERS = {
 }
 
 def _render_ref(ref) -> str:
-    """Render a single reference. Accepts both Pydantic models (ReassembledEssay)
-    and plain dicts so the prompt builder works against the production objects
-    (`grade_service` passes `ReassembledEssay`) and the unit tests (which pass
-    dicts) without crashing on `.get()`.
-    """
+    """Render a single reference essay (Pydantic model or plain dict)."""
     def _get(key, default=None):
         if isinstance(ref, dict):
             return ref.get(key, default)
         return getattr(ref, key, default)
 
     band = _get("band")
+    if not band:
+        meta = _get("metadata")
+        if isinstance(meta, dict):
+            band = meta.get("band_overall")
     band_suffix = f" (Band {band})" if band else ""
-    text = (_get("text") or "").strip()[:600]
+    limit = max(ESSAY_EXCERPT_LIMIT, _essay_excerpt_limit())
+    text = (_get("text") or "").strip()[:limit].rstrip()
     rid = _get("id") or _get("parent_id") or "?"
     return f"[{rid}]{band_suffix} {text}"
 
 def _render_gr_block(refs: list, grammar_rules) -> str:
     """Render the `gr` evidence block: essay refs + grammar rules subsection.
 
-    Essay refs are first-class evidence (the LLM cites them via
-    `evidence_ids`). Grammar rules are secondary context that the LLM
-    can use to make the `c` field more rule-specific (e.g. name the
-    rule being violated) without being required to cite them.
+    Both essay references and grammar rules can be cited in `evidence_ids`.
+    Grammar rules are only included in this criterion.
     """
     parts: list[str] = []
     if not refs:
@@ -62,16 +66,25 @@ def _render_gr_block(refs: list, grammar_rules) -> str:
 
     parts.append("")  # blank line before the rules subsection
     parts.append("### Grammar rules (ground the `c` field on these)")
-    parts.append(format_grammar_rules_for_gr_evidence(grammar_rules or []))
+    parts.append(format_grammar_rules_for_gr_evidence(
+        grammar_rules or [], max_chars_per_rule=GRAMMAR_RULE_EXCERPT_LIMIT,
+    ))
 
     return "\n".join(parts).rstrip()
 
-def build_criterion_evidence_block(rag_by_criterion: dict) -> str:
+def build_criterion_evidence_block(
+    rag_by_criterion: dict,
+    task_type: str = "TASK_2",
+    band_estimate: float | None = None,
+) -> str:
     parts: list[str] = []
     grammar_rules = rag_by_criterion.get("grammar_rules") or []
     for crit, header in CRITERION_HEADERS.items():
         refs = rag_by_criterion.get(crit) or []
         parts.append(header)
+        k1_line = get_k1_descriptor(crit, task_type, band_estimate) if band_estimate is not None else ""
+        if k1_line:
+            parts.append(f"Rubric Anchor (K1): {k1_line}")
         if crit == "gr":
             parts.append(_render_gr_block(refs, grammar_rules))
         else:
@@ -89,8 +102,11 @@ def build_grade_prompt_criterion(
     rag_by_criterion: dict,
     task_type: str = "TASK_2",
     chart_description: str | None = None,
+    band_estimate: float | None = None,
 ) -> str:
-    evidence = build_criterion_evidence_block(rag_by_criterion)
+    evidence = build_criterion_evidence_block(
+        rag_by_criterion, task_type=task_type, band_estimate=band_estimate,
+    )
     body = WRITING_GRADE_PROMPT_TASK1 if task_type == "TASK_1" else WRITING_GRADE_PROMPT_TASK2
 
     # Strip the original <reference_context>...{rag_context}...</reference_context>
@@ -98,7 +114,6 @@ def build_grade_prompt_criterion(
     # if the literal {rag_context} template variable remains in the prompt, the
     # LLM tries to fill it in and emits malformed JSON (Groq responds 400
     # `json_validate_failed`).
-    import re
     body = re.sub(
         r"<reference_context>.*?</reference_context>\s*",
         "",
@@ -106,13 +121,18 @@ def build_grade_prompt_criterion(
         flags=re.DOTALL,
     )
 
-    # Note: we intentionally REPLACE the <reference_context> block from
-    # the original prompt with our <criterion_evidence> block. The
-    # original body still asks for the JSON shape; we post-process by
-    # augmenting the `c` field requirement to demand evidence_ids.
-    augmented_body = body.replace(
-        "Output ONLY one JSON object with EXACTLY this structure",
-        "Output ONLY one JSON object with EXACTLY this structure (each criterion's object MUST include an `evidence_ids` array of reference ids that ground the score)",
+    augmented_body = (
+        body.replace(
+            "Output ONLY one JSON object with EXACTLY this schema",
+            "For each criterion, cite only bracketed IDs from its own section in `evidence_ids`. "
+            "Cite grammar rules only for GR. Use an empty array if your section has no reference IDs.\n\n"
+            "Output ONLY one JSON object with EXACTLY this schema",
+        )
+        .replace('"c": "..."}}', '"c": "...", "evidence_ids": []}}')
+        # Unescape PromptTemplate-style double braces because grade_service sends
+        # the rendered prompt via prompt_template="{prompt}" (no second .format()).
+        .replace("{{", "{")
+        .replace("}}", "}")
     )
 
     if task_type == "TASK_1":

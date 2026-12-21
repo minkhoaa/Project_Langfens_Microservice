@@ -70,7 +70,7 @@ async def test_search_with_fallback_uses_reassemble():
 async def test_compare_essay_success():
     from app.services.compare_service import compare_essay
     req = CompareRequest(
-        essay_text="A" * 100,
+        essay_text="I think education is important. " + ("Education helps society grow. " * 4),
         topic="Discuss education",
         task_type="TASK_2",
         student_band=6.5,
@@ -120,8 +120,8 @@ async def test_compare_essay_llm_parse_failure():
         with pytest.raises(HTTPException) as exc_info:
             await compare_essay(req)
 
-    assert exc_info.value.status_code == 503
-    assert "temporarily unavailable" in exc_info.value.detail
+    assert exc_info.value.status_code == 502
+    assert "could not be parsed" in exc_info.value.detail
 
 
 @pytest.mark.asyncio
@@ -164,3 +164,10 @@ async def test_compare_essay_missing_sentence_comparisons_does_not_pollute_overa
     assert result.sentence_comparisons == []
     # The warning is exposed via the operator-facing field
     assert any("sentence_comparisons" in w for w in result.validation_warnings)
+
+
+def test_extract_hints_uses_task_specific_word_count_target():
+    from app.services.compare_service import _extract_hints
+
+    assert "150+" in _extract_hints(MOCK_REASSEMBLED_RESULTS, "TASK_1")["word_count_hints"]
+    assert "250+" in _extract_hints(MOCK_REASSEMBLED_RESULTS, "TASK_2")["word_count_hints"]

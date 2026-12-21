@@ -21,6 +21,17 @@ public class CardReviewedConsumer : IConsumer<CardReviewedEvent>
     {
         var msg = context.Message;
         var token = context.CancellationToken;
+        var sourceId = msg.ReviewId.HasValue && msg.ReviewId.Value != Guid.Empty
+            ? msg.ReviewId.Value.ToString()
+            : msg.CardId.ToString();
+
+        var alreadyProcessed = await _context.XpTransactions
+            .AsNoTracking()
+            .AnyAsync(x => x.UserId == msg.UserId && x.Source == XpSource.CardReviewed && x.SourceId == sourceId, token);
+        if (alreadyProcessed)
+        {
+            return;
+        }
 
         var xp = msg.IsCorrect ? XpRewards.CardReviewedCorrect : XpRewards.CardReviewedWrong;
 
@@ -34,7 +45,7 @@ public class CardReviewedConsumer : IConsumer<CardReviewedEvent>
         stats.UpdatedAt = DateTime.UtcNow;
 
         // Record activity
-        await RecordActivity(stats);
+        RecordActivity(stats);
 
         _context.XpTransactions.Add(new XpTransaction
         {
@@ -42,14 +53,28 @@ public class CardReviewedConsumer : IConsumer<CardReviewedEvent>
             UserId = msg.UserId,
             Amount = xp,
             Source = XpSource.CardReviewed,
-            SourceId = msg.CardId.ToString(),
+            SourceId = sourceId,
             CreatedAt = DateTime.UtcNow
         });
 
         // Check vocabulary achievements
         var newAchievements = await CheckVocabAchievements(msg.UserId, stats, token);
 
-        await _context.SaveChangesAsync(token);
+        try
+        {
+            await _context.SaveChangesAsync(token);
+        }
+        catch (DbUpdateException)
+        {
+            if (_context.Database.CurrentTransaction != null)
+                throw;
+
+            _context.ChangeTracker.Clear();
+            if (await _context.XpTransactions.AsNoTracking()
+                .AnyAsync(x => x.UserId == msg.UserId && x.Source == XpSource.CardReviewed && x.SourceId == sourceId, token))
+                return;
+            throw;
+        }
 
         // === NOTIFICATION TRIGGERS ===
 
@@ -59,8 +84,8 @@ public class CardReviewedConsumer : IConsumer<CardReviewedEvent>
             await _notificationService.CreateNotification(
                 msg.UserId,
                 Notification.Types.LevelUp,
-                $"Chúc mừng! Bạn đã lên Level {stats.Level} ⬆️",
-                $"Bạn đã tích lũy đủ XP để đạt Level {stats.Level}. Hãy tiếp tục học tập để chinh phục những đỉnh cao mới!",
+                $"Level {stats.Level} Reached!",
+                $"Congratulations! You earned enough XP to reach Level {stats.Level}. Keep studying to unlock new milestones!",
                 $"{{\"level\":{stats.Level},\"totalXp\":{stats.TotalXp}}}"
             );
         }
@@ -71,8 +96,8 @@ public class CardReviewedConsumer : IConsumer<CardReviewedEvent>
             await _notificationService.CreateNotification(
                 msg.UserId,
                 Notification.Types.Achievement,
-                $"Thành tựu mới: {achievement.Title} 🏆",
-                $"Bạn đã đạt được thành tựu \"{achievement.Title}\"! {achievement.Description}",
+                $"Achievement Unlocked: {achievement.Title}",
+                $"You unlocked the \"{achievement.Title}\" achievement! {achievement.Description}",
                 $"{{\"achievementId\":\"{achievement.Id}\",\"slug\":\"{achievement.Slug}\",\"xpReward\":{achievement.XpReward}}}"
             );
         }
@@ -84,12 +109,12 @@ public class CardReviewedConsumer : IConsumer<CardReviewedEvent>
             await _notificationService.CreateNotification(
                 msg.UserId,
                 Notification.Types.Streak,
-                $"Chuỗi {stats.CurrentStreak} ngày! 🔥",
-                $"Tuyệt vời! Bạn đã học liên tục {stats.CurrentStreak} ngày. Hãy duy trì phong độ này nhé!",
+                $"{stats.CurrentStreak}-Day Streak!",
+                $"Awesome work! You have studied for {stats.CurrentStreak} consecutive days. Keep your momentum going!",
                 $"{{\"streak\":{stats.CurrentStreak}}}"
             );
         }
-        
+
         // 4. Vocabulary milestone notifications (every 50 cards)
         var vocabMilestones = new[] { 50, 100, 250, 500, 1000 };
         if (vocabMilestones.Contains(stats.TotalCardsReviewed))
@@ -97,8 +122,8 @@ public class CardReviewedConsumer : IConsumer<CardReviewedEvent>
             await _notificationService.CreateNotification(
                 msg.UserId,
                 Notification.Types.Achievement,
-                $"Cột mốc từ vựng: {stats.TotalCardsReviewed} từ! 📚",
-                $"Bạn đã ôn tập {stats.TotalCardsReviewed} thẻ từ vựng. Vốn từ của bạn đang phát triển rất tốt!",
+                $"Vocabulary Milestone: {stats.TotalCardsReviewed} Cards!",
+                $"You have reviewed {stats.TotalCardsReviewed} vocabulary cards. Your lexical range is growing steadily!",
                 $"{{\"totalCardsReviewed\":{stats.TotalCardsReviewed}}}"
             );
         }
@@ -115,7 +140,7 @@ public class CardReviewedConsumer : IConsumer<CardReviewedEvent>
         return stats;
     }
 
-    private async Task RecordActivity(UserStats stats)
+    private static void RecordActivity(UserStats stats)
     {
         var today = DateTime.UtcNow.Date;
         var lastActivity = stats.LastActivityDate?.Date;
@@ -125,13 +150,13 @@ public class CardReviewedConsumer : IConsumer<CardReviewedEvent>
             if (lastActivity == today.AddDays(-1))
             {
                 stats.CurrentStreak++;
-                if (stats.CurrentStreak > stats.LongestStreak)
-                    stats.LongestStreak = stats.CurrentStreak;
             }
             else
             {
                 stats.CurrentStreak = 1;
             }
+            if (stats.CurrentStreak > stats.LongestStreak)
+                stats.LongestStreak = stats.CurrentStreak;
             stats.LastActivityDate = today;
         }
     }

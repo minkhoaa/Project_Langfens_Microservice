@@ -1,0 +1,91 @@
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import { stream as streamOpenAICompletions } from "../src/api/openai-completions.ts";
+import type { Model } from "../src/types.ts";
+import { normalizeContext } from "../src/compat.ts";
+
+class FakeAPIError extends Error {
+	status: number;
+	error: unknown;
+	constructor(status: number, parsedBody: unknown) {
+		super(`${status} status code (no body)`);
+		this.name = "PermissionDeniedError";
+		this.status = status;
+		this.error = parsedBody;
+	}
+}
+
+const openaiMock = vi.hoisted(() => ({
+	parsedBody: { error: "blocked by gateway WAF" } as unknown,
+}));
+
+vi.mock("openai", () => {
+	function throwingCreate() {
+		const promise = Promise.resolve(undefined) as unknown as { withResponse: () => Promise<never> };
+		promise.withResponse = async () => {
+			throw new FakeAPIError(403, openaiMock.parsedBody);
+		};
+		return promise;
+	}
+	class FakeOpenAI {
+		chat = { completions: { create: throwingCreate } };
+	}
+	return { default: FakeOpenAI };
+});
+
+const context = normalizeContext({
+	systemPrompt: "",
+	messages: [{ role: "user", content: [{ type: "text", text: "hi" }], timestamp: 0 }],
+	tools: [],
+});
+
+const completionsModel: Model<"openai-completions"> = {
+	id: "test-model",
+	name: "Test Model",
+	api: "openai-completions",
+	provider: "groq",
+	baseUrl: "https://api.groq.com/openai/v1",
+	reasoning: false,
+	input: ["text"],
+	cost: { input: 0, output: 0, cacheRead: 0, cacheWrite: 0 },
+	contextWindow: 1000,
+	maxTokens: 100,
+};
+
+async function drainResult(stream: {
+	[Symbol.asyncIterator](): AsyncIterator<unknown>;
+	result(): Promise<{ errorMessage?: string; stopReason?: string }>;
+}) {
+	for await (const _event of stream) {
+		void _event;
+	}
+	return stream.result();
+}
+
+describe("provider error body passthrough (openai-completions)", () => {
+	beforeEach(() => {
+		openaiMock.parsedBody = { error: "blocked by gateway WAF" };
+	});
+
+	it("openai-completions surfaces status + body", async () => {
+		const output = await drainResult(streamOpenAICompletions(completionsModel, context, { apiKey: "test" }));
+
+		expect(output.stopReason).toBe("error");
+		expect(output.errorMessage).toContain("403");
+		expect(output.errorMessage).toContain("blocked by gateway WAF");
+		expect(output.errorMessage).not.toBe("403 status code (no body)");
+	});
+
+	it("openai-completions does not double-print metadata.raw extra", async () => {
+		openaiMock.parsedBody = {
+			message: "Provider returned error",
+			code: 403,
+			metadata: { raw: "upstream WAF blocked policy XYZ" },
+		};
+
+		const output = await drainResult(streamOpenAICompletions(completionsModel, context, { apiKey: "test" }));
+
+		expect(output.errorMessage).toContain("upstream WAF blocked policy XYZ");
+		const occurrences = output.errorMessage?.match(/upstream WAF blocked policy XYZ/g) ?? [];
+		expect(occurrences).toHaveLength(1);
+	});
+});
