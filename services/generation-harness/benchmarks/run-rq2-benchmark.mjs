@@ -1008,7 +1008,7 @@ async function main() {
         repairActions.push(...reviewed.actions);
       } else if (arm === 'B+') {
         // Arm B+ live: Single LLM + canonical full schema + deterministic validator tool + maxRepairs=2 (no subagent)
-        const extPath = domain === 'reading' ? '.generation/extensions/reading.ts' : '.generation/extensions/grammar.ts';
+        const extPath = join(harnessRoot, domain === 'reading' ? '.generation/extensions/reading.ts' : '.generation/extensions/grammar.ts');
         const allowedTools = domain === 'reading'
           ? 'read,write,edit,validate_exam,validate_question,validate_group,apply_rfc6902_patch'
           : 'read,write,edit,validate_grammar,apply_rfc6902_patch';
