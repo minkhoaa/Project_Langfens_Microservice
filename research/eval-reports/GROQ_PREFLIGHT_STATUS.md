@@ -1,6 +1,8 @@
 # Phase 7 — Groq-Only Pre-flight and Full Live Evaluation (Level 3)
 
-**Status: COMPLETE (all 4 live suites completed with 0 provider/generation errors).** All non-Groq cloud LLM providers (Gemini, Cerebras, MiniMax) were removed; cloud inference now uses **Groq only** (4 rotated API keys, `openai/gpt-oss-20b` + `openai/gpt-oss-120b`), while embeddings/ASR/acoustic models remain local (`bge-m3`, Whisper, ENS3).
+> **Historical Pre-Calibration Snapshot:** These metrics record the Phase 7 pre-calibration baseline *prior* to Worker 1D/1B calibration repairs (contextual grammar RAG query, removal of writing citation backfill, IELTS Task 1 `<150` word cap, Reading/Listening RAG activation, and ERRANT $F_{0.5}$ scoring). Do not cite these numbers as post-calibration performance.
+
+**Status: COMPLETE (historical pre-calibration run; all 4 live suites completed with 0 provider/generation errors).** All non-Groq cloud LLM providers (Gemini, Cerebras, MiniMax) were removed; cloud inference now uses **Groq only** (4 rotated API keys, `openai/gpt-oss-20b` + `openai/gpt-oss-120b`), while embeddings/ASR/acoustic models remain local (`bge-m3`, Whisper, ENS3).
 
 ## Root-Cause Fixes Applied Before Rerun
 

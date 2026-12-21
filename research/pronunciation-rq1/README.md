@@ -33,13 +33,14 @@ Nguồn đầy đủ vẫn ở workspace nghiên cứu `Pronunciation-Dataset-22
 
 ---
 
-## Cập nhật chốt quyết định mô hình Phase 2 Wave P2-B (14/12/2026) — `langfens-mdd-koel0-18k-v2`
+## Cập nhật hoàn tất nghiên cứu & tích hợp Phase 2 Wave P2-B (14–15/12/2026) — `langfens-mdd-koel0-18k-v2`
 
-- **Trạng thái:** Đã chốt quyết định chọn bộ mô hình Single-`Koel0` **Wave P2-B (`18,106` clips thật, gồm `2,065` clips tiếng Anh giọng Việt)** làm mô hình mục tiêu thế hệ mới thay thế ENS3/W8_Student. **Chưa wire vào `services/ai-service/`** (thực hiện ở bước tiếp theo).
+- **Trạng thái (15/12/2026):** **Nghiên cứu Phase 2 Wave P2-B (`18,106` clips thật, gồm `2,065` clips tiếng Anh giọng Việt) đã hoàn tất và đã được wire, bật mặc định (`p2b_prod_conformer`) vào toàn stack Langfens** (`services/ai-service/` tại commit `93ff66d` + bản bật mặc định trên `AppHost/Program.cs`, `deploy/compose*.yaml`, `deploy/envs/ai.env` và Frontend `langfens-fe-app`). Có thể chuyển sang `p2b_e2e_u16` hoặc rollback tức thì về `ens3` qua biến môi trường `PRONUNCIATION_ENGINE` (không cần sửa code); xem runbook tại [P2B.md](../../services/ai-service/P2B.md).
 - **Hugging Face Model Hub (Public, đã xác thực SHA-256 `17/17` file):** [`minkhoaa/langfens-mdd-koel0-18k-v2`](https://huggingface.co/minkhoaa/langfens-mdd-koel0-18k-v2) (`commit 3763ecfae34e38ec8b84ac23f91f14f919882f8d`, không nhân bản trọng số `.pt` vào Git).
 - **Hồ sơ bằng chứng Clean-Room Benchmark #21:** [REPORT_VI.md](evidence/p2b_koel0_18k_v2/REPORT_VI.md) · [BUNDLE_CARD.json](evidence/p2b_koel0_18k_v2/BUNDLE_CARD.json) · [BENCH21_SUMMARY.json](evidence/p2b_koel0_18k_v2/BENCH21_SUMMARY.json) · [SHA256SUMS.txt](evidence/p2b_koel0_18k_v2/SHA256SUMS.txt).
 - **Kết quả chính (Single-`Koel0`, 1 backbone duy nhất, Pure FP32, cold-reload parity `0.00e+00`, Stella 49s `1.150s / 1,465 MiB` VRAM):**
-  - `langfens-mdd-koel0-head-conformer-d384-18k` (`111.3 MB`): **`held6 = 67.38%`** (`+1.14 [+0.44,+1.97]` vs `ENS3`, vượt Teacher 18-Fam cũ `W8_Tier3 67.01%`), **`mSOI = 67.56%`**, **`I = 65.06%`**.
-  - `langfens-mdd-koel0-e2e-u16-18k` (`430.2 MB`): **`timit_core = 0.1406 FA/utt`** (`-75%` vs `ENS3`, `-40%` vs P2A 5-seed), **`spont_h6 = 66.60%`** (bản 2-seed `u16+u12` đạt **`67.11%`**, `epadb = 70.15%`, `saa27 = 44.77%`).
+  - `langfens-mdd-koel0-head-conformer-d384-18k` (`111.3 MB`, **mặc định `p2b_prod_conformer`**, SHA-256 `309fb048416c...`): **`held6 = 67.38%`** (`+1.14 [+0.44,+1.97]` vs `ENS3`, vượt Teacher 18-Fam cũ `W8_Tier3 67.01%`), **`mSOI = 67.56%`**, **`I = 65.06%`**, **`timit_core = 0.2292 FA/utt`**.
+  - `langfens-mdd-koel0-e2e-u16-18k` (`430.2 MB`, tùy chọn `p2b_e2e_u16`, SHA-256 `bdf4d7db9d93...`): **`timit_core = 0.1406 FA/utt`** (`-75%` vs `ENS3`, `-40%` vs P2A 5-seed), **`spont_h6 = 66.60%`** (bản 2-seed `u16+u12` đạt **`67.11%`**, `epadb = 70.15%`, `saa27 = 44.77%`).
   - `Single-Koel0 FullSuite (0DOF)`: **`held6 = 67.36%` | `mSOI = 67.26%` | `I = 64.21%` | `epadb = 69.92%` | `timit_core = 0.1979`**.
   - Grand Cross-Wave Frontier: kỷ lục mới **`mSOI = 68.21%` / `I = 65.41%`** (`Grand_B21_NestedOOF`), **`O = 72.05%` / `swaps = 213`** (`Grand_B21_Anchor60`), và thắng có ý nghĩa `CTRL_B20` trên cả 3 tập ngoài miền (`Grand_B21_MultiDomain`: `ep 70.15%`, `saa 44.87%`, `sp 66.54%`, `tc 0.1719`).
+- **Kiểm định tích hợp & phạm vi còn lại (15/12/2026):** `ai-service` pytest `373 passed, 2 skipped`; `AppHost` build `0 errors`; HTTP smoke `POST /internal/pronunciation/analyze` với mặc định mới trả `200 OK` (`1006.56 ms` CPU, `issue_sources = ['p2b_prod_conformer']`). Bước xác nhận chất lượng trên người học Việt Nam thực tế (**Protocol H1 / EXP-6** và E2E trình duyệt `G1.3`) vẫn là cổng nghiệm thu bắt buộc tiếp theo.

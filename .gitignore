@@ -216,10 +216,10 @@ models/**/*.ckpt
 models/**/*.bin
 
 # Local research inputs and per-utterance exports (publish aggregates only).
-/YOUTUBE.md
+YOUTUBE*.md
 /YOUTUBE_CANDIDATES_*.txt
 /scripts/mock_collector/
-/research/eval-reports/whisper_wer_results.json
+whisper_wer_results.json
 /research/pronunciation-rq1/evidence/exp6_blind_pack/
 **/.pronunciation-data/
 *.wav

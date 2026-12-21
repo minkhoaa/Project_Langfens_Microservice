@@ -40,22 +40,34 @@
 - **Admin UI Daylight Bright-Blue rewrite:** viết lại toàn bộ `/admin/**` (`/admin/login`, `/admin/exams`, `/admin/exams/[id]`, `/admin/generate`, `/admin/questions`, layout sidebar + mobile drawer, `AdminPreviewFrame`) đồng bộ hệ thống màu sáng `#F8FAFC`/`#FFFFFF`/`#2563EB`, giữ nguyên 100% API contract & quy trình RQ2 draft/approve/publish.
 - **Kiểm tra hồi quy sau chốt:** `ai-service` pytest `297 passed, 2 skipped`; FE `tsc --noEmit` 0 lỗi, Vitest `35/35` file (`348/348` test PASS). Không đụng vùng đóng băng ENS3 / Feedback v2 / `grade_speaking()`.
 
-### Ma trận Đề cương → Ticket → Trạng thái & Minh chứng
+### Ma trận Đề cương → Ticket → Trạng thái & Minh chứng (cập nhật 15/12/2026)
 
 | Hạng mục Đề cương | Ticket | Trạng thái | Minh chứng |
 | :--- | :--- | :--- | :--- |
-| RQ1 Phát âm (ENS3 + Feedback v2) | Frozen + RQ1-05 | Khóa lõi; chờ pilot người thật (RQ1-01..04) | [BUNDLE_CARD.json](pronunciation-rq1/evidence/BUNDLE_CARD.json), [WHISPER_WER_REPORT.md](eval-reports/WHISPER_WER_REPORT.md) |
-| RQ2 Sinh đề Reading & Grammar | RQ2 Main + Admin UI | Trưởng thành; giao diện duyệt đã viết lại | [RQ2_MAIN_LIVE_REPORT.md](../services/generation-harness/benchmarks/RQ2_MAIN_LIVE_REPORT.md), [RQ2_MAIN_CHECKPOINT.json](../services/generation-harness/benchmarks/evidence/RQ2_MAIN_CHECKPOINT.json) |
-| Chấm điểm Writing (Task 1 & Task 2) | SUP-01 | Đã hiệu chỉnh prompt & guard 503; chờ đối chiếu người chấm nếu cần | [WRITING_EVAL_REPORT.md](eval-reports/WRITING_EVAL_REPORT.md), [writing_task1_smoke.json](eval-reports/writing_task1_smoke.json) |
-| RAG Trích dẫn Writing & Grammar | SUP-03 | Hoàn tất (OOS 8/8 = 100%) | [RAG_EVAL_REPORT.md](eval-reports/RAG_EVAL_REPORT.md) |
-| Speaking Roleplay & Web cleanup | WEB-01 | Hoàn tất (không mock, có test nhánh lỗi) | `services/ai-service/tests/test_speaking_auth.py`, `langfens-fe-app/src/app/speaking/roleplay/[slug]/page.tsx` |
-| Tài liệu bàn giao & sao lưu | DOC-01 | Hoàn tất | `research/CHECKPOINT.md`, Drive `LANGFENS-Team-Artifacts/` |
+| RQ1 Phát âm (`p2b_prod_conformer` mặc định + rollback `ens3` + Feedback v2) | Wave P2-B + Wire + RQ1-05 | **Nghiên cứu hoàn tất & đã wire mặc định toàn stack BE/FE**; chờ xác nhận người thật (`H1/EXP-6`) & E2E trình duyệt (`G1.3`) | [REPORT_VI.md](pronunciation-rq1/evidence/p2b_koel0_18k_v2/REPORT_VI.md), [P2B.md](../services/ai-service/P2B.md), [WHISPER_WER_REPORT.md](eval-reports/WHISPER_WER_REPORT.md) |
+| RQ2 Sinh đề Reading & Grammar | RQ2 Main + Admin UI | Trưởng thành kỹ thuật (schema/DAG/blind-pack sẵn sàng); chờ chạy live `Arm B+` & chấm mù `H2a` | [RQ2_MAIN_LIVE_REPORT.md](../services/generation-harness/benchmarks/RQ2_MAIN_LIVE_REPORT.md), [RQ2_MAIN_CHECKPOINT.json](../services/generation-harness/benchmarks/evidence/RQ2_MAIN_CHECKPOINT.json) |
+| Chấm điểm Writing (Task 1 & Task 2) | SUP-01 | Đã hiệu chỉnh prompt, guard 503 & sửa lỗi pipeline; chờ chạy lại live batch & chấm mù `H2-W` | [WRITING_EVAL_REPORT.md](eval-reports/WRITING_EVAL_REPORT.md), [writing_task1_smoke.json](eval-reports/writing_task1_smoke.json) |
+| RAG Trích dẫn Writing & Grammar | SUP-03 | Đã hoàn thiện kỹ thuật (OOS 8/8 = 100%, hybrid/entailment); chờ chạy lại live batch sau hiệu chuẩn | [RAG_EVAL_REPORT.md](eval-reports/RAG_EVAL_REPORT.md) |
+| Speaking Roleplay & Trợ lý AI | WEB-01 | Đã hoàn thiện kỹ thuật (3+ chế độ, xóa dây chuyền Qdrant, 20/20 Red-Team PASS); chờ chấm mù `H3` | `services/ai-service/tests/test_speaking_auth.py`, [MASTER_PLAN.md](../MASTER_PLAN.md) |
+| Tài liệu bàn giao & sao lưu | DOC-01 | Đang cập nhật đồng bộ mốc 15/12; chờ Luận văn Ch.1–6, Slide & Video (`G8.1`) | [CHECKPOINT.md](CHECKPOINT.md), [MASTER_PLAN.md](../MASTER_PLAN.md) |
 
-## Cập nhật chốt mốc 14/12/2026 (RQ1 Phase 2 Wave P2-B — Chốt mô hình `langfens-mdd-koel0-18k-v2`, chưa wire)
+## Cập nhật chốt mốc 14/12/2026 (RQ1 Phase 2 Wave P2-B — Hoàn tất nghiên cứu `langfens-mdd-koel0-18k-v2`)
 
-- **Quyết định mô hình mới (RQ1 MDD):** Chốt bộ mô hình Single-`Koel0` **Wave P2-B (`18,106` clips thật gồm `2,065` clips tiếng Anh giọng Việt)** đã phát hành công khai và xác thực SHA-256 (`17/17` file) tại [`minkhoaa/langfens-mdd-koel0-18k-v2`](https://huggingface.co/minkhoaa/langfens-mdd-koel0-18k-v2) (`commit 3763ecfae34e38ec8b84ac23f91f14f919882f8d`). Chưa chỉnh sửa hay wire vào `services/ai-service/` trong commit này (thực hiện ở đợt wire riêng).
+- **Quyết định mô hình mới (RQ1 MDD):** Chốt bộ mô hình Single-`Koel0` **Wave P2-B (`18,106` clips thật gồm `2,065` clips tiếng Anh giọng Việt)** đã phát hành công khai và xác thực SHA-256 (`17/17` file) tại [`minkhoaa/langfens-mdd-koel0-18k-v2`](https://huggingface.co/minkhoaa/langfens-mdd-koel0-18k-v2) (`commit 3763ecfae34e38ec8b84ac23f91f14f919882f8d`). *(Mốc commit `1af1596` chỉ khóa hồ sơ bằng chứng; việc wire vào `services/ai-service/` và bật mặc định toàn stack đã thực hiện ở bước 14–15/12 bên dưới.)*
 - **Bằng chứng Clean-Room Benchmark #21 (31 ứng viên, 1,000 speaker-clustered paired bootstraps, `eval_gold_tmp` đã xóa sạch):**
-  - **Single-`Koel0` Prod Conformer (`111.3 MB`, 1 backbone):** `held6 = 67.38%` (`+1.14 [+0.44,+1.97]` vs `ENS3`, vượt Teacher 18-Fam `W8_Tier3 67.01%`), `mSOI = 67.56%`, `I = 65.06%`, cold-reload parity `0.00e+00`.
+  - **Single-`Koel0` Prod Conformer (`111.3 MB`, 1 backbone):** `held6 = 67.38%` (`+1.14 [+0.44,+1.97]` vs `ENS3`, vượt Teacher 18-Fam `W8_Tier3 67.01%`), `mSOI = 67.56%`, `I = 65.06%`, `timit_core = 0.2292 FA/utt`, cold-reload parity `0.00e+00`.
   - **Single-`Koel0` E2E `u16` (`430.2 MB`, 1 backbone):** `timit_core = 0.1406 FA/utt` (thấp nhất chiến dịch, `-75%` vs `ENS3`, `-40%` vs P2A 5-seed), `spont_h6 = 66.60%` (2-seed `u16+u12` đạt `67.11%`), Stella 49s `1.150s / 1,465.4 MiB` VRAM Pure-FP32.
   - **Hồ sơ đầy đủ:** [REPORT_VI.md](pronunciation-rq1/evidence/p2b_koel0_18k_v2/REPORT_VI.md), [BUNDLE_CARD.json](pronunciation-rq1/evidence/p2b_koel0_18k_v2/BUNDLE_CARD.json), [BENCH21_SUMMARY.json](pronunciation-rq1/evidence/p2b_koel0_18k_v2/BENCH21_SUMMARY.json), [SHA256SUMS.txt](pronunciation-rq1/evidence/p2b_koel0_18k_v2/SHA256SUMS.txt).
-  - **Lưu ý cổng triển khai:** Offline Clean-Room PASS không thay thế kiểm thử parity trong container `ai-service` và đánh giá shadow/canary trên âm thanh thực tế trước khi bật mặc định.
+
+## Cập nhật chốt mốc 15/12/2026 (Wire & bật mặc định `p2b_prod_conformer` toàn stack Langfens)
+
+- **Hoàn tất wire runtime Wave P2-B (`93ff66d` + bản bật mặc định trên working tree BE/FE):**
+  - **AI Service (`services/ai-service/`):** tích hợp `app/services/p2b_runtime/` (`p2b_prod_conformer`, SHA-256 `309fb048416c3d3def94d574b0189408d19ebb62ee36e63cbc9f9dd94dbb4c35`; `p2b_e2e_u16`, SHA-256 `bdf4d7db9d9385425bf88fadbdc89927e59a7867c3cca5d538d7c227b2c95e34`), script tải & xác thực SHA-256 `scripts/download_p2b_koel0_models.py`, và đổi mặc định `PRONUNCIATION_ENGINE=p2b_prod_conformer` trong `app/config.py`. Giữ nguyên schema `pronunciation-v2`, cơ chế fail-closed khi sai hash/thiếu file/mất cờ offline, và cho phép rollback tức thì bằng `PRONUNCIATION_ENGINE=ens3` (không cần sửa code). Xem chi tiết vận hành tại [P2B.md](../services/ai-service/P2B.md).
+  - **Hạ tầng & Orchestration:** cập nhật `AppHost/Program.cs`, `deploy/compose.yaml`, `deploy/compose.local.yaml`, `deploy/compose.consolidated.yaml`, và `deploy/envs/ai.env` để bind mount read-only `/app/models/koel0-18k-v2` song song với `/app/models/koel-ens3` (cung cấp base `koel/` dùng chung & bundle rollback).
+  - **Frontend (`langfens-fe-app`):** mở rộng `PronunciationIssueSource` (`ens3 | p2b_e2e_u16 | p2b_prod_conformer | asr_text_alignment`), cập nhật `PronunciationReportView.tsx` giữ hiển thị `Word IPA` cho mọi nguồn âm học (khác `asr_text_alignment`), map provenance `p2b_*` → `"Acoustic Analysis"` trong `src/app/analytics/_lib/utils.ts`, và thêm regression test trong `pronunciation.test.tsx`.
+- **Kiểm định kỹ thuật sau wire (14/12/2026):**
+  - `services/ai-service` pytest (`-m "not live"`): **`373 passed, 2 skipped`** (`0 failed`).
+  - `dotnet build AppHost/AppHost.csproj`: **`0 Error(s)`**; `docker compose config --quiet` trên cả 3 file `deploy/compose*.yaml`: **PASS**.
+  - **HTTP smoke thật** vào `POST /internal/pronunciation/analyze` (không đặt biến ghi đè → kiểm chứng mặc định `p2b_prod_conformer` trên WAV 16 kHz thật): `HTTP 200 OK`, `schema_version = pronunciation-v2`, `versions.model = langfens-mdd-koel0-head-conformer-d384-18k-fp32`, `issue_sources = ['p2b_prod_conformer']`, `inference_ms = 1006.56 ms` (CPU).
+- **Cổng còn lại trước bảo vệ (`01/01/2027`):**
+  - Offline Clean-Room Benchmark #21 & HTTP smoke local xác nhận chất lượng nghiên cứu và đường wire kỹ thuật, **không thay thế** đánh giá trên âm thanh người học Việt Nam thực tế (**H1 / EXP-6**, kiểm chứng E2E trình duyệt `G1.3`), các giao thức người thật còn lại (**H2a, H2-W/G, H3, H4**), chạy lại Vitest/`tsc` sau khi cài `node_modules` ở FE, commit thay đổi đang mở và hoàn thiện hồ sơ Luận văn Ch.1–6 / Slide / Video (`G8.1`). Xem ma trận 15 cổng nhị phân tại [MASTER_PLAN.md](../MASTER_PLAN.md#102-15-cổng-nghiệm-thu-nhị-phân-100-kltn-g11g81).

@@ -1,10 +1,10 @@
 # Báo Cáo Chốt Quyết Định Mô Hình Phase 2 Wave P2-B — `langfens-mdd-koel0-18k-v2`
 
-> **Quyết định nghiên cứu (14/12/2026) — Chưa wire vào `services/ai-service/`.**
+> **Quyết định nghiên cứu (14/12/2026) · Cập nhật tích hợp (15/12/2026): ĐÃ WIRE & BẬT MẶC ĐỊNH `p2b_prod_conformer` vào toàn stack Langfens (`services/ai-service/`, `AppHost`, `deploy/compose*.yaml`, FE `langfens-fe-app`); giữ rollback tức thì về `ens3` hoặc chuyển `p2b_e2e_u16` qua `PRONUNCIATION_ENGINE`.**
 > - **Model Hub chính thức (Public, đã xác thực SHA-256 `17/17` file):** [`minkhoaa/langfens-mdd-koel0-18k-v2`](https://huggingface.co/minkhoaa/langfens-mdd-koel0-18k-v2) (commit `3763ecfae34e38ec8b84ac23f91f14f919882f8d`)
-> - **Biên nhận cấu hình & mã băm:** [BUNDLE_CARD.json](BUNDLE_CARD.json) · [BENCH21_SUMMARY.json](BENCH21_SUMMARY.json) · [SHA256SUMS.txt](SHA256SUMS.txt)
+> - **Biên nhận cấu hình & mã băm:** [BUNDLE_CARD.json](BUNDLE_CARD.json) · [BENCH21_SUMMARY.json](BENCH21_SUMMARY.json) · [SHA256SUMS.txt](SHA256SUMS.txt) · [Runbook triển khai `P2B.md`](../../../../services/ai-service/P2B.md)
 > - **Xác thực Clean-Room:** Toàn bộ 31 ứng viên Benchmark #21 khóa ngưỡng `Watchdog430` trên `cal (635)` + `sxsi_240 (240)` và niêm phong SHA-256 **trước khi** giải nén `eval_gold` (`eval_gold_sha256 = f496efbb7736a6ed3bbd4f6918cd18cf205505a01f9717f04ed7c121e53ed22a`), xóa sạch bản giải nén tạm ngay trong `finally:`. Không rò rỉ `HELD6` hay `PROTECTED`, không chứa trọng số `.pt` hay dữ liệu `eval_gold` trong Git.
-> - **Lưu ý triển khai:** Điểm Clean-Room offline PASS là căn cứ chốt mô hình cho bước tích hợp tiếp theo, **không thay thế** cho kiểm thử parity trong container `ai-service` và đánh giá shadow/canary trên luồng âm thanh người học thực tế.
+> - **Lưu ý triển khai:** Điểm Clean-Room offline PASS và smoke test HTTP local (`373 passed` pytest, `200 OK` `1006.56 ms` CPU) xác nhận đường tích hợp kỹ thuật, **không thay thế** đánh giá shadow/canary trên âm thanh người học Việt Nam thực tế (**EXP-6 / H1**) trước khi chốt phát hành đại trà.
 
 ---
 
@@ -74,8 +74,8 @@ Bộ mô hình **Phase 2 Wave P2-B (`18,106` clips thật: `5,288` human-gold + 
 
 ---
 
-## 4. Các Bước Tiếp Theo Cho Đợt Wire (`services/ai-service/`)
+## 4. Trạng Thái Tích Hợp & Các Bước Xác Nhận Tiếp Theo (`15/12/2026`)
 
-1. Tích hợp loader tải checkpoint từ `minkhoaa/langfens-mdd-koel0-18k-v2` (xác thực `SHA256SUMS.txt` khi khởi động container) — khuyến nghị hỗ trợ cấu hình chọn preset (`prod_conformer` cho read-aloud, `e2e_u16` cho nói tự phát / ít báo lỗi oan, hoặc `fullsuite_0dof`).
-2. Giữ tách biệt kết quả chẩn đoán âm vị khỏi điểm IELTS Speaking band hiện có; chạy bài test parity raw-WAV (`<= 1e-5`) trong `services/ai-service/tests/`.
-3. Chạy shadow/canary trên mẫu âm thanh học viên Việt Nam (EXP-6 / telemetry thực tế) trước khi mở mặc định cho người dùng cuối.
+1. **[ĐÃ XONG — `93ff66d` + bản bật mặc định `14/12`]:** Đã tích hợp `services/ai-service/app/services/p2b_runtime/` (`p2b_prod_conformer` mặc định, tùy chọn `p2b_e2e_u16`, rollback `ens3`), script tải & xác thực SHA-256 `scripts/download_p2b_koel0_models.py`, bind mount `:ro` trên `AppHost/Program.cs` & `deploy/compose*.yaml`, cùng cập nhật hiển thị `Word IPA` và provenance trên `langfens-fe-app`.
+2. **[ĐÃ XONG — Kiểm định kỹ thuật]:** Giữ tách biệt kết quả chẩn đoán âm vị khỏi điểm IELTS Speaking band; `services/ai-service` pytest `373 passed, 2 skipped` (gồm parity & runtime tests tại `tests/test_p2b_runtime.py`), `AppHost` build `0 errors`, và smoke test HTTP thật `POST /internal/pronunciation/analyze` trả `200 OK` (`1006.56 ms` CPU, `versions.model = langfens-mdd-koel0-head-conformer-d384-18k-fp32`).
+3. **[TIẾP THEO — Xác nhận người thật]:** Chạy kiểm định trên âm thanh học viên Việt Nam thực tế (**Protocol H1 / EXP-6** và E2E trình duyệt `G1.3`) để xác nhận chất lượng sư phạm ngoài phòng thí nghiệm trước ngày bảo vệ.

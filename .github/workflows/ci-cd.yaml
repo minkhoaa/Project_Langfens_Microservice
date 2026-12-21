@@ -75,6 +75,7 @@ jobs:
       DOCKERHUB_USER: ci-validate
       TAG: ci
       GATEWAY_INTERNAL_AUTH_SECRET: ci-validate-secret
+      EXAMSERVICE__INTERNAL__API__KEY: ci-validate-exam-internal-key-32chars
       PRONUNCIATION_INTERNAL_KEY: ci-validate-pronunciation-internal-key-32chars
       MINIO_KMS_SECRET_KEY: langfens-ci-key:MDEyMzQ1Njc4OWFiY2RlZjAxMjM0NTY3ODlhYmNkZWY=
     steps:
@@ -272,6 +273,7 @@ jobs:
     env:
       # Compose interpolates runtime variables during build/push; deployment reads the real secret on the host.
       GATEWAY_INTERNAL_AUTH_SECRET: compose-build-only
+      EXAMSERVICE__INTERNAL__API__KEY: compose-build-only-exam-internal-key-32chars
       PRONUNCIATION_INTERNAL_KEY: compose-build-only-internal-key-32chars
       MINIO_KMS_SECRET_KEY: langfens-build-key:MDEyMzQ1Njc4OWFiY2RlZjAxMjM0NTY3ODlhYmNkZWY=
     steps:
