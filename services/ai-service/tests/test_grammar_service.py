@@ -413,3 +413,26 @@ async def test_detect_batch_chunks_cases_and_falls_back_for_missing_case():
     assert [(r.case_id, len(r.errors)) for r in resp.items] == [("c-1", 1), ("c-2", 0), ("c-3", 1)]
     assert resp.items[0].errors[0].span_start == 3
     assert resp.items[2].errors[0].correct_form == "has"
+
+
+@pytest.mark.asyncio
+async def test_retrieve_grammar_evidence_omits_synthetic_omit_wrapper_when_correct_form_empty():
+    from app.services import grammar_service
+
+    with patch.object(
+        grammar_service.search_service, "search", new_callable=AsyncMock, return_value=[]
+    ) as mock_search:
+        citations, status = await grammar_service._retrieve_grammar_evidence(
+            error_text="How do I configure a Kubernetes ingress controller?",
+            context="",
+            correct_form="",
+        )
+
+    assert citations == []
+    assert status == "insufficient_evidence"
+    query = mock_search.await_args.kwargs["query"]
+    assert "Change:" not in query
+    assert "-> (omit)" not in query
+    assert "Error:" not in query
+    assert query == "How do I configure a Kubernetes ingress controller?"
+

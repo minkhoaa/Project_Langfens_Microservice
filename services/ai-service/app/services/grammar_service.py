@@ -332,18 +332,24 @@ async def _retrieve_grammar_evidence(
     inferred_category, inferred_hint, is_concession_subordinator = _infer_grammar_analysis(
         error_text, context, correct_form,
     )
-    removed_tokens, added_tokens = _diff_span_tokens(error_text, correct_form)
+    has_correction = bool(correct_form and correct_form.strip())
+    removed_tokens, added_tokens = (
+        _diff_span_tokens(error_text, correct_form) if has_correction else ([], [])
+    )
     query_parts = []
     if inferred_category:
         query_parts.append(f"Category: {inferred_category}")
     if inferred_hint:
         query_parts.append(f"Rule: {inferred_hint}")
-    if removed_tokens or added_tokens:
+    if has_correction and (removed_tokens or added_tokens):
         wrong_part = " ".join(removed_tokens) or "(missing)"
         fixed_part = " ".join(added_tokens) or "(omit)"
         query_parts.append(f"Change: {wrong_part} -> {fixed_part}")
-    query_parts.append(f"Error: {error_text.strip()}")
-    if correct_form and correct_form.strip():
+    if has_correction or inferred_category or inferred_hint:
+        query_parts.append(f"Error: {error_text.strip()}")
+    else:
+        query_parts.append(error_text.strip())
+    if has_correction:
         query_parts.append(f"Correction: {correct_form.strip()}")
     # Only include full sentence context for tiny unclassified spans so unrelated clauses do not pollute RAG.
     if not inferred_category and context and context.strip() and len(error_text.strip().split()) <= 2:

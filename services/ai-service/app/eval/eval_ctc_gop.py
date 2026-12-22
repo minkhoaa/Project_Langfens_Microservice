@@ -107,8 +107,9 @@ def score_audio_ctc_gop(
         engine = get_engine()
 
     t0 = time.perf_counter()
+    device = getattr(engine, "device", None) or getattr(engine.model, "device", "cpu")
     with torch.inference_mode():
-        x = torch.from_numpy(np.asarray(audio, dtype=np.float32)).unsqueeze(0).to(engine.model.device)
+        x = torch.from_numpy(np.asarray(audio, dtype=np.float32)).unsqueeze(0).to(device)
         output = engine.model.koel(F.layer_norm(x, x.shape[1:]), output_hidden_states=False)
         lp = output.logits[0].log_softmax(dim=-1).cpu().numpy()
 
