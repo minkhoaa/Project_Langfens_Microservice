@@ -41,6 +41,7 @@ public interface IAuthService
     Task<IResult> GetUserRolesAsync(string userId, CancellationToken ct);
     Task<IResult> UpdateUserRolesAsync(string userId, UpdateUserRolesDto dto, ClaimsPrincipal actor, RequestContext context, CancellationToken ct);
     Task<IResult> GetAuditLogsAsync(int page, int pageSize, string? action, string? userId, CancellationToken ct);
+    Task<bool> GetAiMemoryConsentAsync(string userId, CancellationToken ct);
 
 
 }
@@ -728,6 +729,13 @@ public class AuthService(
             roles
         });
         return AuthOperationResult.Success(payload);
+    }
+
+    public async Task<bool> GetAiMemoryConsentAsync(string userId, CancellationToken ct)
+    {
+        var profile = await dbContext.UserProfiles.AsNoTracking()
+            .FirstOrDefaultAsync(x => x.UserId == userId, ct);
+        return profile?.ConsentAiMemory ?? true;
     }
 
     public async Task<IResult> GetAllUsersAsync(CancellationToken ct)

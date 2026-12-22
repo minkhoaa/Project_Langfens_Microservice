@@ -244,12 +244,15 @@ var auth = builder.AddProject("auth-service", "../services/auth-service/auth-ser
     .WithReference(authDb)
     .WithReference(redis)
     .WithEnvironment("ConnectionStrings__auth-redis", redis.Resource.ConnectionStringExpression)
+    .WithEnvironment("GATEWAY_INTERNAL_AUTH_SECRET", gatewayAuthSecret)
     .WithReference(rabbitmq)
     .WithComposeEnvFile("auth")
     .WithRabbitMqEnv(rabbitmq, rabbitUser, rabbitPass)
     .WaitFor(authDb)
     .WaitFor(redis)
     .WaitFor(rabbitmq);
+
+aiService.WithEnvironment("AUTH_SERVICE_URL", auth.GetEndpoint("http"));
 
 var authJwksUrl = ReferenceExpression.Create($"{auth.GetEndpoint("http")}/api/auth/.well-known/jwks.json");
 exam.WithEnvironment("JwtSettings__JwksUrl", authJwksUrl);

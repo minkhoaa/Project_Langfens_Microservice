@@ -108,8 +108,9 @@ async def voice_assistant_ws(websocket: WebSocket):
                 req_mode = str(event.get("mode") or mode).strip().lower()
                 if req_mode in ("tutor", "roleplay", "ielts_mock", "pronunciation_bridge"):
                     mode = req_mode
-                if event.get("session_id"):
-                    session_id = str(event["session_id"])[:128]
+                if "session_id" in event:
+                    raw_sid = event.get("session_id")
+                    session_id = str(raw_sid).strip()[:128] if raw_sid else None
                 if isinstance(event.get("page_context"), dict):
                     page_context = event["page_context"]
                 await websocket.send_json({"type": "configured", "mode": mode, "session_id": session_id})

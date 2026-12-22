@@ -74,6 +74,7 @@ class Settings(BaseSettings):
     # --- Gateway Auth & Internal Services ---
     gateway_internal_auth_secret: str = ""
     require_gateway_auth: bool = False
+    auth_service_url: str = "http://auth-service:8080"
     speaking_service_url: str = "http://speaking-service:8080"
     attempt_service_url: str = "http://attempt-service:8080"
     writing_service_url: str = "http://writing-service:8080"

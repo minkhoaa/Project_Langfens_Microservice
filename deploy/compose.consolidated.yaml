@@ -59,6 +59,7 @@ services:
     environment:
       - ConnectionStrings__auth-db=Host=postgres-primary;Port=5432;Database=auth-db;Username=auth;Password=auth
       - CONNECTIONSTRING__AUTH=Host=postgres-primary;Port=5432;Database=auth-db;Username=auth;Password=auth
+      - GATEWAY_INTERNAL_AUTH_SECRET=${GATEWAY_INTERNAL_AUTH_SECRET:?Set the shared gateway-to-AI secret}
       - OTEL_SERVICE_NAME=auth-service
       - OTEL_EXPORTER_OTLP_ENDPOINT=http://otel-collector:4317
     expose:

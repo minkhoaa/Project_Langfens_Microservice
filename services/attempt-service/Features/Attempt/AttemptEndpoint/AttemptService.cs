@@ -101,7 +101,17 @@ public class AttemptService(
             }
         }
 
-        var snapShot = await gateway.GetExamSnapshotAsync(request.ExamId, token);
+        InternalDeliveryExam snapShot;
+        try
+        {
+            snapShot = await gateway.GetExamSnapshotAsync(request.ExamId, token, userId);
+        }
+        catch (Grpc.Core.RpcException ex) when (ex.StatusCode == Grpc.Core.StatusCode.PermissionDenied)
+        {
+            return Results.Json(
+                new ApiResultDto(false, "You do not have access to this exam.", null!),
+                statusCode: StatusCodes.Status403Forbidden);
+        }
         var json = JsonFormatter.Default!.Format(GrpcSnapshotSanitizer.Sanitize(snapShot));
         using var doc = JsonDocument.Parse(json!);
         var safeElement = PaperWideNormalizer.NormalizeJsonElement(doc.RootElement);

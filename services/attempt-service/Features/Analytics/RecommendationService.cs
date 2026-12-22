@@ -30,7 +30,7 @@ public class RecommendationService(AttemptDbContext context, IExamGateway examGa
         List<ExamListItem> availableExams;
         try
         {
-            availableExams = await examGateway.GetExamListAsync(token);
+            availableExams = await examGateway.GetExamListAsync(token, userId);
         }
         catch
         {

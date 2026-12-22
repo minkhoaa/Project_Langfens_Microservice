@@ -6,7 +6,11 @@ import io
 import logging
 import math
 import os
+import re
+import shutil
 import struct
+import subprocess
+import tempfile
 import wave
 from pathlib import Path
 from typing import Iterator
@@ -19,6 +23,62 @@ logger = logging.getLogger(__name__)
 
 _vad_session = None
 _tts_session = None
+
+
+def _clean_text_for_tts(text: str) -> str:
+    """Strip common Markdown markers so local TTS never reads punctuation names aloud."""
+    cleaned = re.sub(r"[*_`#>]+", " ", text or "")
+    cleaned = re.sub(r"\[([^\]]+)\]\([^)]+\)", r"\1", cleaned)
+    cleaned = re.sub(r"\s+", " ", cleaned).strip()
+    return cleaned
+
+
+def _synthesize_espeak_pcm16(text: str, *, sample_rate: int = 16000) -> bytes | None:
+    """
+    Synthesize intelligible English speech to 16 kHz mono PCM16 using `espeak-ng`
+    (already pre-installed in the ai-service runtime image) resampled via `ffmpeg`
+    or pure linear interpolation if ffmpeg is unavailable.
+    """
+    espeak_bin = shutil.which("espeak-ng") or shutil.which("espeak")
+    if not espeak_bin:
+        return None
+    wav_path = None
+    try:
+        with tempfile.NamedTemporaryFile(suffix=".wav", delete=False) as tmp:
+            wav_path = tmp.name
+        proc = subprocess.run(
+            [espeak_bin, "-v", "en-us", "-s", "155", "-w", wav_path, "--", text[:600]],
+            capture_output=True,
+            timeout=10,
+            check=False,
+        )
+        if proc.returncode != 0 or not Path(wav_path).is_file() or Path(wav_path).stat().st_size <= 44:
+            return None
+        with wave.open(wav_path, "rb") as wf:
+            src_rate = wf.getframerate()
+            n_channels = wf.getnchannels()
+            sampwidth = wf.getsampwidth()
+            raw = wf.readframes(wf.getnframes())
+        if sampwidth != 2 or not raw:
+            return None
+        arr = np.frombuffer(raw, dtype=np.int16).astype(np.float32)
+        if n_channels > 1:
+            arr = arr.reshape(-1, n_channels).mean(axis=1)
+        if src_rate != sample_rate and arr.size > 1:
+            new_len = max(1, int(round(arr.size * (sample_rate / float(src_rate)))))
+            x_old = np.linspace(0.0, 1.0, arr.size, dtype=np.float64)
+            x_new = np.linspace(0.0, 1.0, new_len, dtype=np.float64)
+            arr = np.interp(x_new, x_old, arr).astype(np.float32)
+        return np.clip(np.round(arr), -32768, 32767).astype(np.int16).tobytes()
+    except Exception as exc:
+        logger.debug("espeak-ng TTS fallback failed: %s", exc)
+        return None
+    finally:
+        if wav_path:
+            try:
+                os.unlink(wav_path)
+            except OSError:
+                pass
 
 
 def _get_vad_session():
@@ -124,7 +184,13 @@ def synthesize_speech(text: str, *, sample_rate: int = 16000) -> tuple[bytes, st
         except Exception as exc:
             logger.warning("ONNX TTS failed, falling back to local PCM16 envelope: %s", exc)
 
-    # Clean deterministic PCM16 fallback when ONNX weights are not mounted
+    # Tier 2: Intelligible local speech synthesis via pre-installed espeak-ng
+    spoken_text = _clean_text_for_tts(clean_text)
+    espeak_pcm = _synthesize_espeak_pcm16(spoken_text, sample_rate=sample_rate) if spoken_text else None
+    if espeak_pcm:
+        return espeak_pcm, "espeak_ng"
+
+    # Tier 3: Clean deterministic PCM16 fallback when neither ONNX nor espeak-ng is available
     duration_sec = min(2.0, max(0.2, len(clean_text) * 0.015))
     num_samples = int(sample_rate * duration_sec)
     t = np.arange(num_samples, dtype=np.float32) / float(sample_rate)

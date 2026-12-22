@@ -302,6 +302,8 @@ async def handle_assistant_turn(
                 canonical_key=str(observed_fact["canonical_key"]),
                 summary=str(observed_fact["summary"]),
                 session_id=sid,
+                forward_auth=forward_auth,
+                enforce_consent=True,
             )
         except Exception as exc:
             logger.debug("Optional observed_fact recording skipped: %s", exc)

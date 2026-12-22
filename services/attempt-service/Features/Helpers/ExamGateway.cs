@@ -5,8 +5,8 @@ namespace attempt_service.Features.Helpers;
 
 public interface IExamGateway
 {
-    Task<InternalDeliveryExam> GetExamSnapshotAsync(Guid examId, CancellationToken ct);
-    Task<List<ExamListItem>> GetExamListAsync(CancellationToken ct);
+    Task<InternalDeliveryExam> GetExamSnapshotAsync(Guid examId, CancellationToken ct, Guid? requesterUserId = null);
+    Task<List<ExamListItem>> GetExamListAsync(CancellationToken ct, Guid? requesterUserId = null);
 }
 
 public record ExamListItem(Guid Id, string? Title, string? Category, int QuestionCount);
@@ -16,19 +16,32 @@ public class ExamGateway : IExamGateway
     private readonly ExamInternal.ExamInternalClient _client;
     public ExamGateway(ExamInternal.ExamInternalClient client) => _client = client;
 
-    public async Task<InternalDeliveryExam> GetExamSnapshotAsync(Guid examId, CancellationToken ct)
+    public async Task<InternalDeliveryExam> GetExamSnapshotAsync(Guid examId, CancellationToken ct, Guid? requesterUserId = null)
     {
-        var req = new GetInternalExamRequest { ExamId = examId.ToString(), ShowAnswers = true };
+        var req = new GetInternalExamRequest
+        {
+            ExamId = examId.ToString(),
+            ShowAnswers = true,
+            RequesterUserId = requesterUserId.HasValue && requesterUserId.Value != Guid.Empty
+                ? requesterUserId.Value.ToString()
+                : string.Empty
+        };
         var callOptions = new CallOptions(deadline: DateTime.UtcNow.AddSeconds(5), cancellationToken: ct);
         return await _client.GetInternalExamAsync(req, callOptions)!;
     }
     
-    public async Task<List<ExamListItem>> GetExamListAsync(CancellationToken ct)
+    public async Task<List<ExamListItem>> GetExamListAsync(CancellationToken ct, Guid? requesterUserId = null)
     {
         try
         {
             var callOptions = new CallOptions(deadline: DateTime.UtcNow.AddSeconds(10), cancellationToken: ct);
-            var response = await _client.GetExamListAsync(new GetExamListRequest(), callOptions);
+            var req = new GetExamListRequest
+            {
+                RequesterUserId = requesterUserId.HasValue && requesterUserId.Value != Guid.Empty
+                    ? requesterUserId.Value.ToString()
+                    : string.Empty
+            };
+            var response = await _client.GetExamListAsync(req, callOptions);
             return response.Exams.Select(e => new ExamListItem(
                 Guid.TryParse(e.Id, out var id) ? id : Guid.Empty,
                 e.Title,

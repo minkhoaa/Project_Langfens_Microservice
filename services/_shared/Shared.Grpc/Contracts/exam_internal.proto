@@ -94,12 +94,14 @@ message GetInternalExamRequest {
     string examId = 1;
   }
   bool showAnswers = 2; // true = ẩn đáp án (unset is_correct)
+  string requester_user_id = 3; // learner subject for PRIVATE_LEARNER resource-level authorization
 }
 
 message GetExamListRequest {
   string category = 1;   // optional filter by category
   string skill = 2;      // optional filter by skill
   int32 limit = 3;       // max results, 0 = all
+  string requester_user_id = 4; // optional learner subject to include own PRIVATE_LEARNER exams
 }
 
 message GetExamListResponse {

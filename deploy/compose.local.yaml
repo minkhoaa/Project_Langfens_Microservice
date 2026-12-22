@@ -40,6 +40,7 @@ services:
       - path: ./envs/auth.env
         required: false
     environment:
+      GATEWAY_INTERNAL_AUTH_SECRET: ${GATEWAY_INTERNAL_AUTH_SECRET:-dev-gateway-internal-secret}
       OTEL_SERVICE_NAME: auth-service
       OTEL_EXPORTER_OTLP_ENDPOINT: http://otel-collector:4317
     depends_on:

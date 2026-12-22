@@ -166,6 +166,91 @@ def _speaking_url() -> str:
     return (getattr(settings, "speaking_service_url", "") or "").rstrip("/")
 
 
+def _auth_url() -> str:
+    return (getattr(settings, "auth_service_url", "") or "").rstrip("/")
+
+
+def _is_consent_fail_closed() -> bool:
+    import os
+    return (
+        (os.getenv("REQUIRE_GATEWAY_AUTH") or str(getattr(settings, "require_gateway_auth", False))).lower() == "true"
+        or (os.getenv("ENVIRONMENT") or str(getattr(settings, "environment", ""))).lower() == "production"
+    )
+
+
+async def is_ai_memory_consented(
+    user_id: str,
+    *,
+    forward_auth: str | None = None,
+) -> bool:
+    """
+    Check whether the learner has enabled long-term AI memory consent (`ConsentAiMemory`)
+    in `auth-service`.
+
+    - Returns `False` whenever `auth-service` explicitly reports `consentAiMemory=false`.
+    - Fails closed (`False`) when `auth-service` returns a non-200 error or is unreachable
+      under enforced gateway auth / production.
+    - Returns `True` only when `auth-service` confirms consent, or in isolated dev/test
+      environments where `auth_service_url` is unset (or local fallback is allowed).
+    """
+    base = _auth_url()
+    if not base:
+        return True
+
+    internal_headers = _speaking_internal_headers()
+    try:
+        async with httpx.AsyncClient(timeout=2.5) as client:
+            if internal_headers:
+                resp = await client.get(
+                    f"{base}/api/auth/internal/users/{user_id}/memory-consent",
+                    headers=internal_headers,
+                )
+                if resp.status_code == 200:
+                    data = resp.json()
+                    if isinstance(data, dict) and "consentAiMemory" in data:
+                        return bool(data["consentAiMemory"])
+                    return False
+                if resp.status_code in (401, 403, 404) and forward_auth:
+                    pass
+                else:
+                    logger.warning(
+                        "auth-service memory-consent check returned HTTP %s for user=%s; failing closed",
+                        resp.status_code,
+                        user_id,
+                    )
+                    return False
+
+            if forward_auth:
+                me_resp = await client.get(
+                    f"{base}/api/auth/me",
+                    headers={"Authorization": forward_auth},
+                )
+                if me_resp.status_code == 200:
+                    payload = me_resp.json()
+                    inner = payload.get("data", payload) if isinstance(payload, dict) else {}
+                    if isinstance(inner, dict) and "consentAiMemory" in inner:
+                        return bool(inner["consentAiMemory"])
+                    return False
+                logger.warning(
+                    "auth-service /me memory-consent check returned HTTP %s for user=%s; failing closed",
+                    me_resp.status_code,
+                    user_id,
+                )
+                return False
+    except Exception as exc:
+        if _is_consent_fail_closed():
+            logger.warning(
+                "auth-service memory-consent unreachable for user=%s (%s); failing closed",
+                user_id,
+                exc,
+            )
+            return False
+        logger.debug("auth-service memory-consent check skipped in non-enforced local mode: %s", exc)
+        return True
+
+    return not _is_consent_fail_closed()
+
+
 async def list_memory_facts(
     user_id: str,
     *,
@@ -212,11 +297,17 @@ async def record_memory_observation(
     canonical_key: str,
     summary: str,
     session_id: str | None = None,
+    forward_auth: str | None = None,
+    enforce_consent: bool = True,
 ) -> dict[str, Any]:
     """
     Record an epistemic memory observation.
     Promotes OBSERVED -> RECURRING once >= 2 independent session observations occur.
+    Honors learner `ConsentAiMemory` across both speaking-service and local fallback storage.
     """
+    if enforce_consent and not await is_ai_memory_consented(user_id, forward_auth=forward_auth):
+        logger.info("Skipping L3 memory observation for user=%s because AI memory consent is disabled", user_id)
+        return {"skipped": True, "reason": "consent_disabled", "user_id": user_id}
     clean_key = (canonical_key or "").strip().lower()[:160]
     clean_topic = (topic or "").strip()[:128]
     clean_summary = (summary or "").strip()[:1000]

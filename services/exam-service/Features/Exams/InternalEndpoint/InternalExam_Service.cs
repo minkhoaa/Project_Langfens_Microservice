@@ -10,7 +10,13 @@ namespace exam_service.Features.Exams.InternalEndpoint;
 
 public interface IInternalExamService
 {
-    Task<IResult> GetByExamIdAsync(Guid examId, CancellationToken token, bool showAnswer, bool allowDraft);
+    Task<IResult> GetByExamIdAsync(
+        Guid examId,
+        CancellationToken token,
+        bool showAnswer,
+        bool allowDraft,
+        Guid? requesterUserId = null,
+        bool isAdmin = false);
 }
 
 public class InternalExamService : IInternalExamService
@@ -24,7 +30,13 @@ public class InternalExamService : IInternalExamService
         _logger = logger;
     }
 
-    public async Task<IResult> GetByExamIdAsync(Guid examId, CancellationToken token, bool showAnswer, bool allowDraft)
+    public async Task<IResult> GetByExamIdAsync(
+        Guid examId,
+        CancellationToken token,
+        bool showAnswer,
+        bool allowDraft,
+        Guid? requesterUserId = null,
+        bool isAdmin = false)
     {
         try
         {
@@ -34,6 +46,16 @@ public class InternalExamService : IInternalExamService
                 .FirstOrDefaultAsync(x => x.Id == examId && (allowDraft || x.Status == ExamStatus.Published), token);
             if (exam == null)
                 return Results.NotFound(new ApiResultDto(false, "Not found", null!));
+
+            if (string.Equals(exam.VisibilityScope, "PRIVATE_LEARNER", StringComparison.Ordinal) && !isAdmin)
+            {
+                if (!exam.OwnerUserId.HasValue || !requesterUserId.HasValue || exam.OwnerUserId.Value != requesterUserId.Value)
+                {
+                    return Results.Json(
+                        new ApiResultDto(false, "This private exam is restricted to its assigned learner.", null!),
+                        statusCode: StatusCodes.Status403Forbidden);
+                }
+            }
 
             var sections = exam.Sections.Where(s => s.ExamId == exam.Id).OrderBy(s => s.Idx)
                 .Select(section => new InternalExamDto.InternalDeliverySection(

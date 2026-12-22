@@ -84,6 +84,16 @@ internal static class AdminExamReview
 
             var ids = request.ExamIds.Distinct().ToList();
             var exams = await db.Exams.Where(e => ids.Contains(e.Id)).ToListAsync(ct);
+
+            if (string.Equals(scope, "PRIVATE_LEARNER", StringComparison.Ordinal)
+                && exams.Any(e => !e.OwnerUserId.HasValue || e.OwnerUserId.Value == Guid.Empty))
+            {
+                return Results.BadRequest(new ApiResultDto(
+                    false,
+                    "PRIVATE_LEARNER visibilityScope requires an explicit OwnerUserId on every target exam.",
+                    null!));
+            }
+
             var approved = new List<object>();
 
             foreach (var exam in exams)

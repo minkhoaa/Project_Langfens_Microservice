@@ -4,6 +4,7 @@ using Grpc.Core;
 using Microsoft.EntityFrameworkCore;
 using Shared.Grpc.ExamInternal;
 using Shared.ExamDto.Contracts.Exam.Enums;
+using Shared.Security.Roles;
 
 namespace exam_service.Features.Exams.InternalEndpoint;
 
@@ -19,20 +20,42 @@ public class ExamInternalGrpcService : ExamInternal.ExamInternalBase
     public override async Task<InternalDeliveryExam> GetInternalExam(GetInternalExamRequest request,
         ServerCallContext context)
     {
-        var exams = await _context.Exams.AsNoTracking()
+        var exam = await _context.Exams.AsNoTracking()
             .Where(x => x.Id.ToString() == request.ExamId && x.Status == ExamStatus.Published)
             .Include(x => x.Sections).ThenInclude(x => x.Questions).ThenInclude(x => x.Options)
             .Include(x => x.Sections).ThenInclude(x => x.QuestionGroups)
             .FirstOrDefaultAsync(context.CancellationToken);
-        if (exams == null) throw new RpcException(new Status(StatusCode.NotFound, "Exam not found"));
-        var res = ProtoHelper.MapToProto(exams, request.ShowAnswers);
+        if (exam == null) throw new RpcException(new Status(StatusCode.NotFound, "Exam not found"));
+
+        var isAdmin = context.GetHttpContext()?.User?.IsInRole(Roles.Admin) == true;
+        if (string.Equals(exam.VisibilityScope, "PRIVATE_LEARNER", StringComparison.Ordinal) && !isAdmin)
+        {
+            var hasRequester = Guid.TryParse(request.RequesterUserId, out var requesterId) && requesterId != Guid.Empty;
+            if (!exam.OwnerUserId.HasValue || !hasRequester || exam.OwnerUserId.Value != requesterId)
+            {
+                throw new RpcException(new Status(
+                    StatusCode.PermissionDenied,
+                    "This private exam is restricted to its assigned learner."));
+            }
+        }
+
+        var res = ProtoHelper.MapToProto(exam, request.ShowAnswers);
         return res;
     }
     
     public override async Task<GetExamListResponse> GetExamList(GetExamListRequest request,
         ServerCallContext context)
     {
-        var query = _context.Exams.AsNoTracking().Where(e => e.Status == ExamStatus.Published)
+        var isAdmin = context.GetHttpContext()?.User?.IsInRole(Roles.Admin) == true;
+        Guid? requesterId = Guid.TryParse(request.RequesterUserId, out var parsed) && parsed != Guid.Empty
+            ? parsed
+            : null;
+
+        var query = _context.Exams.AsNoTracking()
+            .Where(e => e.Status == ExamStatus.Published && (
+                isAdmin
+                || e.VisibilityScope != "PRIVATE_LEARNER"
+                || (requesterId.HasValue && e.OwnerUserId == requesterId.Value)))
             .Include(x => x.Sections)
             .ThenInclude(s => s.Questions)
             .AsQueryable();

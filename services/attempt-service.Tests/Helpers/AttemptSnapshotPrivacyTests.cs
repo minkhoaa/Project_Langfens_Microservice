@@ -21,7 +21,7 @@ public class AttemptSnapshotPrivacyTests
         await using var db = new OfflineAttemptDbContext();
         var paper = exam_service.Application.Common.ProtoHelper.MapToProto(ExamServiceTestHost.Paper(), true);
         var gateway = new Mock<IExamGateway>();
-        gateway.Setup(g => g.GetExamSnapshotAsync(It.IsAny<Guid>(), It.IsAny<CancellationToken>())).ReturnsAsync(paper);
+        gateway.Setup(g => g.GetExamSnapshotAsync(It.IsAny<Guid>(), It.IsAny<CancellationToken>(), It.IsAny<Guid?>())).ReturnsAsync(paper);
         var service = Service(db, gateway.Object);
         AssertSafe(await service.StartAttempt(new(Guid.NewGuid()), default));
         var attempt = await db.Attempts.SingleAsync();
@@ -90,6 +90,21 @@ public class AttemptSnapshotPrivacyTests
         var result = await Service(db, Mock.Of<IExamGateway>()).StartAttempt(new(attempt.ExamId), default);
         Assert.Equal(500, Assert.IsAssignableFrom<IStatusCodeHttpResult>(result).StatusCode);
         Assert.DoesNotContain("private-", JsonSerializer.Serialize(Assert.IsAssignableFrom<IValueHttpResult>(result).Value));
+    }
+
+    [Fact]
+    public async Task Start_attempt_forwards_learner_user_id_and_returns_403_on_private_exam_denial()
+    {
+        await using var db = new OfflineAttemptDbContext();
+        var privateExamId = Guid.NewGuid();
+        var gateway = new Mock<IExamGateway>();
+        gateway.Setup(g => g.GetExamSnapshotAsync(privateExamId, It.IsAny<CancellationToken>(), UserId))
+            .ThrowsAsync(new Grpc.Core.RpcException(new Grpc.Core.Status(Grpc.Core.StatusCode.PermissionDenied, "private")));
+
+        var result = await Service(db, gateway.Object).StartAttempt(new(privateExamId), default);
+        Assert.Equal(403, Assert.IsAssignableFrom<IStatusCodeHttpResult>(result).StatusCode);
+        Assert.Empty(await db.Attempts.ToListAsync());
+        gateway.Verify(g => g.GetExamSnapshotAsync(privateExamId, It.IsAny<CancellationToken>(), UserId), Times.Once);
     }
 
     private static readonly Guid UserId = Guid.NewGuid();

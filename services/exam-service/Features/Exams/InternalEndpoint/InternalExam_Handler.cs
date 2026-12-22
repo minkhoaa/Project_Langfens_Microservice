@@ -8,8 +8,19 @@ public static class InternalExamHandler
     public static Task<IResult> GetByExamIdHandler(
         [FromRoute] Guid id,
         [FromQuery(Name = "showAnswers")] bool showAnswer,
+        [FromQuery(Name = "requesterUserId")] Guid? requesterUserId,
         HttpContext http,
         CancellationToken token,
         [FromServices] IInternalExamService service
-    ) => service.GetByExamIdAsync(id, token, showAnswer, allowDraft: showAnswer && http.User.IsInRole(Roles.Admin));
+    )
+    {
+        var isAdmin = http.User.IsInRole(Roles.Admin);
+        return service.GetByExamIdAsync(
+            id,
+            token,
+            showAnswer,
+            allowDraft: showAnswer && isAdmin,
+            requesterUserId: requesterUserId,
+            isAdmin: isAdmin);
+    }
 }
