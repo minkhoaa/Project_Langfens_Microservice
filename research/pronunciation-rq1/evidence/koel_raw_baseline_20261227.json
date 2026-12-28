@@ -1,0 +1,779 @@
+{
+  "metadata": {
+    "backbone": "KoelLabs/xlsr-english-01",
+    "koel_model_sha256": "b657c0cfec7f8eea35ed025d1ad7b3375e7f44ad748499371b7d0ae83ec8463c",
+    "eval_gold_sha256": "f496efbb7736a6ed3bbd4f6918cd18cf205505a01f9717f04ed7c121e53ed22a",
+    "total_utts_scored": 2446,
+    "elapsed_sec": 180.96
+  },
+  "koel_ctc_levenshtein": {
+    "held6": {
+      "n_utts": 802,
+      "n_speakers": 6,
+      "n_phones": 26347,
+      "unknown": 0,
+      "S_tp": 2043,
+      "S_fp": 1027,
+      "S_fn": 1695,
+      "S_p": 66.55,
+      "S_r": 54.65,
+      "S_f1": 60.02,
+      "O_tp": 654,
+      "O_fp": 379,
+      "O_fn": 483,
+      "O_p": 63.31,
+      "O_r": 57.52,
+      "O_f1": 60.28,
+      "I_tp": 118,
+      "I_fp": 112,
+      "I_fn": 155,
+      "I_p": 51.3,
+      "I_r": 43.22,
+      "I_f1": 46.92,
+      "strict_tp": 2815,
+      "strict_fp": 1518,
+      "strict_fn": 2333,
+      "strict_p": 64.97,
+      "strict_r": 54.68,
+      "strict_f1": 59.38,
+      "macro_soi_f1": 55.74,
+      "swaps": 370,
+      "confusion": {
+        "CC": 20436,
+        "CO": 200,
+        "CS": 836,
+        "II": 118,
+        "IN": 155,
+        "NI": 112,
+        "NN": 26764,
+        "OC": 292,
+        "OO": 654,
+        "OS": 191,
+        "SC": 1516,
+        "SO": 179,
+        "SS": 2043
+      },
+      "binary_f1": 67.19
+    },
+    "epadb_test": {
+      "n_utts": 1266,
+      "n_speakers": 20,
+      "n_phones": 20915,
+      "unknown": 949,
+      "S_tp": 2762,
+      "S_fp": 979,
+      "S_fn": 1294,
+      "S_p": 73.83,
+      "S_r": 68.1,
+      "S_f1": 70.85,
+      "O_tp": 240,
+      "O_fp": 135,
+      "O_fn": 219,
+      "O_p": 64.0,
+      "O_r": 52.29,
+      "O_f1": 57.55,
+      "I_tp": 107,
+      "I_fp": 73,
+      "I_fn": 185,
+      "I_p": 59.44,
+      "I_r": 36.64,
+      "I_f1": 45.34,
+      "strict_tp": 3109,
+      "strict_fp": 1187,
+      "strict_fn": 1698,
+      "strict_p": 72.37,
+      "strict_r": 64.68,
+      "strict_f1": 68.31,
+      "macro_soi_f1": 57.91,
+      "swaps": 122,
+      "confusion": {
+        "CC": 14476,
+        "CO": 83,
+        "CS": 909,
+        "II": 107,
+        "IN": 185,
+        "NI": 73,
+        "NN": 21799,
+        "OC": 149,
+        "OO": 240,
+        "OS": 70,
+        "SC": 1242,
+        "SO": 52,
+        "SS": 2762
+      },
+      "binary_f1": 70.99
+    },
+    "saa27": {
+      "n_utts": 27,
+      "n_speakers": 27,
+      "n_phones": 5994,
+      "unknown": 0,
+      "S_tp": 283,
+      "S_fp": 395,
+      "S_fn": 528,
+      "S_p": 41.74,
+      "S_r": 34.9,
+      "S_f1": 38.01,
+      "O_tp": 111,
+      "O_fp": 149,
+      "O_fn": 62,
+      "O_p": 42.69,
+      "O_r": 64.16,
+      "O_f1": 51.27,
+      "I_tp": 30,
+      "I_fp": 33,
+      "I_fn": 125,
+      "I_p": 47.62,
+      "I_r": 19.35,
+      "I_f1": 27.52,
+      "strict_tp": 424,
+      "strict_fp": 577,
+      "strict_fn": 715,
+      "strict_p": 42.36,
+      "strict_r": 37.23,
+      "strict_f1": 39.63,
+      "macro_soi_f1": 38.93,
+      "swaps": 61,
+      "confusion": {
+        "CC": 4527,
+        "CO": 101,
+        "CS": 382,
+        "II": 30,
+        "IN": 125,
+        "NI": 33,
+        "NN": 5833,
+        "OC": 49,
+        "OO": 111,
+        "OS": 13,
+        "SC": 480,
+        "SO": 48,
+        "SS": 283
+      },
+      "binary_f1": 45.33
+    },
+    "spont_h6": {
+      "n_utts": 24,
+      "n_speakers": 5,
+      "n_phones": 1794,
+      "unknown": 0,
+      "S_tp": 215,
+      "S_fp": 59,
+      "S_fn": 176,
+      "S_p": 78.47,
+      "S_r": 54.99,
+      "S_f1": 64.66,
+      "O_tp": 77,
+      "O_fp": 46,
+      "O_fn": 29,
+      "O_p": 62.6,
+      "O_r": 72.64,
+      "O_f1": 67.25,
+      "I_tp": 10,
+      "I_fp": 5,
+      "I_fn": 10,
+      "I_p": 66.67,
+      "I_r": 50.0,
+      "I_f1": 57.14,
+      "strict_tp": 302,
+      "strict_fp": 110,
+      "strict_fn": 215,
+      "strict_p": 73.3,
+      "strict_r": 58.41,
+      "strict_f1": 65.02,
+      "macro_soi_f1": 63.02,
+      "swaps": 34,
+      "confusion": {
+        "CC": 1226,
+        "CO": 18,
+        "CS": 53,
+        "II": 10,
+        "IN": 10,
+        "NI": 5,
+        "NN": 1793,
+        "OC": 23,
+        "OO": 77,
+        "OS": 6,
+        "SC": 148,
+        "SO": 28,
+        "SS": 215
+      },
+      "binary_f1": 72.34
+    },
+    "spontaneous": {
+      "n_utts": 109,
+      "n_speakers": 18,
+      "n_phones": 7494,
+      "unknown": 0,
+      "S_tp": 754,
+      "S_fp": 237,
+      "S_fn": 599,
+      "S_p": 76.08,
+      "S_r": 55.73,
+      "S_f1": 64.33,
+      "O_tp": 263,
+      "O_fp": 149,
+      "O_fn": 128,
+      "O_p": 63.83,
+      "O_r": 67.26,
+      "O_f1": 65.5,
+      "I_tp": 27,
+      "I_fp": 27,
+      "I_fn": 34,
+      "I_p": 50.0,
+      "I_r": 44.26,
+      "I_f1": 46.96,
+      "strict_tp": 1044,
+      "strict_fp": 413,
+      "strict_fn": 761,
+      "strict_p": 71.65,
+      "strict_r": 57.84,
+      "strict_f1": 64.01,
+      "macro_soi_f1": 58.93,
+      "swaps": 94,
+      "confusion": {
+        "CC": 5458,
+        "CO": 90,
+        "CS": 202,
+        "II": 27,
+        "IN": 34,
+        "NI": 27,
+        "NN": 7515,
+        "OC": 93,
+        "OO": 263,
+        "OS": 35,
+        "SC": 540,
+        "SO": 59,
+        "SS": 754
+      },
+      "binary_f1": 69.77
+    },
+    "timit_core": {
+      "n_utts": 192,
+      "n_speakers": 24,
+      "n_phones": 6374,
+      "unknown": 0,
+      "S_tp": 0,
+      "S_fp": 462,
+      "S_fn": 0,
+      "S_p": 0.0,
+      "S_r": null,
+      "S_f1": 0.0,
+      "O_tp": 0,
+      "O_fp": 317,
+      "O_fn": 0,
+      "O_p": 0.0,
+      "O_r": null,
+      "O_f1": 0.0,
+      "I_tp": 0,
+      "I_fp": 111,
+      "I_fn": 0,
+      "I_p": 0.0,
+      "I_r": null,
+      "I_f1": 0.0,
+      "strict_tp": 0,
+      "strict_fp": 890,
+      "strict_fn": 0,
+      "strict_p": null,
+      "strict_r": null,
+      "strict_f1": null,
+      "macro_soi_f1": null,
+      "swaps": 0,
+      "confusion": {
+        "CC": 5595,
+        "CO": 317,
+        "CS": 462,
+        "NI": 111,
+        "NN": 6455
+      },
+      "binary_f1": null,
+      "fa_target": 779,
+      "fa_gap": 111,
+      "fa_per_utt": 4.6354
+    },
+    "timit_core_corrupt_ctrl": {
+      "n_utts": 50,
+      "n_speakers": 7,
+      "n_phones": 1651,
+      "unknown": 0,
+      "S_tp": 250,
+      "S_fp": 107,
+      "S_fn": 29,
+      "S_p": 70.03,
+      "S_r": 89.61,
+      "S_f1": 78.62,
+      "O_tp": 0,
+      "O_fp": 89,
+      "O_fn": 0,
+      "O_p": 0.0,
+      "O_r": null,
+      "O_f1": 0.0,
+      "I_tp": 0,
+      "I_fp": 32,
+      "I_fn": 0,
+      "I_p": 0.0,
+      "I_r": null,
+      "I_f1": 0.0,
+      "strict_tp": 250,
+      "strict_fp": 228,
+      "strict_fn": 29,
+      "strict_p": 52.3,
+      "strict_r": 89.61,
+      "strict_f1": 66.05,
+      "macro_soi_f1": null,
+      "swaps": 27,
+      "confusion": {
+        "CC": 1203,
+        "CO": 62,
+        "CS": 107,
+        "NI": 32,
+        "NN": 1669,
+        "SC": 2,
+        "SO": 27,
+        "SS": 250
+      },
+      "binary_f1": 73.18,
+      "unchanged_alert_pct": 12.32,
+      "ctrl_recall_pct": 99.28
+    }
+  },
+  "koel_ctc_gop": {
+    "held6": {
+      "n_utts": 802,
+      "n_target_slots": 26347,
+      "n_pos": 4875,
+      "fallbacks": 0,
+      "default_threshold": -1.5,
+      "tp": 1620,
+      "fp": 276,
+      "fn": 3255,
+      "tn": 21196,
+      "binary_target_p": 85.44,
+      "binary_target_r": 33.23,
+      "binary_target_f1": 47.85,
+      "target_ap": 0.6974,
+      "target_roc_auc": 0.8804,
+      "oracle_binary_target_f1": 64.36,
+      "oracle_threshold": 0.9
+    },
+    "epadb_test": {
+      "n_utts": 1266,
+      "n_target_slots": 19983,
+      "n_pos": 4515,
+      "fallbacks": 0,
+      "default_threshold": -1.5,
+      "tp": 2210,
+      "fp": 394,
+      "fn": 2305,
+      "tn": 15074,
+      "binary_target_p": 84.87,
+      "binary_target_r": 48.95,
+      "binary_target_f1": 62.09,
+      "target_ap": 0.7903,
+      "target_roc_auc": 0.916,
+      "oracle_binary_target_f1": 71.79,
+      "oracle_threshold": 1.05
+    },
+    "saa27": {
+      "n_utts": 27,
+      "n_target_slots": 5994,
+      "n_pos": 984,
+      "fallbacks": 0,
+      "default_threshold": -1.5,
+      "tp": 238,
+      "fp": 215,
+      "fn": 746,
+      "tn": 4795,
+      "binary_target_p": 52.54,
+      "binary_target_r": 24.19,
+      "binary_target_f1": 33.12,
+      "target_ap": 0.4437,
+      "target_roc_auc": 0.7994,
+      "oracle_binary_target_f1": 49.09,
+      "oracle_threshold": 1.65
+    },
+    "spont_h6": {
+      "n_utts": 24,
+      "n_target_slots": 1794,
+      "n_pos": 497,
+      "fallbacks": 0,
+      "default_threshold": -1.5,
+      "tp": 182,
+      "fp": 16,
+      "fn": 315,
+      "tn": 1281,
+      "binary_target_p": 91.92,
+      "binary_target_r": 36.62,
+      "binary_target_f1": 52.37,
+      "target_ap": 0.7967,
+      "target_roc_auc": 0.9041,
+      "oracle_binary_target_f1": 73.08,
+      "oracle_threshold": 1.85
+    },
+    "spontaneous": {
+      "n_utts": 109,
+      "n_target_slots": 7494,
+      "n_pos": 1744,
+      "fallbacks": 0,
+      "default_threshold": -1.5,
+      "tp": 604,
+      "fp": 81,
+      "fn": 1140,
+      "tn": 5669,
+      "binary_target_p": 88.18,
+      "binary_target_r": 34.63,
+      "binary_target_f1": 49.73,
+      "target_ap": 0.7729,
+      "target_roc_auc": 0.9081,
+      "oracle_binary_target_f1": 71.66,
+      "oracle_threshold": 1.7
+    },
+    "timit_core": {
+      "n_utts": 192,
+      "n_target_slots": 6374,
+      "n_pos": 0,
+      "fallbacks": 0,
+      "default_threshold": -1.5,
+      "tp": 0,
+      "fp": 395,
+      "fn": 0,
+      "tn": 5979,
+      "binary_target_p": 0.0,
+      "binary_target_r": null,
+      "binary_target_f1": null,
+      "target_fa_per_utt": 2.0573
+    },
+    "timit_core_corrupt_ctrl": {
+      "n_utts": 50,
+      "n_target_slots": 1651,
+      "n_pos": 279,
+      "fallbacks": 0,
+      "default_threshold": -1.5,
+      "tp": 276,
+      "fp": 85,
+      "fn": 3,
+      "tn": 1287,
+      "binary_target_p": 76.45,
+      "binary_target_r": 98.92,
+      "binary_target_f1": 86.25,
+      "target_ap": 0.9836,
+      "target_roc_auc": 0.9942,
+      "oracle_binary_target_f1": 93.36,
+      "oracle_threshold": -6.0
+    }
+  },
+  "paired_bootstrap_95ci": {
+    "method": "speaker-clustered paired bootstrap (n_boot=1000, seed=42, percentile 2.5/97.5) on identical 2,446 eval_gold utterances",
+    "comparisons": {
+      "Conformer_18K_vs_Koel_Raw_Lev": {
+        "held6": {
+          "n_speakers": 6,
+          "f1_a": 67.38,
+          "f1_b": 59.38,
+          "delta_pp": 8.0,
+          "ci95_pp": [
+            6.03,
+            9.91
+          ],
+          "delta_01": 0.08,
+          "ci95_01": [
+            0.0603,
+            0.0991
+          ]
+        },
+        "epadb_test": {
+          "n_speakers": 20,
+          "f1_a": 69.54,
+          "f1_b": 68.31,
+          "delta_pp": 1.23,
+          "ci95_pp": [
+            0.32,
+            2.22
+          ],
+          "delta_01": 0.0123,
+          "ci95_01": [
+            0.0032,
+            0.0222
+          ]
+        },
+        "saa27": {
+          "n_speakers": 27,
+          "f1_a": 43.68,
+          "f1_b": 39.63,
+          "delta_pp": 4.06,
+          "ci95_pp": [
+            1.68,
+            6.19
+          ],
+          "delta_01": 0.0406,
+          "ci95_01": [
+            0.0168,
+            0.0619
+          ]
+        },
+        "spont_h6": {
+          "n_speakers": 5,
+          "f1_a": 63.78,
+          "f1_b": 65.02,
+          "delta_pp": -1.23,
+          "ci95_pp": [
+            -6.22,
+            3.81
+          ],
+          "delta_01": -0.0123,
+          "ci95_01": [
+            -0.0622,
+            0.0381
+          ]
+        }
+      },
+      "BiGRU_18K_vs_Koel_Raw_Lev": {
+        "held6": {
+          "n_speakers": 6,
+          "f1_a": 67.03,
+          "f1_b": 59.38,
+          "delta_pp": 7.65,
+          "ci95_pp": [
+            5.38,
+            9.88
+          ],
+          "delta_01": 0.0765,
+          "ci95_01": [
+            0.0538,
+            0.0988
+          ]
+        },
+        "epadb_test": {
+          "n_speakers": 20,
+          "f1_a": 69.6,
+          "f1_b": 68.31,
+          "delta_pp": 1.29,
+          "ci95_pp": [
+            0.41,
+            2.2
+          ],
+          "delta_01": 0.0129,
+          "ci95_01": [
+            0.0041,
+            0.022
+          ]
+        },
+        "saa27": {
+          "n_speakers": 27,
+          "f1_a": 43.25,
+          "f1_b": 39.63,
+          "delta_pp": 3.63,
+          "ci95_pp": [
+            0.96,
+            5.91
+          ],
+          "delta_01": 0.0363,
+          "ci95_01": [
+            0.0096,
+            0.0591
+          ]
+        },
+        "spont_h6": {
+          "n_speakers": 5,
+          "f1_a": 64.44,
+          "f1_b": 65.02,
+          "delta_pp": -0.58,
+          "ci95_pp": [
+            -5.42,
+            5.01
+          ],
+          "delta_01": -0.0058,
+          "ci95_01": [
+            -0.0542,
+            0.0501
+          ]
+        }
+      },
+      "Interleaved_18K_vs_Koel_Raw_Lev": {
+        "held6": {
+          "n_speakers": 6,
+          "f1_a": 67.34,
+          "f1_b": 59.38,
+          "delta_pp": 7.95,
+          "ci95_pp": [
+            5.85,
+            10.01
+          ],
+          "delta_01": 0.0795,
+          "ci95_01": [
+            0.0585,
+            0.1001
+          ]
+        },
+        "epadb_test": {
+          "n_speakers": 20,
+          "f1_a": 69.56,
+          "f1_b": 68.31,
+          "delta_pp": 1.26,
+          "ci95_pp": [
+            0.36,
+            2.23
+          ],
+          "delta_01": 0.0126,
+          "ci95_01": [
+            0.0036,
+            0.0223
+          ]
+        },
+        "saa27": {
+          "n_speakers": 27,
+          "f1_a": 43.98,
+          "f1_b": 39.63,
+          "delta_pp": 4.35,
+          "ci95_pp": [
+            2.02,
+            6.36
+          ],
+          "delta_01": 0.0435,
+          "ci95_01": [
+            0.0202,
+            0.0636
+          ]
+        },
+        "spont_h6": {
+          "n_speakers": 5,
+          "f1_a": 64.37,
+          "f1_b": 65.02,
+          "delta_pp": -0.64,
+          "ci95_pp": [
+            -5.57,
+            5.1
+          ],
+          "delta_01": -0.0064,
+          "ci95_01": [
+            -0.0557,
+            0.051
+          ]
+        }
+      },
+      "Conformer_18K_vs_BiGRU_18K": {
+        "held6": {
+          "n_speakers": 6,
+          "f1_a": 67.38,
+          "f1_b": 67.03,
+          "delta_pp": 0.35,
+          "ci95_pp": [
+            -0.15,
+            0.68
+          ],
+          "delta_01": 0.0035,
+          "ci95_01": [
+            -0.0015,
+            0.0068
+          ]
+        },
+        "epadb_test": {
+          "n_speakers": 20,
+          "f1_a": 69.54,
+          "f1_b": 69.6,
+          "delta_pp": -0.05,
+          "ci95_pp": [
+            -0.32,
+            0.24
+          ],
+          "delta_01": -0.0005,
+          "ci95_01": [
+            -0.0032,
+            0.0024
+          ]
+        },
+        "saa27": {
+          "n_speakers": 27,
+          "f1_a": 43.68,
+          "f1_b": 43.25,
+          "delta_pp": 0.43,
+          "ci95_pp": [
+            -0.01,
+            0.95
+          ],
+          "delta_01": 0.0043,
+          "ci95_01": [
+            -0.0001,
+            0.0095
+          ]
+        },
+        "spont_h6": {
+          "n_speakers": 5,
+          "f1_a": 63.78,
+          "f1_b": 64.44,
+          "delta_pp": -0.65,
+          "ci95_pp": [
+            -1.61,
+            0.46
+          ],
+          "delta_01": -0.0065,
+          "ci95_01": [
+            -0.0161,
+            0.0046
+          ]
+        }
+      },
+      "Conformer_18K_vs_Interleaved_18K": {
+        "held6": {
+          "n_speakers": 6,
+          "f1_a": 67.38,
+          "f1_b": 67.34,
+          "delta_pp": 0.05,
+          "ci95_pp": [
+            -0.31,
+            0.32
+          ],
+          "delta_01": 0.0005,
+          "ci95_01": [
+            -0.0031,
+            0.0032
+          ]
+        },
+        "epadb_test": {
+          "n_speakers": 20,
+          "f1_a": 69.54,
+          "f1_b": 69.56,
+          "delta_pp": -0.02,
+          "ci95_pp": [
+            -0.26,
+            0.21
+          ],
+          "delta_01": -0.0002,
+          "ci95_01": [
+            -0.0026,
+            0.0021
+          ]
+        },
+        "saa27": {
+          "n_speakers": 27,
+          "f1_a": 43.68,
+          "f1_b": 43.98,
+          "delta_pp": -0.3,
+          "ci95_pp": [
+            -0.78,
+            0.13
+          ],
+          "delta_01": -0.003,
+          "ci95_01": [
+            -0.0078,
+            0.0013
+          ]
+        },
+        "spont_h6": {
+          "n_speakers": 5,
+          "f1_a": 63.78,
+          "f1_b": 64.37,
+          "delta_pp": -0.59,
+          "ci95_pp": [
+            -1.3,
+            0.06
+          ],
+          "delta_01": -0.0059,
+          "ci95_01": [
+            -0.013,
+            0.0006
+          ]
+        }
+      }
+    }
+  }
+}

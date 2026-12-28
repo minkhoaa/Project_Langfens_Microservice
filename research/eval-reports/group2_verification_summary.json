@@ -1,0 +1,295 @@
+{
+  "verification_id": "group2_architecture_analysis_design_closure_rev2",
+  "captured_at_utc": "2026-12-24T17:52:57Z",
+  "repositories": {
+    "backend_base_commit": "c777c2775f85076d161f6d78bc817d76d57eb333",
+    "backend_working_tree_sha256": "077d9759d50ae2d5ba5ff4c4ff8433e4008cbb7ce48c80f533f9bfd6928cc955",
+    "backend_changed_files_hashed": 75,
+    "backend_hash_exclusions": [
+      "report/",
+      "research/eval-reports/group2_verification_summary.json",
+      "research/eval-reports/group2_raw_logs/"
+    ],
+    "frontend_base_commit": "5de3793182a391c3e4344b401a22288dd9821126",
+    "frontend_working_tree_sha256": "416437f2ae9c3f030a877675b9f856fd32f9b85faeeffc9a2f71343f5dffa6a2",
+    "frontend_changed_files_hashed": 14,
+    "working_tree_state": "uncommitted_group2_changes_identified_by_base_commit_plus_working_tree_sha256"
+  },
+  "machine": {
+    "cpu_model": "12th Gen Intel(R) Core(TM) i5-12450H",
+    "cpu_cores_logical": 12,
+    "ram_gb": 31.0,
+    "os": "Linux-7.4.0-2-cachyos-x86_64-with-glibc2.44",
+    "runtimes": {
+      "dotnet": "10.0",
+      "python": "3.12.16",
+      "node": "24.x",
+      "postgres_disposable_container": "postgres:16-alpine"
+    }
+  },
+  "regression_suites": [
+    {
+      "suite": "dotnet build Project_Langfens_Microservice.sln",
+      "before": "0 errors (writing-service.Tests not in .sln)",
+      "after": "0 errors (writing-service.Tests.csproj added to .sln)",
+      "passed": 1,
+      "failed": 0,
+      "skipped": 0,
+      "raw_log": "research/eval-reports/group2_raw_logs/dotnet_build.log"
+    },
+    {
+      "suite": "services/writing-service.Tests (real disposable postgres:16-alpine + InMemory)",
+      "before": "0 tests (no test project)",
+      "after": "12 passed, 0 failed, 0 skipped (3s)",
+      "passed": 12,
+      "failed": 0,
+      "skipped": 0,
+      "raw_log": "research/eval-reports/group2_raw_logs/writing_tests_pg16.log",
+      "highlights": "Real PG16 MigrateAsync from scratch + atomic single-TX commit (WritingSubmission unique GradingJobId + WritingEvaluation + Outbox + WritingGradingJob SUCCEEDED) + lost-lease Worker 1 rollback (HTTP 409, 0 duplicate rows) + DB unique index enforcement + crash-window recovery without seeded SubmissionId + B07 queue benchmark."
+    },
+    {
+      "suite": "services/speaking-service.Tests (real disposable postgres:16-alpine + InMemory)",
+      "before": "not tracked in Table 4.13",
+      "after": "113 passed, 0 failed, 0 skipped (20s)",
+      "passed": 113,
+      "failed": 0,
+      "skipped": 0,
+      "raw_log": "research/eval-reports/group2_raw_logs/speaking_tests_pg16.log",
+      "highlights": "All 16 PostgreSQL 16-gated tests executed (0 skipped): C01 single-TX Outbox, C02 pre-migration legacy processing backfill + claim-token lease heartbeat renewal protecting healthy long-running worker (>2.5x base lease) + expired-lease recovery, C03 cancel/delete/expiry/transient-DB retry."
+    },
+    {
+      "suite": "services/attempt-service.Tests",
+      "before": "379 passed, 0 failed, 0 skipped",
+      "after": "388 passed, 0 failed, 0 skipped (6s)",
+      "passed": 388,
+      "failed": 0,
+      "skipped": 0,
+      "raw_log": "research/eval-reports/group2_raw_logs/attempt_tests.log",
+      "highlights": "Includes D04 Skill==GRAMMAR isolation (Reading/Listening unaffected), non-hanging provisional Graded + admin/reviewer ReviewAnswer endpoint & GetResult persistence, B07 40Q load benchmark, and B09 chained native artifact lifecycle."
+    },
+    {
+      "suite": "gateway/api-gateway.Tests",
+      "before": "not tracked in Table 4.13",
+      "after": "11 passed, 0 failed, 0 skipped (1s)",
+      "passed": 11,
+      "failed": 0,
+      "skipped": 0,
+      "raw_log": "research/eval-reports/group2_raw_logs/gateway_tests.log",
+      "highlights": "Includes B03 genuine 6-span W3C OpenTelemetry parent->child trace (Gateway -> YARP -> Downstream Service -> MassTransit Producer -> Consumer) captured via ActivityListener + B04 /ready dependency checks."
+    },
+    {
+      "suite": "services/platform-security.Tests",
+      "before": "not tracked in Table 4.13",
+      "after": "9 passed, 0 failed, 0 skipped (1s)",
+      "passed": 9,
+      "failed": 0,
+      "skipped": 0,
+      "raw_log": "research/eval-reports/group2_raw_logs/security_tests.log"
+    },
+    {
+      "suite": "services/ai-service pytest (-m 'not live' --ignore=tests/e2e)",
+      "before": "391 passed, 0 failed, 2 skipped",
+      "after": "408 passed, 0 failed, 2 skipped (49.43s)",
+      "passed": 408,
+      "failed": 0,
+      "skipped": 2,
+      "raw_log": "research/eval-reports/group2_raw_logs/ai_pytest.log",
+      "highlights": "Added B05 hard HTTP 413 block when over-budget after max trim (0 LLM calls) + D01 evidence/envelope sync strictly with trimmed prompt, B06 429/413/503 resilience, D02 rolling L2 cursor, D03 sentence-chunked TTS, D05/D06 tools, D08 HMAC provenance, D09 manifest_version_match in SYNCED & D10 best-effort rollback reporting."
+    },
+    {
+      "suite": "services/generation-harness (server.test.mjs)",
+      "before": "18 passed",
+      "after": "20 passed, 0 failed, 0 skipped (6.12s)",
+      "passed": 20,
+      "failed": 0,
+      "skipped": 0,
+      "raw_log": "research/eval-reports/group2_raw_logs/harness_server_test.log",
+      "highlights": "Includes B03 W3C traceparent/X-Correlation-Id header propagation and B04 /ready HTTP 200/503 checks."
+    },
+    {
+      "suite": "B09 Chained Native Technical Workflow (scripts/e2e/run_native_technical_e2e.mjs)",
+      "before": "separate harness run + hardcoded .NET fixture",
+      "after": "Reading 13/13 + Grammar 10/10 exact artifact & SHA-256 chained end-to-end (fauxProvider)",
+      "passed": 2,
+      "failed": 0,
+      "skipped": 0,
+      "raw_log": "research/eval-reports/group2_raw_logs/b09_native_e2e.log"
+    },
+    {
+      "suite": "langfens-fe-app (npx tsc --noEmit + npx vitest run)",
+      "before": "not tracked in Table 4.13",
+      "after": "0 TS errors; 45/45 files, 423 passed, 0 failed, 0 skipped",
+      "passed": 423,
+      "failed": 0,
+      "skipped": 0,
+      "raw_log": "research/eval-reports/group2_raw_logs/fe_tsc_vitest.log",
+      "highlights": "Includes C07 job resume/cancel, D01 RagFeedbackCard, D07 user-scoped 24h TTL Roleplay outbox & logout/privacy wipe, D08 coaching disclaimer, D09 KB count/ID/digest/version parity UI."
+    },
+    {
+      "suite": "Docker Compose validation (deploy/compose.yaml, compose.local.yaml, compose.consolidated.yaml)",
+      "before": "3/3 valid",
+      "after": "3/3 valid",
+      "passed": 3,
+      "failed": 0,
+      "skipped": 0,
+      "raw_log": "research/eval-reports/group2_raw_logs/docker_compose_config.log"
+    }
+  ],
+  "raw_logs": {
+    "ai_pytest.log": {
+      "path": "research/eval-reports/group2_raw_logs/ai_pytest.log",
+      "bytes": 2855,
+      "sha256": "45da4821c81df35374629ce0f761694c6ae3ad5083f56fb048a09f50a5ac8f76"
+    },
+    "attempt_tests.log": {
+      "path": "research/eval-reports/group2_raw_logs/attempt_tests.log",
+      "bytes": 8796,
+      "sha256": "ce61049acb5c39a7ee0c1965660db031cee19c3c945bc0b38ba968b70d7614c5"
+    },
+    "b09_native_e2e.log": {
+      "path": "research/eval-reports/group2_raw_logs/b09_native_e2e.log",
+      "bytes": 120,
+      "sha256": "0e2e2c2750f0f73ab821a80f7957a9115804e47f094bcae4978e4c60be6ae2d1"
+    },
+    "docker_compose_config.log": {
+      "path": "research/eval-reports/group2_raw_logs/docker_compose_config.log",
+      "bytes": 91,
+      "sha256": "17061982d61506b71af9f0f6dfefd9361a7a6ef7b75f6a07637826fbc635abee"
+    },
+    "dotnet_build.log": {
+      "path": "research/eval-reports/group2_raw_logs/dotnet_build.log",
+      "bytes": 81425,
+      "sha256": "bb7f92f8c5037604c1f078139d09f6f88c192da671b87f01c07e14aad0f8a715"
+    },
+    "fe_tsc_vitest.log": {
+      "path": "research/eval-reports/group2_raw_logs/fe_tsc_vitest.log",
+      "bytes": 6654,
+      "sha256": "f5111913e970c014821f508dbadb2d8973719b89fec5d8ed5cb27b57c8b1fa1d"
+    },
+    "gateway_tests.log": {
+      "path": "research/eval-reports/group2_raw_logs/gateway_tests.log",
+      "bytes": 6642,
+      "sha256": "c13e47ae193a4fcd29fde7925d8de6c11aeb1deba6afc6c30fd49ab23cb3f2be"
+    },
+    "harness_server_test.log": {
+      "path": "research/eval-reports/group2_raw_logs/harness_server_test.log",
+      "bytes": 2200,
+      "sha256": "822269b6018bda6ac87284e88bcf8aeb74570dbf94ed77af0537b8b27c8dc7e6"
+    },
+    "security_tests.log": {
+      "path": "research/eval-reports/group2_raw_logs/security_tests.log",
+      "bytes": 32120,
+      "sha256": "ba439889ba55f7125de904b24020c8cf0adae3888fcf1b5c1f4202199819f9e3"
+    },
+    "speaking_tests_pg16.log": {
+      "path": "research/eval-reports/group2_raw_logs/speaking_tests_pg16.log",
+      "bytes": 400421,
+      "sha256": "c37cb815d3934af20de81a2e22cdfa3ff2537ec7f18f239919e02802c928b160"
+    },
+    "writing_tests_pg16.log": {
+      "path": "research/eval-reports/group2_raw_logs/writing_tests_pg16.log",
+      "bytes": 42280,
+      "sha256": "08a398f9d0840dff2f3bcc0e7d89d6c7036e08f58ebd9fa29dc3dbefc4ce469f"
+    }
+  },
+  "empirical_artifacts": {
+    "b03_trace": {
+      "path": "research/eval-reports/group2_trace_example.json",
+      "sha256": "b023c250de93217cfe0bce95004ce0ec8714c444508d15c53e7df8ba0a67be15"
+    },
+    "b07_load": {
+      "path": "research/eval-reports/group2_load_report.json",
+      "sha256": "d61ba16f5f84b3ceb569770c9509c7e9124e6574c0488bb412d355b4f1fcc34a"
+    },
+    "b09_native_technical_e2e": {
+      "path": "research/eval-reports/group2_native_technical_e2e.json",
+      "sha256": "c74807f53987033f5415edcda60e223fa20636c6fd4112f3ac89925df8ec0dfb"
+    }
+  },
+  "checklist_disposition": {
+    "note": "Honest scope-separated disposition replacing any premature '38/39 fully verified' claim.",
+    "fixed_and_verified_with_real_db_or_integration": [
+      "A01",
+      "A02",
+      "A03",
+      "A04",
+      "A05",
+      "A06",
+      "A07",
+      "A08",
+      "A09",
+      "B01",
+      "B02",
+      "B04",
+      "C01",
+      "C02",
+      "C03",
+      "C04",
+      "C05",
+      "C06",
+      "C07",
+      "D01",
+      "D04",
+      "D05",
+      "D06",
+      "D07",
+      "D08",
+      "D09",
+      "D10",
+      "E01",
+      "E02",
+      "E03"
+    ],
+    "fixed_and_verified_in_isolated_or_offline_scope": [
+      {
+        "id": "B03",
+        "scope": "Real 6-span parent->child W3C OTel Activity tree verified across .NET API Gateway -> YARP -> Downstream Service -> MassTransit Producer -> Consumer (InMemory transport, no external Jaeger/Grafana cluster); Python AI and Node harness verified for X-Correlation-Id/traceparent header propagation."
+      },
+      {
+        "id": "B05",
+        "scope": "Token-budget preflight, deduplication, hard HTTP 413 refusal when over-budget after max trim (0 LLM calls), and trimmed-prompt evidence synchronization verified via offline pytest (no live paid Groq re-run)."
+      },
+      {
+        "id": "B06",
+        "scope": "429/413/503 bounded retry/backoff/jitter differentiation verified via offline pytest (no live paid LLM fault injection)."
+      },
+      {
+        "id": "B07",
+        "scope": "Controlled loopback/in-process load benchmark (Exam/Attempt 40Q, Writing queue, Pronunciation dispatch) with recorded hardware specs; not a multi-host production stress test."
+      },
+      {
+        "id": "B08",
+        "scope": "Crash, lost-lease, transient-DB, and restart recovery verified against disposable PostgreSQL 16 + InMemory brokers; not a multi-node RabbitMQ broker partition chaos test."
+      },
+      {
+        "id": "B09",
+        "scope": "Exact downloaded Reading (13Q) and Grammar (10Q) native artifacts + SHA-256 + job_id chained through .NET import-draft -> approve -> publish -> gRPC StartAttempt -> Submit -> Grade using deterministic offline fauxProvider (NOT live paid LLM E2E)."
+      },
+      {
+        "id": "D02",
+        "scope": "Monotonic rolling L2 cursor and long-turn compaction verified via offline pytest (no live multi-turn LLM benchmark)."
+      },
+      {
+        "id": "D03",
+        "scope": "Sentence-chunked TTS removing 600/300-char truncation verified via offline pytest (no live 24-turn Voice WS re-run)."
+      }
+    ],
+    "accepted_architectural_limitations": [
+      {
+        "id": "C08",
+        "scope": "Standalone Pronunciation WAV files remain on local filesystem (PronunciationAudioStore, 24h TTL, 0700 permissions, SHA-256 verified). Single-instance deployment scope explicitly documented; MinIO/S3 migration deferred unless horizontal scaling is required."
+      },
+      {
+        "id": "D10_rollback_scope",
+        "scope": "Multi-collection Qdrant refresh rollback is explicitly documented as best-effort (logs and surfaces failed_rollback_collections if Qdrant becomes unreachable mid-rollback), not cross-collection distributed ACID."
+      }
+    ],
+    "not_executed_or_out_of_group2_scope": [
+      "Live paid LLM native E2E generation run (historical Dec 2026 paid LLM benchmarks preserved untouched).",
+      "Re-running historical paid Groq Writing 20-essay benchmark or live 24-turn Voice WS benchmark.",
+      "Full 12-service live browser AudioWorklet multi-user voice benchmark or external OTel collector/Jaeger deployment.",
+      "Group 3 security items (approve expectedRevisionSha256, micro-bank/batch-approve RBAC narrowing, InternalExamService Guid.Empty parity).",
+      "Student contribution table (Table 1.2) remains pending explicit sign-off by both authors; Linux Proof PDF embeds Liberation Serif while DOCX declares Times New Roman."
+    ]
+  }
+}
