@@ -39,7 +39,7 @@ Hoặc kiểm tra nhanh qua HTTP ẩn danh tại tệp bản kê:
 
 ---
 
-## 3. Danh mục đầy đủ 42 hiện vật thực nghiệm chính (+ 1 hiện vật bổ sung) và SHA-256 (Đối chiếu Bảng B.2)
+## 3. Danh mục đầy đủ 42 hiện vật thực nghiệm chính (+ 6 hiện vật bổ trợ) và SHA-256 (Đối chiếu Bảng B.2)
 
 ### Nhóm 1. Trọng số mô hình âm học RQ1 (Hugging Face)
 
