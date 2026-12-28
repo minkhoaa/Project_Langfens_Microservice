@@ -1,0 +1,39 @@
+{
+  "campaign": "kltn-camp21-f6U94BSG",
+  "commit": "162a96cbfb17a28b469d7709efc616a3a0aab390",
+  "policy": "One supplementary production attempt per HTTP 503 Task 2 (max six, original order) after cooldown. Stop at first repeated 413 or terminal 429. No changes to original outputs, models, payload rules, rotation or SDK retries.",
+  "eligible": [
+    "band6_environment_01",
+    "band6_health_01",
+    "band9_education_01",
+    "band9_environment_01",
+    "band9_culture_01",
+    "band9_society_01"
+  ],
+  "results": [
+    {
+      "essay_id": "band6_environment_01",
+      "error": "HTTP 503",
+      "latency_ms": 2740.8226180014026,
+      "http_statuses": [
+        200,
+        413
+      ]
+    }
+  ],
+  "http": [
+    {
+      "model": "openai/gpt-oss-120b",
+      "status": 200
+    },
+    {
+      "model": "openai/gpt-oss-20b",
+      "status": 413,
+      "request_too_large": true,
+      "tpm": true,
+      "limit": 8000,
+      "requested": 8172
+    }
+  ],
+  "stop_reason": "provider_limit"
+}

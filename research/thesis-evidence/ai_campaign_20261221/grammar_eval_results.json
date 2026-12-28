@@ -1,0 +1,1963 @@
+{
+  "mode": "live",
+  "dataset": "grammar_eval_dataset.json",
+  "dataset_size": 36,
+  "summary": {
+    "detection": {
+      "case_count": 36,
+      "completed_count": 36,
+      "failed_count": 0
+    },
+    "edits": {
+      "true_positives": 12,
+      "false_positives": 18,
+      "false_negatives": 19,
+      "precision": 0.4,
+      "recall": 0.3870967741935484,
+      "f0_5": 0.3973509933774834
+    },
+    "errant": {
+      "available": true,
+      "true_positives": 29,
+      "false_positives": 3,
+      "false_negatives": 4,
+      "precision": 0.90625,
+      "recall": 0.8787878787878788,
+      "f0_5": 0.9006211180124224
+    },
+    "span_localization": {
+      "method": "Supplemental maximum one-to-one matching of overlapping [start,end) character spans in each case; ignore replacement, count unanchored predictions as FP. See grammar_comparison.json for matches and grammar_cli/ for unmodified CLI results.",
+      "true_positives": 29,
+      "false_positives": 1,
+      "false_negatives": 2,
+      "predictions": 30,
+      "references": 31,
+      "precision": 0.9666666666666667,
+      "recall": 0.9354838709677419,
+      "f0_5": 0.9602649006622517,
+      "strict_fp_overlapping_any_reference": 17,
+      "strict_fp_total": 18,
+      "same_bounds_predictions": 13
+    },
+    "clean": {
+      "case_count": 8,
+      "completed_count": 8,
+      "flagged_count": 1,
+      "false_positive_rate": 0.125
+    },
+    "per_category": {
+      "tense": {
+        "true_positives": 2,
+        "false_positives": 2,
+        "false_negatives": 2,
+        "precision": 0.5,
+        "recall": 0.5,
+        "f0_5": 0.5
+      },
+      "subject-verb": {
+        "true_positives": 4,
+        "false_positives": 3,
+        "false_negatives": 2,
+        "precision": 0.5714285714285714,
+        "recall": 0.6666666666666666,
+        "f0_5": 0.5882352941176471
+      },
+      "word-order": {
+        "true_positives": 0,
+        "false_positives": 2,
+        "false_negatives": 4,
+        "precision": 0.0,
+        "recall": 0.0,
+        "f0_5": 0.0
+      },
+      "article": {
+        "true_positives": 2,
+        "false_positives": 1,
+        "false_negatives": 2,
+        "precision": 0.6666666666666666,
+        "recall": 0.5,
+        "f0_5": 0.625
+      },
+      "preposition": {
+        "true_positives": 0,
+        "false_positives": 4,
+        "false_negatives": 4,
+        "precision": 0.0,
+        "recall": 0.0,
+        "f0_5": 0.0
+      },
+      "pronoun": {
+        "true_positives": 2,
+        "false_positives": 1,
+        "false_negatives": 1,
+        "precision": 0.6666666666666666,
+        "recall": 0.6666666666666666,
+        "f0_5": 0.6666666666666666
+      },
+      "collocation": {
+        "true_positives": 0,
+        "false_positives": 3,
+        "false_negatives": 3,
+        "precision": 0.0,
+        "recall": 0.0,
+        "f0_5": 0.0
+      },
+      "other": {
+        "true_positives": 2,
+        "false_positives": 2,
+        "false_negatives": 1,
+        "precision": 0.5,
+        "recall": 0.6666666666666666,
+        "f0_5": 0.5263157894736842
+      }
+    },
+    "unclassified_false_positives": 0,
+    "explanations": {
+      "requested_count": 30,
+      "successful_count": 30,
+      "failed_count": 0,
+      "missing_count": 0,
+      "grounded_count": 30,
+      "grounding_rate": 1.0,
+      "evidence_status_counts": {
+        "grounded": 30,
+        "insufficient_evidence": 0,
+        "kb_unavailable": 0
+      }
+    }
+  },
+  "cases": [
+    {
+      "case": {
+        "id": "grammar-001",
+        "text": "Yesterday, the café opens at seven. Its volunteers usually has a printed rota. The briefing began in nine o’clock.",
+        "edits": [
+          {
+            "span_start": 20,
+            "span_end": 25,
+            "error_text": "opens",
+            "correct_form": "opened",
+            "category": "tense"
+          },
+          {
+            "span_start": 59,
+            "span_end": 62,
+            "error_text": "has",
+            "correct_form": "have",
+            "category": "subject-verb"
+          },
+          {
+            "span_start": 98,
+            "span_end": 100,
+            "error_text": "in",
+            "correct_form": "at",
+            "category": "preposition"
+          }
+        ]
+      },
+      "detection_http_status": null,
+      "predictions": [
+        {
+          "prediction": {
+            "error_text": "opens",
+            "context": "Yesterday, the café opens at seven.",
+            "correct_form": "opened",
+            "edit_id": "edit-1",
+            "span_start": 20,
+            "span_end": 25
+          },
+          "matched_reference_index": 0,
+          "explanation_status": "ok",
+          "explanation": {
+            "explanation": "The verb \"opens\" is in the present tense, but the context refers to a past event. The past simple \"opened\" correctly marks the completed action.",
+            "rule_description": "Past Simple for Completed Past Events",
+            "correct_form": "opened",
+            "examples": [
+              "Yesterday, the café opened at seven.",
+              "In 2019, the archive digitised 400 maps."
+            ],
+            "category": "tense",
+            "citations": [
+              {
+                "id": "gram-tense-01",
+                "text": "Rule: Use the past simple for a completed event tied to a finished time such as 'in 2019' or 'last April'. The present perfect does not normally locate an event at a specified, finished past time.\nError: In 2019, the archive has digitised 400 maps. → Correction: In 2019, the archive digitised 400 maps.\nExamples: (1) The first trial ended last April. (2) Attendance doubled between 2010 and 2015.",
+                "source": "grammar_knowledge",
+                "relevance": 0.62540984
+              },
+              {
+                "id": "gram-tense-03",
+                "text": "Rule: Use 'had' plus a past participle when you need to show that one action had already been completed by a later point in the past. If the order is obvious, the past perfect is often unnecessary.\nError: By the time the committee met, the clerk already files the receipts. → Correction: By the time the committee met, the clerk had already filed the receipts.\nExamples: (1) The authors had obtained consent before the interviews began. (2) When the auditors arrived, the contractor had already removed the old signs.",
+                "source": "grammar_knowledge",
+                "relevance": 0.6339365
+              },
+              {
+                "id": "gram-tense-12",
+                "text": "Rule: Use 'will have' plus a past participle for an action that will be completed before a stated future time. A present perfect form cannot refer to a future deadline.\nError: By the end of next year, the firm has trained 500 staff. → Correction: By the end of next year, the firm will have trained 500 staff.\nExamples: (1) By 2030, the council will have replaced all of the old pipes. (2) By the time you arrive, the doors will have opened.",
+                "source": "grammar_knowledge",
+                "relevance": 0.59526235
+              }
+            ],
+            "evidence_status": "grounded"
+          }
+        },
+        {
+          "prediction": {
+            "error_text": "usually has",
+            "context": "Its volunteers usually has a printed rota.",
+            "correct_form": "usually have",
+            "edit_id": "edit-2",
+            "span_start": 51,
+            "span_end": 62
+          },
+          "matched_reference_index": null,
+          "explanation_status": "ok",
+          "explanation": {
+            "explanation": "The subject phrase \"Its volunteers\" is plural, so the verb must be plural \"have\" rather than singular \"has\".",
+            "rule_description": "Subject–Verb Agreement",
+            "correct_form": "usually have",
+            "examples": [
+              "The students usually have a printed rota.",
+              "The committee usually have a meeting every month."
+            ],
+            "category": "subject-verb",
+            "citations": [
+              {
+                "id": "gram-sv-01",
+                "text": "Rule: In subject–verb agreement, match the verb to the head noun of the subject, not to a nearby noun inside a phrase beginning with 'of', 'with' or 'in'.\nError: The cost of the repairs have increased. → Correction: The cost of the repairs has increased.\nExamples: (1) The quality of the recordings varies between sites. (2) The notes in the appendix provide details about the selection process.",
+                "source": "grammar_knowledge",
+                "relevance": 0.70721066
+              },
+              {
+                "id": "gram-sv-07",
+                "text": "Rule: When an -ing phrase or a 'to' infinitive is the subject, the verb is singular, even if the phrase ends with a plural noun.\nError: Reducing plastic bags are an easy way to cut waste. → Correction: Reducing plastic bags is an easy way to cut waste.\nExamples: (1) Walking to the station takes ten minutes. (2) Learning new words requires regular review.",
+                "source": "grammar_knowledge",
+                "relevance": 0.68046397
+              }
+            ],
+            "evidence_status": "grounded"
+          }
+        },
+        {
+          "prediction": {
+            "error_text": "began in",
+            "context": "The briefing began in nine o’clock.",
+            "correct_form": "began at",
+            "edit_id": "edit-3",
+            "span_start": 92,
+            "span_end": 100
+          },
+          "matched_reference_index": null,
+          "explanation_status": "ok",
+          "explanation": {
+            "explanation": "The preposition \"in\" is used for dates, not for specific clock times. \"At\" correctly locates the time of the event.",
+            "rule_description": "Preposition for Clock Times",
+            "correct_form": "began at",
+            "examples": [
+              "The meeting began at nine o’clock.",
+              "The train departed at 3:15 p.m."
+            ],
+            "category": "preposition",
+            "citations": [
+              {
+                "id": "gram-prep-04",
+                "text": "Rule: Use 'at' for clock times, 'on' for days or dates, and 'in' for larger periods such as months and years.\nError: The second observation took place in Tuesday. → Correction: The second observation took place on Tuesday.\nExamples: (1) Fieldwork began in October, and the first set of readings was taken at dawn. (2) The register was closed on 14 June at 4 p.m.",
+                "source": "grammar_knowledge",
+                "relevance": 0.62230915
+              },
+              {
+                "id": "gram-vn-10",
+                "text": "Rule: Check preposition selection with motion and time phrases: omit 'to' before 'home' ('go home', not 'go to home'), use 'at the weekend / on weekends' (not 'in'), and use 'discuss' / 'mention' / 'emphasise' without 'about'.\nError: Students discussed about the issue before going to home. → Correction: Students discussed the issue before going home.\nExamples: (1) The panel discussed housing costs on Friday. (2) Residents emphasised the need for safer crossings.",
+                "source": "grammar_knowledge",
+                "relevance": 0.62227404
+              },
+              {
+                "id": "gram-prep-05",
+                "text": "Rule: When a verb directly follows a preposition, use the -ing form. This includes 'to' when it acts as a preposition, as in 'in addition to'.\nError: The survey focused on compare two labels. → Correction: The survey focused on comparing two labels.\nExamples: (1) The clerk prevented duplication by checking the register. (2) In addition to annotating the maps, the group prepared a key.",
+                "source": "grammar_knowledge",
+                "relevance": 0.63742876
+              }
+            ],
+            "evidence_status": "grounded"
+          }
+        }
+      ]
+    },
+    {
+      "case": {
+        "id": "grammar-002",
+        "text": "The old library still opens on Sundays, even during the winter break.",
+        "edits": []
+      },
+      "detection_http_status": null,
+      "predictions": []
+    },
+    {
+      "case": {
+        "id": "grammar-003",
+        "text": "The number of passengers on the evening ferry have fallen.",
+        "edits": [
+          {
+            "span_start": 46,
+            "span_end": 50,
+            "error_text": "have",
+            "correct_form": "has",
+            "category": "subject-verb"
+          }
+        ]
+      },
+      "detection_http_status": null,
+      "predictions": [
+        {
+          "prediction": {
+            "error_text": "have",
+            "context": "The number of passengers on the evening ferry have fallen.",
+            "correct_form": "has",
+            "edit_id": "edit-1",
+            "span_start": 46,
+            "span_end": 50
+          },
+          "matched_reference_index": 0,
+          "explanation_status": "ok",
+          "explanation": {
+            "explanation": "The head noun \"number\" is singular, so the verb must be singular \"has\" instead of plural \"have\".",
+            "rule_description": "Subject–Verb Agreement",
+            "correct_form": "has",
+            "examples": [
+              "The number of passengers has fallen.",
+              "The amount of money has increased."
+            ],
+            "category": "subject-verb",
+            "citations": [
+              {
+                "id": "gram-sv-01",
+                "text": "Rule: In subject–verb agreement, match the verb to the head noun of the subject, not to a nearby noun inside a phrase beginning with 'of', 'with' or 'in'.\nError: The cost of the repairs have increased. → Correction: The cost of the repairs has increased.\nExamples: (1) The quality of the recordings varies between sites. (2) The notes in the appendix provide details about the selection process.",
+                "source": "grammar_knowledge",
+                "relevance": 0.7076702
+              },
+              {
+                "id": "gram-sv-07",
+                "text": "Rule: When an -ing phrase or a 'to' infinitive is the subject, the verb is singular, even if the phrase ends with a plural noun.\nError: Reducing plastic bags are an easy way to cut waste. → Correction: Reducing plastic bags is an easy way to cut waste.\nExamples: (1) Walking to the station takes ten minutes. (2) Learning new words requires regular review.",
+                "source": "grammar_knowledge",
+                "relevance": 0.67323846
+              }
+            ],
+            "evidence_status": "grounded"
+          }
+        }
+      ]
+    },
+    {
+      "case": {
+        "id": "grammar-004",
+        "text": "The survey explains why do residents avoid the square at night.",
+        "edits": [
+          {
+            "span_start": 24,
+            "span_end": 42,
+            "error_text": "do residents avoid",
+            "correct_form": "residents avoid",
+            "category": "word-order"
+          }
+        ]
+      },
+      "detection_http_status": null,
+      "predictions": [
+        {
+          "prediction": {
+            "error_text": "why do",
+            "context": "The survey explains why do residents avoid the square at night.",
+            "correct_form": "why residents",
+            "edit_id": "edit-1",
+            "span_start": 20,
+            "span_end": 26
+          },
+          "matched_reference_index": null,
+          "explanation_status": "ok",
+          "explanation": {
+            "explanation": "In an embedded question, the auxiliary \"do\" is omitted. The correct form is \"why residents\" without inversion.",
+            "rule_description": "Embedded Question Structure",
+            "correct_form": "why residents",
+            "examples": [
+              "The survey explains why residents avoid the square at night.",
+              "The report discusses why employees leave early."
+            ],
+            "category": "word-order",
+            "citations": [
+              {
+                "id": "gram-wo-15",
+                "text": "Rule: In a direct question, the auxiliary comes before the subject. Add 'do/does/did' when the statement has no other auxiliary.\nError: Why people prefer to live in cities? → Correction: Why do people prefer to live in cities?\nExamples: (1) What can governments do to reduce waste? (2) How has the situation changed since 2000?",
+                "source": "grammar_knowledge",
+                "relevance": 0.6241179
+              },
+              {
+                "id": "gram-wo-01",
+                "text": "Rule: In an embedded or indirect question, put the subject before the verb or auxiliary. Do not use the question inversion or the extra 'do' found in a direct question.\nError: The study examines why do prices vary between stalls. → Correction: The study examines why prices vary between stalls.\nExamples: (1) The researchers asked where the sediment had come from. (2) The survey recorded how often residents used the public fountain.",
+                "source": "grammar_knowledge",
+                "relevance": 0.56955373
+              },
+              {
+                "id": "gram-vn-10",
+                "text": "Rule: Check preposition selection with motion and time phrases: omit 'to' before 'home' ('go home', not 'go to home'), use 'at the weekend / on weekends' (not 'in'), and use 'discuss' / 'mention' / 'emphasise' without 'about'.\nError: Students discussed about the issue before going to home. → Correction: Students discussed the issue before going home.\nExamples: (1) The panel discussed housing costs on Friday. (2) Residents emphasised the need for safer crossings.",
+                "source": "grammar_knowledge",
+                "relevance": 0.5962009
+              }
+            ],
+            "evidence_status": "grounded"
+          }
+        }
+      ]
+    },
+    {
+      "case": {
+        "id": "grammar-005",
+        "text": "The committee proposed an uniform fee for all exhibitors.",
+        "edits": [
+          {
+            "span_start": 23,
+            "span_end": 25,
+            "error_text": "an",
+            "correct_form": "a",
+            "category": "article"
+          }
+        ]
+      },
+      "detection_http_status": null,
+      "predictions": [
+        {
+          "prediction": {
+            "error_text": "an uniform",
+            "context": "The committee proposed an uniform fee for all exhibitors.",
+            "correct_form": "a uniform",
+            "edit_id": "edit-1",
+            "span_start": 23,
+            "span_end": 33
+          },
+          "matched_reference_index": null,
+          "explanation_status": "ok",
+          "explanation": {
+            "explanation": "The article \"an\" is incorrect before a word that begins with a consonant sound; it should be \"a\".",
+            "rule_description": "Article Usage Before Consonant Sound",
+            "correct_form": "a uniform",
+            "examples": [
+              "The committee proposed a uniform fee for all exhibitors.",
+              "She bought a uniform for the event."
+            ],
+            "category": "article",
+            "citations": [
+              {
+                "id": "gram-art-01",
+                "text": "Rule: Choose 'a' or 'an' by the sound immediately after the article, not the first letter. Use 'an' before a vowel sound and 'a' before a consonant sound.\nError: The editor requested an uniform format. → Correction: The editor requested a uniform format.\nExamples: (1) The report is available as an HTML file. (2) The analysts introduced a European comparison group.",
+                "source": "grammar_knowledge",
+                "relevance": 0.6444121
+              },
+              {
+                "id": "gram-art-03",
+                "text": "Rule: Omit the article when an uncountable noun names an activity, material or concept in general. Use 'the' if the noun refers to an identifiable instance.\nError: The research is an essential part of academic practice. → Correction: Research is an essential part of academic practice.\nExamples: (1) Access to information is central to the study of public services. (2) The information in Appendix B was collected after the pilot phase.",
+                "source": "grammar_knowledge",
+                "relevance": 0.6810671
+              },
+              {
+                "id": "gram-art-02",
+                "text": "Rule: Introduce a previously unidentified singular countable item with 'a' or 'an'. Use 'the' on a later mention once readers can identify the same item.\nError: The team located a fault. A fault affected both readings. → Correction: The team located a fault. The fault affected both readings.\nExamples: (1) A technician installed a sensor; the sensor transmitted readings hourly. (2) The survey included a follow-up question. The question asked about the cost of repairs.",
+                "source": "grammar_knowledge",
+                "relevance": 0.69423443
+              }
+            ],
+            "evidence_status": "grounded"
+          }
+        }
+      ]
+    },
+    {
+      "case": {
+        "id": "grammar-006",
+        "text": "A uniform fee would make the booking process easier to explain.",
+        "edits": []
+      },
+      "detection_http_status": null,
+      "predictions": []
+    },
+    {
+      "case": {
+        "id": "grammar-007",
+        "text": "Most participants were familiar to the online booking system.",
+        "edits": [
+          {
+            "span_start": 32,
+            "span_end": 34,
+            "error_text": "to",
+            "correct_form": "with",
+            "category": "preposition"
+          }
+        ]
+      },
+      "detection_http_status": null,
+      "predictions": [
+        {
+          "prediction": {
+            "error_text": "familiar to",
+            "context": "Most participants were familiar to the online booking system.",
+            "correct_form": "familiar with",
+            "edit_id": "edit-1",
+            "span_start": 23,
+            "span_end": 34
+          },
+          "matched_reference_index": null,
+          "explanation_status": "ok",
+          "explanation": {
+            "explanation": "The adjective \"familiar\" requires the preposition \"with\" when describing a relationship to something; \"to\" is incorrect here.",
+            "rule_description": "Fixed Prepositions for Adjectives",
+            "correct_form": "familiar with",
+            "examples": [
+              "She is familiar with the new software.",
+              "The students were familiar with the exam format."
+            ],
+            "category": "preposition",
+            "citations": [
+              {
+                "id": "gram-prep-05",
+                "text": "Rule: When a verb directly follows a preposition, use the -ing form. This includes 'to' when it acts as a preposition, as in 'in addition to'.\nError: The survey focused on compare two labels. → Correction: The survey focused on comparing two labels.\nExamples: (1) The clerk prevented duplication by checking the register. (2) In addition to annotating the maps, the group prepared a key.",
+                "source": "grammar_knowledge",
+                "relevance": 0.64505553
+              },
+              {
+                "id": "gram-prep-08",
+                "text": "Rule: Many adjectives take a fixed preposition: responsible for, interested in, different from, aware of, capable of, similar to, famous for. Learn them as a unit.\nError: Parents are responsible of their children's attendance. → Correction: Parents are responsible for their children's attendance.\nExamples: (1) The town is famous for its lace. (2) Her results are different from last year's.",
+                "source": "grammar_knowledge",
+                "relevance": 0.67394286
+              },
+              {
+                "id": "gram-vn-10",
+                "text": "Rule: Check preposition selection with motion and time phrases: omit 'to' before 'home' ('go home', not 'go to home'), use 'at the weekend / on weekends' (not 'in'), and use 'discuss' / 'mention' / 'emphasise' without 'about'.\nError: Students discussed about the issue before going to home. → Correction: Students discussed the issue before going home.\nExamples: (1) The panel discussed housing costs on Friday. (2) Residents emphasised the need for safer crossings.",
+                "source": "grammar_knowledge",
+                "relevance": 0.6242105
+              }
+            ],
+            "evidence_status": "grounded"
+          }
+        }
+      ]
+    },
+    {
+      "case": {
+        "id": "grammar-008",
+        "text": "The guide invited Maya and I to inspect the glasshouse.",
+        "edits": [
+          {
+            "span_start": 27,
+            "span_end": 28,
+            "error_text": "I",
+            "correct_form": "me",
+            "category": "pronoun"
+          }
+        ]
+      },
+      "detection_http_status": null,
+      "predictions": [
+        {
+          "prediction": {
+            "error_text": "Maya and I",
+            "context": "The guide invited Maya and I to inspect the glasshouse.",
+            "correct_form": "Maya and me",
+            "edit_id": "edit-1",
+            "span_start": 18,
+            "span_end": 28
+          },
+          "matched_reference_index": null,
+          "explanation_status": "ok",
+          "explanation": {
+            "explanation": "\"I\" is a subject pronoun; in the object position after a preposition, the objective case \"me\" must be used.",
+            "rule_description": "Objective Pronoun Usage",
+            "correct_form": "Maya and me",
+            "examples": [
+              "The teacher invited Maya and me to the meeting.",
+              "Please give the documents to Maya and me."
+            ],
+            "category": "pronoun",
+            "citations": [
+              {
+                "id": "gram-pron-06",
+                "text": "Rule: Use a reflexive object such as 'myself' or 'themselves' when it refers back to the subject of the same clause. Do not use it just to sound formal when another person performs the action.\nError: The committee asked Maya and myself to catalogue the records. → Correction: The committee asked Maya and me to catalogue the records.\nExamples: (1) The reviewers familiarised themselves with the marking criteria. (2) The interviewer asked me to check the transcription conventions.",
+                "source": "grammar_knowledge",
+                "relevance": 0.71038365
+              },
+              {
+                "id": "gram-pron-05",
+                "text": "Rule: In a defining relative clause describing people, use 'who' or 'that' for the subject; use 'which' or 'that' for things. When the relative pronoun is the subject, do not add a second subject pronoun.\nError: The residents which submitted a form received a receipt. → Correction: The residents who submitted a form received a receipt.\nExamples: (1) The archivists who processed the files checked each date against the register. (2) Entries that lack a date are excluded from the weekly totals.",
+                "source": "grammar_knowledge",
+                "relevance": 0.6670333
+              },
+              {
+                "id": "gram-vn-09",
+                "text": "Rule: Use 'who/that' for human antecedents and 'which/that' for non-human antecedents in relative clauses, and do not retain a resumptive object pronoun ('it/them') at the end of the clause.\nError: The policy which the council passed it helped commuters. → Correction: The policy that the council passed helped commuters.\nExamples: (1) Engineers who design transit systems face tight budgets. (2) The chart shows data that cover ten years.",
+                "source": "grammar_knowledge",
+                "relevance": 0.6318707
+              }
+            ],
+            "evidence_status": "grounded"
+          }
+        }
+      ]
+    },
+    {
+      "case": {
+        "id": "grammar-009",
+        "text": "The council must do a decision before the roadworks begin.",
+        "edits": [
+          {
+            "span_start": 17,
+            "span_end": 19,
+            "error_text": "do",
+            "correct_form": "make",
+            "category": "collocation"
+          }
+        ]
+      },
+      "detection_http_status": null,
+      "predictions": [
+        {
+          "prediction": {
+            "error_text": "do a decision",
+            "context": "The council must do a decision before the roadworks begin.",
+            "correct_form": "make a decision",
+            "edit_id": "edit-1",
+            "span_start": 17,
+            "span_end": 30
+          },
+          "matched_reference_index": null,
+          "explanation_status": "ok",
+          "explanation": {
+            "explanation": "The verb \"make\" collocates with \"decision\"; \"do\" is incorrect in this context.",
+            "rule_description": "Verb–Noun Collocation",
+            "correct_form": "make a decision",
+            "examples": [
+              "They will make a decision tomorrow.",
+              "The committee made a decision last week."
+            ],
+            "category": "collocation",
+            "citations": [
+              {
+                "id": "gram-coll-07",
+                "text": "Rule: 'Make' is used for creating or producing (make a decision, make progress, make a mistake). 'Do' is used for tasks and activities (do research, do homework, do harm).\nError: Researchers made a survey and did an important decision. → Correction: Researchers did a survey and made an important decision.\nExamples: (1) Smoking does great harm to health. (2) The committee made progress on the budget.",
+                "source": "grammar_knowledge",
+                "relevance": 0.6580946
+              },
+              {
+                "id": "gram-coll-01",
+                "text": "Rule: In academic English, 'conduct research' and 'carry out research' are natural verb–noun collocations. Avoid 'make research' when describing the act of investigating a subject.\nError: The team made research into regional pricing. → Correction: The team conducted research into regional pricing.\nExamples: (1) The institute conducted research on the use of shared workshops. (2) The archivists carried out a study of nineteenth-century price lists.",
+                "source": "grammar_knowledge",
+                "relevance": 0.6289072
+              },
+              {
+                "id": "gram-coll-11",
+                "text": "Rule: Collocations: pay attention to, take advantage of, take part in, take place, give priority to, have access to. Do not substitute 'give attention' or 'make part'.\nError: Teachers should give more attention to students' mental health and make part in the campaign. → Correction: Teachers should pay more attention to students' mental health and take part in the campaign.\nExamples: (1) Many families take advantage of free after-school clubs. (2) Rural areas often lack access to specialist care.",
+                "source": "grammar_knowledge",
+                "relevance": 0.6206828
+              }
+            ],
+            "evidence_status": "grounded"
+          }
+        }
+      ]
+    },
+    {
+      "case": {
+        "id": "grammar-010",
+        "text": "The brochure lists three activities: cycling, rowing and to climb.",
+        "edits": [
+          {
+            "span_start": 57,
+            "span_end": 65,
+            "error_text": "to climb",
+            "correct_form": "climbing",
+            "category": "other"
+          }
+        ]
+      },
+      "detection_http_status": null,
+      "predictions": [
+        {
+          "prediction": {
+            "error_text": "to climb",
+            "context": "The brochure lists three activities: cycling, rowing and to climb.",
+            "correct_form": "climbing",
+            "edit_id": "edit-1",
+            "span_start": 57,
+            "span_end": 65
+          },
+          "matched_reference_index": 0,
+          "explanation_status": "ok",
+          "explanation": {
+            "explanation": "When listing activities, the gerund form \"climbing\" matches the other noun phrases; \"to climb\" is an infinitive and mismatches.",
+            "rule_description": "Gerund vs Infinitive Choice",
+            "correct_form": "climbing",
+            "examples": [
+              "The brochure lists cycling, rowing, and climbing.",
+              "She enjoys swimming, running, and climbing."
+            ],
+            "category": "other",
+            "citations": [
+              {
+                "id": "gram-other-23",
+                "text": "Rule: Verbs such as enjoy, avoid, suggest and consider take a gerund; verbs such as decide, plan, hope and refuse take a 'to' infinitive. Learn each verb with its pattern.\nError: The firm decided expanding and avoided to raise prices. → Correction: The firm decided to expand and avoided raising prices.\nExamples: (1) Students enjoy working in groups. (2) The council plans to build a new library.",
+                "source": "grammar_knowledge",
+                "relevance": 0.6116126
+              },
+              {
+                "id": "gram-coll-12",
+                "text": "Rule: Match change verbs to direction and size: prices climb or surge, temperatures drop or plunge, output grows or expands. Use 'by' for the amount and 'to' for the end point.\nError: Unemployment climbed down to 4 per cent by last year. → Correction: Unemployment fell to 4 per cent last year.\nExamples: (1) Oil prices surged by 20 per cent. (2) Exports dropped to 5 million tonnes.",
+                "source": "grammar_knowledge",
+                "relevance": 0.5682225
+              },
+              {
+                "id": "gram-other-02",
+                "text": "Rule: Express equal items in a list or in a pair such as 'both ... and' with parallel grammatical forms. If the first item is a base verb governed by 'to', the later items can share that 'to'.\nError: The proposed changes aim to reduce delays, lowering costs, and improve access. → Correction: The proposed changes aim to reduce delays, lower costs, and improve access.\nExamples: (1) The review covered both staff training and equipment maintenance. (2) The team measured, weighed and labelled each object.",
+                "source": "grammar_knowledge",
+                "relevance": 0.58816874
+              }
+            ],
+            "evidence_status": "grounded"
+          }
+        }
+      ]
+    },
+    {
+      "case": {
+        "id": "grammar-011",
+        "text": "Neither of the application forms is available in print.",
+        "edits": []
+      },
+      "detection_http_status": null,
+      "predictions": [
+        {
+          "prediction": {
+            "error_text": "Neither of the application forms is",
+            "context": "Neither of the application forms is available in print.",
+            "correct_form": "Neither of the application forms are",
+            "edit_id": "edit-1",
+            "span_start": 0,
+            "span_end": 35
+          },
+          "matched_reference_index": null,
+          "explanation_status": "ok",
+          "explanation": {
+            "explanation": "The subject \"Neither of the application forms\" is plural, so the verb must be plural \"are\".",
+            "rule_description": "Subject–Verb Agreement",
+            "correct_form": "Neither of the application forms are",
+            "examples": [
+              "Neither of the books are on the shelf.",
+              "Neither of the students are present."
+            ],
+            "category": "subject-verb",
+            "citations": [
+              {
+                "id": "gram-sv-01",
+                "text": "Rule: In subject–verb agreement, match the verb to the head noun of the subject, not to a nearby noun inside a phrase beginning with 'of', 'with' or 'in'.\nError: The cost of the repairs have increased. → Correction: The cost of the repairs has increased.\nExamples: (1) The quality of the recordings varies between sites. (2) The notes in the appendix provide details about the selection process.",
+                "source": "grammar_knowledge",
+                "relevance": 0.6939687
+              },
+              {
+                "id": "gram-sv-07",
+                "text": "Rule: When an -ing phrase or a 'to' infinitive is the subject, the verb is singular, even if the phrase ends with a plural noun.\nError: Reducing plastic bags are an easy way to cut waste. → Correction: Reducing plastic bags is an easy way to cut waste.\nExamples: (1) Walking to the station takes ten minutes. (2) Learning new words requires regular review.",
+                "source": "grammar_knowledge",
+                "relevance": 0.6716763
+              }
+            ],
+            "evidence_status": "grounded"
+          }
+        }
+      ]
+    },
+    {
+      "case": {
+        "id": "grammar-012",
+        "text": "The courier will delivered the samples tomorrow morning.",
+        "edits": [
+          {
+            "span_start": 17,
+            "span_end": 26,
+            "error_text": "delivered",
+            "correct_form": "deliver",
+            "category": "tense"
+          }
+        ]
+      },
+      "detection_http_status": null,
+      "predictions": [
+        {
+          "prediction": {
+            "error_text": "will delivered",
+            "context": "The courier will delivered the samples tomorrow morning.",
+            "correct_form": "will deliver",
+            "edit_id": "edit-1",
+            "span_start": 12,
+            "span_end": 26
+          },
+          "matched_reference_index": null,
+          "explanation_status": "ok",
+          "explanation": {
+            "explanation": "After the modal \"will\" the main verb must be in base form; \"delivered\" is a past participle and incorrect.",
+            "rule_description": "Modal Verb Conjugation",
+            "correct_form": "will deliver",
+            "examples": [
+              "The courier will deliver the package tomorrow.",
+              "They will deliver the results next week."
+            ],
+            "category": "tense",
+            "citations": [
+              {
+                "id": "gram-tense-12",
+                "text": "Rule: Use 'will have' plus a past participle for an action that will be completed before a stated future time. A present perfect form cannot refer to a future deadline.\nError: By the end of next year, the firm has trained 500 staff. → Correction: By the end of next year, the firm will have trained 500 staff.\nExamples: (1) By 2030, the council will have replaced all of the old pipes. (2) By the time you arrive, the doors will have opened.",
+                "source": "grammar_knowledge",
+                "relevance": 0.65478885
+              },
+              {
+                "id": "gram-tense-11",
+                "text": "Rule: After a reporting verb in the past, move the reported verb one step back: 'will' becomes 'would', present simple becomes past simple, and present perfect becomes past perfect.\nError: The mayor said that the scheme will start in May. → Correction: The mayor said that the scheme would start in May.\nExamples: (1) The clerk explained that the office had closed early. (2) She told us that the results were not yet ready.",
+                "source": "grammar_knowledge",
+                "relevance": 0.61709595
+              },
+              {
+                "id": "gram-tense-03",
+                "text": "Rule: Use 'had' plus a past participle when you need to show that one action had already been completed by a later point in the past. If the order is obvious, the past perfect is often unnecessary.\nError: By the time the committee met, the clerk already files the receipts. → Correction: By the time the committee met, the clerk had already filed the receipts.\nExamples: (1) The authors had obtained consent before the interviews began. (2) When the auditors arrived, the contractor had already removed the old signs.",
+                "source": "grammar_knowledge",
+                "relevance": 0.6438692
+              }
+            ],
+            "evidence_status": "grounded"
+          }
+        }
+      ]
+    },
+    {
+      "case": {
+        "id": "grammar-013",
+        "text": "The first lift need a new cable. The second lift need a software update.",
+        "edits": [
+          {
+            "span_start": 15,
+            "span_end": 19,
+            "error_text": "need",
+            "correct_form": "needs",
+            "category": "subject-verb"
+          },
+          {
+            "span_start": 49,
+            "span_end": 53,
+            "error_text": "need",
+            "correct_form": "needs",
+            "category": "subject-verb"
+          }
+        ]
+      },
+      "detection_http_status": null,
+      "predictions": [
+        {
+          "prediction": {
+            "error_text": "need",
+            "context": "The first lift need a new cable.",
+            "correct_form": "needs",
+            "edit_id": "edit-1",
+            "span_start": 15,
+            "span_end": 19
+          },
+          "matched_reference_index": 0,
+          "explanation_status": "ok",
+          "explanation": {
+            "explanation": "The verb must agree with the singular noun ‘lift’. Using ‘needs’ matches the subject’s number.",
+            "rule_description": "Subject-Verb Agreement",
+            "correct_form": "needs",
+            "examples": [
+              "The first lift needs a new cable.",
+              "The second lift needs a software update."
+            ],
+            "category": "subject-verb",
+            "citations": [
+              {
+                "id": "gram-sv-01",
+                "text": "Rule: In subject–verb agreement, match the verb to the head noun of the subject, not to a nearby noun inside a phrase beginning with 'of', 'with' or 'in'.\nError: The cost of the repairs have increased. → Correction: The cost of the repairs has increased.\nExamples: (1) The quality of the recordings varies between sites. (2) The notes in the appendix provide details about the selection process.",
+                "source": "grammar_knowledge",
+                "relevance": 0.70728
+              },
+              {
+                "id": "gram-sv-07",
+                "text": "Rule: When an -ing phrase or a 'to' infinitive is the subject, the verb is singular, even if the phrase ends with a plural noun.\nError: Reducing plastic bags are an easy way to cut waste. → Correction: Reducing plastic bags is an easy way to cut waste.\nExamples: (1) Walking to the station takes ten minutes. (2) Learning new words requires regular review.",
+                "source": "grammar_knowledge",
+                "relevance": 0.6696777
+              }
+            ],
+            "evidence_status": "grounded"
+          }
+        },
+        {
+          "prediction": {
+            "error_text": "need",
+            "context": "The second lift need a software update.",
+            "correct_form": "needs",
+            "edit_id": "edit-2",
+            "span_start": 49,
+            "span_end": 53
+          },
+          "matched_reference_index": 1,
+          "explanation_status": "ok",
+          "explanation": {
+            "explanation": "The verb must agree with the singular noun ‘lift’. Using ‘needs’ matches the subject’s number.",
+            "rule_description": "Subject-Verb Agreement",
+            "correct_form": "needs",
+            "examples": [
+              "The first lift needs a new cable.",
+              "The second lift needs a software update."
+            ],
+            "category": "subject-verb",
+            "citations": [
+              {
+                "id": "gram-sv-01",
+                "text": "Rule: In subject–verb agreement, match the verb to the head noun of the subject, not to a nearby noun inside a phrase beginning with 'of', 'with' or 'in'.\nError: The cost of the repairs have increased. → Correction: The cost of the repairs has increased.\nExamples: (1) The quality of the recordings varies between sites. (2) The notes in the appendix provide details about the selection process.",
+                "source": "grammar_knowledge",
+                "relevance": 0.70728
+              },
+              {
+                "id": "gram-sv-07",
+                "text": "Rule: When an -ing phrase or a 'to' infinitive is the subject, the verb is singular, even if the phrase ends with a plural noun.\nError: Reducing plastic bags are an easy way to cut waste. → Correction: Reducing plastic bags is an easy way to cut waste.\nExamples: (1) Walking to the station takes ten minutes. (2) Learning new words requires regular review.",
+                "source": "grammar_knowledge",
+                "relevance": 0.6696777
+              }
+            ],
+            "evidence_status": "grounded"
+          }
+        }
+      ]
+    },
+    {
+      "case": {
+        "id": "grammar-014",
+        "text": "Under no circumstances visitors should touch the painted panels.",
+        "edits": [
+          {
+            "span_start": 23,
+            "span_end": 38,
+            "error_text": "visitors should",
+            "correct_form": "should visitors",
+            "category": "word-order"
+          }
+        ]
+      },
+      "detection_http_status": null,
+      "predictions": []
+    },
+    {
+      "case": {
+        "id": "grammar-015",
+        "text": "By the time we reached the jetty, the last boat had already left.",
+        "edits": []
+      },
+      "detection_http_status": null,
+      "predictions": []
+    },
+    {
+      "case": {
+        "id": "grammar-016",
+        "text": "After the vote, chair of the committee read the result aloud.",
+        "edits": [
+          {
+            "span_start": 16,
+            "span_end": 21,
+            "error_text": "chair",
+            "correct_form": "the chair",
+            "category": "article"
+          }
+        ]
+      },
+      "detection_http_status": null,
+      "predictions": [
+        {
+          "prediction": {
+            "error_text": "chair",
+            "context": "After the vote, chair of the committee read the result aloud.",
+            "correct_form": "the chair",
+            "edit_id": "edit-1",
+            "span_start": 16,
+            "span_end": 21
+          },
+          "matched_reference_index": 0,
+          "explanation_status": "ok",
+          "explanation": {
+            "explanation": "A singular countable noun requires a determiner; ‘chair’ alone is incomplete. Adding ‘the’ specifies the particular chair.",
+            "rule_description": "Article usage for singular countable nouns",
+            "correct_form": "the chair",
+            "examples": [
+              "After the vote, the chair of the committee read the result aloud.",
+              "The chair of the meeting announced the new policy."
+            ],
+            "category": "article",
+            "citations": [
+              {
+                "id": "gram-art-03",
+                "text": "Rule: Omit the article when an uncountable noun names an activity, material or concept in general. Use 'the' if the noun refers to an identifiable instance.\nError: The research is an essential part of academic practice. → Correction: Research is an essential part of academic practice.\nExamples: (1) Access to information is central to the study of public services. (2) The information in Appendix B was collected after the pilot phase.",
+                "source": "grammar_knowledge",
+                "relevance": 0.67824984
+              },
+              {
+                "id": "gram-art-02",
+                "text": "Rule: Introduce a previously unidentified singular countable item with 'a' or 'an'. Use 'the' on a later mention once readers can identify the same item.\nError: The team located a fault. A fault affected both readings. → Correction: The team located a fault. The fault affected both readings.\nExamples: (1) A technician installed a sensor; the sensor transmitted readings hourly. (2) The survey included a follow-up question. The question asked about the cost of repairs.",
+                "source": "grammar_knowledge",
+                "relevance": 0.6594597
+              },
+              {
+                "id": "gram-art-05",
+                "text": "Rule: An ordinary singular countable noun normally needs a determiner such as 'a', 'the', 'this' or 'each'; it cannot stand alone in a sentence the way a plural or uncountable noun can.\nError: The laboratory used microscope to examine the fibres. → Correction: The laboratory used a microscope to examine the fibres.\nExamples: (1) A timer was attached to every test rig. (2) Each chapter begins with a short account of the method.",
+                "source": "grammar_knowledge",
+                "relevance": 0.6240761
+              }
+            ],
+            "evidence_status": "grounded"
+          }
+        }
+      ]
+    },
+    {
+      "case": {
+        "id": "grammar-017",
+        "text": "Volunteers are responsible of securing the banners after each event.",
+        "edits": [
+          {
+            "span_start": 27,
+            "span_end": 29,
+            "error_text": "of",
+            "correct_form": "for",
+            "category": "preposition"
+          }
+        ]
+      },
+      "detection_http_status": null,
+      "predictions": [
+        {
+          "prediction": {
+            "error_text": "responsible of",
+            "context": "Volunteers are responsible of securing the banners after each event.",
+            "correct_form": "responsible for",
+            "edit_id": "edit-1",
+            "span_start": 15,
+            "span_end": 29
+          },
+          "matched_reference_index": null,
+          "explanation_status": "ok",
+          "explanation": {
+            "explanation": "The adjective ‘responsible’ takes the preposition ‘for’, not ‘of’. Using ‘for’ correctly links the responsibility to the action.",
+            "rule_description": "Preposition selection with adjectives",
+            "correct_form": "responsible for",
+            "examples": [
+              "Volunteers are responsible for securing the banners after each event.",
+              "The manager is responsible for the team's performance."
+            ],
+            "category": "preposition",
+            "citations": [
+              {
+                "id": "gram-prep-08",
+                "text": "Rule: Many adjectives take a fixed preposition: responsible for, interested in, different from, aware of, capable of, similar to, famous for. Learn them as a unit.\nError: Parents are responsible of their children's attendance. → Correction: Parents are responsible for their children's attendance.\nExamples: (1) The town is famous for its lace. (2) Her results are different from last year's.",
+                "source": "grammar_knowledge",
+                "relevance": 0.69118917
+              },
+              {
+                "id": "gram-vn-10",
+                "text": "Rule: Check preposition selection with motion and time phrases: omit 'to' before 'home' ('go home', not 'go to home'), use 'at the weekend / on weekends' (not 'in'), and use 'discuss' / 'mention' / 'emphasise' without 'about'.\nError: Students discussed about the issue before going to home. → Correction: Students discussed the issue before going home.\nExamples: (1) The panel discussed housing costs on Friday. (2) Residents emphasised the need for safer crossings.",
+                "source": "grammar_knowledge",
+                "relevance": 0.6115562
+              },
+              {
+                "id": "gram-prep-05",
+                "text": "Rule: When a verb directly follows a preposition, use the -ing form. This includes 'to' when it acts as a preposition, as in 'in addition to'.\nError: The survey focused on compare two labels. → Correction: The survey focused on comparing two labels.\nExamples: (1) The clerk prevented duplication by checking the register. (2) In addition to annotating the maps, the group prepared a key.",
+                "source": "grammar_knowledge",
+                "relevance": 0.6280998
+              }
+            ],
+            "evidence_status": "grounded"
+          }
+        }
+      ]
+    },
+    {
+      "case": {
+        "id": "grammar-018",
+        "text": "The organiser described the volunteers which checked the registration forms.",
+        "edits": [
+          {
+            "span_start": 39,
+            "span_end": 44,
+            "error_text": "which",
+            "correct_form": "who",
+            "category": "pronoun"
+          }
+        ]
+      },
+      "detection_http_status": null,
+      "predictions": [
+        {
+          "prediction": {
+            "error_text": "which",
+            "context": "The organiser described the volunteers which checked the registration forms.",
+            "correct_form": "who",
+            "edit_id": "edit-1",
+            "span_start": 39,
+            "span_end": 44
+          },
+          "matched_reference_index": 0,
+          "explanation_status": "ok",
+          "explanation": {
+            "explanation": "The relative pronoun for people should be ‘who’, not ‘which’. ‘Who’ correctly refers to the volunteers.",
+            "rule_description": "Relative pronoun for people",
+            "correct_form": "who",
+            "examples": [
+              "The organiser described the volunteers who checked the registration forms.",
+              "The students who studied hard received good grades."
+            ],
+            "category": "pronoun",
+            "citations": [
+              {
+                "id": "gram-pron-08",
+                "text": "Rule: Use 'who' as the subject of a clause and 'whom' as the object, especially after a preposition: 'to whom', 'with whom'.\nError: The expert whom led the study has retired. → Correction: The expert who led the study has retired.\nExamples: (1) The panel interviewed the candidate whom the committee had nominated. (2) The colleague with whom she works is on leave.",
+                "source": "grammar_knowledge",
+                "relevance": 0.67689186
+              },
+              {
+                "id": "gram-pron-05",
+                "text": "Rule: In a defining relative clause describing people, use 'who' or 'that' for the subject; use 'which' or 'that' for things. When the relative pronoun is the subject, do not add a second subject pronoun.\nError: The residents which submitted a form received a receipt. → Correction: The residents who submitted a form received a receipt.\nExamples: (1) The archivists who processed the files checked each date against the register. (2) Entries that lack a date are excluded from the weekly totals.",
+                "source": "grammar_knowledge",
+                "relevance": 0.7071552
+              },
+              {
+                "id": "gram-pron-06",
+                "text": "Rule: Use a reflexive object such as 'myself' or 'themselves' when it refers back to the subject of the same clause. Do not use it just to sound formal when another person performs the action.\nError: The committee asked Maya and myself to catalogue the records. → Correction: The committee asked Maya and me to catalogue the records.\nExamples: (1) The reviewers familiarised themselves with the marking criteria. (2) The interviewer asked me to check the transcription conventions.",
+                "source": "grammar_knowledge",
+                "relevance": 0.6623897
+              }
+            ],
+            "evidence_status": "grounded"
+          }
+        }
+      ]
+    },
+    {
+      "case": {
+        "id": "grammar-019",
+        "text": "A number of students have asked whether the lecture can be recorded.",
+        "edits": []
+      },
+      "detection_http_status": null,
+      "predictions": []
+    },
+    {
+      "case": {
+        "id": "grammar-020",
+        "text": "The report pulls a distinction between permanent savings and temporary cuts.",
+        "edits": [
+          {
+            "span_start": 11,
+            "span_end": 16,
+            "error_text": "pulls",
+            "correct_form": "draws",
+            "category": "collocation"
+          }
+        ]
+      },
+      "detection_http_status": null,
+      "predictions": [
+        {
+          "prediction": {
+            "error_text": "pulls a distinction",
+            "context": "The report pulls a distinction between permanent savings and temporary cuts.",
+            "correct_form": "draws a distinction",
+            "edit_id": "edit-1",
+            "span_start": 11,
+            "span_end": 30
+          },
+          "matched_reference_index": null,
+          "explanation_status": "ok",
+          "explanation": {
+            "explanation": "The idiomatic phrase is ‘draw a distinction’, not ‘pull a distinction’. ‘Draw’ is the correct collocation for making a comparison.",
+            "rule_description": "Collocation (draw a distinction)",
+            "correct_form": "draws a distinction",
+            "examples": [
+              "The report draws a distinction between permanent savings and temporary cuts.",
+              "The study draws a distinction between qualitative and quantitative data."
+            ],
+            "category": "collocation",
+            "citations": [
+              {
+                "id": "gram-art-02",
+                "text": "Rule: Introduce a previously unidentified singular countable item with 'a' or 'an'. Use 'the' on a later mention once readers can identify the same item.\nError: The team located a fault. A fault affected both readings. → Correction: The team located a fault. The fault affected both readings.\nExamples: (1) A technician installed a sensor; the sensor transmitted readings hourly. (2) The survey included a follow-up question. The question asked about the cost of repairs.",
+                "source": "grammar_knowledge",
+                "relevance": 0.606629
+              },
+              {
+                "id": "gram-coll-02",
+                "text": "Rule: Use 'draw a conclusion' for an inference based on evidence, or 'reach a conclusion' for a judgment arrived at after consideration.\nError: The authors could not make a firm conclusion from two interviews. → Correction: The authors could not draw a firm conclusion from two interviews.\nExamples: (1) It would be premature to draw conclusions from a single site. (2) The panel reached the same conclusion after reviewing the revised figures.",
+                "source": "grammar_knowledge",
+                "relevance": 0.59859365
+              },
+              {
+                "id": "gram-other-02",
+                "text": "Rule: Express equal items in a list or in a pair such as 'both ... and' with parallel grammatical forms. If the first item is a base verb governed by 'to', the later items can share that 'to'.\nError: The proposed changes aim to reduce delays, lowering costs, and improve access. → Correction: The proposed changes aim to reduce delays, lower costs, and improve access.\nExamples: (1) The review covered both staff training and equipment maintenance. (2) The team measured, weighed and labelled each object.",
+                "source": "grammar_knowledge",
+                "relevance": 0.57107127
+              }
+            ],
+            "evidence_status": "grounded"
+          }
+        }
+      ]
+    },
+    {
+      "case": {
+        "id": "grammar-021",
+        "text": "The depot bought five new shelf for storing paint.",
+        "edits": [
+          {
+            "span_start": 26,
+            "span_end": 31,
+            "error_text": "shelf",
+            "correct_form": "shelves",
+            "category": "other"
+          }
+        ]
+      },
+      "detection_http_status": null,
+      "predictions": [
+        {
+          "prediction": {
+            "error_text": "shelf",
+            "context": "The depot bought five new shelf for storing paint.",
+            "correct_form": "shelves",
+            "edit_id": "edit-1",
+            "span_start": 26,
+            "span_end": 31
+          },
+          "matched_reference_index": 0,
+          "explanation_status": "ok",
+          "explanation": {
+            "explanation": "The noun \"shelf\" is singular but the context requires a plural form to match the quantity \"five new\".",
+            "rule_description": "Noun Number Agreement",
+            "correct_form": "shelves",
+            "examples": [
+              "The store sold ten new shelves last week.",
+              "She arranged the books on the shelves."
+            ],
+            "category": "other",
+            "citations": [
+              {
+                "id": "gram-wo-13",
+                "text": "Rule: When several adjectives precede a noun, they usually follow the order opinion, size, age, shape, colour, origin, material. Avoid piling up more than two or three.\nError: She bought a wooden small old table. → Correction: She bought a small old wooden table.\nExamples: (1) The museum displays a beautiful ancient Greek vase. (2) They restored a large red brick warehouse.",
+                "source": "grammar_knowledge",
+                "relevance": 0.5794
+              },
+              {
+                "id": "gram-pron-02",
+                "text": "Rule: Use 'its' without an apostrophe for possession or association. 'It's' means 'it is' or 'it has'; it is not a possessive form.\nError: The scale lost it's calibration during transport. → Correction: The scale lost its calibration during transport.\nExamples: (1) The annex and its index were published separately. (2) The library increased its capacity by opening the west wing.",
+                "source": "grammar_knowledge",
+                "relevance": 0.5667234
+              },
+              {
+                "id": "gram-prep-13",
+                "text": "Rule: Use 'in' for enclosed areas and cities, 'on' for surfaces and streets, and 'at' for a point or event. Say 'at the conference' but 'in the room'.\nError: The workshop is at the Harbour Street in the third floor. → Correction: The workshop is on Harbour Street on the third floor.\nExamples: (1) She lives in Da Nang and works at the port. (2) The notice is on the door.",
+                "source": "grammar_knowledge",
+                "relevance": 0.5383479
+              }
+            ],
+            "evidence_status": "grounded"
+          }
+        }
+      ]
+    },
+    {
+      "case": {
+        "id": "grammar-022",
+        "text": "The team had already wrote the captions when the designer called.",
+        "edits": [
+          {
+            "span_start": 21,
+            "span_end": 26,
+            "error_text": "wrote",
+            "correct_form": "written",
+            "category": "tense"
+          }
+        ]
+      },
+      "detection_http_status": null,
+      "predictions": [
+        {
+          "prediction": {
+            "error_text": "wrote",
+            "context": "The team had already wrote the captions when the designer called.",
+            "correct_form": "written",
+            "edit_id": "edit-1",
+            "span_start": 21,
+            "span_end": 26
+          },
+          "matched_reference_index": 0,
+          "explanation_status": "ok",
+          "explanation": {
+            "explanation": "The past participle of \"write\" is \"written\", not \"wrote\", which is the simple past form.",
+            "rule_description": "Past Participle Usage",
+            "correct_form": "written",
+            "examples": [
+              "She had already written the report before the meeting.",
+              "They had written the letters by noon."
+            ],
+            "category": "other",
+            "citations": [
+              {
+                "id": "gram-pron-03",
+                "text": "Rule: Make the antecedent of a pronoun clear. When two nouns could be the referent, repeat the relevant noun or recast the sentence.\nError: When the editor contacted the librarian, she requested more time. → Correction: When the editor contacted the librarian, the editor requested more time.\nExamples: (1) The smaller agency, not the funding body, issued the original figures. (2) The committee reviewed the report and sent its recommendations to the authors.",
+                "source": "grammar_knowledge",
+                "relevance": 0.55004436
+              },
+              {
+                "id": "gram-tense-03",
+                "text": "Rule: Use 'had' plus a past participle when you need to show that one action had already been completed by a later point in the past. If the order is obvious, the past perfect is often unnecessary.\nError: By the time the committee met, the clerk already files the receipts. → Correction: By the time the committee met, the clerk had already filed the receipts.\nExamples: (1) The authors had obtained consent before the interviews began. (2) When the auditors arrived, the contractor had already removed the old signs.",
+                "source": "grammar_knowledge",
+                "relevance": 0.53267443
+              },
+              {
+                "id": "gram-sv-10",
+                "text": "Rule: In formal writing, treat a collective noun such as 'government', 'committee' or 'team' as singular when it acts as one unit, and use a singular pronoun to match.\nError: The government have announced that they will raise the tax. → Correction: The government has announced that it will raise the tax.\nExamples: (1) The committee meets every second Friday. (2) The team has completed its first season.",
+                "source": "grammar_knowledge",
+                "relevance": 0.57475984
+              }
+            ],
+            "evidence_status": "grounded"
+          }
+        }
+      ]
+    },
+    {
+      "case": {
+        "id": "grammar-023",
+        "text": "The notice reads ‘Staff only’, but the door is kept open during deliveries.",
+        "edits": []
+      },
+      "detection_http_status": null,
+      "predictions": []
+    },
+    {
+      "case": {
+        "id": "grammar-024",
+        "text": "Each of the printed receipts contain a reference number.",
+        "edits": [
+          {
+            "span_start": 29,
+            "span_end": 36,
+            "error_text": "contain",
+            "correct_form": "contains",
+            "category": "subject-verb"
+          }
+        ]
+      },
+      "detection_http_status": null,
+      "predictions": [
+        {
+          "prediction": {
+            "error_text": "contain",
+            "context": "Each of the printed receipts contain a reference number.",
+            "correct_form": "contains",
+            "edit_id": "edit-1",
+            "span_start": 29,
+            "span_end": 36
+          },
+          "matched_reference_index": 0,
+          "explanation_status": "ok",
+          "explanation": {
+            "explanation": "The verb must agree with the singular subject \"Each of the printed receipts\"; therefore \"contains\" is required.",
+            "rule_description": "Subject–Verb Agreement",
+            "correct_form": "contains",
+            "examples": [
+              "Each of the tickets contains a barcode.",
+              "Each of the documents contains a signature."
+            ],
+            "category": "other",
+            "citations": [
+              {
+                "id": "gram-sv-01",
+                "text": "Rule: In subject–verb agreement, match the verb to the head noun of the subject, not to a nearby noun inside a phrase beginning with 'of', 'with' or 'in'.\nError: The cost of the repairs have increased. → Correction: The cost of the repairs has increased.\nExamples: (1) The quality of the recordings varies between sites. (2) The notes in the appendix provide details about the selection process.",
+                "source": "grammar_knowledge",
+                "relevance": 0.7023057
+              },
+              {
+                "id": "gram-sv-04",
+                "text": "Rule: 'The number of' means the count and takes a singular verb. 'A number of' means several and takes a plural verb when followed by a plural noun.\nError: The number of vacant stalls have fallen. → Correction: The number of vacant stalls has fallen.\nExamples: (1) The number of entries varies by month. (2) A number of entries were missing a location code.",
+                "source": "grammar_knowledge",
+                "relevance": 0.6362525
+              },
+              {
+                "id": "gram-sv-07",
+                "text": "Rule: When an -ing phrase or a 'to' infinitive is the subject, the verb is singular, even if the phrase ends with a plural noun.\nError: Reducing plastic bags are an easy way to cut waste. → Correction: Reducing plastic bags is an easy way to cut waste.\nExamples: (1) Walking to the station takes ten minutes. (2) Learning new words requires regular review.",
+                "source": "grammar_knowledge",
+                "relevance": 0.673743
+              }
+            ],
+            "evidence_status": "grounded"
+          }
+        }
+      ]
+    },
+    {
+      "case": {
+        "id": "grammar-025",
+        "text": "Only after the lights came on we could see the narrow footbridge.",
+        "edits": [
+          {
+            "span_start": 30,
+            "span_end": 38,
+            "error_text": "we could",
+            "correct_form": "could we",
+            "category": "word-order"
+          }
+        ]
+      },
+      "detection_http_status": null,
+      "predictions": []
+    },
+    {
+      "case": {
+        "id": "grammar-026",
+        "text": "The centre opened a hour earlier than usual to serve commuters.",
+        "edits": [
+          {
+            "span_start": 18,
+            "span_end": 19,
+            "error_text": "a",
+            "correct_form": "an",
+            "category": "article"
+          }
+        ]
+      },
+      "detection_http_status": null,
+      "predictions": [
+        {
+          "prediction": {
+            "error_text": "a hour",
+            "context": "The centre opened a hour earlier than usual to serve commuters.",
+            "correct_form": "an hour",
+            "edit_id": "edit-1",
+            "span_start": 18,
+            "span_end": 24
+          },
+          "matched_reference_index": null,
+          "explanation_status": "ok",
+          "explanation": {
+            "explanation": "The article must match the vowel sound that follows; \"an\" is used before a vowel sound as in \"hour\".",
+            "rule_description": "Article Usage with Vowel Sound",
+            "correct_form": "an hour",
+            "examples": [
+              "She arrived an hour late.",
+              "They spent an hour on the project."
+            ],
+            "category": "other",
+            "citations": [
+              {
+                "id": "gram-art-03",
+                "text": "Rule: Omit the article when an uncountable noun names an activity, material or concept in general. Use 'the' if the noun refers to an identifiable instance.\nError: The research is an essential part of academic practice. → Correction: Research is an essential part of academic practice.\nExamples: (1) Access to information is central to the study of public services. (2) The information in Appendix B was collected after the pilot phase.",
+                "source": "grammar_knowledge",
+                "relevance": 0.6780449
+              },
+              {
+                "id": "gram-art-01",
+                "text": "Rule: Choose 'a' or 'an' by the sound immediately after the article, not the first letter. Use 'an' before a vowel sound and 'a' before a consonant sound.\nError: The editor requested an uniform format. → Correction: The editor requested a uniform format.\nExamples: (1) The report is available as an HTML file. (2) The analysts introduced a European comparison group.",
+                "source": "grammar_knowledge",
+                "relevance": 0.62302494
+              },
+              {
+                "id": "gram-art-05",
+                "text": "Rule: An ordinary singular countable noun normally needs a determiner such as 'a', 'the', 'this' or 'each'; it cannot stand alone in a sentence the way a plural or uncountable noun can.\nError: The laboratory used microscope to examine the fibres. → Correction: The laboratory used a microscope to examine the fibres.\nExamples: (1) A timer was attached to every test rig. (2) Each chapter begins with a short account of the method.",
+                "source": "grammar_knowledge",
+                "relevance": 0.6410295
+              }
+            ],
+            "evidence_status": "grounded"
+          }
+        }
+      ]
+    },
+    {
+      "case": {
+        "id": "grammar-027",
+        "text": "In the café, Xuân serves coffee to customers who arrive before sunrise.",
+        "edits": []
+      },
+      "detection_http_status": null,
+      "predictions": []
+    },
+    {
+      "case": {
+        "id": "grammar-028",
+        "text": "The revised schedule depends of the availability of volunteer drivers.",
+        "edits": [
+          {
+            "span_start": 29,
+            "span_end": 31,
+            "error_text": "of",
+            "correct_form": "on",
+            "category": "preposition"
+          }
+        ]
+      },
+      "detection_http_status": null,
+      "predictions": [
+        {
+          "prediction": {
+            "error_text": "depends of",
+            "context": "The revised schedule depends of the availability of volunteer drivers.",
+            "correct_form": "depends on",
+            "edit_id": "edit-1",
+            "span_start": 21,
+            "span_end": 31
+          },
+          "matched_reference_index": null,
+          "explanation_status": "ok",
+          "explanation": {
+            "explanation": "The verb \"depend\" takes the preposition \"on\" to introduce the condition; \"of\" is incorrect.",
+            "rule_description": "Preposition after Depend",
+            "correct_form": "depends on",
+            "examples": [
+              "The outcome depends on the weather.",
+              "The decision depends on your approval."
+            ],
+            "category": "preposition",
+            "citations": [
+              {
+                "id": "gram-prep-01",
+                "text": "Rule: Use 'on' after 'depend' or 'rely' to introduce the condition, evidence or resource involved.\nError: The estimate depends of the accuracy of the baseline figures. → Correction: The estimate depends on the accuracy of the baseline figures.\nExamples: (1) The rate of drying depends on the humidity of the room. (2) The narrative relies on interviews with former employees.",
+                "source": "grammar_knowledge",
+                "relevance": 0.6678991
+              },
+              {
+                "id": "gram-prep-08",
+                "text": "Rule: Many adjectives take a fixed preposition: responsible for, interested in, different from, aware of, capable of, similar to, famous for. Learn them as a unit.\nError: Parents are responsible of their children's attendance. → Correction: Parents are responsible for their children's attendance.\nExamples: (1) The town is famous for its lace. (2) Her results are different from last year's.",
+                "source": "grammar_knowledge",
+                "relevance": 0.6489946
+              }
+            ],
+            "evidence_status": "grounded"
+          }
+        }
+      ]
+    },
+    {
+      "case": {
+        "id": "grammar-029",
+        "text": "The girls presented their experiment by themself.",
+        "edits": [
+          {
+            "span_start": 40,
+            "span_end": 48,
+            "error_text": "themself",
+            "correct_form": "themselves",
+            "category": "pronoun"
+          }
+        ]
+      },
+      "detection_http_status": null,
+      "predictions": [
+        {
+          "prediction": {
+            "error_text": "themself",
+            "context": "The girls presented their experiment by themself.",
+            "correct_form": "themselves",
+            "edit_id": "edit-1",
+            "span_start": 40,
+            "span_end": 48
+          },
+          "matched_reference_index": 0,
+          "explanation_status": "ok",
+          "explanation": {
+            "explanation": "The reflexive pronoun must refer back to the same subject; \"themselves\" is correct, not \"themself\".",
+            "rule_description": "Reflexive Pronoun Usage",
+            "correct_form": "themselves",
+            "examples": [
+              "The students presented themselves at the ceremony.",
+              "The team congratulated themselves on the win."
+            ],
+            "category": "other",
+            "citations": [
+              {
+                "id": "gram-pron-07",
+                "text": "Rule: Use 'each other' or 'one another' when two or more people act on one another. Use 'themselves' when the same people are both subject and object.\nError: The two firms compete with themselves for the same customers. → Correction: The two firms compete with each other for the same customers.\nExamples: (1) The members help one another with data entry. (2) The volunteers introduced themselves to the guests.",
+                "source": "grammar_knowledge",
+                "relevance": 0.59968174
+              },
+              {
+                "id": "gram-pron-06",
+                "text": "Rule: Use a reflexive object such as 'myself' or 'themselves' when it refers back to the subject of the same clause. Do not use it just to sound formal when another person performs the action.\nError: The committee asked Maya and myself to catalogue the records. → Correction: The committee asked Maya and me to catalogue the records.\nExamples: (1) The reviewers familiarised themselves with the marking criteria. (2) The interviewer asked me to check the transcription conventions.",
+                "source": "grammar_knowledge",
+                "relevance": 0.548285
+              },
+              {
+                "id": "gram-other-31",
+                "text": "Rule: An -ing or -ed phrase at the start of a sentence must describe the grammatical subject that follows. Otherwise rewrite the sentence.\nError: Walking through the park, the statue was impressive. → Correction: Walking through the park, we found the statue impressive.\nExamples: (1) Having read the report, the committee approved it. (2) Surprised by the results, the researchers repeated the test.",
+                "source": "grammar_knowledge",
+                "relevance": 0.54468113
+              }
+            ],
+            "evidence_status": "grounded"
+          }
+        }
+      ]
+    },
+    {
+      "case": {
+        "id": "grammar-030",
+        "text": "The rainfall made serious damage to the wooden walkway.",
+        "edits": [
+          {
+            "span_start": 13,
+            "span_end": 17,
+            "error_text": "made",
+            "correct_form": "caused",
+            "category": "collocation"
+          }
+        ]
+      },
+      "detection_http_status": null,
+      "predictions": [
+        {
+          "prediction": {
+            "error_text": "made serious damage",
+            "context": "The rainfall made serious damage to the wooden walkway.",
+            "correct_form": "caused serious damage",
+            "edit_id": "edit-1",
+            "span_start": 13,
+            "span_end": 32
+          },
+          "matched_reference_index": null,
+          "explanation_status": "ok",
+          "explanation": {
+            "explanation": "The verb \"made\" is incorrect here because the action is producing damage, which collocates with \"cause\" rather than \"make\". This follows the collocation rule that pairs nouns with natural English verbs.",
+            "rule_description": "Collocation of verbs with nouns",
+            "correct_form": "caused serious damage",
+            "examples": [
+              "The factory caused serious pollution.",
+              "The storm caused extensive flooding."
+            ],
+            "category": "collocation",
+            "citations": [
+              {
+                "id": "gram-coll-07",
+                "text": "Rule: 'Make' is used for creating or producing (make a decision, make progress, make a mistake). 'Do' is used for tasks and activities (do research, do homework, do harm).\nError: Researchers made a survey and did an important decision. → Correction: Researchers did a survey and made an important decision.\nExamples: (1) Smoking does great harm to health. (2) The committee made progress on the budget.",
+                "source": "grammar_knowledge",
+                "relevance": 0.6515672
+              },
+              {
+                "id": "gram-vn-12",
+                "text": "Rule: Avoid redundant noun-verb collocations transferred from Vietnamese ('open a party', 'study knowledge', 'make a pollution'). Pair nouns with natural English verbs: 'host/hold an event', 'acquire knowledge', 'cause pollution'.\nError: Factories make serious pollution and open many conferences. → Correction: Factories cause serious pollution and hold many conferences.\nExamples: (1) Heavy traffic causes air pollution in urban centres. (2) Students acquire practical skills through fieldwork.",
+                "source": "grammar_knowledge",
+                "relevance": 0.6536286
+              },
+              {
+                "id": "gram-coll-11",
+                "text": "Rule: Collocations: pay attention to, take advantage of, take part in, take place, give priority to, have access to. Do not substitute 'give attention' or 'make part'.\nError: Teachers should give more attention to students' mental health and make part in the campaign. → Correction: Teachers should pay more attention to students' mental health and take part in the campaign.\nExamples: (1) Many families take advantage of free after-school clubs. (2) Rural areas often lack access to specialist care.",
+                "source": "grammar_knowledge",
+                "relevance": 0.61915517
+              }
+            ],
+            "evidence_status": "grounded"
+          }
+        }
+      ]
+    },
+    {
+      "case": {
+        "id": "grammar-031",
+        "text": "The survey was brief however, it attracted hundreds of responses.",
+        "edits": [
+          {
+            "span_start": 15,
+            "span_end": 28,
+            "error_text": "brief however",
+            "correct_form": "brief; however",
+            "category": "other"
+          }
+        ]
+      },
+      "detection_http_status": null,
+      "predictions": [
+        {
+          "prediction": {
+            "error_text": "brief however",
+            "context": "The survey was brief however, it attracted hundreds of responses.",
+            "correct_form": "brief, however",
+            "edit_id": "edit-1",
+            "span_start": 15,
+            "span_end": 28
+          },
+          "matched_reference_index": null,
+          "explanation_status": "ok",
+          "explanation": {
+            "explanation": "A comma is required before the conjunction \"however\" to separate two independent clauses. The missing comma creates a run‑on sentence.",
+            "rule_description": "Comma before conjunction",
+            "correct_form": "brief, however",
+            "examples": [
+              "The test was short, however, it was thorough.",
+              "The meeting was long, however, the outcome was positive."
+            ],
+            "category": "other",
+            "citations": [
+              {
+                "id": "gram-tense-16",
+                "text": "Rule: Use the present perfect with 'yet', 'already' and 'just' for a recent event with present relevance. 'Yet' normally appears in negatives and questions at the end of the clause.\nError: The survey did not publish the findings yet. → Correction: The survey has not published the findings yet.\nExamples: (1) The council has already approved the plan. (2) Has the report been released yet?",
+                "source": "grammar_knowledge",
+                "relevance": 0.5923692
+              },
+              {
+                "id": "gram-other-28",
+                "text": "Rule: Join two independent clauses with a semicolon before a conjunctive adverb such as 'however' or 'therefore', and put a comma after the adverb.\nError: Costs rose, however, the number of users stayed low. → Correction: Costs rose; however, the number of users stayed low.\nExamples: (1) The system was slow; therefore, staff worked overtime. (2) Exports fell; nevertheless, profits grew.",
+                "source": "grammar_knowledge",
+                "relevance": 0.56785023
+              },
+              {
+                "id": "gram-prep-07",
+                "text": "Rule: 'Despite' and 'in spite of' are prepositions, so they take a noun phrase or an -ing form, not a full clause. Use 'although' or 'even though' before a clause. Do not write 'despite of'.\nError: Despite of the heavy rain, the match continued. → Correction: Despite the heavy rain, the match continued.\nExamples: (1) In spite of the delay, the report was published on time. (2) Despite having little funding, the team finished early.",
+                "source": "grammar_knowledge",
+                "relevance": 0.59218913
+              }
+            ],
+            "evidence_status": "grounded"
+          }
+        }
+      ]
+    },
+    {
+      "case": {
+        "id": "grammar-032",
+        "text": "Although the queue was long, it moved faster than we had expected.",
+        "edits": []
+      },
+      "detection_http_status": null,
+      "predictions": []
+    },
+    {
+      "case": {
+        "id": "grammar-033",
+        "text": "This time last week, we are travelling across the highlands.",
+        "edits": [
+          {
+            "span_start": 24,
+            "span_end": 27,
+            "error_text": "are",
+            "correct_form": "were",
+            "category": "tense"
+          }
+        ]
+      },
+      "detection_http_status": null,
+      "predictions": [
+        {
+          "prediction": {
+            "error_text": "are travelling",
+            "context": "This time last week, we are travelling across the highlands.",
+            "correct_form": "were travelling",
+            "edit_id": "edit-1",
+            "span_start": 24,
+            "span_end": 38
+          },
+          "matched_reference_index": null,
+          "explanation_status": "ok",
+          "explanation": {
+            "explanation": "The verb \"are travelling\" uses present tense, but the context refers to a past event, so the past progressive \"were travelling\" is needed.",
+            "rule_description": "Past progressive tense",
+            "correct_form": "were travelling",
+            "examples": [
+              "They were travelling across the country when the storm hit.",
+              "She was travelling to London last week."
+            ],
+            "category": "tense",
+            "citations": [
+              {
+                "id": "gram-tense-04",
+                "text": "Rule: Use the past progressive, 'was' or 'were' plus an -ing verb, for an action that was in progress when another past event occurred.\nError: While the probe was record the temperature, the power failed. → Correction: While the probe was recording the temperature, the power failed.\nExamples: (1) The inspectors were checking the foundations when the alarm sounded. (2) While one team was interviewing residents, another was counting passing buses.",
+                "source": "grammar_knowledge",
+                "relevance": 0.63878196
+              },
+              {
+                "id": "gram-tense-14",
+                "text": "Rule: After 'wish' or 'if only' for an unreal present situation, use the past simple ('were' for all subjects in formal writing). For an unreal past situation, use the past perfect.\nError: Many students wish they have more time to study. → Correction: Many students wish they had more time to study.\nExamples: (1) She wishes the course were shorter. (2) He wished he had read the guidelines before the interview.",
+                "source": "grammar_knowledge",
+                "relevance": 0.6111945
+              },
+              {
+                "id": "gram-tense-03",
+                "text": "Rule: Use 'had' plus a past participle when you need to show that one action had already been completed by a later point in the past. If the order is obvious, the past perfect is often unnecessary.\nError: By the time the committee met, the clerk already files the receipts. → Correction: By the time the committee met, the clerk had already filed the receipts.\nExamples: (1) The authors had obtained consent before the interviews began. (2) When the auditors arrived, the contractor had already removed the old signs.",
+                "source": "grammar_knowledge",
+                "relevance": 0.6295513
+              }
+            ],
+            "evidence_status": "grounded"
+          }
+        }
+      ]
+    },
+    {
+      "case": {
+        "id": "grammar-034",
+        "text": "The electricity bill, along with the council tax statements, were placed in a drawer.",
+        "edits": [
+          {
+            "span_start": 61,
+            "span_end": 65,
+            "error_text": "were",
+            "correct_form": "was",
+            "category": "subject-verb"
+          }
+        ]
+      },
+      "detection_http_status": null,
+      "predictions": [
+        {
+          "prediction": {
+            "error_text": "were placed",
+            "context": "The electricity bill, along with the council tax statements, were placed in a drawer.",
+            "correct_form": "was placed",
+            "edit_id": "edit-1",
+            "span_start": 61,
+            "span_end": 72
+          },
+          "matched_reference_index": null,
+          "explanation_status": "ok",
+          "explanation": {
+            "explanation": "The subject is the singular noun phrase \"The electricity bill, along with the council tax statements\", so the verb must be singular: \"was placed\".",
+            "rule_description": "Subject–verb agreement",
+            "correct_form": "was placed",
+            "examples": [
+              "The report was filed yesterday.",
+              "The documents were reviewed by the committee."
+            ],
+            "category": "subject-verb",
+            "citations": [
+              {
+                "id": "gram-sv-01",
+                "text": "Rule: In subject–verb agreement, match the verb to the head noun of the subject, not to a nearby noun inside a phrase beginning with 'of', 'with' or 'in'.\nError: The cost of the repairs have increased. → Correction: The cost of the repairs has increased.\nExamples: (1) The quality of the recordings varies between sites. (2) The notes in the appendix provide details about the selection process.",
+                "source": "grammar_knowledge",
+                "relevance": 0.6925341
+              },
+              {
+                "id": "gram-sv-03",
+                "text": "Rule: When two subjects linked by 'and' identify separate things, use a plural verb even if each item on its own is singular.\nError: The scale and the reference weight was on the bench. → Correction: The scale and the reference weight were on the bench.\nExamples: (1) Age and household size were recorded separately. (2) The register and the signed receipt confirm the date of delivery.",
+                "source": "grammar_knowledge",
+                "relevance": 0.63690126
+              },
+              {
+                "id": "gram-sv-07",
+                "text": "Rule: When an -ing phrase or a 'to' infinitive is the subject, the verb is singular, even if the phrase ends with a plural noun.\nError: Reducing plastic bags are an easy way to cut waste. → Correction: Reducing plastic bags is an easy way to cut waste.\nExamples: (1) Walking to the station takes ten minutes. (2) Learning new words requires regular review.",
+                "source": "grammar_knowledge",
+                "relevance": 0.6463706
+              }
+            ],
+            "evidence_status": "grounded"
+          }
+        }
+      ]
+    },
+    {
+      "case": {
+        "id": "grammar-035",
+        "text": "The curator found a film of the original parade and showed to the students it after lunch.",
+        "edits": [
+          {
+            "span_start": 59,
+            "span_end": 77,
+            "error_text": "to the students it",
+            "correct_form": "it to the students",
+            "category": "word-order"
+          }
+        ]
+      },
+      "detection_http_status": null,
+      "predictions": [
+        {
+          "prediction": {
+            "error_text": "showed to the students it",
+            "context": "The curator found a film of the original parade and showed to the students it after lunch.",
+            "correct_form": "showed it to the students",
+            "edit_id": "edit-1",
+            "span_start": 52,
+            "span_end": 77
+          },
+          "matched_reference_index": null,
+          "explanation_status": "ok",
+          "explanation": {
+            "explanation": "The object \"it\" should precede the indirect object \"to the students\" for correct English word order.",
+            "rule_description": "Object placement in verb phrases",
+            "correct_form": "showed it to the students",
+            "examples": [
+              "She showed the picture to the class.",
+              "He handed the letter to the manager."
+            ],
+            "category": "word-order",
+            "citations": [
+              {
+                "id": "gram-wo-01",
+                "text": "Rule: In an embedded or indirect question, put the subject before the verb or auxiliary. Do not use the question inversion or the extra 'do' found in a direct question.\nError: The study examines why do prices vary between stalls. → Correction: The study examines why prices vary between stalls.\nExamples: (1) The researchers asked where the sediment had come from. (2) The survey recorded how often residents used the public fountain.",
+                "source": "grammar_knowledge",
+                "relevance": 0.6921925
+              },
+              {
+                "id": "gram-wo-11",
+                "text": "Rule: An it-cleft has the form 'It is/was + focus + that/who + rest of the clause'. Put only the element you want to stress after 'it is/was', and keep the verb after 'that' in normal order.\nError: It was in 2012 when the library introduced online loans. → Correction: It was in 2012 that the library introduced online loans.\nExamples: (1) It is the lack of funding that causes most delays. (2) It was the engineers who spotted the fault.",
+                "source": "grammar_knowledge",
+                "relevance": 0.6275444
+              }
+            ],
+            "evidence_status": "grounded"
+          }
+        }
+      ]
+    },
+    {
+      "case": {
+        "id": "grammar-036",
+        "text": "The revised test gave the engineer an information about the fault.",
+        "edits": [
+          {
+            "span_start": 35,
+            "span_end": 49,
+            "error_text": "an information",
+            "correct_form": "information",
+            "category": "article"
+          }
+        ]
+      },
+      "detection_http_status": null,
+      "predictions": [
+        {
+          "prediction": {
+            "error_text": "an information",
+            "context": "The revised test gave the engineer an information about the fault.",
+            "correct_form": "information",
+            "edit_id": "edit-1",
+            "span_start": 35,
+            "span_end": 49
+          },
+          "matched_reference_index": 0,
+          "explanation_status": "ok",
+          "explanation": {
+            "explanation": "The noun \"information\" is uncountable, so it should not be preceded by an article.",
+            "rule_description": "Article usage with uncountable nouns",
+            "correct_form": "information",
+            "examples": [
+              "Information is key to success.",
+              "She gave information about the schedule."
+            ],
+            "category": "article",
+            "citations": [
+              {
+                "id": "gram-art-03",
+                "text": "Rule: Omit the article when an uncountable noun names an activity, material or concept in general. Use 'the' if the noun refers to an identifiable instance.\nError: The research is an essential part of academic practice. → Correction: Research is an essential part of academic practice.\nExamples: (1) Access to information is central to the study of public services. (2) The information in Appendix B was collected after the pilot phase.",
+                "source": "grammar_knowledge",
+                "relevance": 0.7316758
+              }
+            ],
+            "evidence_status": "grounded"
+          }
+        }
+      ]
+    }
+  ]
+}

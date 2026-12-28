@@ -1,0 +1,94 @@
+recording,channel,is_interleaved_commentary,parts,clean_boundary,duration_s,phones_total,phones_assessed,coverage,S,O,I,wPER,mean_p,speaking_band,pron_band,pron_type,source
+R0001,IELTS Fighter,False,3,True,194.5,1495,1197,0.80067,184,186,17,0.358605,0.275328,5.5,6.25,range_midpoint,original_regex
+R0004,IELTS Fighter,False,3,True,265.9,1620,1327,0.81914,218,223,44,0.399209,0.293457,5.0,5.0,exact,original_regex
+R0006,IELTS Fighter,False,3,True,561.2,2972,2453,0.82537,461,338,90,0.387689,0.29406,5.0,5.0,exact,original_regex
+R0011,IELTS Fighter,False,3,True,365.2,2608,2106,0.80752,387,328,49,0.395893,0.295012,6.0,6.0,exact,semantic_recovery
+R0015,IELTS Fighter,False,3,True,421.6,3009,2494,0.82885,208,262,52,0.230353,0.172466,6.5,7.0,exact,original_regex
+R0017,Ross IELTS Academy,False,3,True,724.0,4209,3555,0.84462,462,429,52,0.291772,0.229512,6.5,6.0,exact,original_regex
+R0020,IELTS Fighter,False,3,True,382.4,2212,1829,0.82685,292,319,42,0.394888,0.299847,6.0,6.5,exact,semantic_recovery
+R0022,Ross IELTS Academy,False,3,True,635.6,3858,3196,0.82841,380,416,52,0.293805,0.230635,6.5,7.0,exact,semantic_recovery
+R0029,GLNENGLISHCENTER,False,3,False,681.5672,4680,4026,0.86026,417,431,126,0.260867,0.18665,8.0,9.0,exact,original_regex
+R0033,IELTS Fighter,False,3,True,264.3,1756,1447,0.82403,200,261,44,0.386489,0.286256,,4.0,exact,original_regex
+R0048,IELTS Fighter,False,3,True,481.1,3342,2863,0.85667,397,368,37,0.309029,0.235723,6.5,6.5,range_midpoint,original_regex
+R0049,IELTS Fighter,False,3,True,347.0,1967,1572,0.79919,266,233,42,0.374523,0.27667,5.0,4.75,range_midpoint,original_regex
+R0053,The IELTS Workshop,False,3,True,336.2,2441,2023,0.82876,165,216,49,0.233193,0.173145,8.0,8.0,exact,semantic_recovery
+R0063,Datio English,False,3,False,1025.5651,7374,6142,0.83293,1636,1027,186,0.498087,0.377836,,6.0,exact,semantic_recovery
+R0071,IELTS Fighter,False,3,True,447.6,2636,2143,0.81297,396,393,47,0.430471,0.324316,6.0,5.75,range_midpoint,original_regex
+R0078,The Real IELTS,False,3,True,437.0,3736,3141,0.84074,227,283,18,0.189191,0.150741,8.0,8.5,range_midpoint,original_regex
+R0100,Ross IELTS Academy,False,3,True,523.2,3673,3098,0.84345,689,559,42,0.458118,0.35625,7.5,8.0,exact,semantic_recovery
+R0116,IELTS Fighter,False,3,True,392.5,2162,1851,0.85615,311,235,101,0.367639,0.271965,5.0,5.0,exact,original_regex
+R0120,IELTS Fighter,False,3,True,417.3,3473,2876,0.8281,363,427,51,0.325104,0.244979,6.5,7.0,exact,semantic_recovery
+R0141,Ross IELTS Academy,False,3,True,718.0,4000,3351,0.83775,227,222,66,0.165324,0.125946,7.0,8.0,exact,original_regex
+R0142,Ross IELTS Academy,False,3,True,624.0,4508,3809,0.84494,399,389,61,0.244421,0.191418,7.5,8.0,exact,semantic_recovery
+R0143,Ross IELTS Academy,False,3,True,669.0,4355,3585,0.82319,549,433,51,0.314784,0.248236,6.0,6.0,exact,original_regex
+R0152,IELTS Plus,False,3,True,689.0,5429,4546,0.83735,340,412,69,0.199461,0.150655,9.0,9.0,exact,semantic_recovery
+R0168,HOW TO IELTS,False,3,True,1329.0,9978,8212,0.82301,918,710,262,0.24379,0.181625,8.0,7.0,exact,original_regex
+R0170,English Pro Tips - IELTS Preparation,False,3,True,934.3,6584,5465,0.83004,629,584,115,0.264456,0.20027,6.5,7.0,exact,original_regex
+R0172,Ross IELTS Academy,False,3,False,1410.897,12285,10494,0.85421,1067,855,242,0.220817,0.165715,7.5,7.0,exact,original_regex
+R0173,Ross IELTS Academy,False,3,True,590.6,3217,2673,0.8309,486,262,58,0.320614,0.257117,5.5,5.0,exact,original_regex
+R0176,AcademicEnglishHelp,False,3,True,643.0,4655,3697,0.7942,220,257,39,0.154314,0.118167,8.5,9.0,exact,original_regex
+R0180,IELTS Daily,False,2,True,888.8,7959,6612,0.83076,357,556,85,0.168746,0.125619,8.5,8.0,exact,semantic_recovery
+R0181,Ross IELTS Academy,False,3,True,747.0,4489,3734,0.83181,612,406,49,0.309655,0.244057,5.5,5.0,exact,original_regex
+R0182,IELTS Daily,False,3,True,1523.0,13985,11501,0.82238,717,940,201,0.177615,0.132054,8.0,8.0,exact,semantic_recovery
+R0184,Ross IELTS Academy,False,3,True,668.0,3482,2835,0.81419,571,267,111,0.348501,0.257866,5.0,5.0,exact,original_regex
+R0192,Ross IELTS Academy,False,3,True,715.0,4800,4101,0.85437,316,311,80,0.186479,0.144009,7.5,8.0,exact,original_regex
+R0201,Ross IELTS Academy,False,3,True,752.0,4696,3829,0.81537,358,320,76,0.212849,0.162854,6.5,7.0,exact,semantic_recovery
+R0202,Ross IELTS Academy,False,3,True,533.0,5218,4268,0.81794,306,337,109,0.18955,0.143614,8.0,8.0,exact,original_regex
+R0203,Ross IELTS Academy,False,3,True,757.0,4024,3305,0.82132,556,355,86,0.322012,0.246559,6.5,6.0,exact,original_regex
+R0204,Ross IELTS Academy,False,3,True,673.0,4152,3418,0.82322,449,348,71,0.27421,0.21513,6.5,7.0,exact,original_regex
+R0205,Ross IELTS Academy,False,3,True,735.0,4116,3598,0.87415,316,315,93,0.216648,0.163955,8.0,8.0,exact,original_regex
+R0207,Ross IELTS Academy,False,3,True,684.0,4163,3469,0.83329,526,354,46,0.289132,0.229386,7.0,6.0,exact,original_regex
+R0209,Ross IELTS Academy,False,3,True,780.0,4613,3911,0.84782,345,328,79,0.208195,0.159568,6.5,7.0,exact,original_regex
+R0210,Ross IELTS Academy,False,3,False,686.0,4809,3963,0.82408,351,338,108,0.215619,0.15748,7.5,7.0,exact,original_regex
+R0211,Ross IELTS Academy,False,3,True,815.0,6032,4915,0.81482,875,468,126,0.316277,0.23562,7.0,7.0,exact,original_regex
+R0212,Ross IELTS Academy,False,3,True,641.0,3861,3275,0.84823,403,230,61,0.224809,0.175394,5.5,6.0,exact,original_regex
+R0213,Ross IELTS Academy,False,3,True,628.0,4899,4163,0.84977,822,346,136,0.325847,0.251818,7.0,6.0,exact,original_regex
+R0215,Ross IELTS Academy,False,3,False,1286.0538,10983,8883,0.8088,1267,727,214,0.263002,0.201854,7.0,6.0,exact,original_regex
+R0216,Ross IELTS Academy,False,3,True,562.5,4596,3819,0.83094,440,260,70,0.214061,0.172329,7.5,8.0,exact,original_regex
+R0219,Ross IELTS Academy,False,3,False,1567.7,15190,12683,0.83496,1004,981,237,0.18986,0.145483,7.5,8.0,exact,original_regex
+R0220,Ross IELTS Academy,False,3,True,693.0,4208,3523,0.83721,400,290,61,0.229421,0.181374,6.0,6.0,exact,original_regex
+R0228,Ross IELTS Academy,False,3,True,616.0,4763,4085,0.85765,337,342,145,0.21377,0.152151,6.5,7.0,exact,original_regex
+R0235,Ross IELTS Academy,False,3,False,700.0,4439,3722,0.83848,346,288,114,0.212654,0.16193,6.5,6.0,exact,semantic_recovery
+R0244,Ross IELTS Academy,False,3,True,599.2,3125,2684,0.85888,192,226,137,0.215071,0.143256,5.0,5.0,exact,original_regex
+R0264,AcademicEnglishHelp,False,3,True,705.0,5790,4713,0.81399,366,455,88,0.212338,0.15519,7.5,6.5,exact,original_regex
+R0265,AcademicEnglishHelp,False,3,True,473.4,3717,2995,0.80576,260,268,62,0.21419,0.158281,8.0,7.75,range_midpoint,original_regex
+R0269,AcademicEnglishHelp,False,3,True,757.0,5830,4869,0.83516,549,376,112,0.226535,0.171212,7.0,7.0,exact,original_regex
+R0270,AcademicEnglishHelp,False,3,True,552.0,5084,4249,0.83576,423,311,79,0.204989,0.156047,8.0,8.0,exact,semantic_recovery
+R0300,IELTS Plus,False,3,True,813.1,5225,4257,0.81474,688,663,55,0.365985,0.281738,6.5,6.0,exact,semantic_recovery
+R0301,IELTS Plus,False,3,True,875.0,5319,4431,0.83305,405,437,75,0.227375,0.170564,7.0,7.5,exact,semantic_recovery
+R0303,IELTS English Academy l edm IELTS,False,3,True,727.0,4949,4065,0.82138,204,274,79,0.149016,0.113029,8.0,8.0,exact,semantic_recovery
+R0322,AcademicEnglishHelp,False,3,True,651.0,5472,4648,0.84942,460,361,95,0.211381,0.158903,,9.0,exact,semantic_recovery
+R0326,AcademicEnglishHelp,False,2,True,322.0,2753,2281,0.82855,102,130,32,0.12648,0.0925,,9.0,exact,original_regex
+R0334,GeneralEnglishHelp,False,3,False,582.0,5321,4272,0.80286,501,278,50,0.207397,0.162123,8.0,8.0,exact,original_regex
+R0335,GeneralEnglishHelp,False,3,True,413.0,3560,2992,0.84045,200,255,38,0.182904,0.139004,8.0,8.0,exact,original_regex
+R0346,AcademicEnglishHelp,False,3,True,849.0,7349,6021,0.8193,302,294,89,0.12228,0.095625,,9.0,exact,semantic_recovery
+R0353,English Speaking Success,False,3,True,736.0,5668,4727,0.83398,536,385,107,0.232177,0.179065,7.5,8.0,exact,original_regex
+R0422,IELTS English Academy l edm IELTS,True,1,True,712.5,7054,5855,0.83003,347,518,101,0.182792,0.136485,6.5,6.5,exact,semantic_recovery
+R0423,IELTS English Academy l edm IELTS,True,2,True,886.8,7577,6492,0.8568,494,561,119,0.197859,0.151768,5.5,5.5,exact,semantic_recovery
+R0424,IELTS English Academy l edm IELTS,True,1,True,736.3,6902,5893,0.85381,380,500,98,0.183014,0.140218,5.5,5.5,exact,semantic_recovery
+R0425,IELTS English Academy l edm IELTS,True,2,True,765.0756,6755,5718,0.84648,476,528,119,0.214279,0.161427,5.5,5.0,exact,semantic_recovery
+R0426,IELTS English Academy l edm IELTS,True,1,True,845.6,7253,6148,0.84765,477,545,119,0.202912,0.152682,5.5,5.5,exact,original_regex
+R0427,IELTS English Academy l edm IELTS,True,2,True,920.1616,8269,7003,0.8469,510,614,132,0.196559,0.147377,6.0,5.5,exact,semantic_recovery
+R0428,IELTS English Academy l edm IELTS,True,2,True,728.2848,6147,5144,0.83683,380,463,87,0.199067,0.150765,7.0,7.0,exact,semantic_recovery
+R0429,IELTS English Academy l edm IELTS,True,1,True,763.7681,7371,6171,0.8372,411,519,102,0.184127,0.139333,6.0,6.0,exact,semantic_recovery
+R0430,IELTS English Academy l edm IELTS,True,2,False,891.0,8199,6820,0.83181,431,548,102,0.174853,0.133949,6.5,6.5,exact,original_regex
+R0431,IELTS English Academy l edm IELTS,True,2,True,343.0,2731,2216,0.81142,225,236,37,0.24718,0.192881,6.0,6.0,exact,semantic_recovery
+R0432,IELTS English Academy l edm IELTS,True,1,True,720.2701,7167,5842,0.81512,415,510,119,0.195438,0.147278,6.5,7.0,exact,semantic_recovery
+R0433,IELTS English Academy l edm IELTS,True,2,True,894.9,9134,7653,0.83786,576,672,141,0.198844,0.149305,6.5,7.0,exact,semantic_recovery
+R0434,IELTS English Academy l edm IELTS,True,1,True,543.0,5044,4305,0.85349,353,356,86,0.200348,0.151946,6.5,6.5,exact,semantic_recovery
+R0435,IELTS English Academy l edm IELTS,True,2,True,1200.8837,12122,9896,0.81637,746,889,203,0.203062,0.150608,6.0,6.5,exact,semantic_recovery
+R0436,IELTS English Academy l edm IELTS,True,1,True,909.3804,8550,7111,0.8317,537,572,128,0.189565,0.14574,5.0,6.0,exact,semantic_recovery
+R0437,IELTS English Academy l edm IELTS,True,2,False,1276.4,14115,11800,0.83599,737,845,202,0.164809,0.125425,6.5,6.0,exact,semantic_recovery
+R0438,IELTS English Academy l edm IELTS,True,2,False,1066.9672,10583,9085,0.85845,555,681,163,0.168244,0.126919,6.0,6.0,exact,semantic_recovery
+R0440,IELTS English Academy l edm IELTS,True,1,True,940.5899,8873,7433,0.83771,535,678,109,0.196993,0.150042,7.0,6.5,exact,semantic_recovery
+R0441,IELTS English Academy l edm IELTS,True,3,False,1034.8843,9867,8303,0.84149,650,753,148,0.205016,0.154788,6.5,7.0,exact,semantic_recovery
+R0443,IELTS English Academy l edm IELTS,True,3,False,1096.4,9766,8169,0.83647,709,808,142,0.223467,0.16815,5.5,6.0,exact,semantic_recovery
+R0444,IELTS English Academy l edm IELTS,True,3,False,971.4856,9340,7602,0.81392,527,688,138,0.196067,0.148729,5.5,6.5,exact,semantic_recovery
+R0445,IELTS English Academy l edm IELTS,True,1,True,583.2566,5774,4864,0.8424,430,570,73,0.246145,0.183622,6.5,6.5,exact,semantic_recovery
+R0446,Ross IELTS Academy,False,3,True,709.3,5152,4370,0.84821,481,418,138,0.253318,0.185439,7.0,7.0,exact,original_regex
+R0450,Ross IELTS Academy,False,3,True,565.8,3998,3288,0.82241,415,262,75,0.242929,0.187311,6.5,6.0,exact,original_regex
+R0452,Ross IELTS Academy,False,3,True,648.0,4130,3441,0.83317,192,237,127,0.169573,0.115475,7.0,7.0,exact,original_regex
+R0460,Ross IELTS Academy,False,3,True,628.0,4679,3970,0.84847,379,369,75,0.225819,0.172516,6.5,7.0,exact,original_regex
+R0466,Ross IELTS Academy,False,3,True,541.6,4192,3482,0.83063,265,230,125,0.185597,0.128321,8.0,8.0,exact,original_regex
+R0468,Ross IELTS Academy,False,3,True,660.0,4867,4078,0.83789,322,329,114,0.200772,0.14668,7.0,7.0,exact,original_regex
+R0480,English Speaking Success,False,2,True,693.3,5168,4310,0.83398,362,307,79,0.186775,0.141651,8.5,8.0,exact,original_regex

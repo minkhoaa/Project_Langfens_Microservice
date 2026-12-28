@@ -1,0 +1,36 @@
+▶ Generation Server - Endpoints & Security
+  ✔ GET /health responds with 200 OK (24.476697ms)
+  ✔ GET /config returns supported domains and allowed models (4.787357ms)
+  ✔ POST /jobs rejects unauthenticated requests with 401 (5.753217ms)
+  ✔ POST /jobs rejects non-admin users with 401/403 (4.078345ms)
+  ✔ POST /jobs validates input fields (6.008364ms)
+  ✔ POST /jobs starts a job and returns safe configuration summary (3.759804ms)
+  ✔ GET /jobs/:id returns existing run without duplication (2.359562ms)
+  ✔ GET /jobs/:id/events streams SSE progress events (5.453634ms)
+  ✔ Wait for run completion and verify GET /jobs/:id/result (2096.881655ms)
+  ✔ Grammar jobs enforce 10 items and keep the answer key admin-only (1014.385951ms)
+  ✔ POST /jobs/:id/cancel aborts a running job (3.745931ms)
+  ✔ GET /jobs/:id/artifact blocks path traversal attempts (1.369766ms)
+  ✔ Auth fail-closed: missing signing key or forged signature fails closed (2.231275ms)
+  ✔ Telemetry: does not double-count streaming deltas, accumulates model calls with cost (0.776906ms)
+  ✔ Completion gate: correctly parses entry_appended wrapping reading-completion (0.577505ms)
+✔ Generation Server - Endpoints & Security (3188.731446ms)
+✔ evidence-only HTTP requires Admin and cannot launch a job (8.975037ms)
+Generation evidence artifact unavailable: ENOENT: no such file or directory, open '/tmp/langfens-missing-evidence-scXrHH/experiment-config.json'
+Generation evidence artifact unavailable: SHA-256 mismatch: /tmp/langfens-missing-evidence-scXrHH/experiment-config.json
++ actual - expected
+
++ '44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a'
+- '7389e157484518cb2ed6dd90542c0947545ed6a2233940806a0bd339cf403053'
+
+✔ Historical artifacts fail closed on missing verification and reject non-Admin and unpinned requests (14.942515ms)
+✔ HTTP starts native RPC for both domains and refuses a settled run with an invalid artifact (2318.19783ms)
+✔ B03/B04: /ready verifies mode dependencies (200/503) and echoes X-Correlation-Id + traceparent (3.332312ms)
+ℹ tests 20
+ℹ suites 0
+ℹ pass 20
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 6116.970866

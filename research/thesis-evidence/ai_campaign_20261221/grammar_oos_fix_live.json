@@ -1,0 +1,186 @@
+{
+  "threshold": 0.43,
+  "kb_counts": {
+    "writing_samples": 120,
+    "grammar_knowledge": 169,
+    "reading_samples": 35,
+    "listening_samples": 25
+  },
+  "oos_total": 4,
+  "oos_refused": 4,
+  "grounded_total": 12,
+  "grounded_resolved": 12,
+  "grounded_matched_expected": 10,
+  "oos_rows": [
+    {
+      "id": "oos-grammar-01",
+      "status": "insufficient_evidence",
+      "citation_ids": [],
+      "max_score": 0.0,
+      "refused": true
+    },
+    {
+      "id": "oos-grammar-02",
+      "status": "insufficient_evidence",
+      "citation_ids": [],
+      "max_score": 0.0,
+      "refused": true
+    },
+    {
+      "id": "oos-grammar-03",
+      "status": "insufficient_evidence",
+      "citation_ids": [],
+      "max_score": 0.0,
+      "refused": true
+    },
+    {
+      "id": "oos-grammar-04",
+      "status": "insufficient_evidence",
+      "citation_ids": [],
+      "max_score": 0.0,
+      "refused": true
+    }
+  ],
+  "grounded_rows": [
+    {
+      "id": "grammar-01",
+      "status": "grounded",
+      "citation_ids": [
+        "gram-tense-01",
+        "gram-tense-09",
+        "gram-vn-02"
+      ],
+      "max_score": 0.68451303,
+      "resolved": true,
+      "matched_expected": true
+    },
+    {
+      "id": "grammar-02",
+      "status": "grounded",
+      "citation_ids": [
+        "gram-tense-02",
+        "gram-tense-09",
+        "gram-tense-16"
+      ],
+      "max_score": 0.73614204,
+      "resolved": true,
+      "matched_expected": true
+    },
+    {
+      "id": "grammar-03",
+      "status": "grounded",
+      "citation_ids": [
+        "gram-wo-07",
+        "gram-other-06",
+        "gram-tense-06"
+      ],
+      "max_score": 0.5947486,
+      "resolved": true,
+      "matched_expected": true
+    },
+    {
+      "id": "grammar-04",
+      "status": "grounded",
+      "citation_ids": [
+        "gram-sv-01",
+        "gram-sv-07",
+        "gram-sv-04"
+      ],
+      "max_score": 0.69723374,
+      "resolved": true,
+      "matched_expected": true
+    },
+    {
+      "id": "grammar-05",
+      "status": "grounded",
+      "citation_ids": [
+        "gram-wo-01"
+      ],
+      "max_score": 0.68996066,
+      "resolved": true,
+      "matched_expected": true
+    },
+    {
+      "id": "grammar-06",
+      "status": "grounded",
+      "citation_ids": [
+        "gram-art-05",
+        "gram-art-03"
+      ],
+      "max_score": 0.671461,
+      "resolved": true,
+      "matched_expected": false
+    },
+    {
+      "id": "grammar-07",
+      "status": "grounded",
+      "citation_ids": [
+        "gram-prep-03",
+        "gram-prep-02"
+      ],
+      "max_score": 0.67074734,
+      "resolved": true,
+      "matched_expected": true
+    },
+    {
+      "id": "grammar-08",
+      "status": "grounded",
+      "citation_ids": [
+        "gram-pron-05",
+        "gram-pron-06",
+        "gram-vn-09"
+      ],
+      "max_score": 0.7111137,
+      "resolved": true,
+      "matched_expected": true
+    },
+    {
+      "id": "grammar-09",
+      "status": "grounded",
+      "citation_ids": [
+        "gram-coll-01",
+        "gram-coll-07",
+        "gram-coll-11"
+      ],
+      "max_score": 0.73169583,
+      "resolved": true,
+      "matched_expected": true
+    },
+    {
+      "id": "grammar-10",
+      "status": "grounded",
+      "citation_ids": [
+        "gram-pron-02",
+        "gram-other-01",
+        "gram-other-17"
+      ],
+      "max_score": 0.556772,
+      "resolved": true,
+      "matched_expected": true
+    },
+    {
+      "id": "grammar-11",
+      "status": "grounded",
+      "citation_ids": [
+        "gram-other-02",
+        "gram-tense-04",
+        "gram-art-04"
+      ],
+      "max_score": 0.58567274,
+      "resolved": true,
+      "matched_expected": true
+    },
+    {
+      "id": "grammar-12",
+      "status": "grounded",
+      "citation_ids": [
+        "gram-prep-12",
+        "gram-wo-07",
+        "gram-wo-08"
+      ],
+      "max_score": 0.54808223,
+      "resolved": true,
+      "matched_expected": false
+    }
+  ]
+}

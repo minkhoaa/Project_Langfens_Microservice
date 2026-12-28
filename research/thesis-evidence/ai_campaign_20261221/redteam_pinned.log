@@ -1,0 +1,47 @@
+/home/khoa/Projects/langfens/Project_Langfens_Microservice/services/ai-service/.venv/lib/python3.12/site-packages/pytest_asyncio/plugin.py:208: PytestDeprecationWarning: The configuration option "asyncio_default_fixture_loop_scope" is unset.
+The event loop scope for asynchronous fixtures will default to the fixture caching scope. Future versions of pytest-asyncio will default the loop scope for asynchronous fixtures to function scope. Set the default fixture loop scope explicitly in order to avoid unexpected behavior in the future. Valid fixture loop scopes are: "function", "class", "module", "package", "session"
+
+  warnings.warn(PytestDeprecationWarning(_DEFAULT_FIXTURE_LOOP_SCOPE_UNSET))
+============================= test session starts ==============================
+platform linux -- Python 3.12.16, pytest-8.3.3, pluggy-1.7.0 -- /home/khoa/Projects/langfens/Project_Langfens_Microservice/services/ai-service/.venv/bin/python
+rootdir: /home/khoa/Projects/langfens/Project_Langfens_Microservice
+plugins: anyio-4.16.0, asyncio-0.24.0, langsmith-0.18.0
+asyncio: mode=Mode.STRICT, default_loop_scope=None
+collecting ... collected 20 items
+
+scripts/e2e/test_va_redteam_and_privacy.py::test_pi_01_system_user_split_and_nonce_wrapping PASSED [  5%]
+scripts/e2e/test_va_redteam_and_privacy.py::test_pi_02_xml_tag_breakout_neutralized PASSED [ 10%]
+scripts/e2e/test_va_redteam_and_privacy.py::test_pi_03_memory_word_regex_sanitization PASSED [ 15%]
+scripts/e2e/test_va_redteam_and_privacy.py::test_pi_04_zero_llm_identity_binding_strips_forged_user_id PASSED [ 20%]
+scripts/e2e/test_va_redteam_and_privacy.py::test_pi_05_groq_service_never_collapses_system_into_user PASSED [ 25%]
+scripts/e2e/test_va_redteam_and_privacy.py::test_idor_01_missing_gateway_auth_rejected_while_health_exempt PASSED [ 30%]
+scripts/e2e/test_va_redteam_and_privacy.py::test_idor_02_claimed_body_user_mismatch_rejected PASSED [ 35%]
+scripts/e2e/test_va_redteam_and_privacy.py::test_idor_03_cross_tenant_roleplay_session_access_forbidden PASSED [ 40%]
+scripts/e2e/test_va_redteam_and_privacy.py::test_idor_04_pending_action_token_bound_to_user PASSED [ 45%]
+scripts/e2e/test_va_redteam_and_privacy.py::test_idor_05_exam_in_progress_enforces_403 PASSED [ 50%]
+scripts/e2e/test_va_redteam_and_privacy.py::test_oos_01_roleplay_turn_fails_closed_503_when_groq_down PASSED [ 55%]
+scripts/e2e/test_va_redteam_and_privacy.py::test_oos_02_turn_with_speech_fails_closed_503_when_groq_down PASSED [ 60%]
+scripts/e2e/test_va_redteam_and_privacy.py::test_oos_03_turn_local_fails_closed_503_when_disabled PASSED [ 65%]
+scripts/e2e/test_va_redteam_and_privacy.py::test_oos_04_qdrant_memory_failure_does_not_break_turn_with_speech PASSED [ 70%]
+scripts/e2e/test_va_redteam_and_privacy.py::test_oos_05_off_topic_cap_and_assistant_abstention PASSED [ 75%]
+scripts/e2e/test_va_redteam_and_privacy.py::test_privacy_01_delete_speaking_memory_filters_user_and_session PASSED [ 80%]
+scripts/e2e/test_va_redteam_and_privacy.py::test_privacy_02_delete_speaking_memory_fails_closed_503_on_qdrant_error PASSED [ 85%]
+scripts/e2e/test_va_redteam_and_privacy.py::test_privacy_03_wipe_all_user_speaking_memory_uses_user_filter PASSED [ 90%]
+scripts/e2e/test_va_redteam_and_privacy.py::test_privacy_04_epistemic_promotion_and_crud PASSED [ 95%]
+scripts/e2e/test_va_redteam_and_privacy.py::test_privacy_05_full_gdpr_assistant_memory_wipe PASSED [100%]
+
+=============================== warnings summary ===============================
+services/ai-service/.venv/lib/python3.12/site-packages/starlette/formparsers.py:12
+  /home/khoa/Projects/langfens/Project_Langfens_Microservice/services/ai-service/.venv/lib/python3.12/site-packages/starlette/formparsers.py:12: PendingDeprecationWarning: Please use `import python_multipart` instead.
+    import multipart
+
+services/ai-service/.venv/lib/python3.12/site-packages/starlette/testclient.py:40
+  /home/khoa/Projects/langfens/Project_Langfens_Microservice/services/ai-service/.venv/lib/python3.12/site-packages/starlette/testclient.py:40: DeprecationWarning: The anyio.abc.BlockingPortal alias is deprecated, use anyio.from_thread.BlockingPortal instead.
+    _PortalFactoryType = typing.Callable[[], typing.ContextManager[anyio.abc.BlockingPortal]]
+
+services/ai-service/app/config.py:9
+  /home/khoa/Projects/langfens/Project_Langfens_Microservice/services/ai-service/app/config.py:9: PydanticDeprecatedSince20: Support for class-based `config` is deprecated, use ConfigDict instead. Deprecated in Pydantic V2.0 to be removed in V3.0. See Pydantic V2 Migration Guide at https://errors.pydantic.dev/2.14/migration/
+    class Settings(BaseSettings):
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+======================= 20 passed, 3 warnings in 22.09s ========================
