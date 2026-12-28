@@ -1,14 +1,14 @@
 # KLTN0127 — Langfens Thesis Evidence Archive (`academic-thesis`)
 
-Kho lưu trữ bằng chứng thực nghiệm và kiểm thử công khai (truy cập ẩn danh, không cần đăng nhập) phục vụ kiểm chứng độc lập cho khóa luận tốt nghiệp **KLTN0127** (*Phát triển hệ thống hỗ trợ luyện thi tiếng Anh tích hợp trợ lý hội thoại AI, chẩn đoán lỗi phát âm theo âm vị và tự sinh đề đa tác nhân*), Trường Đại học Công nghệ Thông tin — ĐHQG TP.HCM (UIT, 2026).
+Kho lưu trữ bằng chứng thực nghiệm và kiểm thử công khai (truy cập không cần đăng nhập) phục vụ kiểm chứng độc lập cho khóa luận tốt nghiệp **KLTN0127** (*Phát triển hệ thống hỗ trợ luyện thi tiếng Anh tích hợp trợ lý hội thoại AI, chẩn đoán lỗi phát âm theo âm vị và tự sinh đề đa tác nhân*), Trường Đại học Công nghệ Thông tin — ĐHQG TP.HCM (UIT, 2026).
 
-> **Lưu ý về phạm vi công bố:** Nhánh `academic-thesis` chỉ lưu giữ dữ liệu dẫn xuất, tệp cấu hình, kết quả đánh giá, nhật ký kiểm thử và bản kê toàn vẹn SHA-256. Các bản thu âm thanh của bộ dữ liệu bên thứ ba (L2-ARCTIC, EpaDB, Speech Accent Archive, TIMIT, video thi thử công khai) và trọng số nền bên thứ ba (`KoelLabs/xlsr-english-01`, giấy phép AGPL-3.0) không được tái phân phối tại kho này để tuân thủ bản quyền và Luật Bảo vệ dữ liệu cá nhân số 91/2025/QH15.
+> **Lưu ý về phạm vi công bố:** Gói bằng chứng trong thư mục này và các tệp được liệt kê trong bản kê SHA-256 trên cùng nhánh `academic-thesis` chỉ công bố dữ liệu dẫn xuất, tệp cấu hình, đầu ra đề sinh, kết quả đánh giá, nhật ký kiểm thử và mã băm toàn vẹn (nhánh `academic-thesis` đồng thời lưu giữ mã nguồn máy chủ phục vụ đối chiếu). Các bản thu âm thanh của bộ dữ liệu bên thứ ba (L2-ARCTIC, EpaDB, Speech Accent Archive, TIMIT, video thi thử công khai) và trọng số nền bên thứ ba (`KoelLabs/xlsr-english-01`, giấy phép AGPL-3.0) không được tái phân phối tại kho này để tuân thủ bản quyền và Luật Bảo vệ dữ liệu cá nhân số 91/2025/QH15.
 
 ---
 
-## 1. Kiểm chứng toàn vẹn tự động (Anonymous Verification)
+## 1. Kiểm chứng toàn vẹn tự động (Không cần đăng nhập)
 
-Hội đồng có thể tải trực tiếp nhánh này (không cần tài khoản GitHub) và đối chiếu đồng loạt toàn bộ 41 tệp dữ liệu/kết quả/nhật ký trong một lệnh duy nhất:
+Hội đồng có thể tải trực tiếp nhánh này (không cần tài khoản GitHub) và đối chiếu đồng loạt toàn bộ **46 tệp** dữ liệu/đầu ra/kết quả/nhật ký (40 hiện vật chính trên GitHub + 6 hiện vật bổ trợ tái chấm RQ2 và Grammar cơ sở) trong một lệnh duy nhất:
 
 ```bash
 git clone --branch academic-thesis --single-branch https://github.com/minkhoaa/Project_Langfens_Microservice.git
@@ -76,6 +76,10 @@ Hoặc kiểm tra nhanh qua HTTP ẩn danh tại tệp bản kê:
 | 17 | Kết quả ghép cặp A/B/C — Đợt 2 | [`research/thesis-evidence/rq2/round2/paired-results.json`](./rq2/round2/paired-results.json) | Bảng 5.4–5.5, Hình 5.2 | `3b2c777e2c2fe31b9e8a4a8d32245eb89560bad12f28863038ae19231601f04d` |
 | 18 | Báo cáo đợt 1 sau loại bỏ trùng theo mã phản hồi | [`services/generation-harness/benchmarks/RQ2_MAIN_LIVE_REPORT.md`](../../services/generation-harness/benchmarks/RQ2_MAIN_LIVE_REPORT.md) | Mục 5.2.3, Bảng 5.4–5.5 | `5665db6ddfed1b840a1278869d760490bffa8a099dccbf85592d586fd47bfb07` |
 | 19 | Danh mục đơn giá mô hình sinh đề | [`services/generation-harness/packages/ai/src/providers/data/openai-codex.json`](../../services/generation-harness/packages/ai/src/providers/data/openai-codex.json) | Bảng 5.3 | `533e0ddd7d212fa8433b974b19613301b093f171541e4f4e1fea1962e68928ad` |
+| 19b | *(Bổ trợ)* Bảng chi phí RQ2 đợt 1 sau khử trùng theo mã phản hồi (180 lượt; tổng 1,93714760 USD) | [`research/thesis-evidence/rq2/round1/dedup_costs_by_job.csv`](./rq2/round1/dedup_costs_by_job.csv) | Mục 5.2.3, Bảng 5.4–5.5, B.4 | `b890ebb682d97aa29af9faf65bdd9d59dd29053d81008d5d7ff65cbcc7cdec95` |
+| 19c | *(Bổ trợ)* Toàn bộ 180 đầu ra đề sinh, biên nhận, lịch sử sửa và 644 bản trung gian RQ2 đợt 1 | [`research/thesis-evidence/rq2/round1/rq2_round1_outputs_and_revisions.tar.gz`](./rq2/round1/rq2_round1_outputs_and_revisions.tar.gz) | Mục 5.3–5.4, Bảng B.4 | `1e3e27ee5a6aee51b111213f04a97237577086e8ad8df32b7a4e027ad0a615a5` |
+| 19d | *(Bổ trợ)* Tổng hợp chi phí 3 phiên Reading C bị gián đoạn trước đợt 2 (82 phản hồi; 0,05424966 USD) | [`research/thesis-evidence/rq2/round2/interrupted_attempts_summary.json`](./rq2/round2/interrupted_attempts_summary.json) | Mục 5.2.3, Bảng B.4 | `b4f923c12a586721672a1d95b643d84145b8fd2011f3c92a49fd74c043ea13b0` |
+| 19e | *(Bổ trợ)* Toàn bộ 180 đầu ra đề sinh, biên nhận, lịch sử sửa và 689 bản trung gian RQ2 đợt 2 (đủ để tái chấm chuẩn hóa & biên nhập) | [`research/thesis-evidence/rq2/round2/rq2_round2_outputs_and_revisions.tar.gz`](./rq2/round2/rq2_round2_outputs_and_revisions.tar.gz) | Mục 5.3–5.4, Bảng B.4 | `97973b2c9ed6d911367e2d579c0ba354e857ad9677df965d961d80c67ff99f5e` |
 
 ### Nhóm 4. Đánh giá phân hệ AI ngày 21/12/2026 (+ tệp GEE cơ sở bổ sung)
 
@@ -89,7 +93,8 @@ Hoặc kiểm tra nhanh qua HTTP ẩn danh tại tệp bản kê:
 | 25 | Đánh giá sửa lỗi Grammar (36 văn bản nội bộ) | [`research/thesis-evidence/ai_campaign_20261221/grammar_eval_results.json`](./ai_campaign_20261221/grammar_eval_results.json) | Mục 5.5.2 | `23f85627de19d84ab7eca83494b047aa193973f1dae5ef0722a31bb11ddf4946` |
 | 26 | Kiểm thử hồi quy từ chối OOS Grammar (4/4) | [`research/thesis-evidence/ai_campaign_20261221/grammar_oos_fix_live.json`](./ai_campaign_20261221/grammar_oos_fix_live.json) | Bảng 5.7 | `c04edcdd29da6436f2eb66bfaed8c8195a8f3f8c06a65c49d4066a0ef75447c2` |
 | 27 | Giải thích lỗi ngữ pháp GEE đợt 21/12 (30 lời giải) | [`research/thesis-evidence/ai_campaign_20261221/grammar_gee_review.csv`](./ai_campaign_20261221/grammar_gee_review.csv) | Mục 5.5.2 | `9fdfe1f43b705e12683c8feab1fcc101659ed536d3411aac9927a9001822e8c1` |
-| 27b | *(Bổ sung)* Giải thích lỗi ngữ pháp GEE đợt cơ sở (27 lời giải) | [`research/eval-reports/grammar_gee_review.csv`](../eval-reports/grammar_gee_review.csv) | Mục 5.5.2, Bảng B.5 | `a308fffd13c9038b91103056951dcc4768d69a94fdb292b384c6826e430c13bc` |
+| 27b | *(Bổ trợ)* Giải thích lỗi ngữ pháp GEE đợt cơ sở (27 lời giải) | [`research/eval-reports/grammar_gee_review.csv`](../eval-reports/grammar_gee_review.csv) | Mục 5.5.2, Bảng B.5 | `a308fffd13c9038b91103056951dcc4768d69a94fdb292b384c6826e430c13bc` |
+| 27c | *(Bổ trợ)* Kết quả sửa lỗi Grammar đợt cơ sở (36 văn bản: 9 đúng, 18 sai, 22 sót; $F_{0,5}=0,3237$) | [`research/eval-reports/grammar_eval_results.json`](../eval-reports/grammar_eval_results.json) | Mục 5.5.2, Bảng B.5 | `fb6f1074ca42e389c8253fe34968f3b60d96fb78d8442b03ea1a5259269eefbd` |
 
 ### Nhóm 5. Đo thoại WebSocket, xác minh tích hợp và nhật ký kiểm thử 10 phân hệ
 

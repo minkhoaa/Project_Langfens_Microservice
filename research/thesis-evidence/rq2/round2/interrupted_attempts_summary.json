@@ -1,0 +1,47 @@
+{
+  "note": "Three Arm C Reading sessions interrupted prior to Round 2 restart; excluded from primary paired table and reported separately in Section 5.2.3 & Table B.4.",
+  "totals": {
+    "interrupted_jobs": 3,
+    "model_calls": 82,
+    "total_tokens": 1919143,
+    "cost_usd": 0.05424966
+  },
+  "jobs": [
+    {
+      "job_id": "READ-MAIN-08-arm-c",
+      "model_calls": 31,
+      "tokens": {
+        "input": 100018,
+        "output": 10055,
+        "cacheRead": 864000,
+        "cacheWrite": 0,
+        "total": 974073
+      },
+      "cost_usd": 0.0236693
+    },
+    {
+      "job_id": "READ-MAIN-09-arm-c",
+      "model_calls": 41,
+      "tokens": {
+        "input": 155767,
+        "output": 7236,
+        "cacheRead": 655616,
+        "cacheWrite": 0,
+        "total": 818619
+      },
+      "cost_usd": 0.02575086
+    },
+    {
+      "job_id": "READ-MAIN-10-arm-c",
+      "model_calls": 10,
+      "tokens": {
+        "input": 28390,
+        "output": 2061,
+        "cacheRead": 96000,
+        "cacheWrite": 0,
+        "total": 126451
+      },
+      "cost_usd": 0.0048295
+    }
+  ]
+}
