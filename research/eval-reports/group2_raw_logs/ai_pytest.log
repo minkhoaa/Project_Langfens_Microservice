@@ -1,0 +1,29 @@
+/home/khoa/Projects/langfens/Project_Langfens_Microservice/services/ai-service/.venv/lib/python3.12/site-packages/pytest_asyncio/plugin.py:208: PytestDeprecationWarning: The configuration option "asyncio_default_fixture_loop_scope" is unset.
+The event loop scope for asynchronous fixtures will default to the fixture caching scope. Future versions of pytest-asyncio will default the loop scope for asynchronous fixtures to function scope. Set the default fixture loop scope explicitly in order to avoid unexpected behavior in the future. Valid fixture loop scopes are: "function", "class", "module", "package", "session"
+
+  warnings.warn(PytestDeprecationWarning(_DEFAULT_FIXTURE_LOOP_SCOPE_UNSET))
+........................................................................ [ 17%]
+........................................................................ [ 35%]
+........................................................................ [ 52%]
+........................................................................ [ 70%]
+......ss................................................................ [ 87%]
+..................................................                       [100%]
+=============================== warnings summary ===============================
+app/config.py:9
+  /home/khoa/Projects/langfens/Project_Langfens_Microservice/services/ai-service/app/config.py:9: PydanticDeprecatedSince20: Support for class-based `config` is deprecated, use ConfigDict instead. Deprecated in Pydantic V2.0 to be removed in V3.0. See Pydantic V2 Migration Guide at https://errors.pydantic.dev/2.14/migration/
+    class Settings(BaseSettings):
+
+.venv/lib/python3.12/site-packages/starlette/formparsers.py:12
+  /home/khoa/Projects/langfens/Project_Langfens_Microservice/services/ai-service/.venv/lib/python3.12/site-packages/starlette/formparsers.py:12: PendingDeprecationWarning: Please use `import python_multipart` instead.
+    import multipart
+
+.venv/lib/python3.12/site-packages/starlette/testclient.py:40
+  /home/khoa/Projects/langfens/Project_Langfens_Microservice/services/ai-service/.venv/lib/python3.12/site-packages/starlette/testclient.py:40: DeprecationWarning: The anyio.abc.BlockingPortal alias is deprecated, use anyio.from_thread.BlockingPortal instead.
+    _PortalFactoryType = typing.Callable[[], typing.ContextManager[anyio.abc.BlockingPortal]]
+
+tests/test_kb.py::test_admin_routes_accept_fallback_only_without_a_kb_key[POST-reingest]
+  /home/khoa/Projects/langfens/Project_Langfens_Microservice/services/ai-service/app/services/ingestion_service.py:288: UserWarning: Payload indexes have no effect in the local Qdrant. Please use server Qdrant if you need payload indexes.
+    _require_completed(client.create_payload_index(
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+408 passed, 2 skipped, 4 warnings in 49.43s

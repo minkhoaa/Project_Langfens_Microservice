@@ -1,0 +1,106 @@
+{
+  "audit_id": "phase2_nuget_dependency_security_remediation",
+  "captured_at_utc": "2026-12-29T03:47:17.647440+00:00",
+  "scope_note": "NuGet dependency vulnerability remediation across all 23 .csproj projects (18 in Project_Langfens_Microservice.sln + 4 standalone .Tests projects + GraderFixture.csproj). Does NOT cover Node.js generation-harness npm advisories or Python ai-service packages.",
+  "before_baseline": {
+    "source_log": "research/thesis-evidence/system_tests/dotnet_build.log",
+    "distinct_vulnerable_packages": {
+      "critical": 1,
+      "high": 8,
+      "moderate": 6,
+      "low": 0,
+      "severity_package_entries": 15,
+      "unique_package_names": 12
+    },
+    "packages": [
+      "Aspire.Dashboard.Sdk.linux-x64 13.3.2 (Critical)",
+      "Aspire.Hosting 13.3.2 (High)",
+      "Aspire.Hosting.AppHost 13.3.2 (High)",
+      "AutoMapper 12.0.1 (High, unused in writing-service)",
+      "MessagePack 2.5.192 (High + Moderate)",
+      "Microsoft.Extensions.Identity.Core 10.0.0 (High + Moderate)",
+      "Microsoft.OpenApi 2.4.1 (High)",
+      "System.Security.Cryptography.Pkcs 10.0.0 (High + Moderate)",
+      "YamlDotNet 16.3.0 (High)",
+      "Microsoft.AspNetCore.Identity.EntityFrameworkCore 10.0.0 (Moderate)",
+      "OpenTelemetry.Api 1.13.1 (Moderate)",
+      "OpenTelemetry.Exporter.OpenTelemetryProtocol 1.13.0 (Moderate)"
+    ]
+  },
+  "remediation_changes": [
+    "Upgraded Aspire SDK and Aspire.* packages from 13.3.2 to 13.6.5 and CommunityToolkit.Aspire.MassTransit.RabbitMQ from 13.3.0 to 13.6.1.",
+    "Removed unused AutoMapper.Extensions.Microsoft.DependencyInjection 12.0.1 from writing-service.",
+    "Upgraded Swashbuckle.AspNetCore from 10.1.7 to 10.3.1 and Microsoft.AspNetCore.OpenApi to 10.0.16.",
+    "Upgraded OpenTelemetry.* packages from 1.13.0 to 1.22.0 (GrpcNetClient 1.22.0-beta.1).",
+    "Upgraded Microsoft.AspNetCore.Identity.EntityFrameworkCore, Microsoft.Extensions.Identity.Core, Microsoft.EntityFrameworkCore.*, JwtBearer, HealthChecks, System.Security.Cryptography.Pkcs, and Microsoft.Bcl.Cryptography to 10.0.16.",
+    "Upgraded MassTransit* to 8.5.10, Npgsql* to 10.0.3, StackExchange.Redis to 2.13.17, MailKit to 4.18.2, and pinned YamlDotNet 18.1.2 in AppHost."
+  ],
+  "after_remediation": {
+    "dotnet_build_errors": 0,
+    "csproj_projects_audited": 23,
+    "distinct_vulnerable_packages": {
+      "critical": 0,
+      "high": 0,
+      "moderate": 0,
+      "low": 0,
+      "total": 0
+    },
+    "raw_audit_log": "research/eval-reports/phase2_nuget_security_audit.log",
+    "raw_audit_log_sha256": "87c6ce13c7cbb69593efce9b38e1a759a15581ac21aa5e98e19bb81c409dea6b"
+  },
+  "offline_dotnet_regression_suites": {
+    "api-gateway.Tests": {
+      "passed": 11,
+      "failed": 0,
+      "skipped": 0,
+      "total": 11
+    },
+    "platform-security.Tests": {
+      "passed": 12,
+      "failed": 0,
+      "skipped": 0,
+      "total": 12
+    },
+    "writing-service.Tests": {
+      "passed": 15,
+      "failed": 0,
+      "skipped": 0,
+      "total": 15,
+      "note": "PG16-gated test returns early unless disposable PostgreSQL 16 env var is set"
+    },
+    "speaking-service.Tests": {
+      "passed": 105,
+      "failed": 0,
+      "skipped": 16,
+      "total": 121,
+      "note": "16 skipped = 14 PG16-gated + 2 local Whisper/ENS3 model tests"
+    },
+    "attempt-service.Tests": {
+      "passed": 406,
+      "failed": 0,
+      "skipped": 0,
+      "total": 406
+    },
+    "totals": {
+      "passed": 549,
+      "failed": 0,
+      "skipped": 16,
+      "total": 565
+    }
+  },
+  "out_of_scope_noted": {
+    "generation_harness_npm_audit_prod": {
+      "critical": 1,
+      "high": 1,
+      "moderate": 9,
+      "total": 11
+    },
+    "generation_harness_npm_audit_all": {
+      "critical": 2,
+      "high": 1,
+      "moderate": 11,
+      "total": 14
+    },
+    "ai_service_python": "pip-audit not installed in local environment; requires periodic vulnerability audit before production rollout"
+  }
+}

@@ -1,0 +1,121 @@
+[33mThe CJS build of Vite's Node API is deprecated. See https://vite.dev/guide/troubleshooting.html#vite-cjs-node-api-deprecated for more details.[39m
+
+ RUN  v2.1.9 /home/khoa/Projects/langfens/langfens-fe-app
+
+ ✓ src/app/admin/_lib/__tests__/pipelineValidation.test.ts (20 tests) 8ms
+ ✓ src/app/admin/_lib/__tests__/questionGeneration.test.ts (23 tests) 22ms
+ ✓ src/features/exam/components/cards/__tests__/MatchingCard.test.tsx (9 tests) 76ms
+ ✓ src/app/speaking/read-aloud/__tests__/pronunciation.test.tsx (12 tests) 264ms
+ ✓ src/features/exam/__tests__/QuestionRenderer.test.tsx (36 tests) 198ms
+ ✓ src/features/exam/__tests__/inputPayloadAndReview.test.tsx (5 tests) 222ms
+stderr | src/app/flashcards/__tests__/learnHubFixes.test.tsx > Learn Hub P0/P1/P2 fixes > /flashcards displays real word counts & mastery % and requires confirmation before deleting a deck
+AggregateError: 
+    at internalConnectMultiple (node:net:1430:18)
+    at afterConnectMultiple (node:net:2099:7) {
+  code: 'ECONNREFUSED',
+  [errors]: [
+    Error: connect ECONNREFUSED ::1:3000
+        at createConnectionError (node:net:2062:14)
+        at afterConnectMultiple (node:net:2092:16) {
+      errno: -111,
+      code: 'ECONNREFUSED',
+      syscall: 'connect',
+      address: '::1',
+      port: 3000
+    },
+    Error: connect ECONNREFUSED 127.0.0.1:3000
+        at createConnectionError (node:net:2062:14)
+        at afterConnectMultiple (node:net:2092:16) {
+      errno: -111,
+      code: 'ECONNREFUSED',
+      syscall: 'connect',
+      address: '127.0.0.1',
+      port: 3000
+    }
+  ]
+}
+
+stderr | src/app/flashcards/__tests__/learnHubFixes.test.tsx > Learn Hub P0/P1/P2 fixes > /flashcards/explore includes Speaking filter and shows deck word counts
+AggregateError: 
+    at internalConnectMultiple (node:net:1430:18)
+    at afterConnectMultiple (node:net:2099:7) {
+  code: 'ECONNREFUSED',
+  [errors]: [
+    Error: connect ECONNREFUSED ::1:3000
+        at createConnectionError (node:net:2062:14)
+        at afterConnectMultiple (node:net:2092:16) {
+      errno: -111,
+      code: 'ECONNREFUSED',
+      syscall: 'connect',
+      address: '::1',
+      port: 3000
+    },
+    Error: connect ECONNREFUSED 127.0.0.1:3000
+        at createConnectionError (node:net:2062:14)
+        at afterConnectMultiple (node:net:2092:16) {
+      errno: -111,
+      code: 'ECONNREFUSED',
+      syscall: 'connect',
+      address: '127.0.0.1',
+      port: 3000
+    }
+  ]
+}
+
+ ✓ src/app/grammar/__tests__/grammarPages.test.tsx (14 tests) 439ms
+ ✓ src/app/admin/generate/__tests__/generationPage.test.tsx (11 tests) 400ms
+ ✓ src/app/analytics/__tests__/progressHubRegressions.test.tsx (10 tests) 557ms
+ ✓ src/app/flashcards/__tests__/learnHubFixes.test.tsx (7 tests) 557ms
+ ✓ src/app/speaking/__tests__/speakingHubAndAssistantFixes.test.tsx (5 tests) 482ms
+ ✓ src/app/do-test/[skill]/[attemptId]/screens/__tests__/SpeakingScreen.test.tsx (10 tests) 326ms
+ ✓ src/app/do-test/[skill]/[attemptId]/screens/__tests__/WritingScreen.test.tsx (6 tests) 453ms
+ ✓ src/features/exam/components/cards/__tests__/FlowChartCard.test.tsx (6 tests) 99ms
+ ✓ src/app/admin/_lib/__tests__/matchingValidation.test.ts (35 tests) 15ms
+ ✓ src/__tests__/wave2Regressions.test.tsx (6 tests) 664ms
+ ✓ src/app/admin/exams/[id]/_components/__tests__/QuestionEditorFeedback.test.tsx (5 tests) 325ms
+ ✓ src/app/placement/__tests__/placementAndReview.test.tsx (4 tests) 303ms
+ ✓ src/features/exam/__tests__/useExamSession.test.tsx (11 tests) 58ms
+ ✓ src/app/assistant/assistantFormat.test.tsx (4 tests) 138ms
+ ✓ src/app/speaking/roleplay/roleplay.test.tsx (4 tests) 259ms
+ ✓ src/app/admin/_lib/__tests__/adminAuth.test.ts (11 tests) 23ms
+ ✓ src/app/admin/exams/[id]/_components/__tests__/MatchingHeadingEditor.test.tsx (4 tests) 119ms
+ ✓ src/app/admin/exams/[id]/_components/__tests__/SectionEditorFeedback.test.tsx (2 tests) 142ms
+stderr | src/__tests__/group2Integrations.test.tsx > D01: RagFeedbackCard renders writing per-criterion citations and honest empty states > shows cited source pills per criterion and supporting evidence list
+The current testing environment is not configured to support act(...)
+The current testing environment is not configured to support act(...)
+
+stderr | src/__tests__/group2Integrations.test.tsx > D01: RagFeedbackCard renders writing per-criterion citations and honest empty states > renders honest notice when evidence_status is insufficient_evidence
+The current testing environment is not configured to support act(...)
+The current testing environment is not configured to support act(...)
+
+ ✓ src/__tests__/group2Integrations.test.tsx (5 tests) 43ms
+ ✓ src/components/result/__tests__/PronunciationAnalysisPanel.test.tsx (8 tests) 186ms
+ ✓ src/features/exam/__tests__/contract.test.ts (8 tests) 17ms
+ ✓ src/app/practice/components/__tests__/practiceFilters.test.ts (4 tests) 8ms
+ ✓ src/features/exam/__tests__/contractParity.test.ts (21 tests) 17ms
+ ✓ src/app/attempts/[attemptId]/components/__tests__/SpeakingResultView.test.tsx (5 tests) 185ms
+ ✓ src/features/exam/__tests__/resultApi.test.ts (4 tests) 9ms
+ ✓ src/app/admin/_lib/__tests__/llmPrompts.test.ts (59 tests) 26ms
+ ✓ src/app/admin/_lib/__tests__/promptFormatContract.test.ts (8 tests) 7ms
+ ✓ src/features/exam/__tests__/saveLifecycle.test.ts (4 tests) 10ms
+ ✓ src/app/speaking/roleplay/roleplay.api.test.ts (2 tests) 7ms
+ ✓ src/app/home/__tests__/homeFixes.test.tsx (4 tests) 111ms
+ ✓ src/features/exam/__tests__/answers.test.ts (8 tests) 6ms
+ ✓ src/lib/__tests__/ordinalInvariant.test.ts (3 tests) 5ms
+ ✓ src/features/exam/components/cards/__tests__/UnsupportedQuestionCard.test.tsx (1 test) 28ms
+ ✓ src/features/exam/__tests__/deadline.test.ts (5 tests) 2ms
+ ✓ src/app/admin/exams/[id]/_components/__tests__/QuestionEditorAiPopulate.test.tsx (1 test) 91ms
+ ✓ src/features/exam/components/cards/__tests__/CompletionCard.sort.test.tsx (1 test) 4ms
+ ✓ src/services/notifications.test.ts (3 tests) 3ms
+stderr | src/app/admin/exams/reading-paper/page.test.tsx > Legacy /admin/exams/reading-paper redirect > redirects legacy admin reading-paper route to unified /admin/generate
+The current testing environment is not configured to support act(...)
+The current testing environment is not configured to support act(...)
+
+ ✓ src/app/admin/exams/reading-paper/page.test.tsx (1 test) 18ms
+ ✓ src/app/admin/_lib/__tests__/jsonShape.test.ts (8 tests) 4ms
+
+ Test Files  45 passed (45)
+      Tests  423 passed (423)
+   Start at  00:52:52
+   Duration  4.60s (transform 5.14s, setup 0ms, collect 15.02s, tests 6.94s, environment 14.14s, prepare 4.62s)
+

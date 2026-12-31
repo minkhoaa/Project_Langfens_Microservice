@@ -1,0 +1,87 @@
+=== SOLUTION SCAN ===
+  Determining projects to restore...
+/home/khoa/Projects/langfens/Project_Langfens_Microservice/services/email-service/email-service.csproj : warning NU1510: PackageReference Microsoft.Extensions.Diagnostics.HealthChecks will not be pruned. This package is automatically available and does not need to be referenced explicitly. Remove the PackageReference item. [/home/khoa/Projects/langfens/Project_Langfens_Microservice/Project_Langfens_Microservice.sln]
+/home/khoa/Projects/langfens/Project_Langfens_Microservice/services/vocabulary-service/vocabulary-service.csproj : warning NU1510: PackageReference Microsoft.Extensions.Diagnostics.HealthChecks will not be pruned. This package is automatically available and does not need to be referenced explicitly. Remove the PackageReference item. [/home/khoa/Projects/langfens/Project_Langfens_Microservice/Project_Langfens_Microservice.sln]
+/home/khoa/Projects/langfens/Project_Langfens_Microservice/services/gamification-service/gamification-service.csproj : warning NU1510: PackageReference Microsoft.Extensions.Diagnostics.HealthChecks will not be pruned. This package is automatically available and does not need to be referenced explicitly. Remove the PackageReference item. [/home/khoa/Projects/langfens/Project_Langfens_Microservice/Project_Langfens_Microservice.sln]
+/home/khoa/Projects/langfens/Project_Langfens_Microservice/services/writing-service/writing-service.csproj : warning NU1510: PackageReference Microsoft.Extensions.Diagnostics.HealthChecks will not be pruned. This package is automatically available and does not need to be referenced explicitly. Remove the PackageReference item. [/home/khoa/Projects/langfens/Project_Langfens_Microservice/Project_Langfens_Microservice.sln]
+/home/khoa/Projects/langfens/Project_Langfens_Microservice/services/course-service/course-service.csproj : warning NU1510: PackageReference Microsoft.Extensions.Diagnostics.HealthChecks will not be pruned. This package is automatically available and does not need to be referenced explicitly. Remove the PackageReference item. [/home/khoa/Projects/langfens/Project_Langfens_Microservice/Project_Langfens_Microservice.sln]
+/home/khoa/Projects/langfens/Project_Langfens_Microservice/services/exam-service/exam-service.csproj : warning NU1510: PackageReference Microsoft.Extensions.Diagnostics.HealthChecks will not be pruned. This package is automatically available and does not need to be referenced explicitly. Remove the PackageReference item. [/home/khoa/Projects/langfens/Project_Langfens_Microservice/Project_Langfens_Microservice.sln]
+/home/khoa/Projects/langfens/Project_Langfens_Microservice/services/auth-service/auth-service.csproj : warning NU1510: PackageReference Microsoft.Extensions.Identity.Core will not be pruned. This package is automatically available and does not need to be referenced explicitly. Remove the PackageReference item. [/home/khoa/Projects/langfens/Project_Langfens_Microservice/Project_Langfens_Microservice.sln]
+/home/khoa/Projects/langfens/Project_Langfens_Microservice/services/auth-service/auth-service.csproj : warning NU1603: auth-service depends on AspNetCore.HealthChecks.Redis (>= 8.0.2) but AspNetCore.HealthChecks.Redis 8.0.2 was not found. AspNetCore.HealthChecks.Redis 9.0.0 was resolved instead. [/home/khoa/Projects/langfens/Project_Langfens_Microservice/Project_Langfens_Microservice.sln]
+  All projects are up-to-date for restore.
+
+The following sources were used:
+   https://api.nuget.org/v3/index.json
+
+The given project `api-gateway` has no vulnerable packages given the current sources.
+The given project `attempt-service` has no vulnerable packages given the current sources.
+The given project `auth-service` has no vulnerable packages given the current sources.
+The given project `course-service` has no vulnerable packages given the current sources.
+The given project `email-service` has no vulnerable packages given the current sources.
+The given project `exam-service` has no vulnerable packages given the current sources.
+The given project `vocabulary-service` has no vulnerable packages given the current sources.
+The given project `Shared.Grpc` has no vulnerable packages given the current sources.
+The given project `Shared.PublicContracts` has no vulnerable packages given the current sources.
+The given project `Shared.Security` has no vulnerable packages given the current sources.
+The given project `speaking-service` has no vulnerable packages given the current sources.
+The given project `writing-service` has no vulnerable packages given the current sources.
+The given project `dictionary-service` has no vulnerable packages given the current sources.
+The given project `gamification-service` has no vulnerable packages given the current sources.
+The given project `Shared.Bootstrap` has no vulnerable packages given the current sources.
+The given project `AppHost` has no vulnerable packages given the current sources.
+The given project `Shared.ServiceDefaults` has no vulnerable packages given the current sources.
+The given project `writing-service.Tests` has no vulnerable packages given the current sources.
+
+=== EXTRA SCAN: gateway/api-gateway.Tests/api-gateway.Tests.csproj ===
+  Determining projects to restore...
+  All projects are up-to-date for restore.
+
+The following sources were used:
+   https://api.nuget.org/v3/index.json
+
+The given project `api-gateway.Tests` has no vulnerable packages given the current sources.
+
+=== EXTRA SCAN: services/attempt-service.Tests/attempt-service.Tests.csproj ===
+  Determining projects to restore...
+/home/khoa/Projects/langfens/Project_Langfens_Microservice/services/attempt-service.Tests/attempt-service.Tests.csproj : warning NU1603: attempt-service.Tests depends on xunit.runner.visualstudio (>= 2.9.3) but xunit.runner.visualstudio 2.9.3 was not found. xunit.runner.visualstudio 3.0.0 was resolved instead.
+/home/khoa/Projects/langfens/Project_Langfens_Microservice/services/exam-service/exam-service.csproj : warning NU1510: PackageReference Microsoft.Extensions.Diagnostics.HealthChecks will not be pruned. This package is automatically available and does not need to be referenced explicitly. Remove the PackageReference item. [/home/khoa/Projects/langfens/Project_Langfens_Microservice/services/attempt-service.Tests/attempt-service.Tests.csproj]
+  All projects are up-to-date for restore.
+
+The following sources were used:
+   https://api.nuget.org/v3/index.json
+
+The given project `attempt-service.Tests` has no vulnerable packages given the current sources.
+
+=== EXTRA SCAN: services/platform-security.Tests/platform-security.Tests.csproj ===
+  Determining projects to restore...
+/home/khoa/Projects/langfens/Project_Langfens_Microservice/services/course-service/course-service.csproj : warning NU1510: PackageReference Microsoft.Extensions.Diagnostics.HealthChecks will not be pruned. This package is automatically available and does not need to be referenced explicitly. Remove the PackageReference item. [/home/khoa/Projects/langfens/Project_Langfens_Microservice/services/platform-security.Tests/platform-security.Tests.csproj]
+/home/khoa/Projects/langfens/Project_Langfens_Microservice/services/gamification-service/gamification-service.csproj : warning NU1510: PackageReference Microsoft.Extensions.Diagnostics.HealthChecks will not be pruned. This package is automatically available and does not need to be referenced explicitly. Remove the PackageReference item. [/home/khoa/Projects/langfens/Project_Langfens_Microservice/services/platform-security.Tests/platform-security.Tests.csproj]
+/home/khoa/Projects/langfens/Project_Langfens_Microservice/services/auth-service/auth-service.csproj : warning NU1510: PackageReference Microsoft.Extensions.Identity.Core will not be pruned. This package is automatically available and does not need to be referenced explicitly. Remove the PackageReference item. [/home/khoa/Projects/langfens/Project_Langfens_Microservice/services/platform-security.Tests/platform-security.Tests.csproj]
+/home/khoa/Projects/langfens/Project_Langfens_Microservice/services/auth-service/auth-service.csproj : warning NU1603: auth-service depends on AspNetCore.HealthChecks.Redis (>= 8.0.2) but AspNetCore.HealthChecks.Redis 8.0.2 was not found. AspNetCore.HealthChecks.Redis 9.0.0 was resolved instead. [/home/khoa/Projects/langfens/Project_Langfens_Microservice/services/platform-security.Tests/platform-security.Tests.csproj]
+/home/khoa/Projects/langfens/Project_Langfens_Microservice/services/writing-service/writing-service.csproj : warning NU1510: PackageReference Microsoft.Extensions.Diagnostics.HealthChecks will not be pruned. This package is automatically available and does not need to be referenced explicitly. Remove the PackageReference item. [/home/khoa/Projects/langfens/Project_Langfens_Microservice/services/platform-security.Tests/platform-security.Tests.csproj]
+/home/khoa/Projects/langfens/Project_Langfens_Microservice/services/vocabulary-service/vocabulary-service.csproj : warning NU1510: PackageReference Microsoft.Extensions.Diagnostics.HealthChecks will not be pruned. This package is automatically available and does not need to be referenced explicitly. Remove the PackageReference item. [/home/khoa/Projects/langfens/Project_Langfens_Microservice/services/platform-security.Tests/platform-security.Tests.csproj]
+/home/khoa/Projects/langfens/Project_Langfens_Microservice/services/platform-security.Tests/platform-security.Tests.csproj : warning NU1603: auth-service depends on AspNetCore.HealthChecks.Redis (>= 8.0.2) but AspNetCore.HealthChecks.Redis 8.0.2 was not found. AspNetCore.HealthChecks.Redis 9.0.0 was resolved instead.
+  All projects are up-to-date for restore.
+
+The following sources were used:
+   https://api.nuget.org/v3/index.json
+
+The given project `platform-security.Tests` has no vulnerable packages given the current sources.
+
+=== EXTRA SCAN: services/speaking-service.Tests/speaking-service.Tests.csproj ===
+  Determining projects to restore...
+  All projects are up-to-date for restore.
+
+The following sources were used:
+   https://api.nuget.org/v3/index.json
+
+The given project `speaking-service.Tests` has no vulnerable packages given the current sources.
+
+=== EXTRA SCAN: services/generation-harness/test/dotnet-contract/GraderFixture.csproj ===
+  Determining projects to restore...
+  All projects are up-to-date for restore.
+
+The following sources were used:
+
+The given project `GraderFixture` has no vulnerable packages given the current sources.
+

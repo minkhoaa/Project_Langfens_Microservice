@@ -1,0 +1,116 @@
+{
+  "executed_at_utc": "2026-12-24T17:50:14.859Z",
+  "workflow_label": "native (fauxProvider technical workflow — NOT live LLM E2E)",
+  "distinction_note": {
+    "evidence_mode": "Replays pinned historical midterm artifacts without launching generation RPC.",
+    "native_faux_provider_mode": "Exercises real native RPC transport, SSE streaming, schema/rule gates, SHA-256 artifact retrieval, AND chains those exact downloaded Reading (13Q) and Grammar (10Q) artifacts & SHA-256 hashes through .NET import-draft -> approve -> publish -> attempt -> deterministic grade using offline fauxProvider (zero paid LLM calls).",
+    "native_live_llm_mode": "Not executed in this offline/cost-bounded verification pass."
+  },
+  "harness_ready_check": {
+    "http_status": 200,
+    "body": {
+      "status": "ready",
+      "ready": true,
+      "mode": "native",
+      "detail": "faux/b09-technical-fixture",
+      "timestamp": "2026-12-24T17:50:07.122Z"
+    }
+  },
+  "native_rpc_runs": [
+    {
+      "domain": "reading",
+      "job_id": "gen-1798134607137-94qju20",
+      "http_status_create": 201,
+      "sse_contains_completed": true,
+      "question_count": 13,
+      "answer_slot_count": 13,
+      "rule_gates": {
+        "execution": {
+          "status": "PASS"
+        },
+        "json": {
+          "status": "PASS"
+        },
+        "contract": {
+          "status": "PASS"
+        },
+        "rules": {
+          "status": "PASS"
+        }
+      },
+      "publication_ready_default": false,
+      "raw_downloaded_sha256": "9289dbbe3f6ae40a7fe378ca387e7800a845f85410efa7957865b533fee390b9",
+      "artifact_sha256": "6033d7ed28773c15559ee530c9193a68a2ec639ff985282a15bc6fa9be29c6ac",
+      "artifact_exact_match": true,
+      "duration_ms": 915
+    },
+    {
+      "domain": "grammar",
+      "job_id": "gen-1798134608047-3172yh9",
+      "http_status_create": 201,
+      "sse_contains_completed": true,
+      "question_count": 10,
+      "answer_slot_count": 10,
+      "rule_gates": {
+        "execution": {
+          "status": "PASS"
+        },
+        "json": {
+          "status": "PASS"
+        },
+        "contract": {
+          "status": "PASS"
+        },
+        "rules": {
+          "status": "PASS"
+        }
+      },
+      "publication_ready_default": false,
+      "raw_downloaded_sha256": "d25a6c055aa7bac935c4fff318d898e88e29d988c3341bfeb8083da8e69d7b67",
+      "artifact_sha256": "017925f021d53cb6bb08644bff5853afe840491dac1db603862b937dbba3b6e8",
+      "artifact_exact_match": true,
+      "duration_ms": 481
+    }
+  ],
+  "dotnet_chained_import_approve_publish_attempt_grade": {
+    "suite": "attempt-service.Tests::GeneratedDraftLifecycleTests::NativeHarnessArtifacts_ImportApprovePublishAttemptAndGrade_WithExactSha256",
+    "passed": true,
+    "duration_ms": 6332,
+    "summary_line": "Passed!  - Failed:     0, Passed:     1, Skipped:     0, Total:     1, Duration: 2 s - attempt-service.Tests.dll (net10.0)",
+    "all_sha256_matched_end_to_end": true,
+    "chained_domains": [
+      {
+        "domain": "reading",
+        "source_run_id": "gen-1798134607137-94qju20",
+        "harness_job_id_matched": true,
+        "raw_file_sha256": "9289dbbe3f6ae40a7fe378ca387e7800a845f85410efa7957865b533fee390b9",
+        "raw_file_sha256_matched": true,
+        "harness_receipt_artifact_sha256": "6033d7ed28773c15559ee530c9193a68a2ec639ff985282a15bc6fa9be29c6ac",
+        "harness_receipt_sha256_accepted_by_import": true,
+        "exam_canonical_artifact_sha256": "444d9b9a6f2f2bd8239a7cff4360ace66d5e8b921d810d480a4b420e40ad7777",
+        "exam_id": "57dcd1a3-b944-444e-9bb1-ac82b312baff",
+        "approved_revision_sha256": "106d6bbd857f20bfe5404c97700a1d06356955b02a6e21564c87a58d9f641ead",
+        "published_status": "PUBLISHED",
+        "attempt_id": "de3c94ae-0b44-4d67-83f6-48d32b9c574b",
+        "graded_correct": 13,
+        "graded_total": 13
+      },
+      {
+        "domain": "grammar",
+        "source_run_id": "gen-1798134608047-3172yh9",
+        "harness_job_id_matched": true,
+        "raw_file_sha256": "d25a6c055aa7bac935c4fff318d898e88e29d988c3341bfeb8083da8e69d7b67",
+        "raw_file_sha256_matched": true,
+        "harness_receipt_artifact_sha256": "017925f021d53cb6bb08644bff5853afe840491dac1db603862b937dbba3b6e8",
+        "harness_receipt_sha256_accepted_by_import": true,
+        "exam_canonical_artifact_sha256": "1f9ae0ed67c8b4c4b3cfb361c28c8d1787a2ed74ff5bd0d4872e3cfbdc18f003",
+        "exam_id": "ab0c4b45-04ec-4b77-9579-94117f1d1900",
+        "approved_revision_sha256": "c8482bf9f04c07921e15da2637053a89972ef8595c0de6b09e1d771e668e4e33",
+        "published_status": "PUBLISHED",
+        "attempt_id": "8b5965c9-3dd6-4e6d-8166-159fb358ecb7",
+        "graded_correct": 10,
+        "graded_total": 10
+      }
+    ]
+  }
+}

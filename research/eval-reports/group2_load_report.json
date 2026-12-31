@@ -1,0 +1,367 @@
+{
+  "benchmark_id": "group2_b07_controlled_load_test",
+  "scope_note": "Controlled isolated loopback load test (zero paid external LLM calls, zero shared DB mutation). Measures local concurrency, RPS, P50/P95/P99 latency, error rate, and durable async queue wait.",
+  "machine": {
+    "os": "Linux-7.4.0-2-cachyos-x86_64-with-glibc2.44",
+    "kernel": "7.4.0-2-cachyos",
+    "arch": "x86_64",
+    "cpu_model": "12th Gen Intel(R) Core(TM) i5-12450H",
+    "cpu_cores_logical": 12,
+    "ram_gb": 31.0,
+    "python_version": "3.12.16",
+    "git_commit": "c777c2775f85076d161f6d78bc817d76d57eb333",
+    "timestamp_utc": "2026-12-24T15:15:04.788235+00:00"
+  },
+  "http_workloads": [
+    {
+      "workload": "ai_readiness_probe",
+      "method": "GET",
+      "url": "http://127.0.0.1:38241/api/ready",
+      "levels": [
+        {
+          "concurrency": 1,
+          "total_requests": 40,
+          "wall_seconds": 0.065,
+          "rps": 614.08,
+          "error_count": 0,
+          "error_rate_pct": 0.0,
+          "p50_ms": 1.53,
+          "p95_ms": 1.8,
+          "p99_ms": 2.92,
+          "max_ms": 3.61,
+          "status_codes": {
+            "200": 40
+          }
+        },
+        {
+          "concurrency": 5,
+          "total_requests": 40,
+          "wall_seconds": 0.043,
+          "rps": 930.12,
+          "error_count": 0,
+          "error_rate_pct": 0.0,
+          "p50_ms": 3.42,
+          "p95_ms": 8.71,
+          "p99_ms": 21.28,
+          "max_ms": 29.3,
+          "status_codes": {
+            "200": 40
+          }
+        },
+        {
+          "concurrency": 10,
+          "total_requests": 40,
+          "wall_seconds": 0.051,
+          "rps": 784.67,
+          "error_count": 0,
+          "error_rate_pct": 0.0,
+          "p50_ms": 11.22,
+          "p95_ms": 19.55,
+          "p99_ms": 24.43,
+          "max_ms": 24.44,
+          "status_codes": {
+            "200": 40
+          }
+        },
+        {
+          "concurrency": 20,
+          "total_requests": 40,
+          "wall_seconds": 0.062,
+          "rps": 644.38,
+          "error_count": 0,
+          "error_rate_pct": 0.0,
+          "p50_ms": 25.07,
+          "p95_ms": 28.74,
+          "p99_ms": 30.6,
+          "max_ms": 31.07,
+          "status_codes": {
+            "200": 40
+          }
+        }
+      ]
+    },
+    {
+      "workload": "ai_writing_grade_stubbed_llm",
+      "method": "POST",
+      "url": "http://127.0.0.1:38241/api/v1/writing/grade",
+      "levels": [
+        {
+          "concurrency": 1,
+          "total_requests": 40,
+          "wall_seconds": 0.729,
+          "rps": 54.83,
+          "error_count": 0,
+          "error_rate_pct": 0.0,
+          "p50_ms": 18.18,
+          "p95_ms": 18.55,
+          "p99_ms": 19.62,
+          "max_ms": 20.05,
+          "status_codes": {
+            "200": 40
+          }
+        },
+        {
+          "concurrency": 5,
+          "total_requests": 40,
+          "wall_seconds": 0.174,
+          "rps": 230.4,
+          "error_count": 0,
+          "error_rate_pct": 0.0,
+          "p50_ms": 20.16,
+          "p95_ms": 25.77,
+          "p99_ms": 26.11,
+          "max_ms": 26.22,
+          "status_codes": {
+            "200": 40
+          }
+        },
+        {
+          "concurrency": 10,
+          "total_requests": 40,
+          "wall_seconds": 0.112,
+          "rps": 358.37,
+          "error_count": 0,
+          "error_rate_pct": 0.0,
+          "p50_ms": 23.85,
+          "p95_ms": 34.62,
+          "p99_ms": 34.71,
+          "max_ms": 34.73,
+          "status_codes": {
+            "200": 40
+          }
+        },
+        {
+          "concurrency": 20,
+          "total_requests": 40,
+          "wall_seconds": 0.092,
+          "rps": 435.6,
+          "error_count": 0,
+          "error_rate_pct": 0.0,
+          "p50_ms": 38.4,
+          "p95_ms": 52.56,
+          "p99_ms": 54.07,
+          "max_ms": 54.09,
+          "status_codes": {
+            "200": 40
+          }
+        }
+      ]
+    },
+    {
+      "workload": "generation_harness_readiness",
+      "method": "GET",
+      "url": "http://127.0.0.1:35251/ready",
+      "levels": [
+        {
+          "concurrency": 1,
+          "total_requests": 40,
+          "wall_seconds": 0.042,
+          "rps": 952.25,
+          "error_count": 0,
+          "error_rate_pct": 0.0,
+          "p50_ms": 0.94,
+          "p95_ms": 1.84,
+          "p99_ms": 2.92,
+          "max_ms": 2.94,
+          "status_codes": {
+            "200": 40
+          }
+        },
+        {
+          "concurrency": 5,
+          "total_requests": 40,
+          "wall_seconds": 0.022,
+          "rps": 1796.71,
+          "error_count": 0,
+          "error_rate_pct": 0.0,
+          "p50_ms": 1.75,
+          "p95_ms": 3.34,
+          "p99_ms": 12.53,
+          "max_ms": 18.4,
+          "status_codes": {
+            "200": 40
+          }
+        },
+        {
+          "concurrency": 10,
+          "total_requests": 40,
+          "wall_seconds": 0.026,
+          "rps": 1541.69,
+          "error_count": 0,
+          "error_rate_pct": 0.0,
+          "p50_ms": 5.07,
+          "p95_ms": 8.82,
+          "p99_ms": 13.06,
+          "max_ms": 14.91,
+          "status_codes": {
+            "200": 40
+          }
+        },
+        {
+          "concurrency": 20,
+          "total_requests": 40,
+          "wall_seconds": 0.027,
+          "rps": 1455.22,
+          "error_count": 0,
+          "error_rate_pct": 0.0,
+          "p50_ms": 8.36,
+          "p95_ms": 14.42,
+          "p99_ms": 16.14,
+          "max_ms": 16.21,
+          "status_codes": {
+            "200": 40
+          }
+        }
+      ]
+    }
+  ],
+  "dotnet_inprocess_workloads": [
+    {
+      "workload": "exam_attempt_40q_deterministic_grading",
+      "levels": [
+        {
+          "concurrency": 1,
+          "total_40q_papers": 100,
+          "papers_per_sec": 1923.33,
+          "p50_ms": 0.19,
+          "p95_ms": 0.21,
+          "p99_ms": 4.46,
+          "error_rate_pct": 0
+        },
+        {
+          "concurrency": 5,
+          "total_40q_papers": 100,
+          "papers_per_sec": 4801.09,
+          "p50_ms": 0.19,
+          "p95_ms": 0.26,
+          "p99_ms": 0.31,
+          "error_rate_pct": 0
+        },
+        {
+          "concurrency": 10,
+          "total_40q_papers": 100,
+          "papers_per_sec": 4719.72,
+          "p50_ms": 0.2,
+          "p95_ms": 0.24,
+          "p99_ms": 0.68,
+          "error_rate_pct": 0
+        },
+        {
+          "concurrency": 20,
+          "total_40q_papers": 100,
+          "papers_per_sec": 4900.95,
+          "p50_ms": 0.19,
+          "p95_ms": 0.21,
+          "p99_ms": 0.58,
+          "error_rate_pct": 0
+        }
+      ]
+    },
+    {
+      "workload": "writing_durable_async_job_queue",
+      "levels": [
+        {
+          "concurrency": 1,
+          "total_jobs": 40,
+          "enqueue_rps": 173.25,
+          "enqueue_p50_ms": 0.3,
+          "enqueue_p95_ms": 6.52,
+          "enqueue_p99_ms": 123.3,
+          "worker_drain_jobs_per_sec": 78.83,
+          "queue_wait_p50_ms": 343.4,
+          "queue_wait_p95_ms": 486.15,
+          "error_rate_pct": 0
+        },
+        {
+          "concurrency": 5,
+          "total_jobs": 40,
+          "enqueue_rps": 1422.12,
+          "enqueue_p50_ms": 0.61,
+          "enqueue_p95_ms": 0.86,
+          "enqueue_p99_ms": 2.26,
+          "worker_drain_jobs_per_sec": 131.51,
+          "queue_wait_p50_ms": 162.08,
+          "queue_wait_p95_ms": 284.15,
+          "error_rate_pct": 0
+        },
+        {
+          "concurrency": 10,
+          "total_jobs": 40,
+          "enqueue_rps": 1760.73,
+          "enqueue_p50_ms": 0.47,
+          "enqueue_p95_ms": 0.61,
+          "enqueue_p99_ms": 2.51,
+          "worker_drain_jobs_per_sec": 139.77,
+          "queue_wait_p50_ms": 152.95,
+          "queue_wait_p95_ms": 266.19,
+          "error_rate_pct": 0
+        },
+        {
+          "concurrency": 20,
+          "total_jobs": 40,
+          "enqueue_rps": 2081.14,
+          "enqueue_p50_ms": 0.44,
+          "enqueue_p95_ms": 0.53,
+          "enqueue_p99_ms": 1.06,
+          "worker_drain_jobs_per_sec": 141.65,
+          "queue_wait_p50_ms": 147.78,
+          "queue_wait_p95_ms": 263.65,
+          "error_rate_pct": 0
+        }
+      ]
+    },
+    {
+      "workload": "pronunciation_submit_and_sequential_consumer",
+      "levels": [
+        {
+          "concurrency": 1,
+          "total_jobs": 40,
+          "submit_rps": 58.26,
+          "submit_p50_ms": 0.35,
+          "submit_p95_ms": 14.06,
+          "submit_p99_ms": 392.9,
+          "consumer_drain_jobs_per_sec": 66.26,
+          "consumer_p50_ms": 12.6,
+          "consumer_p95_ms": 14.4,
+          "error_rate_pct": 0
+        },
+        {
+          "concurrency": 5,
+          "total_jobs": 40,
+          "submit_rps": 793.73,
+          "submit_p50_ms": 1.29,
+          "submit_p95_ms": 1.39,
+          "submit_p99_ms": 1.43,
+          "consumer_drain_jobs_per_sec": 81.38,
+          "consumer_p50_ms": 12.22,
+          "consumer_p95_ms": 12.94,
+          "error_rate_pct": 0
+        },
+        {
+          "concurrency": 10,
+          "total_jobs": 40,
+          "submit_rps": 751.22,
+          "submit_p50_ms": 1.23,
+          "submit_p95_ms": 1.46,
+          "submit_p99_ms": 2.54,
+          "consumer_drain_jobs_per_sec": 80.07,
+          "consumer_p50_ms": 12.15,
+          "consumer_p95_ms": 14.26,
+          "error_rate_pct": 0
+        },
+        {
+          "concurrency": 20,
+          "total_jobs": 40,
+          "submit_rps": 1856.3,
+          "submit_p50_ms": 0.5,
+          "submit_p95_ms": 0.7,
+          "submit_p99_ms": 1.08,
+          "consumer_drain_jobs_per_sec": 85.52,
+          "consumer_p50_ms": 11.71,
+          "consumer_p95_ms": 12.46,
+          "error_rate_pct": 0
+        }
+      ]
+    }
+  ]
+}

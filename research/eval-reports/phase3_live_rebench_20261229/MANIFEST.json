@@ -1,0 +1,35 @@
+{
+  "campaign_id": "phase3_live_rebench_20261229",
+  "executed_at_utc": "2026-12-29T04:20:49.942671+00:00",
+  "scope_note": "Post-remediation live Groq (openai/gpt-oss-20b) re-benchmarks on the exact same original sample sets (24-turn Voice WS through YARP with isolated /api/attempt/active-status stub, 28-query full RAG on Qdrant 349 records + Ollama bge-m3, and 35-essay Writing). Stored in a separate directory so all 46 sealed baseline artifacts in research/thesis-evidence/SHA256SUMS.txt remain 46/46 intact.",
+  "artifacts": {
+    "research/eval-reports/phase3_live_rebench_20261229/voice_ws_gateway_24turns_rebench.json": {
+      "bytes": 67873,
+      "sha256": "98cae381a7d15b9da892970c9f2233972db184865d2f486d08fce9cf899e59cc"
+    },
+    "research/eval-reports/phase3_live_rebench_20261229/rag_full/rag_eval_results.json": {
+      "bytes": 45214,
+      "sha256": "c088ff2c59bcd8f329ff20d3a4a8a83ad5b0f56e5888dce52ff8dc8352c2f74e"
+    },
+    "research/eval-reports/phase3_live_rebench_20261229/rag_full/RAG_EVAL_REPORT.md": {
+      "bytes": 1954,
+      "sha256": "57aa6444576451287a55b81277115702a7c378c11fda8bcfe6f5edab4a173b91"
+    },
+    "research/eval-reports/phase3_live_rebench_20261229/writing_35/writing_eval_results.json": {
+      "bytes": 377621,
+      "sha256": "16bcbb0c17f0456da8508eac4aec12c1ee95de4bfff49258e8fc4c45c041d3da"
+    },
+    "research/eval-reports/phase3_live_rebench_20261229/writing_35/WRITING_EVAL_REPORT.md": {
+      "bytes": 1512,
+      "sha256": "38350a0780ae784b1d123eb7b8ff559aae88f28d6d0f50bda286ab7fc4d4540c"
+    },
+    "research/eval-reports/phase3_live_rebench_20261229/writing_35/writing_human_review.csv": {
+      "bytes": 345252,
+      "sha256": "0d6ae69991f86d101b813290fb4c6b18c6bf9ae7ff9d5814c2d15f8ea9914e75"
+    },
+    "research/eval-reports/phase3_live_rebench_20261229/writing_35/writing_35_stdout.log": {
+      "bytes": 39600,
+      "sha256": "71e15dbcda61f5f4530cd57bd4c2ba11a760eb9eb610de561de63ae1a48ff2c4"
+    }
+  }
+}

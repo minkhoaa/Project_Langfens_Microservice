@@ -1,0 +1,286 @@
+Build started 12/25/2026 00:51:27.
+     1>Project "/home/khoa/Projects/langfens/Project_Langfens_Microservice/services/writing-service.Tests/writing-service.Tests.csproj" on node 1 (Restore target(s)).
+     1>_GetAllRestoreProjectPathItems:
+         Determining projects to restore...
+     1>Project "/home/khoa/Projects/langfens/Project_Langfens_Microservice/services/writing-service.Tests/writing-service.Tests.csproj" (1) is building "/home/khoa/Projects/langfens/Project_Langfens_Microservice/services/writing-service/writing-service.csproj" (2:4) on node 1 (_GenerateProjectRestoreGraph target(s)).
+     2>AddPrunePackageReferences:
+         Loading prune package data from PrunePackageData folder
+         Loading prune package data from PrunePackageData folder
+     1>Project "/home/khoa/Projects/langfens/Project_Langfens_Microservice/services/writing-service.Tests/writing-service.Tests.csproj" (1) is building "/home/khoa/Projects/langfens/Project_Langfens_Microservice/services/_shared/Shared.Security/Shared.Security.csproj" (5:5) on node 4 (_GenerateProjectRestoreGraph target(s)).
+     5>AddPrunePackageReferences:
+         Loading prune package data from PrunePackageData folder
+     1>Project "/home/khoa/Projects/langfens/Project_Langfens_Microservice/services/writing-service.Tests/writing-service.Tests.csproj" (1) is building "/home/khoa/Projects/langfens/Project_Langfens_Microservice/services/_shared/Shared.PublicContracts/Shared.PublicContracts.csproj" (4:4) on node 2 (_GenerateProjectRestoreGraph target(s)).
+     4>AddPrunePackageReferences:
+         Loading prune package data from PrunePackageData folder
+     1>Project "/home/khoa/Projects/langfens/Project_Langfens_Microservice/services/writing-service.Tests/writing-service.Tests.csproj" (1) is building "/home/khoa/Projects/langfens/Project_Langfens_Microservice/services/_shared/Shared.ServiceDefaults/Shared.ServiceDefaults.csproj" (6:4) on node 3 (_GenerateProjectRestoreGraph target(s)).
+     6>AddPrunePackageReferences:
+         Loading prune package data from PrunePackageData folder
+     5>Done Building Project "/home/khoa/Projects/langfens/Project_Langfens_Microservice/services/_shared/Shared.Security/Shared.Security.csproj" (_GenerateProjectRestoreGraph target(s)).
+     6>AddPrunePackageReferences:
+         Loading prune package data from PrunePackageData folder
+     2>Done Building Project "/home/khoa/Projects/langfens/Project_Langfens_Microservice/services/writing-service/writing-service.csproj" (_GenerateProjectRestoreGraph target(s)).
+     1>Project "/home/khoa/Projects/langfens/Project_Langfens_Microservice/services/writing-service.Tests/writing-service.Tests.csproj" (1) is building "/home/khoa/Projects/langfens/Project_Langfens_Microservice/services/_shared/Shared.Bootstrap/Shared.Bootstrap.csproj" (3:4) on node 1 (_GenerateProjectRestoreGraph target(s)).
+     3>AddPrunePackageReferences:
+         Loading prune package data from PrunePackageData folder
+     4>Done Building Project "/home/khoa/Projects/langfens/Project_Langfens_Microservice/services/_shared/Shared.PublicContracts/Shared.PublicContracts.csproj" (_GenerateProjectRestoreGraph target(s)).
+     3>AddPrunePackageReferences:
+         Loading prune package data from PrunePackageData folder
+     6>Done Building Project "/home/khoa/Projects/langfens/Project_Langfens_Microservice/services/_shared/Shared.ServiceDefaults/Shared.ServiceDefaults.csproj" (_GenerateProjectRestoreGraph target(s)).
+     3>Done Building Project "/home/khoa/Projects/langfens/Project_Langfens_Microservice/services/_shared/Shared.Bootstrap/Shared.Bootstrap.csproj" (_GenerateProjectRestoreGraph target(s)).
+     1>Project "/home/khoa/Projects/langfens/Project_Langfens_Microservice/services/writing-service.Tests/writing-service.Tests.csproj" (1) is building "/home/khoa/Projects/langfens/Project_Langfens_Microservice/services/writing-service.Tests/writing-service.Tests.csproj" (1:6) on node 1 (_GenerateProjectRestoreGraph target(s)).
+     1>AddPrunePackageReferences:
+         Loading prune package data from PrunePackageData folder
+     1>Done Building Project "/home/khoa/Projects/langfens/Project_Langfens_Microservice/services/writing-service.Tests/writing-service.Tests.csproj" (_GenerateProjectRestoreGraph target(s)).
+     1>Restore:
+         X.509 certificate chain validation will use the fallback certificate bundle at '/usr/share/dotnet/sdk/11.0.100/trustedroots/codesignctl.pem'.
+         X.509 certificate chain validation will use the fallback certificate bundle at '/usr/share/dotnet/sdk/11.0.100/trustedroots/timestampctl.pem'.
+         Assets file has not changed. Skipping assets file writing. Path: /home/khoa/Projects/langfens/Project_Langfens_Microservice/services/_shared/Shared.Security/obj/project.assets.json
+         Assets file has not changed. Skipping assets file writing. Path: /home/khoa/Projects/langfens/Project_Langfens_Microservice/services/_shared/Shared.PublicContracts/obj/project.assets.json
+         Restored /home/khoa/Projects/langfens/Project_Langfens_Microservice/services/_shared/Shared.Security/Shared.Security.csproj (in 23 ms).
+         Restored /home/khoa/Projects/langfens/Project_Langfens_Microservice/services/_shared/Shared.PublicContracts/Shared.PublicContracts.csproj (in 23 ms).
+     1>/home/khoa/Projects/langfens/Project_Langfens_Microservice/services/_shared/Shared.ServiceDefaults/Shared.ServiceDefaults.csproj : warning NU1902: Package 'OpenTelemetry.Api' 1.13.1 has a known moderate severity vulnerability, https://github.com/advisories/GHSA-g94r-2vxg-569j [/home/khoa/Projects/langfens/Project_Langfens_Microservice/services/writing-service.Tests/writing-service.Tests.csproj]
+     1>/home/khoa/Projects/langfens/Project_Langfens_Microservice/services/writing-service.Tests/writing-service.Tests.csproj : warning NU1903: Package 'AutoMapper' 12.0.1 has a known high severity vulnerability, https://github.com/advisories/GHSA-6vhm-j9h7-f9gh
+     1>/home/khoa/Projects/langfens/Project_Langfens_Microservice/services/writing-service/writing-service.csproj : warning NU1510: PackageReference Microsoft.Extensions.Diagnostics.HealthChecks will not be pruned. This package is automatically available and does not need to be referenced explicitly. Remove the PackageReference item. [/home/khoa/Projects/langfens/Project_Langfens_Microservice/services/writing-service.Tests/writing-service.Tests.csproj]
+     1>/home/khoa/Projects/langfens/Project_Langfens_Microservice/services/writing-service/writing-service.csproj : warning NU1903: Package 'AutoMapper' 12.0.1 has a known high severity vulnerability, https://github.com/advisories/GHSA-6vhm-j9h7-f9gh [/home/khoa/Projects/langfens/Project_Langfens_Microservice/services/writing-service.Tests/writing-service.Tests.csproj]
+     1>/home/khoa/Projects/langfens/Project_Langfens_Microservice/services/writing-service/writing-service.csproj : warning NU1903: Package 'AutoMapper' 12.0.1 has a known high severity vulnerability, https://github.com/advisories/GHSA-gpwp-5797-mjff [/home/khoa/Projects/langfens/Project_Langfens_Microservice/services/writing-service.Tests/writing-service.Tests.csproj]
+     1>/home/khoa/Projects/langfens/Project_Langfens_Microservice/services/_shared/Shared.ServiceDefaults/Shared.ServiceDefaults.csproj : warning NU1902: Package 'OpenTelemetry.Exporter.OpenTelemetryProtocol' 1.13.0 has a known moderate severity vulnerability, https://github.com/advisories/GHSA-4625-4j76-fww9 [/home/khoa/Projects/langfens/Project_Langfens_Microservice/services/writing-service.Tests/writing-service.Tests.csproj]
+     1>/home/khoa/Projects/langfens/Project_Langfens_Microservice/services/writing-service.Tests/writing-service.Tests.csproj : warning NU1903: Package 'AutoMapper' 12.0.1 has a known high severity vulnerability, https://github.com/advisories/GHSA-gpwp-5797-mjff
+     1>/home/khoa/Projects/langfens/Project_Langfens_Microservice/services/_shared/Shared.Bootstrap/Shared.Bootstrap.csproj : warning NU1903: Package 'Microsoft.OpenApi' 2.4.1 has a known high severity vulnerability, https://github.com/advisories/GHSA-v5pm-xwqc-g5wc [/home/khoa/Projects/langfens/Project_Langfens_Microservice/services/writing-service.Tests/writing-service.Tests.csproj]
+     1>/home/khoa/Projects/langfens/Project_Langfens_Microservice/services/writing-service/writing-service.csproj : warning NU1903: Package 'AutoMapper' 12.0.1 has a known high severity vulnerability, https://github.com/advisories/GHSA-rvv3-g6hj-g44x [/home/khoa/Projects/langfens/Project_Langfens_Microservice/services/writing-service.Tests/writing-service.Tests.csproj]
+     1>/home/khoa/Projects/langfens/Project_Langfens_Microservice/services/writing-service.Tests/writing-service.Tests.csproj : warning NU1903: Package 'AutoMapper' 12.0.1 has a known high severity vulnerability, https://github.com/advisories/GHSA-rvv3-g6hj-g44x
+     1>/home/khoa/Projects/langfens/Project_Langfens_Microservice/services/writing-service/writing-service.csproj : warning NU1903: Package 'Microsoft.OpenApi' 2.4.1 has a known high severity vulnerability, https://github.com/advisories/GHSA-v5pm-xwqc-g5wc [/home/khoa/Projects/langfens/Project_Langfens_Microservice/services/writing-service.Tests/writing-service.Tests.csproj]
+     1>/home/khoa/Projects/langfens/Project_Langfens_Microservice/services/writing-service.Tests/writing-service.Tests.csproj : warning NU1903: Package 'Microsoft.OpenApi' 2.4.1 has a known high severity vulnerability, https://github.com/advisories/GHSA-v5pm-xwqc-g5wc
+     1>/home/khoa/Projects/langfens/Project_Langfens_Microservice/services/writing-service/writing-service.csproj : warning NU1902: Package 'OpenTelemetry.Exporter.OpenTelemetryProtocol' 1.13.0 has a known moderate severity vulnerability, https://github.com/advisories/GHSA-4625-4j76-fww9 [/home/khoa/Projects/langfens/Project_Langfens_Microservice/services/writing-service.Tests/writing-service.Tests.csproj]
+     1>/home/khoa/Projects/langfens/Project_Langfens_Microservice/services/writing-service.Tests/writing-service.Tests.csproj : warning NU1902: Package 'OpenTelemetry.Exporter.OpenTelemetryProtocol' 1.13.0 has a known moderate severity vulnerability, https://github.com/advisories/GHSA-4625-4j76-fww9
+         Assets file has not changed. Skipping assets file writing. Path: /home/khoa/Projects/langfens/Project_Langfens_Microservice/services/writing-service/obj/project.assets.json
+         Assets file has not changed. Skipping assets file writing. Path: /home/khoa/Projects/langfens/Project_Langfens_Microservice/services/_shared/Shared.ServiceDefaults/obj/project.assets.json
+         Assets file has not changed. Skipping assets file writing. Path: /home/khoa/Projects/langfens/Project_Langfens_Microservice/services/writing-service.Tests/obj/project.assets.json
+         Assets file has not changed. Skipping assets file writing. Path: /home/khoa/Projects/langfens/Project_Langfens_Microservice/services/_shared/Shared.Bootstrap/obj/project.assets.json
+         Restored /home/khoa/Projects/langfens/Project_Langfens_Microservice/services/writing-service.Tests/writing-service.Tests.csproj (in 53 ms).
+         Restored /home/khoa/Projects/langfens/Project_Langfens_Microservice/services/writing-service/writing-service.csproj (in 53 ms).
+         Restored /home/khoa/Projects/langfens/Project_Langfens_Microservice/services/_shared/Shared.Bootstrap/Shared.Bootstrap.csproj (in 53 ms).
+         Restored /home/khoa/Projects/langfens/Project_Langfens_Microservice/services/_shared/Shared.ServiceDefaults/Shared.ServiceDefaults.csproj (in 53 ms).
+         
+         NuGet Config files used:
+             /home/khoa/.nuget/NuGet/NuGet.Config
+         
+         Feeds used:
+             https://api.nuget.org/v3/index.json
+         All projects are up-to-date for restore.
+     1>Done Building Project "/home/khoa/Projects/langfens/Project_Langfens_Microservice/services/writing-service.Tests/writing-service.Tests.csproj" (Restore target(s)).
+   1:7>Project "/home/khoa/Projects/langfens/Project_Langfens_Microservice/services/writing-service.Tests/writing-service.Tests.csproj" on node 2 (VSTest target(s)).
+     1>BuildProject:
+         Build started, please wait...
+   1:7>Project "/home/khoa/Projects/langfens/Project_Langfens_Microservice/services/writing-service.Tests/writing-service.Tests.csproj" (1:7) is building "/home/khoa/Projects/langfens/Project_Langfens_Microservice/services/writing-service.Tests/writing-service.Tests.csproj" (1:8) on node 2 (default targets).
+     1>/home/khoa/Projects/langfens/Project_Langfens_Microservice/services/writing-service.Tests/writing-service.Tests.csproj : warning NU1903: Package 'AutoMapper' 12.0.1 has a known high severity vulnerability, https://github.com/advisories/GHSA-6vhm-j9h7-f9gh
+     1>/home/khoa/Projects/langfens/Project_Langfens_Microservice/services/writing-service.Tests/writing-service.Tests.csproj : warning NU1903: Package 'AutoMapper' 12.0.1 has a known high severity vulnerability, https://github.com/advisories/GHSA-gpwp-5797-mjff
+     1>/home/khoa/Projects/langfens/Project_Langfens_Microservice/services/writing-service.Tests/writing-service.Tests.csproj : warning NU1903: Package 'AutoMapper' 12.0.1 has a known high severity vulnerability, https://github.com/advisories/GHSA-rvv3-g6hj-g44x
+     1>/home/khoa/Projects/langfens/Project_Langfens_Microservice/services/writing-service.Tests/writing-service.Tests.csproj : warning NU1903: Package 'Microsoft.OpenApi' 2.4.1 has a known high severity vulnerability, https://github.com/advisories/GHSA-v5pm-xwqc-g5wc
+     1>/home/khoa/Projects/langfens/Project_Langfens_Microservice/services/writing-service.Tests/writing-service.Tests.csproj : warning NU1902: Package 'OpenTelemetry.Exporter.OpenTelemetryProtocol' 1.13.0 has a known moderate severity vulnerability, https://github.com/advisories/GHSA-4625-4j76-fww9
+   1:8>Project "/home/khoa/Projects/langfens/Project_Langfens_Microservice/services/writing-service.Tests/writing-service.Tests.csproj" (1:8) is building "/home/khoa/Projects/langfens/Project_Langfens_Microservice/services/_shared/Shared.Bootstrap/Shared.Bootstrap.csproj" (3:6) on node 3 (default targets).
+     3>/home/khoa/Projects/langfens/Project_Langfens_Microservice/services/_shared/Shared.Bootstrap/Shared.Bootstrap.csproj : warning NU1903: Package 'Microsoft.OpenApi' 2.4.1 has a known high severity vulnerability, https://github.com/advisories/GHSA-v5pm-xwqc-g5wc
+   1:8>Project "/home/khoa/Projects/langfens/Project_Langfens_Microservice/services/writing-service.Tests/writing-service.Tests.csproj" (1:8) is building "/home/khoa/Projects/langfens/Project_Langfens_Microservice/services/_shared/Shared.ServiceDefaults/Shared.ServiceDefaults.csproj" (6:6) on node 5 (default targets).
+     6>/home/khoa/Projects/langfens/Project_Langfens_Microservice/services/_shared/Shared.ServiceDefaults/Shared.ServiceDefaults.csproj : warning NU1902: Package 'OpenTelemetry.Api' 1.13.1 has a known moderate severity vulnerability, https://github.com/advisories/GHSA-g94r-2vxg-569j
+     6>/home/khoa/Projects/langfens/Project_Langfens_Microservice/services/_shared/Shared.ServiceDefaults/Shared.ServiceDefaults.csproj : warning NU1902: Package 'OpenTelemetry.Exporter.OpenTelemetryProtocol' 1.13.0 has a known moderate severity vulnerability, https://github.com/advisories/GHSA-4625-4j76-fww9
+   1:8>Project "/home/khoa/Projects/langfens/Project_Langfens_Microservice/services/writing-service.Tests/writing-service.Tests.csproj" (1:8) is building "/home/khoa/Projects/langfens/Project_Langfens_Microservice/services/writing-service/writing-service.csproj" (2:6) on node 4 (default targets).
+     2>/home/khoa/Projects/langfens/Project_Langfens_Microservice/services/writing-service/writing-service.csproj : warning NU1510: PackageReference Microsoft.Extensions.Diagnostics.HealthChecks will not be pruned. This package is automatically available and does not need to be referenced explicitly. Remove the PackageReference item.
+     2>/home/khoa/Projects/langfens/Project_Langfens_Microservice/services/writing-service/writing-service.csproj : warning NU1903: Package 'AutoMapper' 12.0.1 has a known high severity vulnerability, https://github.com/advisories/GHSA-6vhm-j9h7-f9gh
+     2>/home/khoa/Projects/langfens/Project_Langfens_Microservice/services/writing-service/writing-service.csproj : warning NU1903: Package 'AutoMapper' 12.0.1 has a known high severity vulnerability, https://github.com/advisories/GHSA-gpwp-5797-mjff
+     2>/home/khoa/Projects/langfens/Project_Langfens_Microservice/services/writing-service/writing-service.csproj : warning NU1903: Package 'AutoMapper' 12.0.1 has a known high severity vulnerability, https://github.com/advisories/GHSA-rvv3-g6hj-g44x
+     2>/home/khoa/Projects/langfens/Project_Langfens_Microservice/services/writing-service/writing-service.csproj : warning NU1903: Package 'Microsoft.OpenApi' 2.4.1 has a known high severity vulnerability, https://github.com/advisories/GHSA-v5pm-xwqc-g5wc
+     2>/home/khoa/Projects/langfens/Project_Langfens_Microservice/services/writing-service/writing-service.csproj : warning NU1902: Package 'OpenTelemetry.Exporter.OpenTelemetryProtocol' 1.13.0 has a known moderate severity vulnerability, https://github.com/advisories/GHSA-4625-4j76-fww9
+   1:8>Project "/home/khoa/Projects/langfens/Project_Langfens_Microservice/services/writing-service.Tests/writing-service.Tests.csproj" (1:8) is building "/home/khoa/Projects/langfens/Project_Langfens_Microservice/services/_shared/Shared.Security/Shared.Security.csproj" (5:7) on node 1 (default targets).
+     5>GenerateTargetFrameworkMonikerAttribute:
+       Skipping target "GenerateTargetFrameworkMonikerAttribute" because all output files are up-to-date with respect to the input files.
+   1:8>Project "/home/khoa/Projects/langfens/Project_Langfens_Microservice/services/writing-service.Tests/writing-service.Tests.csproj" (1:8) is building "/home/khoa/Projects/langfens/Project_Langfens_Microservice/services/_shared/Shared.PublicContracts/Shared.PublicContracts.csproj" (4:6) on node 2 (default targets).
+     4>GenerateTargetFrameworkMonikerAttribute:
+       Skipping target "GenerateTargetFrameworkMonikerAttribute" because all output files are up-to-date with respect to the input files.
+       CoreGenerateAssemblyInfo:
+       Skipping target "CoreGenerateAssemblyInfo" because all output files are up-to-date with respect to the input files.
+     5>CoreGenerateAssemblyInfo:
+       Skipping target "CoreGenerateAssemblyInfo" because all output files are up-to-date with respect to the input files.
+     4>_GenerateSourceLinkFile:
+         Source Link file '/home/khoa/Projects/langfens/Project_Langfens_Microservice/services/_shared/Shared.PublicContracts/obj/Debug/net10.0/Shared.PublicContracts.sourcelink.json' is up-to-date.
+       CoreCompile:
+       Skipping target "CoreCompile" because all output files are up-to-date with respect to the input files.
+       GenerateBuildDependencyFile:
+       Skipping target "GenerateBuildDependencyFile" because all output files are up-to-date with respect to the input files.
+       CopyFilesToOutputDirectory:
+         Shared.PublicContracts -> /home/khoa/Projects/langfens/Project_Langfens_Microservice/services/_shared/Shared.PublicContracts/bin/Debug/net10.0/Shared.PublicContracts.dll
+     5>_GenerateSourceLinkFile:
+         Source Link file '/home/khoa/Projects/langfens/Project_Langfens_Microservice/services/_shared/Shared.Security/obj/Debug/net10.0/Shared.Security.sourcelink.json' is up-to-date.
+     4>Done Building Project "/home/khoa/Projects/langfens/Project_Langfens_Microservice/services/_shared/Shared.PublicContracts/Shared.PublicContracts.csproj" (default targets).
+     6>GenerateTargetFrameworkMonikerAttribute:
+       Skipping target "GenerateTargetFrameworkMonikerAttribute" because all output files are up-to-date with respect to the input files.
+     5>CoreCompile:
+       Skipping target "CoreCompile" because all output files are up-to-date with respect to the input files.
+       GenerateBuildDependencyFile:
+       Skipping target "GenerateBuildDependencyFile" because all output files are up-to-date with respect to the input files.
+       CopyFilesToOutputDirectory:
+         Shared.Security -> /home/khoa/Projects/langfens/Project_Langfens_Microservice/services/_shared/Shared.Security/bin/Debug/net10.0/Shared.Security.dll
+     5>Done Building Project "/home/khoa/Projects/langfens/Project_Langfens_Microservice/services/_shared/Shared.Security/Shared.Security.csproj" (default targets).
+     6>CoreGenerateAssemblyInfo:
+       Skipping target "CoreGenerateAssemblyInfo" because all output files are up-to-date with respect to the input files.
+       _GenerateSourceLinkFile:
+         Source Link file '/home/khoa/Projects/langfens/Project_Langfens_Microservice/services/_shared/Shared.ServiceDefaults/obj/Debug/net10.0/Shared.ServiceDefaults.sourcelink.json' is up-to-date.
+       CoreCompile:
+       Skipping target "CoreCompile" because all output files are up-to-date with respect to the input files.
+     3>GenerateTargetFrameworkMonikerAttribute:
+       Skipping target "GenerateTargetFrameworkMonikerAttribute" because all output files are up-to-date with respect to the input files.
+     6>GenerateBuildDependencyFile:
+       Skipping target "GenerateBuildDependencyFile" because all output files are up-to-date with respect to the input files.
+       CopyFilesToOutputDirectory:
+         Shared.ServiceDefaults -> /home/khoa/Projects/langfens/Project_Langfens_Microservice/services/_shared/Shared.ServiceDefaults/bin/Debug/net10.0/Shared.ServiceDefaults.dll
+     6>Done Building Project "/home/khoa/Projects/langfens/Project_Langfens_Microservice/services/_shared/Shared.ServiceDefaults/Shared.ServiceDefaults.csproj" (default targets).
+     3>CoreGenerateAssemblyInfo:
+       Skipping target "CoreGenerateAssemblyInfo" because all output files are up-to-date with respect to the input files.
+       _GenerateSourceLinkFile:
+         Source Link file '/home/khoa/Projects/langfens/Project_Langfens_Microservice/services/_shared/Shared.Bootstrap/obj/Debug/net10.0/Shared.Bootstrap.sourcelink.json' is up-to-date.
+       CoreCompile:
+       Skipping target "CoreCompile" because all output files are up-to-date with respect to the input files.
+       GenerateBuildDependencyFile:
+       Skipping target "GenerateBuildDependencyFile" because all output files are up-to-date with respect to the input files.
+       CopyFilesToOutputDirectory:
+         Shared.Bootstrap -> /home/khoa/Projects/langfens/Project_Langfens_Microservice/services/_shared/Shared.Bootstrap/bin/Debug/net10.0/Shared.Bootstrap.dll
+     3>Done Building Project "/home/khoa/Projects/langfens/Project_Langfens_Microservice/services/_shared/Shared.Bootstrap/Shared.Bootstrap.csproj" (default targets).
+     2>GenerateTargetFrameworkMonikerAttribute:
+       Skipping target "GenerateTargetFrameworkMonikerAttribute" because all output files are up-to-date with respect to the input files.
+       CoreGenerateAssemblyInfo:
+       Skipping target "CoreGenerateAssemblyInfo" because all output files are up-to-date with respect to the input files.
+       _DiscoverMvcApplicationParts:
+       Skipping target "_DiscoverMvcApplicationParts" because all output files are up-to-date with respect to the input files.
+       _GenerateSourceLinkFile:
+         Source Link file '/home/khoa/Projects/langfens/Project_Langfens_Microservice/services/writing-service/obj/Debug/net10.0/writing-service.sourcelink.json' is up-to-date.
+       CoreCompile:
+       Skipping target "CoreCompile" because all output files are up-to-date with respect to the input files.
+       _CreateAppHost:
+       Skipping target "_CreateAppHost" because all output files are up-to-date with respect to the input files.
+       _ProcessScopedCssFiles:
+       Skipping target "_ProcessScopedCssFiles" because it has no outputs.
+       _ProcessScopedCssFiles:
+       Skipping target "_ProcessScopedCssFiles" because it has no outputs.
+       ResolveBuildCompressedStaticWebAssetsConfiguration:
+         Accepted compressed asset '/home/khoa/Projects/langfens/Project_Langfens_Microservice/services/writing-service/obj/Debug/net10.0/compressed/p5he8fgufm-{0}-1znxscz8vm-1znxscz8vm.gz' for '/home/khoa/Projects/langfens/Project_Langfens_Microservice/services/writing-service/obj/Debug/net10.0/HotReload/Microsoft.NET.Sdk.BlazorWeb.HotReload.BrowserTools.js'.
+         Accepted compressed asset '/home/khoa/Projects/langfens/Project_Langfens_Microservice/services/writing-service/obj/Debug/net10.0/compressed/a0mwgpehx2-{0}-pao3mbrc68-pao3mbrc68.gz' for '/home/khoa/Projects/langfens/Project_Langfens_Microservice/services/writing-service/obj/Debug/net10.0/HotReload/Microsoft.NET.Sdk.BlazorWeb.HotReload.BrowserTools.Config.js'.
+         Accepted compressed asset '/home/khoa/Projects/langfens/Project_Langfens_Microservice/services/writing-service/obj/Debug/net10.0/compressed/fotklinmjh-{0}-w5sq30ajv7-w5sq30ajv7.gz' for '/home/khoa/Projects/langfens/Project_Langfens_Microservice/services/writing-service/obj/Debug/net10.0/HotReload/Microsoft.NET.Sdk.BlazorWeb.HotReload.lib.module.js'.
+         Accepted compressed asset '/home/khoa/Projects/langfens/Project_Langfens_Microservice/services/writing-service/obj/Debug/net10.0/compressed/9yjffesh6i-{0}-x207b7lm7i-x207b7lm7i.gz' for '/home/khoa/Projects/langfens/Project_Langfens_Microservice/services/writing-service/obj/Debug/net10.0/jsmodules/jsmodules.build.manifest.json'.
+         Resolved 4 compressed assets for 4 candidate assets.
+       ResolveBuildCompressedStaticWebAssets:
+         Processing compressed asset: /home/khoa/Projects/langfens/Project_Langfens_Microservice/services/writing-service/obj/Debug/net10.0/compressed/p5he8fgufm-{0}-1znxscz8vm-1znxscz8vm.gz
+         Processing compressed asset: /home/khoa/Projects/langfens/Project_Langfens_Microservice/services/writing-service/obj/Debug/net10.0/compressed/a0mwgpehx2-{0}-pao3mbrc68-pao3mbrc68.gz
+         Processing compressed asset: /home/khoa/Projects/langfens/Project_Langfens_Microservice/services/writing-service/obj/Debug/net10.0/compressed/fotklinmjh-{0}-w5sq30ajv7-w5sq30ajv7.gz
+         Processing compressed asset: /home/khoa/Projects/langfens/Project_Langfens_Microservice/services/writing-service/obj/Debug/net10.0/compressed/9yjffesh6i-{0}-x207b7lm7i-x207b7lm7i.gz
+       _BuildCopyStaticWebAssetsPreserveNewest:
+       Skipping target "_BuildCopyStaticWebAssetsPreserveNewest" because it has no outputs.
+       _CopyOutOfDateSourceItemsToOutputDirectory:
+       Skipping target "_CopyOutOfDateSourceItemsToOutputDirectory" because all output files are up-to-date with respect to the input files.
+       GenerateBuildDependencyFile:
+       Skipping target "GenerateBuildDependencyFile" because all output files are up-to-date with respect to the input files.
+       GenerateBuildRuntimeConfigurationFiles:
+       Skipping target "GenerateBuildRuntimeConfigurationFiles" because all output files are up-to-date with respect to the input files.
+       CopyFilesToOutputDirectory:
+         writing-service -> /home/khoa/Projects/langfens/Project_Langfens_Microservice/services/writing-service/bin/Debug/net10.0/writing-service.dll
+     2>Done Building Project "/home/khoa/Projects/langfens/Project_Langfens_Microservice/services/writing-service/writing-service.csproj" (default targets).
+     1>GenerateTargetFrameworkMonikerAttribute:
+       Skipping target "GenerateTargetFrameworkMonikerAttribute" because all output files are up-to-date with respect to the input files.
+       CoreGenerateAssemblyInfo:
+       Skipping target "CoreGenerateAssemblyInfo" because all output files are up-to-date with respect to the input files.
+       _GenerateSourceLinkFile:
+         Source Link file '/home/khoa/Projects/langfens/Project_Langfens_Microservice/services/writing-service.Tests/obj/Debug/net10.0/writing-service.Tests.sourcelink.json' is up-to-date.
+       CoreCompile:
+       Skipping target "CoreCompile" because all output files are up-to-date with respect to the input files.
+       _CopyOutOfDateSourceItemsToOutputDirectory:
+       Skipping target "_CopyOutOfDateSourceItemsToOutputDirectory" because all output files are up-to-date with respect to the input files.
+       GenerateBuildDependencyFile:
+       Skipping target "GenerateBuildDependencyFile" because all output files are up-to-date with respect to the input files.
+       GenerateBuildRuntimeConfigurationFiles:
+       Skipping target "GenerateBuildRuntimeConfigurationFiles" because all output files are up-to-date with respect to the input files.
+       CopyFilesToOutputDirectory:
+         writing-service.Tests -> /home/khoa/Projects/langfens/Project_Langfens_Microservice/services/writing-service.Tests/bin/Debug/net10.0/writing-service.Tests.dll
+     1>Done Building Project "/home/khoa/Projects/langfens/Project_Langfens_Microservice/services/writing-service.Tests/writing-service.Tests.csproj" (default targets).
+     1>BuildProject:
+         Build completed.
+         
+Test run for /home/khoa/Projects/langfens/Project_Langfens_Microservice/services/writing-service.Tests/bin/Debug/net10.0/writing-service.Tests.dll (.NETCoreApp,Version=v10.0)
+A total of 1 test files matched the specified pattern.
+[xUnit.net 00:00:00.00] xUnit.net VSTest Adapter v3.0.0+e341b939fe (64-bit .NET 10.0.16)
+[xUnit.net 00:00:00.06]   Discovering: writing-service.Tests
+[xUnit.net 00:00:00.10]   Discovered:  writing-service.Tests
+[xUnit.net 00:00:00.12]   Starting:    writing-service.Tests
+  Passed WritingService.Tests.WritingDurableWorkerTests.CircuitBreaker_Transitions_Closed_To_Open_And_ResetsOnSuccess [36 ms]
+  Passed WritingService.Tests.WritingDurableWorkerTests.Worker_RecoversPendingAndExpiredProcessingJobs_AfterRestart [1 s]
+  Passed WritingService.Tests.WritingDurableWorkerTests.Worker_IdempotencyGuard_DoesNotRegrade_WhenSubmissionIdAlreadyExists [23 ms]
+  Passed WritingService.Tests.WritingDurableWorkerTests.Worker_ReleasesLeaseOnGracefulShutdown_AndRecoversOnNextWorker [16 ms]
+[xUnit.net 00:00:02.90]   Finished:    writing-service.Tests
+  Passed WritingService.Tests.WritingDurableWorkerTests.WritingModelSnapshotHasNoPendingModelChanges [68 ms]
+  Passed WritingService.Tests.WritingDurableWorkerTests.Worker_DoesNotDoubleGrade_ActiveUnexpiredLease_OnDuplicateSignal [5 ms]
+  Passed WritingService.Tests.WritingDurableWorkerTests.EnqueueAsyncGrade_IsIdempotent_ByUserIdAndRequestId [13 ms]
+  Passed WritingService.Tests.WritingDurableWorkerTests.CancelGradingJob_CancelsPendingJob_AndRejectsProcessingJob [25 ms]
+  Passed WritingService.Tests.WritingDurableWorkerTests.Worker_RetriesTransientFailure_WithBackoff_AndFailsAfterMaxAttempts [17 ms]
+  Passed WritingService.Tests.WritingDurableWorkerTests.Worker_QueueFull_DoesNotBlockEnqueue_AndDbScanStillProcessesAllJobs [15 ms]
+  Passed WritingService.Tests.WritingPostgresDurabilityTests.Postgres_Migrations_AtomicCommit_LostLeaseRollback_AndDuplicateGradingJobIdGuard [1 s]
+  Passed WritingService.Tests.Group2LoadBenchmark.WritingDurableQueue_ControlledLoadAndQueueWaitBenchmark [2 s]
+
+Test Run Successful.
+Total tests: 12
+     Passed: 12
+ Total time: 3.2348 Seconds
+     1>Done Building Project "/home/khoa/Projects/langfens/Project_Langfens_Microservice/services/writing-service.Tests/writing-service.Tests.csproj" (VSTest target(s)).
+
+Build succeeded.
+
+       "/home/khoa/Projects/langfens/Project_Langfens_Microservice/services/writing-service.Tests/writing-service.Tests.csproj" (Restore target) (1) ->
+       (Restore target) -> 
+         /home/khoa/Projects/langfens/Project_Langfens_Microservice/services/_shared/Shared.ServiceDefaults/Shared.ServiceDefaults.csproj : warning NU1902: Package 'OpenTelemetry.Api' 1.13.1 has a known moderate severity vulnerability, https://github.com/advisories/GHSA-g94r-2vxg-569j [/home/khoa/Projects/langfens/Project_Langfens_Microservice/services/writing-service.Tests/writing-service.Tests.csproj]
+         /home/khoa/Projects/langfens/Project_Langfens_Microservice/services/writing-service.Tests/writing-service.Tests.csproj : warning NU1903: Package 'AutoMapper' 12.0.1 has a known high severity vulnerability, https://github.com/advisories/GHSA-6vhm-j9h7-f9gh
+         /home/khoa/Projects/langfens/Project_Langfens_Microservice/services/writing-service/writing-service.csproj : warning NU1510: PackageReference Microsoft.Extensions.Diagnostics.HealthChecks will not be pruned. This package is automatically available and does not need to be referenced explicitly. Remove the PackageReference item. [/home/khoa/Projects/langfens/Project_Langfens_Microservice/services/writing-service.Tests/writing-service.Tests.csproj]
+         /home/khoa/Projects/langfens/Project_Langfens_Microservice/services/writing-service/writing-service.csproj : warning NU1903: Package 'AutoMapper' 12.0.1 has a known high severity vulnerability, https://github.com/advisories/GHSA-6vhm-j9h7-f9gh [/home/khoa/Projects/langfens/Project_Langfens_Microservice/services/writing-service.Tests/writing-service.Tests.csproj]
+         /home/khoa/Projects/langfens/Project_Langfens_Microservice/services/writing-service/writing-service.csproj : warning NU1903: Package 'AutoMapper' 12.0.1 has a known high severity vulnerability, https://github.com/advisories/GHSA-gpwp-5797-mjff [/home/khoa/Projects/langfens/Project_Langfens_Microservice/services/writing-service.Tests/writing-service.Tests.csproj]
+         /home/khoa/Projects/langfens/Project_Langfens_Microservice/services/_shared/Shared.ServiceDefaults/Shared.ServiceDefaults.csproj : warning NU1902: Package 'OpenTelemetry.Exporter.OpenTelemetryProtocol' 1.13.0 has a known moderate severity vulnerability, https://github.com/advisories/GHSA-4625-4j76-fww9 [/home/khoa/Projects/langfens/Project_Langfens_Microservice/services/writing-service.Tests/writing-service.Tests.csproj]
+         /home/khoa/Projects/langfens/Project_Langfens_Microservice/services/writing-service.Tests/writing-service.Tests.csproj : warning NU1903: Package 'AutoMapper' 12.0.1 has a known high severity vulnerability, https://github.com/advisories/GHSA-gpwp-5797-mjff
+         /home/khoa/Projects/langfens/Project_Langfens_Microservice/services/_shared/Shared.Bootstrap/Shared.Bootstrap.csproj : warning NU1903: Package 'Microsoft.OpenApi' 2.4.1 has a known high severity vulnerability, https://github.com/advisories/GHSA-v5pm-xwqc-g5wc [/home/khoa/Projects/langfens/Project_Langfens_Microservice/services/writing-service.Tests/writing-service.Tests.csproj]
+         /home/khoa/Projects/langfens/Project_Langfens_Microservice/services/writing-service/writing-service.csproj : warning NU1903: Package 'AutoMapper' 12.0.1 has a known high severity vulnerability, https://github.com/advisories/GHSA-rvv3-g6hj-g44x [/home/khoa/Projects/langfens/Project_Langfens_Microservice/services/writing-service.Tests/writing-service.Tests.csproj]
+         /home/khoa/Projects/langfens/Project_Langfens_Microservice/services/writing-service.Tests/writing-service.Tests.csproj : warning NU1903: Package 'AutoMapper' 12.0.1 has a known high severity vulnerability, https://github.com/advisories/GHSA-rvv3-g6hj-g44x
+         /home/khoa/Projects/langfens/Project_Langfens_Microservice/services/writing-service/writing-service.csproj : warning NU1903: Package 'Microsoft.OpenApi' 2.4.1 has a known high severity vulnerability, https://github.com/advisories/GHSA-v5pm-xwqc-g5wc [/home/khoa/Projects/langfens/Project_Langfens_Microservice/services/writing-service.Tests/writing-service.Tests.csproj]
+         /home/khoa/Projects/langfens/Project_Langfens_Microservice/services/writing-service.Tests/writing-service.Tests.csproj : warning NU1903: Package 'Microsoft.OpenApi' 2.4.1 has a known high severity vulnerability, https://github.com/advisories/GHSA-v5pm-xwqc-g5wc
+         /home/khoa/Projects/langfens/Project_Langfens_Microservice/services/writing-service/writing-service.csproj : warning NU1902: Package 'OpenTelemetry.Exporter.OpenTelemetryProtocol' 1.13.0 has a known moderate severity vulnerability, https://github.com/advisories/GHSA-4625-4j76-fww9 [/home/khoa/Projects/langfens/Project_Langfens_Microservice/services/writing-service.Tests/writing-service.Tests.csproj]
+         /home/khoa/Projects/langfens/Project_Langfens_Microservice/services/writing-service.Tests/writing-service.Tests.csproj : warning NU1902: Package 'OpenTelemetry.Exporter.OpenTelemetryProtocol' 1.13.0 has a known moderate severity vulnerability, https://github.com/advisories/GHSA-4625-4j76-fww9
+
+
+       "/home/khoa/Projects/langfens/Project_Langfens_Microservice/services/writing-service.Tests/writing-service.Tests.csproj" (VSTest target) (1:7) ->
+       "/home/khoa/Projects/langfens/Project_Langfens_Microservice/services/writing-service.Tests/writing-service.Tests.csproj" (default target) (1:8) ->
+       (ResolvePackageAssets target) -> 
+         /home/khoa/Projects/langfens/Project_Langfens_Microservice/services/writing-service.Tests/writing-service.Tests.csproj : warning NU1903: Package 'AutoMapper' 12.0.1 has a known high severity vulnerability, https://github.com/advisories/GHSA-6vhm-j9h7-f9gh
+         /home/khoa/Projects/langfens/Project_Langfens_Microservice/services/writing-service.Tests/writing-service.Tests.csproj : warning NU1903: Package 'AutoMapper' 12.0.1 has a known high severity vulnerability, https://github.com/advisories/GHSA-gpwp-5797-mjff
+         /home/khoa/Projects/langfens/Project_Langfens_Microservice/services/writing-service.Tests/writing-service.Tests.csproj : warning NU1903: Package 'AutoMapper' 12.0.1 has a known high severity vulnerability, https://github.com/advisories/GHSA-rvv3-g6hj-g44x
+         /home/khoa/Projects/langfens/Project_Langfens_Microservice/services/writing-service.Tests/writing-service.Tests.csproj : warning NU1903: Package 'Microsoft.OpenApi' 2.4.1 has a known high severity vulnerability, https://github.com/advisories/GHSA-v5pm-xwqc-g5wc
+         /home/khoa/Projects/langfens/Project_Langfens_Microservice/services/writing-service.Tests/writing-service.Tests.csproj : warning NU1902: Package 'OpenTelemetry.Exporter.OpenTelemetryProtocol' 1.13.0 has a known moderate severity vulnerability, https://github.com/advisories/GHSA-4625-4j76-fww9
+
+
+       "/home/khoa/Projects/langfens/Project_Langfens_Microservice/services/writing-service.Tests/writing-service.Tests.csproj" (VSTest target) (1:7) ->
+       "/home/khoa/Projects/langfens/Project_Langfens_Microservice/services/writing-service.Tests/writing-service.Tests.csproj" (default target) (1:8) ->
+       "/home/khoa/Projects/langfens/Project_Langfens_Microservice/services/_shared/Shared.Bootstrap/Shared.Bootstrap.csproj" (default target) (3:6) ->
+         /home/khoa/Projects/langfens/Project_Langfens_Microservice/services/_shared/Shared.Bootstrap/Shared.Bootstrap.csproj : warning NU1903: Package 'Microsoft.OpenApi' 2.4.1 has a known high severity vulnerability, https://github.com/advisories/GHSA-v5pm-xwqc-g5wc
+
+
+       "/home/khoa/Projects/langfens/Project_Langfens_Microservice/services/writing-service.Tests/writing-service.Tests.csproj" (VSTest target) (1:7) ->
+       "/home/khoa/Projects/langfens/Project_Langfens_Microservice/services/writing-service.Tests/writing-service.Tests.csproj" (default target) (1:8) ->
+       "/home/khoa/Projects/langfens/Project_Langfens_Microservice/services/_shared/Shared.ServiceDefaults/Shared.ServiceDefaults.csproj" (default target) (6:6) ->
+         /home/khoa/Projects/langfens/Project_Langfens_Microservice/services/_shared/Shared.ServiceDefaults/Shared.ServiceDefaults.csproj : warning NU1902: Package 'OpenTelemetry.Api' 1.13.1 has a known moderate severity vulnerability, https://github.com/advisories/GHSA-g94r-2vxg-569j
+         /home/khoa/Projects/langfens/Project_Langfens_Microservice/services/_shared/Shared.ServiceDefaults/Shared.ServiceDefaults.csproj : warning NU1902: Package 'OpenTelemetry.Exporter.OpenTelemetryProtocol' 1.13.0 has a known moderate severity vulnerability, https://github.com/advisories/GHSA-4625-4j76-fww9
+
+
+       "/home/khoa/Projects/langfens/Project_Langfens_Microservice/services/writing-service.Tests/writing-service.Tests.csproj" (VSTest target) (1:7) ->
+       "/home/khoa/Projects/langfens/Project_Langfens_Microservice/services/writing-service.Tests/writing-service.Tests.csproj" (default target) (1:8) ->
+       "/home/khoa/Projects/langfens/Project_Langfens_Microservice/services/writing-service/writing-service.csproj" (default target) (2:6) ->
+         /home/khoa/Projects/langfens/Project_Langfens_Microservice/services/writing-service/writing-service.csproj : warning NU1510: PackageReference Microsoft.Extensions.Diagnostics.HealthChecks will not be pruned. This package is automatically available and does not need to be referenced explicitly. Remove the PackageReference item.
+         /home/khoa/Projects/langfens/Project_Langfens_Microservice/services/writing-service/writing-service.csproj : warning NU1903: Package 'AutoMapper' 12.0.1 has a known high severity vulnerability, https://github.com/advisories/GHSA-6vhm-j9h7-f9gh
+         /home/khoa/Projects/langfens/Project_Langfens_Microservice/services/writing-service/writing-service.csproj : warning NU1903: Package 'AutoMapper' 12.0.1 has a known high severity vulnerability, https://github.com/advisories/GHSA-gpwp-5797-mjff
+         /home/khoa/Projects/langfens/Project_Langfens_Microservice/services/writing-service/writing-service.csproj : warning NU1903: Package 'AutoMapper' 12.0.1 has a known high severity vulnerability, https://github.com/advisories/GHSA-rvv3-g6hj-g44x
+         /home/khoa/Projects/langfens/Project_Langfens_Microservice/services/writing-service/writing-service.csproj : warning NU1903: Package 'Microsoft.OpenApi' 2.4.1 has a known high severity vulnerability, https://github.com/advisories/GHSA-v5pm-xwqc-g5wc
+         /home/khoa/Projects/langfens/Project_Langfens_Microservice/services/writing-service/writing-service.csproj : warning NU1902: Package 'OpenTelemetry.Exporter.OpenTelemetryProtocol' 1.13.0 has a known moderate severity vulnerability, https://github.com/advisories/GHSA-4625-4j76-fww9
+
+    28 Warning(s)
+    0 Error(s)
+
+Time Elapsed 00:00:05.83

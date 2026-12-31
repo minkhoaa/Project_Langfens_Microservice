@@ -1,0 +1,209 @@
+{
+  "protocol": "EXP-6-H1",
+  "ens3_bundle_sha256": "44a978287b5d2e301688ee9a7f1cb9c222a93a2d371a607955ab8ff8b62042cf",
+  "item_count": 21,
+  "zero_oov_sentence_count": 18,
+  "zero_oov_passage_count": 2,
+  "oov_passage_count": 1,
+  "items": [
+    {
+      "id": "C1-01",
+      "group": "1_final_stops",
+      "text": "Please wait at my quiet gate when red lights blink.",
+      "targets": "/t/x4, /d/x1, /k/x1",
+      "word_count": 10,
+      "phone_count": 34,
+      "oov_words": []
+    },
+    {
+      "id": "C1-02",
+      "group": "1_final_stops",
+      "text": "Ten tired students worked late to pack thick black books.",
+      "targets": "/t/x3, /d/x1, /k/x5",
+      "word_count": 10,
+      "phone_count": 38,
+      "oov_words": []
+    },
+    {
+      "id": "C1-03",
+      "group": "1_final_stops",
+      "text": "My friend kept one hot cup beside each cold stone step.",
+      "targets": "/t/x2, /d/x3, /p/x2",
+      "word_count": 11,
+      "phone_count": 39,
+      "oov_words": []
+    },
+    {
+      "id": "C2-01",
+      "group": "2_fricatives_clusters",
+      "text": "She buys fresh grapes, sweet cakes, plus six glass cups.",
+      "targets": "/s/x6, /z/x1, /ks/x2, /ps/x2",
+      "word_count": 10,
+      "phone_count": 38,
+      "oov_words": []
+    },
+    {
+      "id": "C2-02",
+      "group": "2_fricatives_clusters",
+      "text": "Five guests missed two fast trains across busy streets.",
+      "targets": "/s/x7, /z/x1, /st/x3, /ts/x2",
+      "word_count": 9,
+      "phone_count": 38,
+      "oov_words": []
+    },
+    {
+      "id": "C2-03",
+      "group": "2_fricatives_clusters",
+      "text": "His crisp notes list ten tasks that fix bad bugs.",
+      "targets": "/s/x3, /z/x2, /ks/x2, /st/x1",
+      "word_count": 10,
+      "phone_count": 38,
+      "oov_words": []
+    },
+    {
+      "id": "C3-01",
+      "group": "3_dental_fricatives",
+      "text": "This month, both brothers think my path goes north.",
+      "targets": "/theta/x5, /eth/x2",
+      "word_count": 9,
+      "phone_count": 32,
+      "oov_words": []
+    },
+    {
+      "id": "C3-02",
+      "group": "3_dental_fricatives",
+      "text": "These three smooth cloths pass through thick green grass.",
+      "targets": "/theta/x4, /eth/x2",
+      "word_count": 9,
+      "phone_count": 32,
+      "oov_words": []
+    },
+    {
+      "id": "C3-03",
+      "group": "3_dental_fricatives",
+      "text": "Their father breathes deep breaths near this south beach.",
+      "targets": "/theta/x2, /eth/x4",
+      "word_count": 9,
+      "phone_count": 32,
+      "oov_words": []
+    },
+    {
+      "id": "C4-01",
+      "group": "4_postalveolar",
+      "text": "She chose fresh fish plus sharp cheese at cheap shops.",
+      "targets": "/sh/x5, /ch/x3",
+      "word_count": 10,
+      "phone_count": 32,
+      "oov_words": []
+    },
+    {
+      "id": "C4-02",
+      "group": "4_postalveolar",
+      "text": "My rich coach checks each large page by stage edge.",
+      "targets": "/ch/x4, /jh/x4",
+      "word_count": 10,
+      "phone_count": 29,
+      "oov_words": []
+    },
+    {
+      "id": "C4-03",
+      "group": "4_postalveolar",
+      "text": "Bright shells shine near major pleasure zones at dusk.",
+      "targets": "/sh/x2, /jh/x1, /zh/x1",
+      "word_count": 9,
+      "phone_count": 33,
+      "oov_words": []
+    },
+    {
+      "id": "C5-01",
+      "group": "5_tense_lax_vowels",
+      "text": "Leave cheap sheets near deep seats, then sit still.",
+      "targets": "/i:/x5, /I/x3",
+      "word_count": 9,
+      "phone_count": 30,
+      "oov_words": []
+    },
+    {
+      "id": "C5-02",
+      "group": "5_tense_lax_vowels",
+      "text": "Full cooks took wood spoons to stir cool blue soup.",
+      "targets": "/U/x4, /u:/x5",
+      "word_count": 10,
+      "phone_count": 32,
+      "oov_words": []
+    },
+    {
+      "id": "C5-03",
+      "group": "5_tense_lax_vowels",
+      "text": "Ten men set black hats flat near red mats.",
+      "targets": "/E/x4, /ae/x4",
+      "word_count": 9,
+      "phone_count": 31,
+      "oov_words": []
+    },
+    {
+      "id": "C6-01",
+      "group": "6_clusters_liquids_labiodental",
+      "text": "Five bright green leaves fell from tall clear glass plates.",
+      "targets": "/v/x2, /f/x3, /l/x6, /r/x4",
+      "word_count": 10,
+      "phone_count": 38,
+      "oov_words": []
+    },
+    {
+      "id": "C6-02",
+      "group": "6_clusters_liquids_labiodental",
+      "text": "Three proud drivers crossed wide rivers from right lanes.",
+      "targets": "/v/x2, /r/x7, /l/x1",
+      "word_count": 9,
+      "phone_count": 37,
+      "oov_words": []
+    },
+    {
+      "id": "C6-03",
+      "group": "6_clusters_liquids_labiodental",
+      "text": "Brief drafts prove small groups solve hard tasks fast.",
+      "targets": "/v/x2, /f/x3, /l/x2, /r/x5",
+      "word_count": 9,
+      "phone_count": 40,
+      "oov_words": []
+    },
+    {
+      "id": "P1-WHOLE",
+      "group": "passage_0_oov",
+      "text": "Last Thursday, my friend packed six thick books into his black bag. He rushed past five busy streets to catch his fast train before dusk. Although both paths through south park looked smooth, he chose bright clear lanes instead.",
+      "word_count": 39,
+      "phone_count": 145,
+      "oov_words": []
+    },
+    {
+      "id": "P2-WHOLE",
+      "group": "passage_0_oov",
+      "text": "Five young chefs cooked fresh fish soup in ten large pots. They kept clean spoons beside sharp knives while guests waited at wooden tables. Each brief check proved that small groups solve tough tasks faster than lone cooks.",
+      "word_count": 38,
+      "phone_count": 144,
+      "oov_words": []
+    },
+    {
+      "id": "P3-OOV",
+      "group": "passage_real_oov",
+      "text": "Vietnamese students practice bioinformatics and neuroplasticity alongside everyday photovoltaics terms in modern microfluidics labs.",
+      "word_count": 14,
+      "phone_count": 109,
+      "oov_words": [
+        {
+          "word": "bioinformatics",
+          "source": "espeak_oov"
+        },
+        {
+          "word": "neuroplasticity",
+          "source": "espeak_oov"
+        },
+        {
+          "word": "microfluidics",
+          "source": "espeak_oov"
+        }
+      ]
+    }
+  ]
+}

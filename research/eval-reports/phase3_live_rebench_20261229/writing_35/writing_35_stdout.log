@@ -1,0 +1,217 @@
+Duration: 6m0s
+Command exited with code 0.
+
+Command output:
+Redis unavailable, caching disabled: HELLO must be called with the client already authenticated, otherwise the HELLO <proto> AUTH <user> <pass> option can be used to authenticate the client and select the RESP protocol version at the same time
+Redis unavailable, caching disabled: HELLO must be called with the client already authenticated, otherwise the HELLO <proto> AUTH <user> <pass> option can be used to authenticate the client and select the RESP protocol version at the same time
+Redis unavailable, caching disabled: HELLO must be called with the client already authenticated, otherwise the HELLO <proto> AUTH <user> <pass> option can be used to authenticate the client and select the RESP protocol version at the same time
+Redis unavailable, caching disabled: HELLO must be called with the client already authenticated, otherwise the HELLO <proto> AUTH <user> <pass> option can be used to authenticate the client and select the RESP protocol version at the same time
+Redis unavailable, caching disabled: HELLO must be called with the client already authenticated, otherwise the HELLO <proto> AUTH <user> <pass> option can be used to authenticate the client and select the RESP protocol version at the same time
+Redis unavailable, caching disabled: HELLO must be called with the client already authenticated, otherwise the HELLO <proto> AUTH <user> <pass> option can be used to authenticate the client and select the RESP protocol version at the same time
+Redis unavailable, caching disabled: HELLO must be called with the client already authenticated, otherwise the HELLO <proto> AUTH <user> <pass> option can be used to authenticate the client and select the RESP protocol version at the same time
+Redis unavailable, caching disabled: HELLO must be called with the client already authenticated, otherwise the HELLO <proto> AUTH <user> <pass> option can be used to authenticate the client and select the RESP protocol version at the same time
+Redis unavailable, caching disabled: HELLO must be called with the client already authenticated, otherwise the HELLO <proto> AUTH <user> <pass> option can be used to authenticate the client and select the RESP protocol version at the same time
+Redis unavailable, caching disabled: HELLO must be called with the client already authenticated, otherwise the HELLO <proto> AUTH <user> <pass> option can be used to authenticate the client and select the RESP protocol version at the same time
+Redis unavailable, caching disabled: HELLO must be called with the client already authenticated, otherwise the HELLO <proto> AUTH <user> <pass> option can be used to authenticate the client and select the RESP protocol version at the same time
+Redis unavailable, caching disabled: HELLO must be called with the client already authenticated, otherwise the HELLO <proto> AUTH <user> <pass> option can be used to authenticate the client and select the RESP protocol version at the same time
+🚫 GROQ: Key #2 EXHAUSTED (2s) - rate limit (retry_after=1.0)
+⚠️ GROQ: Key #3 error - json_validate_failed (falling back to plain JSON, attempt 1/2)
+🚫 GROQ: Key #4 EXHAUSTED (5s) - rate limit (retry_after=5.0)
+Redis unavailable, caching disabled: HELLO must be called with the client already authenticated, otherwise the HELLO <proto> AUTH <user> <pass> option can be used to authenticate the client and select the RESP protocol version at the same time
+Redis unavailable, caching disabled: HELLO must be called with the client already authenticated, otherwise the HELLO <proto> AUTH <user> <pass> option can be used to authenticate the client and select the RESP protocol version at the same time
+Redis unavailable, caching disabled: HELLO must be called with the client already authenticated, otherwise the HELLO <proto> AUTH <user> <pass> option can be used to authenticate the client and select the RESP protocol version at the same time
+Redis unavailable, caching disabled: HELLO must be called with the client already authenticated, otherwise the HELLO <proto> AUTH <user> <pass> option can be used to authenticate the client and select the RESP protocol version at the same time
+Redis unavailable, caching disabled: HELLO must be called with the client already authenticated, otherwise the HELLO <proto> AUTH <user> <pass> option can be used to authenticate the client and select the RESP protocol version at the same time
+Redis unavailable, caching disabled: HELLO must be called with the client already authenticated, otherwise the HELLO <proto> AUTH <user> <pass> option can be used to authenticate the client and select the RESP protocol version at the same time
+Redis unavailable, caching disabled: HELLO must be called with the client already authenticated, otherwise the HELLO <proto> AUTH <user> <pass> option can be used to authenticate the client and select the RESP protocol version at the same time
+Redis unavailable, caching disabled: HELLO must be called with the client already authenticated, otherwise the HELLO <proto> AUTH <user> <pass> option can be used to authenticate the client and select the RESP protocol version at the same time
+Redis unavailable, caching disabled: HELLO must be called with the client already authenticated, otherwise the HELLO <proto> AUTH <user> <pass> option can be used to authenticate the client and select the RESP protocol version at the same time
+Redis unavailable, caching disabled: HELLO must be called with the client already authenticated, otherwise the HELLO <proto> AUTH <user> <pass> option can be used to authenticate the client and select the RESP protocol version at the same time
+Redis unavailable, caching disabled: HELLO must be called with the client already authenticated, otherwise the HELLO <proto> AUTH <user> <pass> option can be used to authenticate the client and select the RESP protocol version at the same time
+Redis unavailable, caching disabled: HELLO must be called with the client already authenticated, otherwise the HELLO <proto> AUTH <user> <pass> option can be used to authenticate the client and select the RESP protocol version at the same time
+🚫 GROQ: Key #3 EXHAUSTED (15s) - rate limit (retry_after=15.0)
+Redis unavailable, caching disabled: HELLO must be called with the client already authenticated, otherwise the HELLO <proto> AUTH <user> <pass> option can be used to authenticate the client and select the RESP protocol version at the same time
+Redis unavailable, caching disabled: HELLO must be called with the client already authenticated, otherwise the HELLO <proto> AUTH <user> <pass> option can be used to authenticate the client and select the RESP protocol version at the same time
+Redis unavailable, caching disabled: HELLO must be called with the client already authenticated, otherwise the HELLO <proto> AUTH <user> <pass> option can be used to authenticate the client and select the RESP protocol version at the same time
+Redis unavailable, caching disabled: HELLO must be called with the client already authenticated, otherwise the HELLO <proto> AUTH <user> <pass> option can be used to authenticate the client and select the RESP protocol version at the same time
+Redis unavailable, caching disabled: HELLO must be called with the client already authenticated, otherwise the HELLO <proto> AUTH <user> <pass> option can be used to authenticate the client and select the RESP protocol version at the same time
+Redis unavailable, caching disabled: HELLO must be called with the client already authenticated, otherwise the HELLO <proto> AUTH <user> <pass> option can be used to authenticate the client and select the RESP protocol version at the same time
+Redis unavailable, caching disabled: HELLO must be called with the client already authenticated, otherwise the HELLO <proto> AUTH <user> <pass> option can be used to authenticate the client and select the RESP protocol version at the same time
+Redis unavailable, caching disabled: HELLO must be called with the client already authenticated, otherwise the HELLO <proto> AUTH <user> <pass> option can be used to authenticate the client and select the RESP protocol version at the same time
+Redis unavailable, caching disabled: HELLO must be called with the client already authenticated, otherwise the HELLO <proto> AUTH <user> <pass> option can be used to authenticate the client and select the RESP protocol version at the same time
+Redis unavailable, caching disabled: HELLO must be called with the client already authenticated, otherwise the HELLO <proto> AUTH <user> <pass> option can be used to authenticate the client and select the RESP protocol version at the same time
+Redis unavailable, caching disabled: HELLO must be called with the client already authenticated, otherwise the HELLO <proto> AUTH <user> <pass> option can be used to authenticate the client and select the RESP protocol version at the same time
+Redis unavailable, caching disabled: HELLO must be called with the client already authenticated, otherwise the HELLO <proto> AUTH <user> <pass> option can be used to authenticate the client and select the RESP protocol version at the same time
+⚠️ GROQ: Key #3 error - json_validate_failed (falling back to plain JSON, attempt 1/2)
+Redis unavailable, caching disabled: HELLO must be called with the client already authenticated, otherwise the HELLO <proto> AUTH <user> <pass> option can be used to authenticate the client and select the RESP protocol version at the same time
+Redis unavailable, caching disabled: HELLO must be called with the client already authenticated, otherwise the HELLO <proto> AUTH <user> <pass> option can be used to authenticate the client and select the RESP protocol version at the same time
+Redis unavailable, caching disabled: HELLO must be called with the client already authenticated, otherwise the HELLO <proto> AUTH <user> <pass> option can be used to authenticate the client and select the RESP protocol version at the same time
+Redis unavailable, caching disabled: HELLO must be called with the client already authenticated, otherwise the HELLO <proto> AUTH <user> <pass> option can be used to authenticate the client and select the RESP protocol version at the same time
+Redis unavailable, caching disabled: HELLO must be called with the client already authenticated, otherwise the HELLO <proto> AUTH <user> <pass> option can be used to authenticate the client and select the RESP protocol version at the same time
+Redis unavailable, caching disabled: HELLO must be called with the client already authenticated, otherwise the HELLO <proto> AUTH <user> <pass> option can be used to authenticate the client and select the RESP protocol version at the same time
+Redis unavailable, caching disabled: HELLO must be called with the client already authenticated, otherwise the HELLO <proto> AUTH <user> <pass> option can be used to authenticate the client and select the RESP protocol version at the same time
+Redis unavailable, caching disabled: HELLO must be called with the client already authenticated, otherwise the HELLO <proto> AUTH <user> <pass> option can be used to authenticate the client and select the RESP protocol version at the same time
+🚫 GROQ: Key #4 EXHAUSTED (22s) - rate limit (retry_after=22.0)
+🚫 GROQ: Key #1 EXHAUSTED (3s) - rate limit (retry_after=3.0)
+🚫 GROQ: Key #2 EXHAUSTED (17s) - rate limit (retry_after=17.0)
+⚠️ GROQ: Key #3 error - json_validate_failed (falling back to plain JSON, attempt 1/2)
+Redis unavailable, caching disabled: HELLO must be called with the client already authenticated, otherwise the HELLO <proto> AUTH <user> <pass> option can be used to authenticate the client and select the RESP protocol version at the same time
+Redis unavailable, caching disabled: HELLO must be called with the client already authenticated, otherwise the HELLO <proto> AUTH <user> <pass> option can be used to authenticate the client and select the RESP protocol version at the same time
+Redis unavailable, caching disabled: HELLO must be called with the client already authenticated, otherwise the HELLO <proto> AUTH <user> <pass> option can be used to authenticate the client and select the RESP protocol version at the same time
+Redis unavailable, caching disabled: HELLO must be called with the client already authenticated, otherwise the HELLO <proto> AUTH <user> <pass> option can be used to authenticate the client and select the RESP protocol version at the same time
+🚫 GROQ: Key #1 EXHAUSTED (23s) - rate limit (retry_after=23.0)
+🚫 GROQ: Key #3 EXHAUSTED (4s) - rate limit (retry_after=4.0)
+⏳ All GROQ keys cooling down; waiting 4.20s (retry 1/1)
+🚫 GROQ: Key #3 EXHAUSTED (9s) - rate limit (retry_after=9.0)
+🚫 All GROQ keys exhausted
+LLM call failed: All LLM providers exhausted. Last error: Error code: 429 - {'error': {'message': 'Rate limit reached for model `openai/gpt-oss-20b` in organization `org_01m8t98a2aer59217z1e70asqg` service tier `on_demand` on tokens per minute (TPM): Limit 8000, Used 4210, Requested 4888. Please try again in 8.235s. Need more tokens? Upgrade to Dev Tier today at https://console.groq.com/settings/billing', 'type': 'tokens', 'code': 'rate_limit_exceeded'}}
+⏳ All GROQ keys cooling down; waiting 2.04s (retry 1/1)
+Redis unavailable, caching disabled: HELLO must be called with the client already authenticated, otherwise the HELLO <proto> AUTH <user> <pass> option can be used to authenticate the client and select the RESP protocol version at the same time
+Redis unavailable, caching disabled: HELLO must be called with the client already authenticated, otherwise the HELLO <proto> AUTH <user> <pass> option can be used to authenticate the client and select the RESP protocol version at the same time
+Redis unavailable, caching disabled: HELLO must be called with the client already authenticated, otherwise the HELLO <proto> AUTH <user> <pass> option can be used to authenticate the client and select the RESP protocol version at the same time
+Redis unavailable, caching disabled: HELLO must be called with the client already authenticated, otherwise the HELLO <proto> AUTH <user> <pass> option can be used to authenticate the client and select the RESP protocol version at the same time
+Redis unavailable, caching disabled: HELLO must be called with the client already authenticated, otherwise the HELLO <proto> AUTH <user> <pass> option can be used to authenticate the client and select the RESP protocol version at the same time
+Redis unavailable, caching disabled: HELLO must be called with the client already authenticated, otherwise the HELLO <proto> AUTH <user> <pass> option can be used to authenticate the client and select the RESP protocol version at the same time
+Redis unavailable, caching disabled: HELLO must be called with the client already authenticated, otherwise the HELLO <proto> AUTH <user> <pass> option can be used to authenticate the client and select the RESP protocol version at the same time
+Redis unavailable, caching disabled: HELLO must be called with the client already authenticated, otherwise the HELLO <proto> AUTH <user> <pass> option can be used to authenticate the client and select the RESP protocol version at the same time
+Redis unavailable, caching disabled: HELLO must be called with the client already authenticated, otherwise the HELLO <proto> AUTH <user> <pass> option can be used to authenticate the client and select the RESP protocol version at the same time
+Redis unavailable, caching disabled: HELLO must be called with the client already authenticated, otherwise the HELLO <proto> AUTH <user> <pass> option can be used to authenticate the client and select the RESP protocol version at the same time
+Redis unavailable, caching disabled: HELLO must be called with the client already authenticated, otherwise the HELLO <proto> AUTH <user> <pass> option can be used to authenticate the client and select the RESP protocol version at the same time
+Redis unavailable, caching disabled: HELLO must be called with the client already authenticated, otherwise the HELLO <proto> AUTH <user> <pass> option can be used to authenticate the client and select the RESP protocol version at the same time
+Redis unavailable, caching disabled: HELLO must be called with the client already authenticated, otherwise the HELLO <proto> AUTH <user> <pass> option can be used to authenticate the client and select the RESP protocol version at the same time
+Redis unavailable, caching disabled: HELLO must be called with the client already authenticated, otherwise the HELLO <proto> AUTH <user> <pass> option can be used to authenticate the client and select the RESP protocol version at the same time
+Redis unavailable, caching disabled: HELLO must be called with the client already authenticated, otherwise the HELLO <proto> AUTH <user> <pass> option can be used to authenticate the client and select the RESP protocol version at the same time
+Redis unavailable, caching disabled: HELLO must be called with the client already authenticated, otherwise the HELLO <proto> AUTH <user> <pass> option can be used to authenticate the client and select the RESP protocol version at the same time
+🚫 GROQ: Key #3 EXHAUSTED (4s) - rate limit (retry_after=4.0)
+Redis unavailable, caching disabled: HELLO must be called with the client already authenticated, otherwise the HELLO <proto> AUTH <user> <pass> option can be used to authenticate the client and select the RESP protocol version at the same time
+Redis unavailable, caching disabled: HELLO must be called with the client already authenticated, otherwise the HELLO <proto> AUTH <user> <pass> option can be used to authenticate the client and select the RESP protocol version at the same time
+Redis unavailable, caching disabled: HELLO must be called with the client already authenticated, otherwise the HELLO <proto> AUTH <user> <pass> option can be used to authenticate the client and select the RESP protocol version at the same time
+Redis unavailable, caching disabled: HELLO must be called with the client already authenticated, otherwise the HELLO <proto> AUTH <user> <pass> option can be used to authenticate the client and select the RESP protocol version at the same time
+Redis unavailable, caching disabled: HELLO must be called with the client already authenticated, otherwise the HELLO <proto> AUTH <user> <pass> option can be used to authenticate the client and select the RESP protocol version at the same time
+Redis unavailable, caching disabled: HELLO must be called with the client already authenticated, otherwise the HELLO <proto> AUTH <user> <pass> option can be used to authenticate the client and select the RESP protocol version at the same time
+Redis unavailable, caching disabled: HELLO must be called with the client already authenticated, otherwise the HELLO <proto> AUTH <user> <pass> option can be used to authenticate the client and select the RESP protocol version at the same time
+Redis unavailable, caching disabled: HELLO must be called with the client already authenticated, otherwise the HELLO <proto> AUTH <user> <pass> option can be used to authenticate the client and select the RESP protocol version at the same time
+🚫 GROQ: Key #4 EXHAUSTED (2s) - rate limit (retry_after=2.0)
+🚫 GROQ: Key #1 EXHAUSTED (14s) - rate limit (retry_after=14.0)
+🚫 GROQ: Key #2 EXHAUSTED (14s) - rate limit (retry_after=14.0)
+Redis unavailable, caching disabled: HELLO must be called with the client already authenticated, otherwise the HELLO <proto> AUTH <user> <pass> option can be used to authenticate the client and select the RESP protocol version at the same time
+Redis unavailable, caching disabled: HELLO must be called with the client already authenticated, otherwise the HELLO <proto> AUTH <user> <pass> option can be used to authenticate the client and select the RESP protocol version at the same time
+Redis unavailable, caching disabled: HELLO must be called with the client already authenticated, otherwise the HELLO <proto> AUTH <user> <pass> option can be used to authenticate the client and select the RESP protocol version at the same time
+Redis unavailable, caching disabled: HELLO must be called with the client already authenticated, otherwise the HELLO <proto> AUTH <user> <pass> option can be used to authenticate the client and select the RESP protocol version at the same time
+🚫 GROQ: Key #3 EXHAUSTED (25s) - rate limit (retry_after=25.0)
+⚠️ GROQ: Key #4 error - json_validate_failed (falling back to plain JSON, attempt 1/2)
+🚫 GROQ: Key #4 EXHAUSTED (13s) - rate limit (retry_after=13.0)
+⏳ All GROQ keys cooling down; waiting 2.03s (retry 1/1)
+Redis unavailable, caching disabled: HELLO must be called with the client already authenticated, otherwise the HELLO <proto> AUTH <user> <pass> option can be used to authenticate the client and select the RESP protocol version at the same time
+Redis unavailable, caching disabled: HELLO must be called with the client already authenticated, otherwise the HELLO <proto> AUTH <user> <pass> option can be used to authenticate the client and select the RESP protocol version at the same time
+Redis unavailable, caching disabled: HELLO must be called with the client already authenticated, otherwise the HELLO <proto> AUTH <user> <pass> option can be used to authenticate the client and select the RESP protocol version at the same time
+Redis unavailable, caching disabled: HELLO must be called with the client already authenticated, otherwise the HELLO <proto> AUTH <user> <pass> option can be used to authenticate the client and select the RESP protocol version at the same time
+🚫 GROQ: Key #1 EXHAUSTED (29s) - rate limit (retry_after=29.0)
+⚠️ GROQ: Key #2 error - json_validate_failed (falling back to plain JSON, attempt 1/2)
+🚫 GROQ: Key #4 EXHAUSTED (10s) - rate limit (retry_after=10.0)
+🚫 GROQ: Key #2 EXHAUSTED (27s) - rate limit (retry_after=27.0)
+⏳ All GROQ keys cooling down; waiting 6.25s (retry 1/1)
+⚠️ GROQ response not valid JSON (attempt 2/2)
+🚫 GROQ: Key #3 EXHAUSTED (27s) - rate limit (retry_after=27.0)
+LLM call failed: All LLM providers exhausted. Last error: Error code: 429 - {'error': {'message': 'Rate limit reached for model `openai/gpt-oss-20b` in organization `org_01m8t98a2aer59217z1e70asqg` service tier `on_demand` on tokens per minute (TPM): Limit 8000, Used 7854, Requested 3640. Please try again in 26.205s. Need more tokens? Upgrade to Dev Tier today at https://console.groq.com/settings/billing', 'type': 'tokens', 'code': 'rate_limit_exceeded'}}
+⏳ All GROQ keys cooling down; waiting 0.77s (retry 1/1)
+Redis unavailable, caching disabled: HELLO must be called with the client already authenticated, otherwise the HELLO <proto> AUTH <user> <pass> option can be used to authenticate the client and select the RESP protocol version at the same time
+Redis unavailable, caching disabled: HELLO must be called with the client already authenticated, otherwise the HELLO <proto> AUTH <user> <pass> option can be used to authenticate the client and select the RESP protocol version at the same time
+Redis unavailable, caching disabled: HELLO must be called with the client already authenticated, otherwise the HELLO <proto> AUTH <user> <pass> option can be used to authenticate the client and select the RESP protocol version at the same time
+Redis unavailable, caching disabled: HELLO must be called with the client already authenticated, otherwise the HELLO <proto> AUTH <user> <pass> option can be used to authenticate the client and select the RESP protocol version at the same time
+Redis unavailable, caching disabled: HELLO must be called with the client already authenticated, otherwise the HELLO <proto> AUTH <user> <pass> option can be used to authenticate the client and select the RESP protocol version at the same time
+Redis unavailable, caching disabled: HELLO must be called with the client already authenticated, otherwise the HELLO <proto> AUTH <user> <pass> option can be used to authenticate the client and select the RESP protocol version at the same time
+Redis unavailable, caching disabled: HELLO must be called with the client already authenticated, otherwise the HELLO <proto> AUTH <user> <pass> option can be used to authenticate the client and select the RESP protocol version at the same time
+Redis unavailable, caching disabled: HELLO must be called with the client already authenticated, otherwise the HELLO <proto> AUTH <user> <pass> option can be used to authenticate the client and select the RESP protocol version at the same time
+🚫 GROQ: Key #4 EXHAUSTED (15s) - rate limit (retry_after=15.0)
+⏳ All GROQ keys cooling down; waiting 0.75s (retry 1/1)
+Redis unavailable, caching disabled: HELLO must be called with the client already authenticated, otherwise the HELLO <proto> AUTH <user> <pass> option can be used to authenticate the client and select the RESP protocol version at the same time
+Redis unavailable, caching disabled: HELLO must be called with the client already authenticated, otherwise the HELLO <proto> AUTH <user> <pass> option can be used to authenticate the client and select the RESP protocol version at the same time
+Redis unavailable, caching disabled: HELLO must be called with the client already authenticated, otherwise the HELLO <proto> AUTH <user> <pass> option can be used to authenticate the client and select the RESP protocol version at the same time
+Redis unavailable, caching disabled: HELLO must be called with the client already authenticated, otherwise the HELLO <proto> AUTH <user> <pass> option can be used to authenticate the client and select the RESP protocol version at the same time
+🚫 GROQ: Key #1 EXHAUSTED (19s) - rate limit (retry_after=19.0)
+Redis unavailable, caching disabled: HELLO must be called with the client already authenticated, otherwise the HELLO <proto> AUTH <user> <pass> option can be used to authenticate the client and select the RESP protocol version at the same time
+Redis unavailable, caching disabled: HELLO must be called with the client already authenticated, otherwise the HELLO <proto> AUTH <user> <pass> option can be used to authenticate the client and select the RESP protocol version at the same time
+Redis unavailable, caching disabled: HELLO must be called with the client already authenticated, otherwise the HELLO <proto> AUTH <user> <pass> option can be used to authenticate the client and select the RESP protocol version at the same time
+Redis unavailable, caching disabled: HELLO must be called with the client already authenticated, otherwise the HELLO <proto> AUTH <user> <pass> option can be used to authenticate the client and select the RESP protocol version at the same time
+🚫 GROQ: Key #3 EXHAUSTED (6s) - rate limit (retry_after=6.0)
+Redis unavailable, caching disabled: HELLO must be called with the client already authenticated, otherwise the HELLO <proto> AUTH <user> <pass> option can be used to authenticate the client and select the RESP protocol version at the same time
+Redis unavailable, caching disabled: HELLO must be called with the client already authenticated, otherwise the HELLO <proto> AUTH <user> <pass> option can be used to authenticate the client and select the RESP protocol version at the same time
+Redis unavailable, caching disabled: HELLO must be called with the client already authenticated, otherwise the HELLO <proto> AUTH <user> <pass> option can be used to authenticate the client and select the RESP protocol version at the same time
+Redis unavailable, caching disabled: HELLO must be called with the client already authenticated, otherwise the HELLO <proto> AUTH <user> <pass> option can be used to authenticate the client and select the RESP protocol version at the same time
+Redis unavailable, caching disabled: HELLO must be called with the client already authenticated, otherwise the HELLO <proto> AUTH <user> <pass> option can be used to authenticate the client and select the RESP protocol version at the same time
+Redis unavailable, caching disabled: HELLO must be called with the client already authenticated, otherwise the HELLO <proto> AUTH <user> <pass> option can be used to authenticate the client and select the RESP protocol version at the same time
+Redis unavailable, caching disabled: HELLO must be called with the client already authenticated, otherwise the HELLO <proto> AUTH <user> <pass> option can be used to authenticate the client and select the RESP protocol version at the same time
+Redis unavailable, caching disabled: HELLO must be called with the client already authenticated, otherwise the HELLO <proto> AUTH <user> <pass> option can be used to authenticate the client and select the RESP protocol version at the same time
+🚫 GROQ: Key #1 EXHAUSTED (2s) - rate limit (retry_after=1.0)
+🚫 GROQ: Key #2 EXHAUSTED (3s) - rate limit (retry_after=3.0)
+🚫 GROQ: Key #3 EXHAUSTED (15s) - rate limit (retry_after=15.0)
+🚫 GROQ: Key #4 EXHAUSTED (8s) - rate limit (retry_after=8.0)
+⏳ All GROQ keys cooling down; waiting 1.63s (retry 1/1)
+Redis unavailable, caching disabled: HELLO must be called with the client already authenticated, otherwise the HELLO <proto> AUTH <user> <pass> option can be used to authenticate the client and select the RESP protocol version at the same time
+Redis unavailable, caching disabled: HELLO must be called with the client already authenticated, otherwise the HELLO <proto> AUTH <user> <pass> option can be used to authenticate the client and select the RESP protocol version at the same time
+Redis unavailable, caching disabled: HELLO must be called with the client already authenticated, otherwise the HELLO <proto> AUTH <user> <pass> option can be used to authenticate the client and select the RESP protocol version at the same time
+Redis unavailable, caching disabled: HELLO must be called with the client already authenticated, otherwise the HELLO <proto> AUTH <user> <pass> option can be used to authenticate the client and select the RESP protocol version at the same time
+Redis unavailable, caching disabled: HELLO must be called with the client already authenticated, otherwise the HELLO <proto> AUTH <user> <pass> option can be used to authenticate the client and select the RESP protocol version at the same time
+Redis unavailable, caching disabled: HELLO must be called with the client already authenticated, otherwise the HELLO <proto> AUTH <user> <pass> option can be used to authenticate the client and select the RESP protocol version at the same time
+Redis unavailable, caching disabled: HELLO must be called with the client already authenticated, otherwise the HELLO <proto> AUTH <user> <pass> option can be used to authenticate the client and select the RESP protocol version at the same time
+Redis unavailable, caching disabled: HELLO must be called with the client already authenticated, otherwise the HELLO <proto> AUTH <user> <pass> option can be used to authenticate the client and select the RESP protocol version at the same time
+Redis unavailable, caching disabled: HELLO must be called with the client already authenticated, otherwise the HELLO <proto> AUTH <user> <pass> option can be used to authenticate the client and select the RESP protocol version at the same time
+Redis unavailable, caching disabled: HELLO must be called with the client already authenticated, otherwise the HELLO <proto> AUTH <user> <pass> option can be used to authenticate the client and select the RESP protocol version at the same time
+Redis unavailable, caching disabled: HELLO must be called with the client already authenticated, otherwise the HELLO <proto> AUTH <user> <pass> option can be used to authenticate the client and select the RESP protocol version at the same time
+Redis unavailable, caching disabled: HELLO must be called with the client already authenticated, otherwise the HELLO <proto> AUTH <user> <pass> option can be used to authenticate the client and select the RESP protocol version at the same time
+🚫 GROQ: Key #4 EXHAUSTED (10s) - rate limit (retry_after=10.0)
+Redis unavailable, caching disabled: HELLO must be called with the client already authenticated, otherwise the HELLO <proto> AUTH <user> <pass> option can be used to authenticate the client and select the RESP protocol version at the same time
+Redis unavailable, caching disabled: HELLO must be called with the client already authenticated, otherwise the HELLO <proto> AUTH <user> <pass> option can be used to authenticate the client and select the RESP protocol version at the same time
+Redis unavailable, caching disabled: HELLO must be called with the client already authenticated, otherwise the HELLO <proto> AUTH <user> <pass> option can be used to authenticate the client and select the RESP protocol version at the same time
+Redis unavailable, caching disabled: HELLO must be called with the client already authenticated, otherwise the HELLO <proto> AUTH <user> <pass> option can be used to authenticate the client and select the RESP protocol version at the same time
+Redis unavailable, caching disabled: HELLO must be called with the client already authenticated, otherwise the HELLO <proto> AUTH <user> <pass> option can be used to authenticate the client and select the RESP protocol version at the same time
+Redis unavailable, caching disabled: HELLO must be called with the client already authenticated, otherwise the HELLO <proto> AUTH <user> <pass> option can be used to authenticate the client and select the RESP protocol version at the same time
+Redis unavailable, caching disabled: HELLO must be called with the client already authenticated, otherwise the HELLO <proto> AUTH <user> <pass> option can be used to authenticate the client and select the RESP protocol version at the same time
+Redis unavailable, caching disabled: HELLO must be called with the client already authenticated, otherwise the HELLO <proto> AUTH <user> <pass> option can be used to authenticate the client and select the RESP protocol version at the same time
+Redis unavailable, caching disabled: HELLO must be called with the client already authenticated, otherwise the HELLO <proto> AUTH <user> <pass> option can be used to authenticate the client and select the RESP protocol version at the same time
+Redis unavailable, caching disabled: HELLO must be called with the client already authenticated, otherwise the HELLO <proto> AUTH <user> <pass> option can be used to authenticate the client and select the RESP protocol version at the same time
+Redis unavailable, caching disabled: HELLO must be called with the client already authenticated, otherwise the HELLO <proto> AUTH <user> <pass> option can be used to authenticate the client and select the RESP protocol version at the same time
+Redis unavailable, caching disabled: HELLO must be called with the client already authenticated, otherwise the HELLO <proto> AUTH <user> <pass> option can be used to authenticate the client and select the RESP protocol version at the same time
+Redis unavailable, caching disabled: HELLO must be called with the client already authenticated, otherwise the HELLO <proto> AUTH <user> <pass> option can be used to authenticate the client and select the RESP protocol version at the same time
+Redis unavailable, caching disabled: HELLO must be called with the client already authenticated, otherwise the HELLO <proto> AUTH <user> <pass> option can be used to authenticate the client and select the RESP protocol version at the same time
+Redis unavailable, caching disabled: HELLO must be called with the client already authenticated, otherwise the HELLO <proto> AUTH <user> <pass> option can be used to authenticate the client and select the RESP protocol version at the same time
+Redis unavailable, caching disabled: HELLO must be called with the client already authenticated, otherwise the HELLO <proto> AUTH <user> <pass> option can be used to authenticate the client and select the RESP protocol version at the same time
+🚫 GROQ: Key #1 EXHAUSTED (19s) - rate limit (retry_after=19.0)
+Redis unavailable, caching disabled: HELLO must be called with the client already authenticated, otherwise the HELLO <proto> AUTH <user> <pass> option can be used to authenticate the client and select the RESP protocol version at the same time
+Redis unavailable, caching disabled: HELLO must be called with the client already authenticated, otherwise the HELLO <proto> AUTH <user> <pass> option can be used to authenticate the client and select the RESP protocol version at the same time
+Redis unavailable, caching disabled: HELLO must be called with the client already authenticated, otherwise the HELLO <proto> AUTH <user> <pass> option can be used to authenticate the client and select the RESP protocol version at the same time
+Redis unavailable, caching disabled: HELLO must be called with the client already authenticated, otherwise the HELLO <proto> AUTH <user> <pass> option can be used to authenticate the client and select the RESP protocol version at the same time
+Redis unavailable, caching disabled: HELLO must be called with the client already authenticated, otherwise the HELLO <proto> AUTH <user> <pass> option can be used to authenticate the client and select the RESP protocol version at the same time
+Redis unavailable, caching disabled: HELLO must be called with the client already authenticated, otherwise the HELLO <proto> AUTH <user> <pass> option can be used to authenticate the client and select the RESP protocol version at the same time
+Redis unavailable, caching disabled: HELLO must be called with the client already authenticated, otherwise the HELLO <proto> AUTH <user> <pass> option can be used to authenticate the client and select the RESP protocol version at the same time
+Redis unavailable, caching disabled: HELLO must be called with the client already authenticated, otherwise the HELLO <proto> AUTH <user> <pass> option can be used to authenticate the client and select the RESP protocol version at the same time
+Writing evaluation (live): 25/35 completed; reports in /home/khoa/Projects/langfens/Project_Langfens_Microservice/research/eval-reports/phase3_live_rebench_20261229/writing_35
+EXIT=1
+# Writing evaluation report
+
+Mode: **live**. Production grader measurements for these Task 2 essays and the configured retrieval and model services.
+
+Local anti-leakage check passed for 35 golden essays against 120 writing corpus chunks before limiting. The check compares normalized prompt/topic strings and contiguous spans of 12 words in chunks and reassembled essays. It does not detect paraphrases or verify the contents of a live index.
+
+| Metric | Value | Denominator |
+|---|---:|---:|
+| Completion | 71.43% | 25/35 |
+| Overall MAE | 0.66 | 25 completed |
+| ta MAE | 0.76 | 25 completed |
+| cc MAE | 0.68 | 25 completed |
+| lr MAE | 0.64 | 25 completed |
+| gr MAE | 0.70 | 25 completed |
+| Within 0.5 band | 60.00% | 15/25 |
+| Within 1 band | 80.00% | 20/25 |
+| P50 latency | 9627.07 ms | 35 attempted |
+| P95 latency | 14670.19 ms | 35 attempted |
+| Citation resolution | 100.00% | 25/25 |
+| Resolution to retrieved evidence | 100.00% | 25/25 |
+| Criteria with citations | | 24/100 |
+
+Band errors use the matching golden band for each score and include only completed grades. Latency includes failed attempts and uses linear interpolation.
+
+Citation denominators count references emitted by the production response, not distinct IDs. There were 0 links to built-in fallback evidence. A resolved link does not establish relevance or feedback quality.
+
+Use `writing_human_review.csv` to rate feedback correctness, clarity, and usefulness from 1 (poor) to 5 (strong). Leave ratings blank for failed grades.
