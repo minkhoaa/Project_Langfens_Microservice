@@ -4,7 +4,7 @@ import { copyFileSync, existsSync, mkdirSync, readdirSync, readFileSync, writeFi
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { spawn } from 'node:child_process';
-import { evaluateExamArtifact } from '../.generation/reading/evaluator.ts';
+import { evaluateRq2ReadingArtifact, RQ2_READING_EVALUATOR } from '../.generation/reading/evaluator.ts';
 import { evaluateGrammarArtifact } from '../.generation/grammar/evaluator.ts';
 import { evaluateAllPsychometricGates } from '../.generation/verifier/psychometric-gates.ts';
 import { routeGenerationComplexity } from '../.generation/verifier/complexity-router.ts';
@@ -427,7 +427,7 @@ function executeProcessWithTimeout(cliArgs, envOverrides = {}, timeoutMs = 60000
 function evaluateRevision(domain, examData, failureStatus = 'MISSING_ARTIFACT') {
   if (!examData) {
     return {
-      evaluator: domain === 'reading' ? 'langfens-common-evaluator/v1' : 'langfens-grammar-evaluator/v1',
+      evaluator: domain === 'reading' ? RQ2_READING_EVALUATOR : 'langfens-grammar-evaluator/v1',
       verdict: 'FAIL',
       score: 0,
       flaws: [{ code: failureStatus, severity: 'CRITICAL', message: `Artifact failed with status: ${failureStatus}` }],
@@ -440,7 +440,7 @@ function evaluateRevision(domain, examData, failureStatus = 'MISSING_ARTIFACT') 
       dimensions: { correctness: 0, clarity: 0, answerability: 0, grounding: 0, ambiguity: 0 },
     };
   }
-  return domain === 'reading' ? evaluateExamArtifact(examData) : evaluateGrammarArtifact(examData);
+  return domain === 'reading' ? evaluateRq2ReadingArtifact(examData) : evaluateGrammarArtifact(examData);
 }
 
 function loadOfflineFixture(domain, req) {
@@ -648,16 +648,17 @@ async function main() {
     simulateFailures,
     repairInvalidJson,
     evaluators: {
-      reading: 'langfens-common-evaluator/v1',
+      reading: RQ2_READING_EVALUATOR,
       grammar: 'langfens-grammar-evaluator/v1',
     },
+    reviewPolicy: 'latest-revision-b-plus/v2',
     manifestVersion: masterManifest.version,
   };
   const completedJobs = new Map();
   if (previous) {
     const defaults = { request: 'ALL', limit: 0, simulateFailures: false, repairInvalidJson: false };
     const settings = ['domain', 'suite', 'arms', 'provider', 'model', 'timeoutSec', 'maxRepairs', 'maxBudgetUsd',
-      'executionMode', 'frozenHashes', 'request', 'limit', 'simulateFailures', 'repairInvalidJson'];
+      'executionMode', 'frozenHashes', 'request', 'limit', 'simulateFailures', 'repairInvalidJson', 'evaluators', 'reviewPolicy'];
     for (const key of settings) {
       if (JSON.stringify(previous[key] ?? defaults[key]) !== JSON.stringify(experimentConfig[key])) {
         throw new Error(`Resume requires the original ${key} setting`);
@@ -1053,11 +1054,12 @@ async function main() {
           initial,
           maxRepairs,
           repairInvalidJson: true,
-          canSpend: () => observedSpendUsd() < maxBudgetUsd && initial.revision.verdict !== 'PASS',
+          stopOnPass: true,
+          canSpend: () => observedSpendUsd() < maxBudgetUsd,
           recordRevision: (round, draft, action) =>
             recordRevision(round, draft.examData, action, `Arm B+ validator repair round ${round}`, draft),
-          runRound: async (round, syntaxError) => {
-            const flaws = initial.revision.evaluation?.flaws ?? [];
+          runRound: async (round, syntaxError, current) => {
+            const flaws = current.revision.evaluation?.flaws ?? [];
             const flawSummary = flaws.map(f => `- [${f.code}] ${f.message}`).join('\n');
             const repairPrompt = syntaxError
               ? `${syntaxError} Fix "exam.json" JSON syntax and validate with ${validatorToolName}(${validatorArg}).`

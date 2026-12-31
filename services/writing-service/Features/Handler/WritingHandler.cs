@@ -11,6 +11,16 @@ namespace writing_service.Features.Handler;
 
 public static class WritingHandler
 {
+    private static WritingSubmissionRequest WithIdempotencyKey(HttpContext httpContext, WritingSubmissionRequest request)
+    {
+        if (request.RequestId is { } existing && existing != Guid.Empty)
+            return request;
+        var raw = httpContext.Request.Headers["Idempotency-Key"].FirstOrDefault();
+        return Guid.TryParse(raw, out var parsed) && parsed != Guid.Empty
+            ? request with { RequestId = parsed }
+            : request;
+    }
+
     public static Task<IResult> SubmitHandler(
         HttpContext httpContext,
         WritingSubmissionRequest request,
@@ -22,19 +32,25 @@ public static class WritingHandler
         var isAsync = string.Equals(asyncQuery, "true", StringComparison.OrdinalIgnoreCase)
             || preferHeader.Contains("respond-async", StringComparison.OrdinalIgnoreCase);
         return isAsync
-            ? service.EnqueueAsyncGrade(request, token)
+            ? service.EnqueueAsyncGrade(WithIdempotencyKey(httpContext, request), token)
             : service.WritingSubmit(request, token);
     }
 
     public static Task<IResult> SubmitAsyncHandler(
+        HttpContext httpContext,
         WritingSubmissionRequest request,
         CancellationToken token,
-        IWritingService service) => service.EnqueueAsyncGrade(request, token);
+        IWritingService service) => service.EnqueueAsyncGrade(WithIdempotencyKey(httpContext, request), token);
 
     public static Task<IResult> GetJobHandler(
         Guid jobId,
         CancellationToken token,
         IWritingService service) => service.GetGradingJob(jobId, token);
+
+    public static Task<IResult> CancelJobHandler(
+        Guid jobId,
+        CancellationToken token,
+        IWritingService service) => service.CancelGradingJob(jobId, token);
 
     public static Task<IResult> GetRevisionsHandler(
         Guid submissionId,

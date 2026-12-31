@@ -1,0 +1,332 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Hình 5.2 · Tuân thủ Reading và chi phí và thời gian sinh đề Reading và Grammar (RQ2)</title>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    :root {
+      --color-paper:       #ffffff;
+      --color-paper-2:     #f8fafc;
+      --color-ink:         #0f172a;
+      --color-ink-strong:  #ffffff;
+      --color-muted:       #475569;
+      --color-soft:        #64748b;
+      --color-rule:        rgba(15, 23, 42, 0.12);
+      --color-rule-solid:  #cbd5e1;
+      --color-accent:      #1e3a5f;
+      --color-accent-tint: #eff6ff;
+      --font-sans:         'Inter', 'Noto Sans', system-ui, sans-serif;
+      --font-serif:        'Noto Serif', 'Liberation Serif', Georgia, serif;
+      --font-mono:         'Noto Sans Mono', 'Liberation Mono', ui-monospace, monospace;
+    }
+
+    body {
+      font-family: var(--font-sans);
+      background: var(--color-paper);
+      color: var(--color-ink);
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 2rem;
+    }
+
+    .frame { max-width: 1320px; width: 100%; min-width: 0; }
+    .diagram-container { width: 100%; overflow-x: auto; }
+
+    .eyebrow {
+      font-family: var(--font-sans);
+      font-size: 0.68rem;
+      font-weight: 600;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      color: var(--color-soft);
+      margin-bottom: 0.4rem;
+    }
+
+    h1 {
+      font-family: var(--font-serif);
+      font-size: 1.45rem;
+      font-weight: 600;
+      letter-spacing: -0.015em;
+      line-height: 1.25;
+      color: var(--color-ink);
+      margin-bottom: 1.25rem;
+    }
+
+    svg { width: 100%; min-width: 1040px; display: block; }
+
+    @media print {
+      .diagram-container { overflow-x: visible; }
+      svg { min-width: 0; }
+    }
+  </style>
+</head>
+<body>
+  <div class="frame">
+    <p class="eyebrow">HÌNH 5.2 · ĐÁNH GIÁ SINH ĐỀ ĐA TÁC NHÂN (RQ2)</p>
+    <h1>Tỷ lệ tuân thủ Reading trước/sau chuẩn hóa hai trường và chi phí và thời gian sinh đề Reading và Grammar</h1>
+
+    <div class="diagram-container">
+      <svg viewBox="0 0 1280 612" xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="fig4-3-rq2-tradeoff-title fig4-3-rq2-tradeoff-desc">
+        <title id="fig4-3-rq2-tradeoff-title">Tuân thủ Reading và đánh đổi RQ2</title>
+        <desc id="fig4-3-rq2-tradeoff-desc">Biểu đồ hai khung trình bày tỷ lệ vượt đủ bốn cổng quy tắc trên Reading trước và sau chuẩn hóa hai trường của ba cấu hình A, B và C ở đợt 2 và đánh đổi giữa độ trễ trung vị P50, chi phí mỗi đề đạt và tỷ lệ tuân thủ trên Reading và Grammar.</desc>
+        <defs>
+          <marker id="arrow-accent" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto">
+            <polygon points="0 0, 8 3, 0 6" fill="#1e3a5f"/>
+          </marker>
+        </defs>
+
+        <!-- Pure white academic print paper -->
+        <rect width="100%" height="100%" fill="#ffffff"/>
+
+        <!-- ==================== PANEL (a) CONTAINER ==================== -->
+        <rect x="24" y="20" width="648" height="524" rx="8" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1"/>
+        <line x1="44" y1="64" x2="652" y2="64" stroke="rgba(15,23,42,0.12)" stroke-width="0.8"/>
+        <text x="44" y="48" fill="#0f172a" font-size="12.5" font-weight="700"
+              font-family="'Inter', 'Noto Sans', system-ui, sans-serif">(a) Reading: tỷ lệ tuân thủ trước và sau chuẩn hóa</text>
+        <text x="652" y="48" fill="#64748b" font-size="8.8" font-weight="600" text-anchor="end" letter-spacing="0.08em"
+              font-family="'Noto Sans Mono', 'Liberation Mono', ui-monospace, monospace">N = 30 / NHÁNH</text>
+
+        <!-- Panel (a) single-row centered legend -->
+        <rect x="200" y="84" width="14" height="10" rx="2" fill="#cbd5e1" stroke="#64748b" stroke-width="0.9"/>
+        <text x="220" y="92.5" fill="#475569" font-size="9.4" font-weight="500"
+              font-family="'Inter', 'Noto Sans', system-ui, sans-serif">Nguyên trạng</text>
+
+        <rect x="336" y="84" width="14" height="10" rx="2" fill="#1e3a5f" stroke="#0f172a" stroke-width="0.9"/>
+        <text x="356" y="92.5" fill="#1e3a5f" font-size="9.4" font-weight="700"
+              font-family="'Inter', 'Noto Sans', system-ui, sans-serif">Sau chuẩn hóa 2 trường</text>
+
+        <line x1="44" y1="116" x2="652" y2="116" stroke="rgba(15,23,42,0.08)" stroke-width="0.8"/>
+
+        <!-- Panel (a) region header badge -->
+        <rect x="214" y="138" width="308" height="24" rx="4" fill="#eff6ff" stroke="#cbd5e1" stroke-width="0.9"/>
+        <text x="368" y="153.5" fill="#1e3a5f" font-size="9.1" font-weight="700" text-anchor="middle"
+              font-family="'Inter', 'Noto Sans', system-ui, sans-serif">Reading Đợt 2 · 30 yêu cầu ghép cặp (A, B, C)</text>
+
+        <!-- Panel (a) gridlines -->
+        <line x1="88" y1="420.0" x2="648" y2="420.0" stroke="rgba(15,23,42,0.08)" stroke-width="0.8"/>
+        <line x1="88" y1="360.0" x2="648" y2="360.0" stroke="rgba(15,23,42,0.08)" stroke-width="0.8"/>
+        <line x1="88" y1="300.0" x2="648" y2="300.0" stroke="rgba(15,23,42,0.08)" stroke-width="0.8"/>
+        <line x1="88" y1="240.0" x2="648" y2="240.0" stroke="rgba(15,23,42,0.08)" stroke-width="0.8"/>
+        <line x1="88" y1="180.0" x2="648" y2="180.0" stroke="rgba(15,23,42,0.08)" stroke-width="0.8"/>
+
+        <!-- Panel (a) axes -->
+        <line x1="88" y1="180" x2="88" y2="480" stroke="rgba(15,23,42,0.38)" stroke-width="1"/>
+        <line x1="88" y1="480" x2="648" y2="480" stroke="rgba(15,23,42,0.40)" stroke-width="1"/>
+
+        <!-- Panel (a) ticks and labels -->
+        <line x1="84" y1="480.0" x2="88" y2="480.0" stroke="rgba(15,23,42,0.35)" stroke-width="1"/>
+        <text x="80" y="483.0" fill="#475569" font-size="9" font-weight="500" font-family="'Inter', 'Noto Sans', system-ui, sans-serif" text-anchor="end">0,00</text>
+        <line x1="84" y1="420.0" x2="88" y2="420.0" stroke="rgba(15,23,42,0.28)" stroke-width="0.8"/>
+        <text x="80" y="423.0" fill="#475569" font-size="9" font-weight="500" font-family="'Inter', 'Noto Sans', system-ui, sans-serif" text-anchor="end">0,20</text>
+        <line x1="84" y1="360.0" x2="88" y2="360.0" stroke="rgba(15,23,42,0.28)" stroke-width="0.8"/>
+        <text x="80" y="363.0" fill="#475569" font-size="9" font-weight="500" font-family="'Inter', 'Noto Sans', system-ui, sans-serif" text-anchor="end">0,40</text>
+        <line x1="84" y1="300.0" x2="88" y2="300.0" stroke="rgba(15,23,42,0.28)" stroke-width="0.8"/>
+        <text x="80" y="303.0" fill="#475569" font-size="9" font-weight="500" font-family="'Inter', 'Noto Sans', system-ui, sans-serif" text-anchor="end">0,60</text>
+        <line x1="84" y1="240.0" x2="88" y2="240.0" stroke="rgba(15,23,42,0.28)" stroke-width="0.8"/>
+        <text x="80" y="243.0" fill="#475569" font-size="9" font-weight="500" font-family="'Inter', 'Noto Sans', system-ui, sans-serif" text-anchor="end">0,80</text>
+        <line x1="84" y1="180.0" x2="88" y2="180.0" stroke="rgba(15,23,42,0.28)" stroke-width="0.8"/>
+        <text x="80" y="183.0" fill="#475569" font-size="9" font-weight="500" font-family="'Inter', 'Noto Sans', system-ui, sans-serif" text-anchor="end">1,00</text>
+
+        <!-- Panel (a) Y-axis rotated title -->
+        <text transform="rotate(-90 42 330)" x="42" y="330" fill="#475569" font-size="9.5" font-weight="500"
+              font-family="'Inter', 'Noto Sans', system-ui, sans-serif" text-anchor="middle">Tỷ lệ vượt đủ 4 cổng kiểm định</text>
+
+        <!-- Panel (a) bars and value labels (3 balanced groups: centers 184, 368, 552; bar width 48, gap 10) -->
+        <!-- Group A (center 184): raw x=131..179 (c=155), norm x=189..237 (c=213) -->
+        <text x="155.0" y="473.0" fill="#475569" font-size="9.0" font-weight="500" font-family="'Inter', 'Noto Sans', system-ui, sans-serif" text-anchor="middle">0,000</text>
+        <rect data-config="Read-A" data-stage="norm" data-pct="43.3" x="189.0" y="350.1" width="48.0" height="129.9" fill="#ffffff"/>
+        <rect x="189.0" y="350.1" width="48.0" height="129.9" fill="#1e3a5f" stroke="#0f172a" stroke-width="0.95"/>
+        <text x="213.0" y="343.1" fill="#334155" font-size="9.0" font-weight="600" font-family="'Inter', 'Noto Sans', system-ui, sans-serif" text-anchor="middle">0,433</text>
+
+        <!-- Group B (center 368): raw x=315..363 (c=339), norm x=373..421 (c=397) -->
+        <text x="339.0" y="473.0" fill="#475569" font-size="9.0" font-weight="500" font-family="'Inter', 'Noto Sans', system-ui, sans-serif" text-anchor="middle">0,000</text>
+        <rect data-config="Read-B" data-stage="norm" data-pct="90.0" x="373.0" y="210.0" width="48.0" height="270.0" fill="#ffffff"/>
+        <rect x="373.0" y="210.0" width="48.0" height="270.0" fill="#1e3a5f" stroke="#0f172a" stroke-width="1.4"/>
+        <text x="397.0" y="202.5" fill="#1e3a5f" font-size="9.6" font-weight="700" font-family="'Inter', 'Noto Sans', system-ui, sans-serif" text-anchor="middle">0,900</text>
+
+        <!-- Group C (center 552): raw x=499..547 (c=523), norm x=557..605 (c=581) -->
+        <rect data-config="Read-C" data-stage="raw" data-pct="80.0" x="499.0" y="240.0" width="48.0" height="240.0" fill="#ffffff"/>
+        <rect x="499.0" y="240.0" width="48.0" height="240.0" fill="#cbd5e1" stroke="#64748b" stroke-width="0.9"/>
+        <text x="523.0" y="233.0" fill="#475569" font-size="9.0" font-weight="500" font-family="'Inter', 'Noto Sans', system-ui, sans-serif" text-anchor="middle">0,800</text>
+        <rect data-config="Read-C" data-stage="norm" data-pct="83.3" x="557.0" y="230.1" width="48.0" height="249.9" fill="#ffffff"/>
+        <rect x="557.0" y="230.1" width="48.0" height="249.9" fill="#1e3a5f" stroke="#0f172a" stroke-width="0.95"/>
+        <text x="581.0" y="223.1" fill="#334155" font-size="9.0" font-weight="600" font-family="'Inter', 'Noto Sans', system-ui, sans-serif" text-anchor="middle">0,833</text>
+
+        <!-- Panel (a) focal callout box + orthogonal r=8 elbow arrow into B norm bar -->
+        <path d="M 213 244 V 228 Q 213 220 221 220 H 370" fill="none" stroke="#1e3a5f" stroke-width="1.35" marker-end="url(#arrow-accent)"/>
+        <rect x="131" y="244" width="164" height="52" rx="6" fill="#eff6ff" stroke="#1e3a5f" stroke-width="1.1"/>
+        <text x="213" y="261" fill="#1e3a5f" font-size="9.8" font-weight="700" text-anchor="middle"
+              font-family="'Inter', 'Noto Sans', system-ui, sans-serif">0,000 → 0,900</text>
+        <text x="213" y="275.5" fill="#475569" font-size="8.6" font-weight="600" text-anchor="middle"
+              font-family="'Inter', 'Noto Sans', system-ui, sans-serif">B so với C: p = 0,727</text>
+        <text x="213" y="288.5" fill="#64748b" font-size="8.2" font-style="italic" text-anchor="middle"
+              font-family="'Inter', 'Noto Sans', system-ui, sans-serif">(chưa có ý nghĩa thống kê)</text>
+
+        <!-- Panel (a) X-axis category labels -->
+        <text x="184.0" y="499" fill="#0f172a" font-size="10.4" font-weight="700" font-family="'Inter', 'Noto Sans', system-ui, sans-serif" text-anchor="middle">A</text>
+        <text x="184.0" y="513" fill="#475569" font-size="9.0" font-weight="500" font-family="'Inter', 'Noto Sans', system-ui, sans-serif" text-anchor="middle">(Sinh trực tiếp)</text>
+        <text x="368.0" y="499" fill="#1e3a5f" font-size="10.4" font-weight="700" font-family="'Inter', 'Noto Sans', system-ui, sans-serif" text-anchor="middle">B</text>
+        <text x="368.0" y="513" fill="#475569" font-size="9.0" font-weight="500" font-family="'Inter', 'Noto Sans', system-ui, sans-serif" text-anchor="middle">(Tự rà soát)</text>
+        <text x="552.0" y="499" fill="#0f172a" font-size="10.4" font-weight="700" font-family="'Inter', 'Noto Sans', system-ui, sans-serif" text-anchor="middle">C</text>
+        <text x="552.0" y="513" fill="#475569" font-size="9.0" font-weight="500" font-family="'Inter', 'Noto Sans', system-ui, sans-serif" text-anchor="middle">(Đa tác nhân)</text>
+
+        <!-- ==================== PANEL (b) CONTAINER ==================== -->
+        <rect x="692" y="20" width="564" height="524" rx="8" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1"/>
+        <line x1="712" y1="64" x2="1236" y2="64" stroke="rgba(15,23,42,0.12)" stroke-width="0.8"/>
+        <text x="712" y="48" fill="#0f172a" font-size="12.5" font-weight="700"
+              font-family="'Inter', 'Noto Sans', system-ui, sans-serif">(b) Độ trễ, chi phí và tỷ lệ đạt</text>
+        <text x="1236" y="48" fill="#64748b" font-size="8.8" font-weight="600" text-anchor="end" letter-spacing="0.08em"
+              font-family="'Noto Sans Mono', 'Liberation Mono', ui-monospace, monospace">CỠ ĐIỂM = TỶ LỆ ĐẠT</text>
+
+        <!-- Panel (b) 2-row balanced legend (3 items cleanly aligned) -->
+        <circle cx="776" cy="80" r="4.5" fill="#1e3a5f" stroke="#ffffff" stroke-width="0.9"/>
+        <text x="788" y="83.5" fill="#1e3a5f" font-size="9.1" font-weight="700"
+              font-family="'Inter', 'Noto Sans', system-ui, sans-serif">Reading (Đợt 2, sau chuẩn hóa)</text>
+
+        <rect x="996" y="75.5" width="9" height="9" rx="1" fill="#64748b" stroke="#0f172a" stroke-width="1"/>
+        <text x="1012" y="83.5" fill="#475569" font-size="9.1" font-weight="500"
+              font-family="'Inter', 'Noto Sans', system-ui, sans-serif">Grammar (Đợt 2, nguyên trạng)</text>
+
+        <circle cx="888" cy="100" r="6.2" fill="#eff6ff" stroke="#1e3a5f" stroke-width="1.2"/>
+        <circle cx="888" cy="100" r="3.4" fill="#1e3a5f"/>
+        <text x="900" y="103.5" fill="#475569" font-size="9.1" font-weight="500"
+              font-family="'Inter', 'Noto Sans', system-ui, sans-serif">Cấu hình B được nhấn mạnh</text>
+
+        <line x1="712" y1="116" x2="1236" y2="116" stroke="rgba(15,23,42,0.08)" stroke-width="0.8"/>
+
+        <!-- Panel (b) gridlines -->
+        <line x1="752" y1="412.0" x2="1232" y2="412.0" stroke="rgba(15,23,42,0.08)" stroke-width="0.8"/>
+        <line x1="752" y1="344.0" x2="1232" y2="344.0" stroke="rgba(15,23,42,0.08)" stroke-width="0.8"/>
+        <line x1="752" y1="276.0" x2="1232" y2="276.0" stroke="rgba(15,23,42,0.08)" stroke-width="0.8"/>
+        <line x1="752" y1="208.0" x2="1232" y2="208.0" stroke="rgba(15,23,42,0.08)" stroke-width="0.8"/>
+        <line x1="752" y1="140.0" x2="1232" y2="140.0" stroke="rgba(15,23,42,0.08)" stroke-width="0.8"/>
+        <line x1="827.0" y1="140" x2="827.0" y2="480" stroke="rgba(15,23,42,0.07)" stroke-width="0.8"/>
+        <line x1="902.0" y1="140" x2="902.0" y2="480" stroke="rgba(15,23,42,0.07)" stroke-width="0.8"/>
+        <line x1="977.0" y1="140" x2="977.0" y2="480" stroke="rgba(15,23,42,0.07)" stroke-width="0.8"/>
+        <line x1="1052.0" y1="140" x2="1052.0" y2="480" stroke="rgba(15,23,42,0.07)" stroke-width="0.8"/>
+        <line x1="1127.0" y1="140" x2="1127.0" y2="480" stroke="rgba(15,23,42,0.07)" stroke-width="0.8"/>
+        <line x1="1202.0" y1="140" x2="1202.0" y2="480" stroke="rgba(15,23,42,0.07)" stroke-width="0.8"/>
+
+        <!-- Panel (b) axes -->
+        <line x1="752" y1="140" x2="752" y2="480" stroke="rgba(15,23,42,0.38)" stroke-width="1"/>
+        <line x1="752" y1="480" x2="1232" y2="480" stroke="rgba(15,23,42,0.40)" stroke-width="1"/>
+
+        <!-- Panel (b) ticks and labels -->
+        <line x1="748" y1="480.0" x2="752" y2="480.0" stroke="rgba(15,23,42,0.32)" stroke-width="0.8"/>
+        <text x="744" y="483.0" fill="#475569" font-size="9" font-weight="500" font-family="'Inter', 'Noto Sans', system-ui, sans-serif" text-anchor="end">0</text>
+        <line x1="748" y1="412.0" x2="752" y2="412.0" stroke="rgba(15,23,42,0.32)" stroke-width="0.8"/>
+        <text x="744" y="415.0" fill="#475569" font-size="9" font-weight="500" font-family="'Inter', 'Noto Sans', system-ui, sans-serif" text-anchor="end">1</text>
+        <line x1="748" y1="344.0" x2="752" y2="344.0" stroke="rgba(15,23,42,0.32)" stroke-width="0.8"/>
+        <text x="744" y="347.0" fill="#475569" font-size="9" font-weight="500" font-family="'Inter', 'Noto Sans', system-ui, sans-serif" text-anchor="end">2</text>
+        <line x1="748" y1="276.0" x2="752" y2="276.0" stroke="rgba(15,23,42,0.32)" stroke-width="0.8"/>
+        <text x="744" y="279.0" fill="#475569" font-size="9" font-weight="500" font-family="'Inter', 'Noto Sans', system-ui, sans-serif" text-anchor="end">3</text>
+        <line x1="748" y1="208.0" x2="752" y2="208.0" stroke="rgba(15,23,42,0.32)" stroke-width="0.8"/>
+        <text x="744" y="211.0" fill="#475569" font-size="9" font-weight="500" font-family="'Inter', 'Noto Sans', system-ui, sans-serif" text-anchor="end">4</text>
+        <line x1="748" y1="140.0" x2="752" y2="140.0" stroke="rgba(15,23,42,0.32)" stroke-width="0.8"/>
+        <text x="744" y="143.0" fill="#475569" font-size="9" font-weight="500" font-family="'Inter', 'Noto Sans', system-ui, sans-serif" text-anchor="end">5</text>
+        <line x1="752.0" y1="480" x2="752.0" y2="484" stroke="rgba(15,23,42,0.32)" stroke-width="0.8"/>
+        <text x="752.0" y="498" fill="#0f172a" font-size="9" font-weight="600" font-family="'Inter', 'Noto Sans', system-ui, sans-serif" text-anchor="middle">0</text>
+        <line x1="827.0" y1="480" x2="827.0" y2="484" stroke="rgba(15,23,42,0.32)" stroke-width="0.8"/>
+        <text x="827.0" y="498" fill="#0f172a" font-size="9" font-weight="600" font-family="'Inter', 'Noto Sans', system-ui, sans-serif" text-anchor="middle">50</text>
+        <line x1="902.0" y1="480" x2="902.0" y2="484" stroke="rgba(15,23,42,0.32)" stroke-width="0.8"/>
+        <text x="902.0" y="498" fill="#0f172a" font-size="9" font-weight="600" font-family="'Inter', 'Noto Sans', system-ui, sans-serif" text-anchor="middle">100</text>
+        <line x1="977.0" y1="480" x2="977.0" y2="484" stroke="rgba(15,23,42,0.32)" stroke-width="0.8"/>
+        <text x="977.0" y="498" fill="#0f172a" font-size="9" font-weight="600" font-family="'Inter', 'Noto Sans', system-ui, sans-serif" text-anchor="middle">150</text>
+        <line x1="1052.0" y1="480" x2="1052.0" y2="484" stroke="rgba(15,23,42,0.32)" stroke-width="0.8"/>
+        <text x="1052.0" y="498" fill="#0f172a" font-size="9" font-weight="600" font-family="'Inter', 'Noto Sans', system-ui, sans-serif" text-anchor="middle">200</text>
+        <line x1="1127.0" y1="480" x2="1127.0" y2="484" stroke="rgba(15,23,42,0.32)" stroke-width="0.8"/>
+        <text x="1127.0" y="498" fill="#0f172a" font-size="9" font-weight="600" font-family="'Inter', 'Noto Sans', system-ui, sans-serif" text-anchor="middle">250</text>
+        <line x1="1202.0" y1="480" x2="1202.0" y2="484" stroke="rgba(15,23,42,0.32)" stroke-width="0.8"/>
+        <text x="1202.0" y="498" fill="#0f172a" font-size="9" font-weight="600" font-family="'Inter', 'Noto Sans', system-ui, sans-serif" text-anchor="middle">300</text>
+
+        <!-- Panel (b) axis titles -->
+        <text transform="rotate(-90 714 310)" x="714" y="310" fill="#475569" font-size="9.5" font-weight="500"
+              font-family="'Inter', 'Noto Sans', system-ui, sans-serif" text-anchor="middle">Chi phí mỗi đề đạt quy tắc (cent USD)</text>
+        <text x="992" y="526" fill="#475569" font-size="9.4" font-weight="500"
+              font-family="'Inter', 'Noto Sans', system-ui, sans-serif" text-anchor="middle">Thời gian trung vị P50 mỗi yêu cầu (giây)</text>
+
+        <!-- Panel (b) orthogonal dashed trade-off arrow: Read B -> Read C -->
+        <path d="M 940.40 391.22 V 177.78 Q 940.40 169.78 948.40 169.78 H 1184.22" fill="none" stroke="#1e3a5f" stroke-width="1.45" stroke-dasharray="5,3.5" marker-end="url(#arrow-accent)"/>
+
+        <!-- Panel (b) focal trade-off callout box inside the orthogonal elbow -->
+        <rect x="968" y="192" width="188" height="42" rx="6" fill="#eff6ff" stroke="#1e3a5f" stroke-width="1.1"/>
+        <text x="1062" y="209" fill="#1e3a5f" font-size="9.1" font-weight="700" text-anchor="middle"
+              font-family="'Inter', 'Noto Sans', system-ui, sans-serif">Read C so với Read B:</text>
+        <text x="1062" y="224" fill="#475569" font-size="8.6" font-weight="600" text-anchor="middle"
+              font-family="'Inter', 'Noto Sans', system-ui, sans-serif">4,29× chi phí · 2,36× độ trễ</text>
+
+        <!-- Panel (b) subtle leader tick from Read B halo to focal label -->
+        <line x1="940.40" y1="423.22" x2="940.40" y2="438" stroke="#1e3a5f" stroke-width="1.1"/>
+
+        <!-- Panel (b) 7 data marks (area proportional to % pass) -->
+        <rect x="991.69" y="403.48" width="17.72" height="17.72" rx="1" fill="#f8fafc"/>
+        <rect data-config="Gram C" data-p50-s="165.7" data-cost-cent="0.995" data-pass-pct="100.0" x="991.69" y="403.48" width="17.72" height="17.72" rx="1" fill="#64748b" stroke="#0f172a" stroke-width="1"/>
+        <rect x="861.34" y="446.73" width="17.72" height="17.72" rx="1" fill="#f8fafc"/>
+        <rect data-config="Gram B" data-p50-s="78.8" data-cost-cent="0.359" data-pass-pct="100.0" x="861.34" y="446.73" width="17.72" height="17.72" rx="1" fill="#64748b" stroke="#0f172a" stroke-width="1"/>
+        <rect x="801.59" y="457.01" width="14.83" height="14.83" rx="1" fill="#f8fafc"/>
+        <rect data-config="Gram A" data-p50-s="38.0" data-cost-cent="0.229" data-pass-pct="70.0" x="801.59" y="457.01" width="14.83" height="14.83" rx="1" fill="#64748b" stroke="#0f172a" stroke-width="1"/>
+        <circle cx="1197.35" cy="169.78" r="9.93" fill="#f8fafc"/>
+        <circle data-config="Read C" data-p50-s="296.9" data-cost-cent="4.562" data-pass-pct="83.3" cx="1197.35" cy="169.78" r="9.13" fill="#1e3a5f" stroke="#ffffff" stroke-width="1.0"/>
+        <circle cx="940.40" cy="407.72" r="14.5" fill="#eff6ff" stroke="#1e3a5f" stroke-width="1.6"/>
+        <circle data-config="Read B" data-p50-s="125.6" data-cost-cent="1.063" data-pass-pct="90.0" cx="940.40" cy="407.72" r="9.49" fill="#1e3a5f" stroke="#ffffff" stroke-width="1.1"/>
+        <circle cx="886.10" cy="396.70" r="7.38" fill="#f8fafc"/>
+        <circle data-config="Read A" data-p50-s="89.4" data-cost-cent="1.225" data-pass-pct="43.3" cx="886.10" cy="396.70" r="6.58" fill="#1e3a5f" stroke="#ffffff" stroke-width="1.0"/>
+
+        <!-- Panel (b) clean non-overlapping point labels with opaque #f8fafc masks -->
+        <!-- Read C (below circle, 2 crisp lines clear of callout x=1140 and right edge x=1232) -->
+        <rect x="1172" y="185" width="52" height="27" rx="2" fill="#f8fafc"/>
+        <text x="1197.4" y="196.5" fill="#1e3a5f" font-size="9.0" font-weight="700" text-anchor="middle"
+              font-family="'Inter', 'Noto Sans', system-ui, sans-serif">Read C</text>
+        <text x="1197.4" y="208.5" fill="#475569" font-size="8.4" font-weight="600" text-anchor="middle"
+              font-family="'Inter', 'Noto Sans', system-ui, sans-serif">(0,833)</text>
+
+        <!-- Read A (directly left of solid circle) -->
+        <rect x="794" y="390" width="80" height="14" rx="2" fill="#f8fafc"/>
+        <text x="872" y="400" fill="#1e3a5f" font-size="8.8" font-weight="500" text-anchor="end"
+              font-family="'Inter', 'Noto Sans', system-ui, sans-serif">Read A (0,433)</text>
+
+        <!-- Read B focal label (below halo, clear of Gram B and Gram C) -->
+        <rect x="892" y="440" width="96" height="29" rx="3" fill="#f8fafc"/>
+        <text x="940.4" y="452" fill="#1e3a5f" font-size="9.1" font-weight="700" text-anchor="middle"
+              font-family="'Inter', 'Noto Sans', system-ui, sans-serif">Read B (0,900)</text>
+        <text x="940.4" y="465" fill="#1e3a5f" font-size="8.4" font-weight="600" text-anchor="middle"
+              font-family="'Inter', 'Noto Sans', system-ui, sans-serif">Chi phí C/B: 4,29×</text>
+
+        <!-- Gram C (directly right of square) -->
+        <rect x="1016" y="406" width="88" height="14" rx="2" fill="#f8fafc"/>
+        <text x="1018" y="416" fill="#334155" font-size="8.8" font-weight="600" text-anchor="start"
+              font-family="'Inter', 'Noto Sans', system-ui, sans-serif">Gram C (1,000)</text>
+
+        <!-- Gram B (2 crisp lines above square, clear of Read A above and Gram A left) -->
+        <rect x="844" y="414" width="52" height="27" rx="2" fill="#f8fafc"/>
+        <text x="870.2" y="425.5" fill="#334155" font-size="8.7" font-weight="600" text-anchor="middle"
+              font-family="'Inter', 'Noto Sans', system-ui, sans-serif">Gram B</text>
+        <text x="870.2" y="437.5" fill="#475569" font-size="8.2" font-weight="500" text-anchor="middle"
+              font-family="'Inter', 'Noto Sans', system-ui, sans-serif">(1,000)</text>
+
+        <!-- Gram A (2 crisp lines above square, shifted slightly left for wide clearance) -->
+        <rect x="780" y="426" width="50" height="26" rx="2" fill="#f8fafc"/>
+        <text x="805" y="437" fill="#334155" font-size="8.7" font-weight="600" text-anchor="middle"
+              font-family="'Inter', 'Noto Sans', system-ui, sans-serif">Gram A</text>
+        <text x="805" y="449" fill="#475569" font-size="8.2" font-weight="500" text-anchor="middle"
+              font-family="'Inter', 'Noto Sans', system-ui, sans-serif">(0,700)</text>
+
+        <!-- Subtle scale note in empty bottom-right corner -->
+        <text x="1224" y="470" fill="#64748b" font-size="8.1" font-style="italic" text-anchor="end"
+              font-family="'Inter', 'Noto Sans', system-ui, sans-serif">Diện tích điểm ∝ tỷ lệ đạt 4 cổng</text>
+
+        <!-- ==================== FOOTER SUMMARY STRIP ==================== -->
+        <line x1="24" y1="560" x2="1256" y2="560" stroke="rgba(15,23,42,0.12)" stroke-width="0.8"/>
+        <text x="640" y="579" fill="#334155" font-size="9.5" font-style="italic" text-anchor="middle"
+              font-family="'Inter', 'Noto Sans', system-ui, sans-serif">Reading Đợt 2 (sau chuẩn hóa): B đạt 0,900 (chi phí C/B: 4,29×; p = 0,727) · Grammar Đợt 2 (nguyên trạng): A rẻ/nhanh nhất (0,700), B đạt 1,000 (chi phí C/B: 2,77×).</text>
+        <text x="640" y="596" fill="#334155" font-size="9.5" font-style="italic" text-anchor="middle"
+              font-family="'Inter', 'Noto Sans', system-ui, sans-serif">Mỗi nhánh N = 30 yêu cầu ghép cặp (A, B, C) · Cỡ điểm (diện tích) tương ứng tỷ lệ đề vượt đủ 4 cổng kiểm định.</text>
+      </svg>
+    </div>
+  </div>
+</body>
+</html>

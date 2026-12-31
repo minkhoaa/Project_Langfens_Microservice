@@ -308,6 +308,8 @@ public class AnalyticsService(AttemptDbContext context) : IAnalyticsService
         var weakKeys = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         foreach (var profile in diagnosticProfiles)
         {
+            if (!DiagnosticProfileService.HasQualifiedAcousticProfile(profile))
+                continue;
             if (profile.KcTag.StartsWith("qtype.", StringComparison.OrdinalIgnoreCase))
                 continue;
             if (IsCoarseDiagnosticTag(profile.KcTag))
@@ -325,21 +327,23 @@ public class AnalyticsService(AttemptDbContext context) : IAnalyticsService
                 continue;
 
             var pct = Math.Round(profile.EwmaMastery * 100.0, 1);
-            var approxCorrect = (int)Math.Round(profile.EwmaMastery * profile.SampleCount);
+            // EWMA is a continuous mastery estimate, not a count of correct answers.
             byQuestionType.Add(new QuestionTypeAccuracyDto(
                 label,
                 pct,
-                profile.SampleCount,
-                approxCorrect,
-                mappedSkill));
+                null,
+                null,
+                mappedSkill,
+                "diagnostic_mastery",
+                profile.SampleCount));
         }
 
         var strengths = byQuestionType
             .Where(x => x.Accuracy >= 70)
             .GroupBy(x => x.Skill ?? string.Empty, StringComparer.OrdinalIgnoreCase)
-            .SelectMany(g => g.OrderByDescending(x => x.Accuracy).ThenByDescending(x => x.TotalQuestions).Take(10))
+            .SelectMany(g => g.OrderByDescending(x => x.Accuracy).ThenByDescending(x => x.SampleCount ?? x.TotalQuestions ?? 0).Take(10))
             .OrderByDescending(x => x.Accuracy)
-            .ThenByDescending(x => x.TotalQuestions)
+            .ThenByDescending(x => x.SampleCount ?? x.TotalQuestions ?? 0)
             .ToList();
 
         var strengthKeySet = strengths
@@ -350,9 +354,9 @@ public class AnalyticsService(AttemptDbContext context) : IAnalyticsService
             .Where(x => !strengthKeySet.Contains($"{x.Skill ?? string.Empty}|{x.Type}")
                 && (x.Accuracy < 60 || weakKeys.Contains($"{x.Skill ?? string.Empty}|{x.Type}")))
             .GroupBy(x => x.Skill ?? string.Empty, StringComparer.OrdinalIgnoreCase)
-            .SelectMany(g => g.OrderBy(x => x.Accuracy).ThenByDescending(x => x.TotalQuestions).Take(10))
+            .SelectMany(g => g.OrderBy(x => x.Accuracy).ThenByDescending(x => x.SampleCount ?? x.TotalQuestions ?? 0).Take(10))
             .OrderBy(x => x.Accuracy)
-            .ThenByDescending(x => x.TotalQuestions)
+            .ThenByDescending(x => x.SampleCount ?? x.TotalQuestions ?? 0)
             .ToList();
 
         return (strengths, weaknesses);
@@ -592,7 +596,8 @@ public class AnalyticsService(AttemptDbContext context) : IAnalyticsService
                 la.ActivityType,
                 la.SourceId,
                 $"{la.Skill} {la.ActivityType.Replace('_', ' ').ToLowerInvariant()}",
-                la.NormalizedScore.HasValue ? Math.Round((decimal)(la.NormalizedScore.Value * 100.0), 1) : null,
+                la.NormalizedScore.HasValue && DiagnosticProfileService.HasQualifiedAcousticActivity(la)
+                    ? Math.Round((decimal)(la.NormalizedScore.Value * 100.0), 1) : null,
                 la.OccurredAtUtc,
                 10,
                 la.Skill,

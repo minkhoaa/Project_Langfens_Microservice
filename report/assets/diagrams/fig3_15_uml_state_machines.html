@@ -1,0 +1,533 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Hình A.4 · Biểu đồ máy trạng thái UML cho bốn thực thể lõi</title>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    :root {
+      --color-paper:       #ffffff;
+      --color-paper-2:     #f8fafc;
+      --color-ink:         #0f172a;
+      --color-ink-strong:  #ffffff;
+      --color-muted:       #475569;
+      --color-soft:        #64748b;
+      --color-rule:        rgba(15,23,42, 0.12);
+      --color-rule-solid:  #cbd5e1;
+      --color-accent:      #1e3a5f;
+      --color-accent-tint: rgba(15,23,42, 0.08);
+      --color-link:        #1e3a5f;
+      --font-sans:         'Inter', 'Noto Sans', system-ui, sans-serif;
+      --font-serif:        'Noto Serif', 'Liberation Serif', Georgia, serif;
+      --font-mono:         'Noto Sans Mono', 'Liberation Mono', ui-monospace, monospace;
+    }
+
+    body {
+      font-family: var(--font-sans);
+      background: var(--color-paper);
+      color: var(--color-ink);
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 2rem;
+    }
+
+    .frame { max-width: 1600px; width: 100%; min-width: 0; }
+    .diagram-container { width: 100%; overflow-x: auto; }
+
+    .eyebrow {
+      font-family: var(--font-sans);
+      font-size: 0.68rem;
+      font-weight: 600;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      color: var(--color-soft);
+      margin-bottom: 0.4rem;
+    }
+
+    h1 {
+      font-family: var(--font-serif);
+      font-size: 1.5rem;
+      font-weight: 400;
+      letter-spacing: -0.015em;
+      line-height: 1.2;
+      color: var(--color-ink);
+      margin-bottom: 1.25rem;
+    }
+
+    svg { width: 100%; min-width: 1520px; display: block; }
+
+    @media print {
+      .diagram-container { overflow-x: visible; }
+      svg { min-width: 0; }
+    }
+  </style>
+</head>
+<body>
+  <div class="frame">
+    <p class="eyebrow">HÌNH A.4 · BIỂU ĐỒ MÁY TRẠNG THÁI UML</p>
+    <h1>Biểu đồ máy trạng thái UML cho Đề thi, Lượt làm bài, Phân tích phát âm và Tác vụ chấm viết</h1>
+
+    <div class="diagram-container">
+      <svg viewBox="0 0 1560 832" xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="figa-4-state-title figa-4-state-desc">
+        <title id="figa-4-state-title">Bốn máy trạng thái UML cốt lõi trong Langfens</title>
+        <desc id="figa-4-state-desc">Sơ đồ bốn máy trạng thái UML gồm Đề thi (thu hồi phê duyệt chỉ đưa đề nhập từ tệp về Bản nháp), Lượt làm bài (bắt đầu ở Khởi tạo với nhánh chấm tất định thẳng sang Đã chấm và nhánh bất đồng bộ qua Đã nộp), Phân tích phát âm (đọc thành tiếng qua hộp thư đi và thuê bao, xóa trực tiếp tới nút kết thúc và quá hạn 10 phút khi chờ xử lý) và Tác vụ chấm viết (giữ trạng thái Đã hủy và nhánh khôi phục khi nhận lại tác vụ).</desc>
+        <defs>
+          <marker id="arrow" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto">
+            <polygon points="0 0, 8 3, 0 6" fill="#475569"/>
+          </marker>
+          <marker id="arrow-accent" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto">
+            <polygon points="0 0, 8 3, 0 6" fill="#1e3a5f"/>
+          </marker>
+          <marker id="arrow-soft" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto">
+            <polygon points="0 0, 8 3, 0 6" fill="#64748b"/>
+          </marker>
+        </defs>
+
+        <!-- Clean mono-print paper background -->
+        <rect width="100%" height="100%" fill="#ffffff"/>
+
+        <!-- ==================== 4 STATE MACHINE PANELS (2x2, paper-2) ==================== -->
+
+        <!-- Panel 1: Đề thi -->
+        <rect x="40" y="40" width="728" height="336" rx="8" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1"/>
+        <line x1="56" y1="80" x2="752" y2="80" stroke="rgba(15,23,42,0.12)" stroke-width="0.8"/>
+        <text x="56" y="64" fill="#0f172a" font-size="11.5" font-weight="700"
+              font-family="'Inter', 'Noto Sans', system-ui, sans-serif">1 · Đề thi — luồng điển hình của đề nhập</text>
+        <text x="752" y="64" fill="#64748b" font-size="9" font-weight="500" text-anchor="end"
+              font-family="'Inter', 'Noto Sans', system-ui, sans-serif">Dịch vụ ngân hàng đề · mã băm SHA-256</text>
+
+        <!-- Panel 2: Lượt làm bài -->
+        <rect x="792" y="40" width="728" height="336" rx="8" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1"/>
+        <line x1="808" y1="80" x2="1504" y2="80" stroke="rgba(15,23,42,0.12)" stroke-width="0.8"/>
+        <text x="808" y="64" fill="#0f172a" font-size="11.5" font-weight="700"
+              font-family="'Inter', 'Noto Sans', system-ui, sans-serif">2 · Lượt làm bài</text>
+        <text x="1504" y="64" fill="#64748b" font-size="9" font-weight="500" text-anchor="end"
+              font-family="'Inter', 'Noto Sans', system-ui, sans-serif">Dịch vụ lượt làm · vòng đời lõi</text>
+
+        <!-- Panel 3: Phân tích phát âm -->
+        <rect x="40" y="400" width="728" height="336" rx="8" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1"/>
+        <line x1="56" y1="440" x2="752" y2="440" stroke="rgba(15,23,42,0.12)" stroke-width="0.8"/>
+        <text x="56" y="424" fill="#0f172a" font-size="11.5" font-weight="700"
+              font-family="'Inter', 'Noto Sans', system-ui, sans-serif">3 · Phân tích phát âm</text>
+        <text x="752" y="424" fill="#64748b" font-size="9" font-weight="500" text-anchor="end"
+              font-family="'Inter', 'Noto Sans', system-ui, sans-serif">Dịch vụ nói · hộp thư đi và thuê bao</text>
+
+        <!-- Panel 4: Tác vụ chấm viết -->
+        <rect x="792" y="400" width="728" height="336" rx="8" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1"/>
+        <line x1="808" y1="440" x2="1504" y2="440" stroke="rgba(15,23,42,0.12)" stroke-width="0.8"/>
+        <text x="808" y="424" fill="#0f172a" font-size="11.5" font-weight="700"
+              font-family="'Inter', 'Noto Sans', system-ui, sans-serif">4 · Tác vụ chấm viết</text>
+        <text x="1504" y="424" fill="#64748b" font-size="9" font-weight="500" text-anchor="end"
+              font-family="'Inter', 'Noto Sans', system-ui, sans-serif">Dịch vụ viết · hàng đợi CSDL bền vững</text>
+
+        <!-- ==================== TRANSITIONS (drawn before label masks & states) ==================== -->
+
+        <!-- Panel 1: Exam -->
+        <!-- Start -> DRAFT (unapproved) -->
+        <line x1="74" y1="196" x2="96" y2="196" stroke="#475569" stroke-width="1.2" marker-end="url(#arrow)"/>
+        <!-- DRAFT (unapproved) -> DRAFT (approved) -->
+        <line x1="248" y1="180" x2="348" y2="180" stroke="#475569" stroke-width="1.2" marker-end="url(#arrow)"/>
+        <!-- DRAFT (approved) -> DRAFT (unapproved) -->
+        <line x1="348" y1="212" x2="248" y2="212" stroke="#64748b" stroke-width="1.1" stroke-dasharray="5,4" marker-end="url(#arrow-soft)"/>
+        <!-- DRAFT (approved) -> PUBLISHED (focal) -->
+        <line x1="500" y1="196" x2="604" y2="196" stroke="#1e3a5f" stroke-width="1.6" marker-end="url(#arrow-accent)"/>
+        <!-- PUBLISHED -> DRAFT (unapproved) specifically for imported exams (IsImported = true) -->
+        <path d="M 674,164 V 128 Q 674,120 666,120 H 180 Q 172,120 172,128 V 164"
+              fill="none" stroke="#64748b" stroke-width="1.1" stroke-dasharray="5,4" marker-end="url(#arrow-soft)"/>
+        <!-- PUBLISHED -> ARCHIVED -->
+        <line x1="674" y1="228" x2="674" y2="284" stroke="#475569" stroke-width="1.2" marker-end="url(#arrow)"/>
+        <!-- ARCHIVED -> End -->
+        <line x1="604" y1="316" x2="544" y2="316" stroke="#475569" stroke-width="1.2" marker-end="url(#arrow)"/>
+
+        <!-- Panel 2: Attempt (M-P0-36: STARTED + direct deterministic branch + async branch) -->
+        <!-- Start -> STARTED -->
+        <line x1="822" y1="216" x2="840" y2="216" stroke="#475569" stroke-width="1.2" marker-end="url(#arrow)"/>
+        <!-- STARTED -> IN_PROGRESS ([autosave]) -->
+        <line x1="960" y1="216" x2="1016" y2="216" stroke="#475569" stroke-width="1.2" marker-end="url(#arrow)"/>
+        <!-- IN_PROGRESS -> SUBMITTED -->
+        <line x1="1140" y1="216" x2="1192" y2="216" stroke="#475569" stroke-width="1.2" marker-end="url(#arrow)"/>
+        <!-- SUBMITTED -> GRADED (focal) -->
+        <line x1="1308" y1="216" x2="1360" y2="216" stroke="#1e3a5f" stroke-width="1.6" marker-end="url(#arrow-accent)"/>
+        <!-- GRADED -> End -->
+        <line x1="1476" y1="216" x2="1492" y2="216" stroke="#475569" stroke-width="1.2" marker-end="url(#arrow)"/>
+        <!-- Direct deterministic bypass: STARTED / IN_PROGRESS -> GRADED (manualCount = 0) -->
+        <path d="M 900,184 V 136 Q 900,128 908,128 H 1410 Q 1418,128 1418,136 V 184"
+              fill="none" stroke="#1e3a5f" stroke-width="1.5" marker-end="url(#arrow-accent)"/>
+        <line x1="1078" y1="184" x2="1078" y2="128" stroke="#1e3a5f" stroke-width="1.5"/>
+        <circle cx="1078" cy="128" r="2.4" fill="#1e3a5f"/>
+        <!-- Direct async bypass: STARTED -> SUBMITTED -->
+        <path d="M 900,248 V 292 Q 900,300 908,300 H 1242 Q 1250,300 1250,292 V 248"
+              fill="none" stroke="#475569" stroke-width="1.1" marker-end="url(#arrow)"/>
+        <!-- GRADED self-loop (below state, orthogonal r=8) -->
+        <path d="M 1392,248 V 288 Q 1392,296 1400,296 H 1436 Q 1444,296 1444,288 V 248"
+              fill="none" stroke="#1e3a5f" stroke-width="1.3" marker-end="url(#arrow-accent)"/>
+
+        <!-- Panel 3: PronunciationAnalysis (M-P0-08: DELETE -> terminal ◎; A1A4-27: queued -> failed; planar, zero crossings!) -->
+        <!-- Start -> queued -->
+        <line x1="70" y1="548" x2="88" y2="548" stroke="#475569" stroke-width="1.2" marker-end="url(#arrow)"/>
+        <!-- queued -> processing -->
+        <line x1="216" y1="532" x2="296" y2="532" stroke="#475569" stroke-width="1.2" marker-end="url(#arrow)"/>
+        <!-- processing -> queued (lease expired / shutdown) -->
+        <line x1="296" y1="564" x2="216" y2="564" stroke="#64748b" stroke-width="1.1" stroke-dasharray="5,4" marker-end="url(#arrow-soft)"/>
+        <!-- queued -> failed (A1A4-27: deadline 10m exceeded while queued; planar upper route into top of failed) -->
+        <path d="M 152,516 V 460 Q 152,452 160,452 H 604 Q 612,452 612,460 V 472"
+              fill="none" stroke="#64748b" stroke-width="1.1" stroke-dasharray="5,4" marker-end="url(#arrow-soft)"/>
+        <!-- processing -> failed (top terminal branch) -->
+        <path d="M 440,532 H 472 Q 480,532 480,524 V 512 Q 480,504 488,504 H 520"
+              fill="none" stroke="#64748b" stroke-width="1.1" stroke-dasharray="5,4" marker-end="url(#arrow-soft)"/>
+        <!-- processing -> completed / partial (middle branch) -->
+        <path d="M 440,564 H 472 Q 480,564 480,572 V 584 Q 480,592 488,592 H 520"
+              fill="none" stroke="#475569" stroke-width="1.2" marker-end="url(#arrow)"/>
+        <!-- failed -> End -->
+        <line x1="704" y1="504" x2="728" y2="504" stroke="#475569" stroke-width="1.2" marker-end="url(#arrow)"/>
+        <!-- completed / partial -> End -->
+        <line x1="704" y1="592" x2="728" y2="592" stroke="#475569" stroke-width="1.2" marker-end="url(#arrow)"/>
+        <!-- queued -> terminal ◎ (DELETE, NO persisted cancelled/deleted state!) -->
+        <path d="M 152,580 V 668 Q 152,676 160,676 H 512"
+              fill="none" stroke="#475569" stroke-width="1.2" marker-end="url(#arrow)"/>
+        <!-- processing -> terminal ◎ (DELETE bus junction) -->
+        <line x1="368" y1="580" x2="368" y2="676" stroke="#475569" stroke-width="1.2"/>
+        <circle cx="368" cy="676" r="2.4" fill="#475569"/>
+
+        <!-- Panel 4: WritingGradingJob -->
+        <!-- Start -> PENDING -->
+        <line x1="822" y1="520" x2="840" y2="520" stroke="#475569" stroke-width="1.2" marker-end="url(#arrow)"/>
+        <!-- PENDING -> PROCESSING -->
+        <line x1="976" y1="504" x2="1064" y2="504" stroke="#475569" stroke-width="1.2" marker-end="url(#arrow)"/>
+        <!-- PROCESSING -> PENDING (retry / shutdown) -->
+        <line x1="1064" y1="536" x2="976" y2="536" stroke="#64748b" stroke-width="1.1" stroke-dasharray="5,4" marker-end="url(#arrow-soft)"/>
+        <!-- PROCESSING -> SUCCEEDED -->
+        <path d="M 1200,504 H 1228 Q 1236,504 1236,496 V 492 Q 1236,484 1244,484 H 1288"
+              fill="none" stroke="#475569" stroke-width="1.2" marker-end="url(#arrow)"/>
+        <!-- PROCESSING -> FAILED -->
+        <path d="M 1200,536 H 1228 Q 1236,536 1236,544 V 560 Q 1236,568 1244,568 H 1288"
+              fill="none" stroke="#64748b" stroke-width="1.1" stroke-dasharray="5,4" marker-end="url(#arrow-soft)"/>
+        <!-- SUCCEEDED -> End -->
+        <line x1="1456" y1="484" x2="1476" y2="484" stroke="#475569" stroke-width="1.2" marker-end="url(#arrow)"/>
+        <!-- FAILED -> End -->
+        <line x1="1456" y1="568" x2="1476" y2="568" stroke="#475569" stroke-width="1.2" marker-end="url(#arrow)"/>
+        <!-- PENDING -> CANCELLED -->
+        <line x1="908" y1="552" x2="908" y2="628" stroke="#475569" stroke-width="1.1" marker-end="url(#arrow)"/>
+        <!-- CANCELLED -> End -->
+        <line x1="984" y1="656" x2="1024" y2="656" stroke="#475569" stroke-width="1.2" marker-end="url(#arrow)"/>
+
+        <!-- ==================== TRANSITION LABELS (opaque #f8fafc masks, 8px gap from strokes) ==================== -->
+
+        <!-- Panel 1: Exam -->
+        <rect x="292" y="96" width="244" height="16" rx="2" fill="#f8fafc"/>
+        <text x="414" y="107" fill="#64748b" font-size="8.2" font-weight="600"
+              font-family="'Inter', 'Noto Sans', system-ui, sans-serif" text-anchor="middle">sửa đề nhập → thu hồi phê duyệt</text>
+
+        <rect x="252" y="156" width="92" height="16" rx="2" fill="#f8fafc"/>
+        <text x="298" y="167" fill="#475569" font-size="7.8" font-weight="500"
+              font-family="'Inter', 'Noto Sans', system-ui, sans-serif" text-anchor="middle">duyệt · SHA-256</text>
+
+        <rect x="256" y="220" width="84" height="16" rx="2" fill="#f8fafc"/>
+        <text x="298" y="231" fill="#64748b" font-size="8" font-weight="600"
+              font-family="'Inter', 'Noto Sans', system-ui, sans-serif" text-anchor="middle">sửa · hủy mã băm</text>
+
+        <rect x="506" y="172" width="92" height="16" rx="2" fill="#f8fafc"/>
+        <text x="552" y="183" fill="#1e3a5f" font-size="7.8" font-weight="600"
+              font-family="'Inter', 'Noto Sans', system-ui, sans-serif" text-anchor="middle">xuất bản · quản trị</text>
+
+        <rect x="682" y="248" width="48" height="16" rx="2" fill="#f8fafc"/>
+        <text x="686" y="259" fill="#475569" font-size="7.8" font-weight="500"
+              font-family="'Inter', 'Noto Sans', system-ui, sans-serif">lưu trữ</text>
+
+        <!-- Panel 2: Attempt -->
+        <rect x="980" y="102" width="348" height="18" rx="2" fill="#f8fafc"/>
+        <text x="1154" y="114" fill="#1e3a5f" font-size="8.2" font-weight="600"
+              font-family="'Inter', 'Noto Sans', system-ui, sans-serif" text-anchor="middle">chấm tất định · không còn câu tự luận, không chờ đầu vào</text>
+
+        <rect x="964" y="192" width="48" height="16" rx="2" fill="#f8fafc"/>
+        <text x="988" y="203" fill="#475569" font-size="7.5" font-weight="500"
+              font-family="'Inter', 'Noto Sans', system-ui, sans-serif" text-anchor="middle">lưu nháp</text>
+
+        <rect x="1144" y="192" width="44" height="16" rx="2" fill="#f8fafc"/>
+        <text x="1166" y="203" fill="#475569" font-size="7.6" font-weight="500"
+              font-family="'Inter', 'Noto Sans', system-ui, sans-serif" text-anchor="middle">nộp bài</text>
+
+        <rect x="1310" y="192" width="48" height="16" rx="2" fill="#f8fafc"/>
+        <text x="1334" y="203" fill="#1e3a5f" font-size="7.4" font-weight="600"
+              font-family="'Inter', 'Noto Sans', system-ui, sans-serif" text-anchor="middle">chấm xong</text>
+
+        <rect x="1250" y="254" width="132" height="18" rx="2" fill="#f8fafc"/>
+        <text x="1316" y="266" fill="#1e3a5f" font-size="7.5" font-weight="600"
+              font-family="'Inter', 'Noto Sans', system-ui, sans-serif" text-anchor="middle">đủ điểm / quá hạn 120 giây</text>
+
+        <rect x="944" y="308" width="260" height="16" rx="2" fill="#f8fafc"/>
+        <text x="1074" y="319" fill="#475569" font-size="8" font-weight="500"
+              font-family="'Inter', 'Noto Sans', system-ui, sans-serif" text-anchor="middle">nộp bài · chờ chấm bổ sung / đầu vào</text>
+
+        <rect x="1322" y="304" width="190" height="16" rx="2" fill="#f8fafc"/>
+        <text x="1417" y="315" fill="#1e3a5f" font-size="7.8" font-weight="600"
+              font-family="'Inter', 'Noto Sans', system-ui, sans-serif" text-anchor="middle">điểm đầu vào muộn / rà soát câu mở</text>
+
+        <!-- Panel 3: PronunciationAnalysis -->
+        <rect x="280" y="458" width="200" height="16" rx="2" fill="#f8fafc"/>
+        <text x="380" y="469" fill="#64748b" font-size="8" font-weight="600"
+              font-family="'Inter', 'Noto Sans', system-ui, sans-serif" text-anchor="middle">quá hạn 10 phút khi chờ xử lý</text>
+
+        <rect x="228" y="508" width="56" height="16" rx="2" fill="#f8fafc"/>
+        <text x="256" y="519" fill="#475569" font-size="7.6" font-weight="500"
+              font-family="'Inter', 'Noto Sans', system-ui, sans-serif" text-anchor="middle">nhận việc</text>
+
+        <rect x="210" y="572" width="92" height="16" rx="2" fill="#f8fafc"/>
+        <text x="256" y="583" fill="#64748b" font-size="7.5" font-weight="600"
+              font-family="'Inter', 'Noto Sans', system-ui, sans-serif" text-anchor="middle">hết thuê bao / dừng</text>
+
+        <rect x="486" y="482" width="28" height="14" rx="2" fill="#f8fafc"/>
+        <text x="500" y="492" fill="#64748b" font-size="7.6" font-weight="600"
+              font-family="'Inter', 'Noto Sans', system-ui, sans-serif" text-anchor="middle">lỗi</text>
+
+        <rect x="480" y="600" width="40" height="14" rx="2" fill="#f8fafc"/>
+        <text x="500" y="610" fill="#475569" font-size="7.5" font-weight="500"
+              font-family="'Inter', 'Noto Sans', system-ui, sans-serif" text-anchor="middle">đạt</text>
+
+        <!-- DELETE label under direct queued/processing -> ◎ bus -->
+        <rect x="160" y="684" width="348" height="28" rx="2" fill="#f8fafc"/>
+        <text x="334" y="696" fill="#0f172a" font-size="8.2" font-weight="600"
+              font-family="'Inter', 'Noto Sans', system-ui, sans-serif" text-anchor="middle">Xóa bản ghi và tệp âm thanh</text>
+        <text x="334" y="709" fill="#64748b" font-size="7.6"
+              font-family="'Inter', 'Noto Sans', system-ui, sans-serif" text-anchor="middle">tiến trình nền loại kết quả muộn theo tồn tại và phiên bản khóa</text>
+
+        <!-- Panel 4: WritingGradingJob -->
+        <rect x="992" y="480" width="56" height="16" rx="2" fill="#f8fafc"/>
+        <text x="1020" y="491" fill="#475569" font-size="7.6" font-weight="500"
+              font-family="'Inter', 'Noto Sans', system-ui, sans-serif" text-anchor="middle">nhận việc</text>
+
+        <rect x="980" y="544" width="80" height="16" rx="2" fill="#f8fafc"/>
+        <text x="1020" y="555" fill="#64748b" font-size="8" font-weight="600"
+              font-family="'Inter', 'Noto Sans', system-ui, sans-serif" text-anchor="middle">thử lại / dừng</text>
+
+        <rect x="1240" y="460" width="36" height="16" rx="2" fill="#f8fafc"/>
+        <text x="1258" y="471" fill="#475569" font-size="7.5" font-weight="500"
+              font-family="'Inter', 'Noto Sans', system-ui, sans-serif" text-anchor="middle">đạt</text>
+
+        <rect x="1244" y="576" width="28" height="16" rx="2" fill="#f8fafc"/>
+        <text x="1258" y="587" fill="#64748b" font-size="7.6" font-weight="600"
+              font-family="'Inter', 'Noto Sans', system-ui, sans-serif" text-anchor="middle">lỗi</text>
+
+        <rect x="916" y="580" width="96" height="16" rx="2" fill="#f8fafc"/>
+        <text x="920" y="591" fill="#475569" font-size="7.7" font-weight="500"
+              font-family="'Inter', 'Noto Sans', system-ui, sans-serif">hủy khi đang chờ</text>
+
+        <!-- ==================== UML STATE NODES & PSEUDO-STATES ==================== -->
+
+        <!-- PANEL 1: EXAM -->
+        <circle cx="68" cy="196" r="6" fill="#0f172a"/>
+
+        <rect x="96" y="164" width="152" height="64" rx="8" fill="#ffffff" stroke="#0f172a" stroke-width="1"/>
+        <text x="172" y="190" fill="#0f172a" font-size="11.5" font-weight="600"
+              font-family="'Inter', 'Noto Sans', system-ui, sans-serif" text-anchor="middle">Bản nháp</text>
+        <text x="172" y="210" fill="#475569" font-size="9"
+              font-family="'Inter', 'Noto Sans', system-ui, sans-serif" text-anchor="middle">Chưa duyệt SHA-256</text>
+
+        <rect x="348" y="164" width="152" height="64" rx="8" fill="#ffffff" stroke="#0f172a" stroke-width="1"/>
+        <text x="424" y="190" fill="#0f172a" font-size="11.5" font-weight="600"
+              font-family="'Inter', 'Noto Sans', system-ui, sans-serif" text-anchor="middle">Bản nháp</text>
+        <text x="424" y="210" fill="#475569" font-size="9"
+              font-family="'Inter', 'Noto Sans', system-ui, sans-serif" text-anchor="middle">Đã khóa SHA-256</text>
+
+        <!-- FOCAL #1: Đã xuất bản -->
+        <rect x="604" y="164" width="140" height="64" rx="8" fill="#ffffff"/>
+        <rect x="604" y="164" width="140" height="64" rx="8" fill="#eff6ff" stroke="#1e3a5f" stroke-width="1.6"/>
+        <text x="674" y="190" fill="#1e3a5f" font-size="11.5" font-weight="700"
+              font-family="'Inter', 'Noto Sans', system-ui, sans-serif" text-anchor="middle">Đã xuất bản</text>
+        <text x="674" y="210" fill="#0f172a" font-size="9"
+              font-family="'Inter', 'Noto Sans', system-ui, sans-serif" text-anchor="middle">Giao đề qua gRPC</text>
+
+        <rect x="604" y="284" width="140" height="64" rx="8" fill="#ffffff" stroke="#64748b" stroke-width="1"/>
+        <text x="674" y="310" fill="#0f172a" font-size="11.5" font-weight="600"
+              font-family="'Inter', 'Noto Sans', system-ui, sans-serif" text-anchor="middle">Lưu trữ</text>
+        <text x="674" y="330" fill="#475569" font-size="9"
+              font-family="'Inter', 'Noto Sans', system-ui, sans-serif" text-anchor="middle">Ẩn khỏi danh mục</text>
+
+        <circle cx="536" cy="316" r="8" fill="#ffffff" stroke="#0f172a" stroke-width="1.2"/>
+        <circle cx="536" cy="316" r="5" fill="#0f172a"/>
+
+        <!-- Compact SHA-256 Approval Gate Note -->
+        <rect x="60" y="284" width="436" height="78" rx="6" fill="#ffffff" stroke="#64748b" stroke-width="1" stroke-dasharray="4,3"/>
+        <text x="76" y="302" fill="#1e3a5f" font-size="8.6" font-weight="700"
+              font-family="'Inter', 'Noto Sans', system-ui, sans-serif">Cổng duyệt mã băm SHA-256:</text>
+        <rect x="76" y="314" width="4" height="4" rx="1" fill="#475569"/>
+        <text x="88" y="320" fill="#475569" font-size="8.3"
+              font-family="'Inter', 'Noto Sans', system-ui, sans-serif">Cập nhật đơn lẻ: áp dụng cho đề nhập tự động từ tệp.</text>
+        <rect x="76" y="332" width="4" height="4" rx="1" fill="#475569"/>
+        <text x="88" y="338" fill="#475569" font-size="8.3"
+              font-family="'Inter', 'Noto Sans', system-ui, sans-serif">Duyệt hàng loạt: áp dụng cho mọi đề, kể cả đề tạo thủ công.</text>
+        <rect x="76" y="348" width="4" height="4" rx="1" fill="#475569"/>
+        <text x="88" y="354" fill="#475569" font-size="8.2"
+              font-family="'Inter', 'Noto Sans', system-ui, sans-serif">Lưu trữ là điểm kết minh họa, không chặn tuyệt đối cập nhật trạng thái.</text>
+
+        <!-- PANEL 2: LƯỢT LÀM BÀI -->
+        <circle cx="816" cy="216" r="6" fill="#0f172a"/>
+
+        <rect x="840" y="184" width="120" height="64" rx="8" fill="#ffffff" stroke="#0f172a" stroke-width="1"/>
+        <text x="900" y="210" fill="#0f172a" font-size="11.2" font-weight="600"
+              font-family="'Inter', 'Noto Sans', system-ui, sans-serif" text-anchor="middle">Khởi tạo</text>
+        <text x="900" y="230" fill="#475569" font-size="8.4"
+              font-family="'Inter', 'Noto Sans', system-ui, sans-serif" text-anchor="middle">Lưu bản chụp đề</text>
+
+        <rect x="1016" y="184" width="124" height="64" rx="8" fill="#ffffff" stroke="#0f172a" stroke-width="1"/>
+        <text x="1078" y="210" fill="#0f172a" font-size="11" font-weight="600"
+              font-family="'Inter', 'Noto Sans', system-ui, sans-serif" text-anchor="middle">Đang làm bài</text>
+        <text x="1078" y="230" fill="#475569" font-size="8.6"
+              font-family="'Inter', 'Noto Sans', system-ui, sans-serif" text-anchor="middle">Đang lưu nháp</text>
+
+        <rect x="1192" y="184" width="116" height="64" rx="8" fill="#ffffff" stroke="#0f172a" stroke-width="1"/>
+        <text x="1250" y="210" fill="#0f172a" font-size="11" font-weight="600"
+              font-family="'Inter', 'Noto Sans', system-ui, sans-serif" text-anchor="middle">Đã nộp</text>
+        <text x="1250" y="230" fill="#475569" font-size="8.4"
+              font-family="'Inter', 'Noto Sans', system-ui, sans-serif" text-anchor="middle">Chờ chấm bổ sung</text>
+
+        <!-- FOCAL #2: Đã chấm -->
+        <rect x="1360" y="184" width="116" height="64" rx="8" fill="#ffffff"/>
+        <rect x="1360" y="184" width="116" height="64" rx="8" fill="#eff6ff" stroke="#1e3a5f" stroke-width="1.6"/>
+        <text x="1418" y="210" fill="#1e3a5f" font-size="11.2" font-weight="700"
+              font-family="'Inter', 'Noto Sans', system-ui, sans-serif" text-anchor="middle">Đã chấm</text>
+        <text x="1418" y="230" fill="#0f172a" font-size="8.4"
+              font-family="'Inter', 'Noto Sans', system-ui, sans-serif" text-anchor="middle">Tất định / Đầu vào</text>
+
+        <circle cx="1500" cy="216" r="8" fill="#ffffff" stroke="#0f172a" stroke-width="1.2"/>
+        <circle cx="1500" cy="216" r="5" fill="#0f172a"/>
+
+        <!-- PANEL 3: PHÂN TÍCH PHÁT ÂM -->
+        <circle cx="64" cy="548" r="6" fill="#0f172a"/>
+
+        <rect x="88" y="516" width="128" height="64" rx="8" fill="#ffffff" stroke="#0f172a" stroke-width="1"/>
+        <text x="152" y="542" fill="#0f172a" font-size="11" font-weight="600"
+              font-family="'Inter', 'Noto Sans', system-ui, sans-serif" text-anchor="middle">Chờ xử lý</text>
+        <text x="152" y="562" fill="#475569" font-size="8.4"
+              font-family="'Inter', 'Noto Sans', system-ui, sans-serif" text-anchor="middle">Hộp thư đi nguyên tử</text>
+
+        <rect x="296" y="516" width="144" height="64" rx="8" fill="#ffffff" stroke="#0f172a" stroke-width="1"/>
+        <text x="368" y="540" fill="#0f172a" font-size="11" font-weight="600"
+              font-family="'Inter', 'Noto Sans', system-ui, sans-serif" text-anchor="middle">Đang xử lý</text>
+        <text x="368" y="556" fill="#475569" font-size="7.8"
+              font-family="'Inter', 'Noto Sans', system-ui, sans-serif" text-anchor="middle">Thuê bao 3 phút · nhịp 1 phút</text>
+        <text x="368" y="569" fill="#64748b" font-size="7.6"
+              font-family="'Inter', 'Noto Sans', system-ui, sans-serif" text-anchor="middle">trong hạn chót 10 phút</text>
+
+        <!-- Thất bại (top right, dashed) -->
+        <rect x="520" y="472" width="184" height="64" rx="8" fill="#ffffff" stroke="#64748b" stroke-width="1" stroke-dasharray="4,3"/>
+        <text x="612" y="494" fill="#0f172a" font-size="11.2" font-weight="600"
+              font-family="'Inter', 'Noto Sans', system-ui, sans-serif" text-anchor="middle">Thất bại</text>
+        <text x="612" y="511" fill="#64748b" font-size="7.5"
+              font-family="'Inter', 'Noto Sans', system-ui, sans-serif" text-anchor="middle">Lỗi gửi / suy luận / quá 10 phút</text>
+        <text x="612" y="524" fill="#64748b" font-size="7.5"
+              font-family="'Inter', 'Noto Sans', system-ui, sans-serif" text-anchor="middle">hoặc hết 2 lượt thu hồi</text>
+
+        <!-- Hoàn tất / Một phần (middle right) -->
+        <rect x="520" y="564" width="184" height="56" rx="8" fill="#ffffff" stroke="#0f172a" stroke-width="1"/>
+        <text x="612" y="588" fill="#0f172a" font-size="10.8" font-weight="600"
+              font-family="'Inter', 'Noto Sans', system-ui, sans-serif" text-anchor="middle">Hoàn tất / Một phần</text>
+        <text x="612" y="606" fill="#475569" font-size="8.6"
+              font-family="'Inter', 'Noto Sans', system-ui, sans-serif" text-anchor="middle">Lưu tóm tắt và phát sự kiện</text>
+
+        <!-- Terminal nodes -->
+        <circle cx="736" cy="504" r="8" fill="#ffffff" stroke="#0f172a" stroke-width="1.2"/>
+        <circle cx="736" cy="504" r="5" fill="#0f172a"/>
+        <circle cx="736" cy="592" r="8" fill="#ffffff" stroke="#0f172a" stroke-width="1.2"/>
+        <circle cx="736" cy="592" r="5" fill="#0f172a"/>
+        <!-- Direct DELETE terminal node -->
+        <circle cx="520" cy="676" r="8" fill="#ffffff" stroke="#0f172a" stroke-width="1.2"/>
+        <circle cx="520" cy="676" r="5" fill="#0f172a"/>
+
+        <!-- PANEL 4: TÁC VỤ CHẤM VIẾT -->
+        <circle cx="816" cy="520" r="6" fill="#0f172a"/>
+
+        <rect x="840" y="488" width="136" height="64" rx="8" fill="#ffffff" stroke="#0f172a" stroke-width="1"/>
+        <text x="908" y="514" fill="#0f172a" font-size="11.2" font-weight="600"
+              font-family="'Inter', 'Noto Sans', system-ui, sans-serif" text-anchor="middle">Đang chờ</text>
+        <text x="908" y="534" fill="#475569" font-size="8.8"
+              font-family="'Inter', 'Noto Sans', system-ui, sans-serif" text-anchor="middle">Hàng đợi PostgreSQL</text>
+
+        <rect x="1064" y="488" width="136" height="64" rx="8" fill="#ffffff" stroke="#0f172a" stroke-width="1"/>
+        <text x="1132" y="514" fill="#0f172a" font-size="11.2" font-weight="600"
+              font-family="'Inter', 'Noto Sans', system-ui, sans-serif" text-anchor="middle">Đang xử lý</text>
+        <text x="1132" y="534" fill="#475569" font-size="8.8"
+              font-family="'Inter', 'Noto Sans', system-ui, sans-serif" text-anchor="middle">Giữ thuê bao theo hạn</text>
+
+        <rect x="1288" y="456" width="168" height="56" rx="8" fill="#ffffff" stroke="#0f172a" stroke-width="1"/>
+        <text x="1372" y="480" fill="#0f172a" font-size="11.2" font-weight="600"
+              font-family="'Inter', 'Noto Sans', system-ui, sans-serif" text-anchor="middle">Hoàn thành</text>
+        <text x="1372" y="498" fill="#475569" font-size="8.8"
+              font-family="'Inter', 'Noto Sans', system-ui, sans-serif" text-anchor="middle">Ghi nguyên tử bài nộp</text>
+
+        <rect x="1288" y="540" width="168" height="56" rx="8" fill="#ffffff" stroke="#64748b" stroke-width="1" stroke-dasharray="4,3"/>
+        <text x="1372" y="564" fill="#0f172a" font-size="11.2" font-weight="600"
+              font-family="'Inter', 'Noto Sans', system-ui, sans-serif" text-anchor="middle">Thất bại</text>
+        <text x="1372" y="582" fill="#64748b" font-size="8.8"
+              font-family="'Inter', 'Noto Sans', system-ui, sans-serif" text-anchor="middle">Lỗi / hết lượt thử</text>
+
+        <rect x="840" y="628" width="144" height="56" rx="8" fill="#ffffff" stroke="#64748b" stroke-width="1"/>
+        <text x="912" y="652" fill="#0f172a" font-size="11.2" font-weight="600"
+              font-family="'Inter', 'Noto Sans', system-ui, sans-serif" text-anchor="middle">Đã hủy</text>
+        <text x="912" y="670" fill="#475569" font-size="8.8"
+              font-family="'Inter', 'Noto Sans', system-ui, sans-serif" text-anchor="middle">Hủy khi chờ chấm</text>
+
+        <circle cx="1484" cy="484" r="8" fill="#ffffff" stroke="#0f172a" stroke-width="1.2"/>
+        <circle cx="1484" cy="484" r="5" fill="#0f172a"/>
+        <circle cx="1484" cy="568" r="8" fill="#ffffff" stroke="#0f172a" stroke-width="1.2"/>
+        <circle cx="1484" cy="568" r="5" fill="#0f172a"/>
+        <circle cx="1032" cy="656" r="8" fill="#ffffff" stroke="#0f172a" stroke-width="1.2"/>
+        <circle cx="1032" cy="656" r="5" fill="#0f172a"/>
+
+        <!-- Compact Recovery Note -->
+        <rect x="1084" y="628" width="412" height="80" rx="6" fill="#ffffff" stroke="#64748b" stroke-width="1" stroke-dasharray="4,3"/>
+        <text x="1100" y="648" fill="#1e3a5f" font-size="8.6" font-weight="700"
+              font-family="'Inter', 'Noto Sans', system-ui, sans-serif">Khôi phục khi nhận lại tác vụ chưa kết thúc:</text>
+        <rect x="1100" y="662" width="4" height="4" rx="1" fill="#475569"/>
+        <text x="1112" y="668" fill="#475569" font-size="8.5"
+              font-family="'Inter', 'Noto Sans', system-ui, sans-serif">Đã tồn tại bài nộp ghi trước đó → chuyển <tspan font-weight="600" fill="#0f172a">Hoàn thành</tspan></text>
+        <rect x="1100" y="684" width="4" height="4" rx="1" fill="#475569"/>
+        <text x="1112" y="690" fill="#475569" font-size="8.5"
+              font-family="'Inter', 'Noto Sans', system-ui, sans-serif">Đã đạt số lượt thử tối đa → chuyển <tspan font-weight="600" fill="#0f172a">Thất bại</tspan></text>
+
+        <!-- ==================== LEGEND STRIP (only elements used in figure) ==================== -->
+        <line x1="40" y1="764" x2="1520" y2="764" stroke="rgba(15,23,42,0.12)" stroke-width="0.8"/>
+        <text x="40" y="796" fill="#0f172a" font-size="9.5" font-weight="700"
+              font-family="'Inter', 'Noto Sans', system-ui, sans-serif" letter-spacing="0.08em">CHÚ GIẢI</text>
+
+        <circle cx="144" cy="792" r="5.5" fill="#0f172a"/>
+        <text x="156" y="796" fill="#475569" font-size="9.5"
+              font-family="'Inter', 'Noto Sans', system-ui, sans-serif">Khởi đầu</text>
+
+        <circle cx="256" cy="792" r="7" fill="#ffffff" stroke="#0f172a" stroke-width="1.2"/>
+        <circle cx="256" cy="792" r="4" fill="#0f172a"/>
+        <text x="272" y="796" fill="#475569" font-size="9.5"
+              font-family="'Inter', 'Noto Sans', system-ui, sans-serif">Kết thúc / xóa</text>
+
+        <line x1="384" y1="792" x2="420" y2="792" stroke="#475569" stroke-width="1.2" marker-end="url(#arrow)"/>
+        <text x="428" y="796" fill="#475569" font-size="9.5"
+              font-family="'Inter', 'Noto Sans', system-ui, sans-serif">Chuyển đổi chuẩn</text>
+
+        <line x1="572" y1="792" x2="608" y2="792" stroke="#1e3a5f" stroke-width="1.6" marker-end="url(#arrow-accent)"/>
+        <text x="616" y="796" fill="#475569" font-size="9.5"
+              font-family="'Inter', 'Noto Sans', system-ui, sans-serif">Đích trọng tâm</text>
+
+        <line x1="744" y1="792" x2="780" y2="792" stroke="#64748b" stroke-width="1.1" stroke-dasharray="5,4" marker-end="url(#arrow-soft)"/>
+        <text x="788" y="796" fill="#475569" font-size="9.5"
+              font-family="'Inter', 'Noto Sans', system-ui, sans-serif">Thu hồi / lỗi / hủy SHA</text>
+
+        <rect x="960" y="784" width="24" height="16" rx="4" fill="#ffffff"/>
+        <rect x="960" y="784" width="24" height="16" rx="4" fill="#eff6ff" stroke="#1e3a5f" stroke-width="1.6"/>
+        <text x="992" y="796" fill="#475569" font-size="9.5"
+              font-family="'Inter', 'Noto Sans', system-ui, sans-serif">Trạng thái trọng tâm</text>
+
+        <rect x="1156" y="784" width="24" height="16" rx="4" fill="#ffffff" stroke="#64748b" stroke-width="1"/>
+        <text x="1188" y="796" fill="#475569" font-size="9.5"
+              font-family="'Inter', 'Noto Sans', system-ui, sans-serif">Dừng / lưu trữ</text>
+
+        <rect x="1320" y="784" width="24" height="16" rx="4" fill="#ffffff" stroke="#64748b" stroke-width="1" stroke-dasharray="4,3"/>
+        <text x="1352" y="796" fill="#475569" font-size="9.5"
+              font-family="'Inter', 'Noto Sans', system-ui, sans-serif">Trạng thái lỗi</text>
+      </svg>
+    </div>
+  </div>
+</body>
+</html>

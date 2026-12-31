@@ -40,6 +40,8 @@ public static class AttemptBootstrapExtensions
                 || c.User.IsInRole(Roles.Admin)));
             opts.AddPolicy(AttemptScope.AttemptReadAny, a => a.RequireAssertion(c =>
                 c.User.HasAnyScope(AttemptScope.AttemptReadAny) || c.User.IsInRole(Roles.Admin)));
+            opts.AddPolicy(AttemptScope.AttemptReview, a => a.RequireAssertion(c =>
+                c.User.HasAnyScope(AttemptScope.AttemptReview) || c.User.IsInRole(Roles.Admin)));
         });
         return services;
     }

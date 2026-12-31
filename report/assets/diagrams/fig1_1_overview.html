@@ -1,0 +1,289 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Hình 1.1 · Chuỗi bài toán học tập, câu hỏi nghiên cứu và phạm vi kiểm chứng trong Langfens</title>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    :root {
+      --color-paper:      #ffffff;
+      --color-paper-2:    #f8fafc;
+      --color-ink:        #0f172a;
+      --color-muted:      #475569;
+      --color-soft:       #64748b;
+      --color-accent:     #1e3a5f;
+      --color-accent-bg:  #eff6ff;
+      --font-sans:        'Inter', 'Noto Sans', system-ui, sans-serif;
+      --font-serif:       'Noto Serif', 'Liberation Serif', Georgia, serif;
+      --font-mono:        'Noto Sans Mono', 'Liberation Mono', ui-monospace, monospace;
+    }
+
+    body {
+      font-family: var(--font-sans);
+      background: var(--color-paper);
+      color: var(--color-ink);
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 2.5rem 2rem;
+    }
+
+    .frame { max-width: 1320px; width: 100%; }
+    .diagram-container { width: 100%; overflow-x: auto; }
+
+    .eyebrow {
+      font-family: var(--font-sans);
+      font-size: 0.68rem;
+      font-weight: 600;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      color: var(--color-soft);
+      margin-bottom: 0.4rem;
+    }
+
+    h1 {
+      font-family: var(--font-serif);
+      font-size: 1.5rem;
+      font-weight: 600;
+      letter-spacing: -0.01em;
+      line-height: 1.25;
+      color: var(--color-ink);
+      margin-bottom: 1.25rem;
+    }
+
+    svg { width: 100%; min-width: 1280px; display: block; }
+
+    @media print {
+      .diagram-container { overflow-x: visible; }
+      svg { min-width: 0; }
+    }
+  </style>
+</head>
+<body>
+  <div class="frame">
+    <p class="eyebrow">HÌNH 1.1 · PHƯƠNG PHÁP NGHIÊN CỨU &amp; PHẠM VI KIỂM CHỨNG</p>
+    <h1>Chuỗi bài toán học tập, câu hỏi nghiên cứu và phạm vi kiểm chứng trong Langfens</h1>
+
+    <div class="diagram-container">
+      <svg width="1280" height="656" viewBox="0 0 1280 656" xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="fig1-1-overview-title fig1-1-overview-desc" id="fig1_1_overview-root">
+        <title id="fig1-1-overview-title">Chuỗi bài toán, câu hỏi nghiên cứu và kiểm chứng Langfens</title>
+        <desc id="fig1-1-overview-desc">Sơ đồ liên kết hệ thống hỗ trợ tự học tiếng Anh Langfens với hai câu hỏi nghiên cứu RQ1, RQ2 và phân hệ trợ lý AI, dẫn tới năm nhóm bằng chứng thực nghiệm đã đo để rút ra kết luận trong phạm vi khóa luận, đồng thời tách biệt bước thẩm định chuyên gia thuộc hướng phát triển tiếp theo.</desc>
+        <defs>
+      <style>#fig1_1_overview-root { --color-paper:      #ffffff;
+      --color-paper-2:    #f8fafc;
+      --color-ink:        #0f172a;
+      --color-muted:      #475569;
+      --color-soft:       #64748b;
+      --color-accent:     #1e3a5f;
+      --color-accent-bg:  #eff6ff;
+      --font-sans:        'Inter', 'Noto Sans', system-ui, sans-serif;
+      --font-serif:       'Noto Serif', 'Liberation Serif', Georgia, serif;
+      --font-mono:        'Noto Sans Mono', 'Liberation Mono', ui-monospace, monospace; }
+      #fig1_1_overview-root { font-family: var(--font-sans); color: var(--color-ink); }
+      #fig1_1_overview-root .diagram-container { width: 100%; overflow-x: auto; }
+      @media print {
+#fig1_1_overview-root .diagram-container { overflow-x: visible; }
+}</style>
+          <marker id="fig1_1_overview-arrow" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto">
+            <polygon points="0 0, 8 3, 0 6" fill="#475569"/>
+          </marker>
+          <marker id="fig1_1_overview-arrow-accent" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto">
+            <polygon points="0 0, 8 3, 0 6" fill="#1e3a5f"/>
+          </marker>
+          <marker id="fig1_1_overview-arrow-dashed" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto">
+            <polygon points="0 0, 8 3, 0 6" fill="#64748b"/>
+          </marker>
+        </defs>
+
+        <!-- Pure white academic canvas -->
+        <rect width="100%" height="100%" fill="#ffffff"/>
+
+        <!-- ==================== ZONE (drawn first) ==================== -->
+        <rect x="596" y="96" width="312" height="468" rx="8"
+              fill="#f8fafc" stroke="#cbd5e1" stroke-width="1" stroke-dasharray="5,4"/>
+        <rect x="616" y="104" width="272" height="14" rx="2" fill="#f8fafc"/>
+        <text x="752" y="114" fill="#475569" font-size="8" font-weight="600"
+              font-family="'Inter', 'Noto Sans', sans-serif"
+              text-anchor="middle" letter-spacing="0.06em">BẰNG CHỨNG THỰC NGHIỆM TRONG KHÓA LUẬN</text>
+
+        <!-- ==================== CONNECTORS (drawn before labels & nodes) ==================== -->
+
+        <!-- Col 1 (Langfens) -> Col 2 (RQ1, RQ2, Trợ lý AI) -->
+        <path d="M 232,360 H 256 Q 264,360 264,352 V 216 Q 264,208 272,208 H 296"
+              fill="none" stroke="#475569" stroke-width="1.2" marker-end="url(#fig1_1_overview-arrow)"/>
+        <line x1="232" y1="380" x2="296" y2="380"
+              stroke="#475569" stroke-width="1.2" marker-end="url(#fig1_1_overview-arrow)"/>
+        <path d="M 232,400 H 256 Q 264,400 264,408 V 504 Q 264,512 272,512 H 296"
+              fill="none" stroke="#475569" stroke-width="1.2" marker-end="url(#fig1_1_overview-arrow)"/>
+
+        <!-- Col 2A (RQ1) -> Col 3 (E1, E2) -->
+        <path d="M 536,192 H 560 Q 568,192 568,184 V 176 Q 568,168 576,168 H 612"
+              fill="none" stroke="#475569" stroke-width="1.2" marker-end="url(#fig1_1_overview-arrow)"/>
+        <path d="M 536,224 H 560 Q 568,224 568,232 V 240 Q 568,248 576,248 H 612"
+              fill="none" stroke="#475569" stroke-width="1.2" marker-end="url(#fig1_1_overview-arrow)"/>
+
+        <!-- Col 2B (RQ2) -> Col 3 (E3, E4) -->
+        <path d="M 536,364 H 560 Q 568,364 568,356 V 348 Q 568,340 576,340 H 612"
+              fill="none" stroke="#475569" stroke-width="1.2" marker-end="url(#fig1_1_overview-arrow)"/>
+        <path d="M 536,396 H 560 Q 568,396 568,404 V 412 Q 568,420 576,420 H 612"
+              fill="none" stroke="#475569" stroke-width="1.2" marker-end="url(#fig1_1_overview-arrow)"/>
+
+        <!-- Col 2C (Trợ lý AI & phân hệ hỗ trợ) -> Col 3 (E5) -->
+        <line x1="536" y1="512" x2="612" y2="512"
+              stroke="#475569" stroke-width="1.2" marker-end="url(#fig1_1_overview-arrow)"/>
+
+        <!-- Dashed out-of-scope path 1: RQ1 (top) -> Thẩm định chuyên gia (top) -->
+        <path d="M 416,164 V 72 Q 416,64 424,64 H 1104 Q 1112,64 1112,72 V 148"
+              fill="none" stroke="#64748b" stroke-width="1.1" stroke-dasharray="5,4" marker-end="url(#fig1_1_overview-arrow-dashed)"/>
+
+        <!-- Dashed out-of-scope path 2: E3 -> Thẩm định chuyên gia (bottom) -->
+        <path d="M 892,340 H 1104 Q 1112,340 1112,332 V 244"
+              fill="none" stroke="#64748b" stroke-width="1.1" stroke-dasharray="5,4" marker-end="url(#fig1_1_overview-arrow-dashed)"/>
+
+        <!-- Focal solid navy path: Measured evidence zone -> Conclusion in measured scope -->
+        <line x1="908" y1="464" x2="984" y2="464"
+              stroke="#1e3a5f" stroke-width="1.6" marker-end="url(#fig1_1_overview-arrow-accent)"/>
+
+        <!-- ==================== ARROW LABELS (opaque white mask, 8px gap from stroke) ==================== -->
+
+        <!-- Top dashed rail label: NGOÀI PHẠM VI KHÓA LUẬN (8px above y=64) -->
+        <rect x="664" y="42" width="176" height="14" rx="2" fill="#ffffff"/>
+        <text x="752" y="52" fill="#64748b" font-size="8" font-weight="600"
+              font-family="'Inter', 'Noto Sans', sans-serif"
+              text-anchor="middle" letter-spacing="0.06em">NGOÀI PHẠM VI KHÓA LUẬN</text>
+
+        <!-- ==================== NODES (drawn last) ==================== -->
+
+        <!-- Col 1: Root system node -->
+        <rect x="40" y="336" width="192" height="88" rx="6" fill="#ffffff"/>
+        <rect x="40" y="336" width="192" height="88" rx="6" fill="#f8fafc" stroke="#1e3a5f" stroke-width="1.2"/>
+        <rect x="48" y="344" width="56" height="14" rx="2" fill="none" stroke="#1e3a5f" stroke-width="0.8" stroke-opacity="0.35"/>
+        <text x="76" y="354" fill="#1e3a5f" font-size="7" font-weight="600"
+              font-family="'Inter', 'Noto Sans', sans-serif" text-anchor="middle" letter-spacing="0.06em">HỆ THỐNG</text>
+        <text x="136" y="384" fill="#0f172a" font-size="12" font-weight="600"
+              font-family="'Inter', 'Noto Sans', sans-serif" text-anchor="middle">Hệ thống Langfens</text>
+        <text x="136" y="404" fill="#475569" font-size="9.5"
+              font-family="'Inter', 'Noto Sans', sans-serif" text-anchor="middle">Hỗ trợ tự học tiếng Anh</text>
+
+        <!-- Col 2A: RQ1 -->
+        <rect x="296" y="164" width="240" height="88" rx="6" fill="#ffffff"/>
+        <rect x="296" y="164" width="240" height="88" rx="6" fill="#ffffff" stroke="#0f172a" stroke-width="1.1"/>
+        <rect x="304" y="172" width="32" height="14" rx="2" fill="none" stroke="#0f172a" stroke-width="0.8" stroke-opacity="0.35"/>
+        <text x="320" y="182" fill="#0f172a" font-size="7" font-weight="600"
+              font-family="'Noto Sans Mono', monospace" text-anchor="middle" letter-spacing="0.06em">RQ1</text>
+        <text x="416" y="212" fill="#0f172a" font-size="12" font-weight="600"
+              font-family="'Inter', 'Noto Sans', sans-serif" text-anchor="middle">Phát hiện lỗi âm vị</text>
+        <text x="416" y="232" fill="#475569" font-size="9.5"
+              font-family="'Inter', 'Noto Sans', sans-serif" text-anchor="middle">Phân loại lỗi phát âm (S/O/I)</text>
+
+        <!-- Col 2B: RQ2 -->
+        <rect x="296" y="336" width="240" height="88" rx="6" fill="#ffffff"/>
+        <rect x="296" y="336" width="240" height="88" rx="6" fill="#ffffff" stroke="#0f172a" stroke-width="1.1"/>
+        <rect x="304" y="344" width="32" height="14" rx="2" fill="none" stroke="#0f172a" stroke-width="0.8" stroke-opacity="0.35"/>
+        <text x="320" y="354" fill="#0f172a" font-size="7" font-weight="600"
+              font-family="'Noto Sans Mono', monospace" text-anchor="middle" letter-spacing="0.06em">RQ2</text>
+        <text x="416" y="384" fill="#0f172a" font-size="12" font-weight="600"
+              font-family="'Inter', 'Noto Sans', sans-serif" text-anchor="middle">Tự động tạo đề luyện tập</text>
+        <text x="416" y="404" fill="#475569" font-size="9.5"
+              font-family="Inter, Noto Sans, sans-serif" text-anchor="middle">A, B, C · Reading và Grammar</text>
+
+        <!-- Col 2C: Supporting AI Subsystems -->
+        <rect x="296" y="468" width="240" height="88" rx="6" fill="#ffffff"/>
+        <rect x="296" y="468" width="240" height="88" rx="6" fill="#ffffff" stroke="#475569" stroke-width="1"/>
+        <rect x="304" y="476" width="48" height="14" rx="2" fill="none" stroke="#475569" stroke-width="0.8" stroke-opacity="0.40"/>
+        <text x="328" y="486" fill="#475569" font-size="7" font-weight="600"
+              font-family="'Inter', 'Noto Sans', sans-serif" text-anchor="middle" letter-spacing="0.06em">HỖ TRỢ</text>
+        <text x="416" y="516" fill="#0f172a" font-size="12" font-weight="600"
+              font-family="'Inter', 'Noto Sans', sans-serif" text-anchor="middle">Trợ lý AI &amp; phân hệ hỗ trợ</text>
+        <text x="416" y="536" fill="#475569" font-size="9.5"
+              font-family="'Inter', 'Noto Sans', sans-serif" text-anchor="middle">Hội thoại · RAG · ngữ pháp · Writing</text>
+
+        <!-- Col 3 (Inside Zone): E1–E5 Empirical Evidence -->
+        <rect x="612" y="136" width="280" height="64" rx="6" fill="#ffffff"/>
+        <rect x="612" y="136" width="280" height="64" rx="6" fill="#ffffff" stroke="#94a3b8" stroke-width="1"/>
+        <text x="752" y="164" fill="#0f172a" font-size="12" font-weight="600"
+              font-family="'Inter', 'Noto Sans', sans-serif" text-anchor="middle">Đánh giá lỗi âm vị (S/O/I)</text>
+        <text x="752" y="182" fill="#475569" font-size="9.5"
+              font-family="'Inter', 'Noto Sans', sans-serif" text-anchor="middle">L2-ARCTIC · EpaDB · lời nói tự phát</text>
+
+        <rect x="612" y="216" width="280" height="64" rx="6" fill="#ffffff"/>
+        <rect x="612" y="216" width="280" height="64" rx="6" fill="#ffffff" stroke="#94a3b8" stroke-width="1"/>
+        <text x="752" y="244" fill="#0f172a" font-size="12" font-weight="600"
+              font-family="'Inter', 'Noto Sans', sans-serif" text-anchor="middle">Tương quan ngoài miền</text>
+        <text x="752" y="262" fill="#475569" font-size="9.5"
+              font-family="'Inter', 'Noto Sans', sans-serif" text-anchor="middle">Đối chiếu điểm phát âm IELTS Speaking</text>
+
+        <rect x="612" y="308" width="280" height="64" rx="6" fill="#ffffff"/>
+        <rect x="612" y="308" width="280" height="64" rx="6" fill="#ffffff" stroke="#94a3b8" stroke-width="1"/>
+        <text x="752" y="336" fill="#0f172a" font-size="12" font-weight="600"
+              font-family="Inter, Noto Sans, sans-serif" text-anchor="middle">Độ nhạy của lược đồ</text>
+        <text x="752" y="354" fill="#475569" font-size="9.5"
+              font-family="Inter, Noto Sans, sans-serif" text-anchor="middle">Cùng bản đề trước và sau chuẩn hóa</text>
+
+        <rect x="612" y="388" width="280" height="64" rx="6" fill="#ffffff"/>
+        <rect x="612" y="388" width="280" height="64" rx="6" fill="#ffffff" stroke="#94a3b8" stroke-width="1"/>
+        <text x="752" y="416" fill="#0f172a" font-size="12" font-weight="600"
+              font-family="Inter, Noto Sans, sans-serif" text-anchor="middle">Tuân thủ quy tắc và chi phí</text>
+        <text x="752" y="434" fill="#475569" font-size="9.5"
+              font-family="Inter, Noto Sans, sans-serif" text-anchor="middle">360 lượt sinh · 2 đợt ghép cặp</text>
+
+        <rect x="612" y="480" width="280" height="64" rx="6" fill="#ffffff"/>
+        <rect x="612" y="480" width="280" height="64" rx="6" fill="#ffffff" stroke="#94a3b8" stroke-width="1"/>
+        <text x="752" y="508" fill="#0f172a" font-size="12" font-weight="600"
+              font-family="'Inter', 'Noto Sans', sans-serif" text-anchor="middle">Kiểm chứng thành phần &amp; tích hợp</text>
+        <text x="752" y="526" fill="#475569" font-size="9.5"
+              font-family="'Inter', 'Noto Sans', sans-serif" text-anchor="middle">Nghiệp vụ · độ trễ thoại · RAG &amp; phản hồi</text>
+
+        <!-- Col 4A: Expert evaluation (future work, dashed slate) -->
+        <rect x="984" y="148" width="256" height="96" rx="6" fill="#ffffff"/>
+        <rect x="984" y="148" width="256" height="96" rx="6" fill="#f8fafc" stroke="#64748b" stroke-width="1" stroke-dasharray="5,4"/>
+        <rect x="992" y="156" width="104" height="14" rx="2" fill="none" stroke="#64748b" stroke-width="0.8" stroke-opacity="0.45"/>
+        <text x="1044" y="166" fill="#64748b" font-size="7" font-weight="600"
+              font-family="'Inter', 'Noto Sans', sans-serif" text-anchor="middle" letter-spacing="0.05em">HƯỚNG PHÁT TRIỂN</text>
+        <text x="1112" y="200" fill="#0f172a" font-size="12" font-weight="600"
+              font-family="Inter, Noto Sans, sans-serif" text-anchor="middle">Thẩm định mù bởi chuyên gia</text>
+        <text x="1112" y="220" fill="#475569" font-size="9.5"
+              font-family="Inter, Noto Sans, sans-serif" text-anchor="middle">Theo dõi tiến bộ của người học</text>
+
+        <!-- Col 4B: Measured conclusion (focal navy accent node) -->
+        <rect x="984" y="416" width="256" height="96" rx="6" fill="#ffffff"/>
+        <rect x="984" y="416" width="256" height="96" rx="6" fill="#eff6ff" stroke="#1e3a5f" stroke-width="1.5"/>
+        <rect x="992" y="424" width="56" height="14" rx="2" fill="none" stroke="#1e3a5f" stroke-width="0.8" stroke-opacity="0.45"/>
+        <text x="1020" y="434" fill="#1e3a5f" font-size="7" font-weight="600"
+              font-family="'Inter', 'Noto Sans', sans-serif" text-anchor="middle" letter-spacing="0.06em">KẾT LUẬN</text>
+        <text x="1112" y="468" fill="#0f172a" font-size="12" font-weight="600"
+              font-family="'Inter', 'Noto Sans', sans-serif" text-anchor="middle">Kết luận trong phạm vi đã đo</text>
+        <text x="1112" y="488" fill="#1e3a5f" font-size="9.5"
+              font-family="'Inter', 'Noto Sans', sans-serif" text-anchor="middle">Tổng hợp từ bằng chứng định lượng</text>
+
+        <!-- ==================== LEGEND STRIP ==================== -->
+        <line x1="40" y1="596" x2="1240" y2="596" stroke="#0f172a" stroke-width="0.8" stroke-opacity="0.12"/>
+        <text x="40" y="626" fill="#64748b" font-size="8" font-weight="600"
+              font-family="'Inter', 'Noto Sans', sans-serif" letter-spacing="0.12em">CHÚ GIẢI</text>
+
+        <line x1="152" y1="623" x2="188" y2="623" stroke="#475569" stroke-width="1.2" marker-end="url(#fig1_1_overview-arrow)"/>
+        <text x="196" y="626" fill="#334155" font-size="9.5"
+              font-family="'Inter', 'Noto Sans', sans-serif">Luồng bằng chứng thực nghiệm</text>
+
+        <line x1="404" y1="623" x2="440" y2="623" stroke="#1e3a5f" stroke-width="1.6" marker-end="url(#fig1_1_overview-arrow-accent)"/>
+        <text x="448" y="626" fill="#334155" font-size="9.5"
+              font-family="'Inter', 'Noto Sans', sans-serif">Tổng hợp kết luận khóa luận</text>
+
+        <line x1="652" y1="623" x2="688" y2="623" stroke="#64748b" stroke-width="1.1" stroke-dasharray="5,4" marker-end="url(#fig1_1_overview-arrow-dashed)"/>
+        <text x="696" y="626" fill="#334155" font-size="9.5"
+              font-family="'Inter', 'Noto Sans', sans-serif">Liên kết hướng phát triển</text>
+
+        <rect x="880" y="617" width="20" height="12" rx="2" fill="#eff6ff" stroke="#1e3a5f" stroke-width="1.4"/>
+        <text x="908" y="626" fill="#334155" font-size="9.5"
+              font-family="'Inter', 'Noto Sans', sans-serif">Kết luận trong phạm vi</text>
+
+        <rect x="1076" y="617" width="20" height="12" rx="2" fill="#f8fafc" stroke="#64748b" stroke-width="1" stroke-dasharray="3,2"/>
+        <text x="1104" y="626" fill="#334155" font-size="9.5"
+              font-family="'Inter', 'Noto Sans', sans-serif">Hạng mục hướng phát triển</text>
+      </svg>
+    </div>
+  </div>
+</body>
+</html>

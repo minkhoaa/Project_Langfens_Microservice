@@ -114,6 +114,7 @@ public class AnswerKeyBuilder(IAnswerValidator answerValidator) : IAnswerKeyBuil
                 var points = 1;
                 total += points;
                 var qid = Guid.Parse(question.Id);
+                var qSkill = !string.IsNullOrWhiteSpace(question.Skill) ? question.Skill : exam.Category;
                 map[qid] = new QuestionKey(
                     qid,
                     type,
@@ -125,7 +126,8 @@ public class AnswerKeyBuilder(IAnswerValidator answerValidator) : IAnswerKeyBuil
                     order.Count > 0 ? order : null,
                     shortTexts.Count > 0 ? shortTexts : null,
                     shortRegex.Count > 0 ? shortRegex : null,
-                    wordList.Count > 0 ? wordList : null);
+                    wordList.Count > 0 ? wordList : null,
+                    qSkill);
             }
         }
         return new AnswerKeyCompiled(map, total);
@@ -166,6 +168,7 @@ public class AnswerKeyBuilder(IAnswerValidator answerValidator) : IAnswerKeyBuil
                     .Where(x => !string.IsNullOrWhiteSpace(x)).ToList();
                 var points = 1m;
                 total += points;
+                var qSkill = !string.IsNullOrWhiteSpace(question.Skill) ? question.Skill : exam.Category;
                 keys[question.Id] = new QuestionKey(
                     question.Id,
                     type,
@@ -177,7 +180,8 @@ public class AnswerKeyBuilder(IAnswerValidator answerValidator) : IAnswerKeyBuil
                     order.Count > 0 ? order : null,
                     shortTexts.Count > 0 ? shortTexts : null,
                     shortRegex.Count > 0 ? shortRegex : null,
-                    wordList.Count > 0 ? wordList : null);
+                    wordList.Count > 0 ? wordList : null,
+                    qSkill);
             }
         }
         return new AnswerKeyCompiled(keys, total);

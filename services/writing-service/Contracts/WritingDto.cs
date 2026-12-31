@@ -6,7 +6,8 @@ public record WritingSubmissionRequest(
     string Answer,
     int? TimeSpentSeconds,
     string? TaskType = null,
-    Guid? ParentSubmissionId = null
+    Guid? ParentSubmissionId = null,
+    Guid? RequestId = null
 );
 public record CreateExamRequest(
     string Title, 
@@ -134,7 +135,9 @@ public record WritingGradingJobStatusDto(
     DateTime CreatedAt,
     DateTime? StartedAt,
     DateTime? CompletedAt,
-    WritingGradeResponse? Result
+    WritingGradeResponse? Result,
+    int AttemptCount = 0,
+    int MaxAttempts = 3
 );
 
 public record WritingRevisionDiffDto(

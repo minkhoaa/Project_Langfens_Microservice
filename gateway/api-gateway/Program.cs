@@ -75,6 +75,15 @@ public partial class Program
                         headers.Remove(header);
                     }
 
+                    // B03: Propagate end-to-end correlation ID to every downstream service.
+                    var corrId = context.HttpContext.Items[Extensions.CorrelationIdHeader]?.ToString()
+                        ?? context.HttpContext.Request.Headers[Extensions.CorrelationIdHeader].FirstOrDefault();
+                    if (!string.IsNullOrWhiteSpace(corrId))
+                    {
+                        headers.Remove(Extensions.CorrelationIdHeader);
+                        headers.TryAddWithoutValidation(Extensions.CorrelationIdHeader, corrId);
+                    }
+
                     var routeId = route.Route.RouteId;
                     if (routeId is not ("ai-api" or "ai-kb-api" or "assistant-websocket"))
                         return ValueTask.CompletedTask;

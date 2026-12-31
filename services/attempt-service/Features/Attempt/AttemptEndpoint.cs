@@ -22,6 +22,8 @@ public static class AttemptEndpointMapping
             .RequireAuthorization(AttemptScope.AttemptReadOwn);
         group.MapGet("/getlistattempt", AttemptHandler.GetAttemptList)
             .RequireAuthorization(AttemptScope.AttemptReadOwn);
+        group.MapGet("/active-status", AttemptHandler.GetActiveAttemptStatus)
+            .RequireAuthorization(AttemptScope.AttemptReadOwn);
         group.MapGet("/placement", AttemptHandler.GetUserLatestPlacement)
             .RequireAuthorization(AttemptScope.AttemptReadOwn);
         group.MapGet("/placement/status", AttemptHandler.GetPlacementCompletionStatus)
@@ -35,6 +37,7 @@ public static class AttemptEndpointMapping
         var admin = router.MapGroup("/api/admin/attempt")
           .RequireAuthorization(AttemptScope.AttemptReadAny);
         admin.MapGet("/", AttemptHandler.GetAttemptListAdmin);
-
+        admin.MapPost("/{attemptId:guid}/answers/{questionId:guid}/review", AttemptHandler.ReviewAttemptAnswer)
+            .RequireAuthorization(AttemptScope.AttemptReview);
     }
 }

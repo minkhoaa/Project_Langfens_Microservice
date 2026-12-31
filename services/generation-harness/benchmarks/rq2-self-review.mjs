@@ -18,12 +18,13 @@ export function inspectReviewDraft(raw, recoverFromStdout) {
 }
 
 export async function runSequentialReview({
-  initial, maxRepairs, repairInvalidJson, canSpend, runRound, recordRevision,
+  initial, maxRepairs, repairInvalidJson, canSpend, runRound, recordRevision, stopOnPass = false,
 }) {
   const effectiveMaxRepairs = Math.min(2, Math.max(0, Number(maxRepairs) || 0));
   let current = initial;
   const actions = [];
   for (let round = 1; round <= effectiveMaxRepairs; round++) {
+    if (stopOnPass && current.revision.verdict === 'PASS') break;
     const repairSyntax = repairInvalidJson && current.status === 'INVALID_JSON' && current.syntaxError !== undefined;
     if (!repairSyntax && (current.status !== 'SUCCESS' || !current.examData)) break;
     if (!canSpend()) {
@@ -32,7 +33,7 @@ export async function runSequentialReview({
     }
 
     const type = repairSyntax ? 'syntax_repair' : 'self_review';
-    const next = await runRound(round, repairSyntax ? current.syntaxError : undefined);
+    const next = await runRound(round, repairSyntax ? current.syntaxError : undefined, current);
     const revision = recordRevision(round, next, type);
     const previous = current.revision;
     const beforeSha256 = previous.sha256 ?? previous.invalidJsonSha256 ?? null;

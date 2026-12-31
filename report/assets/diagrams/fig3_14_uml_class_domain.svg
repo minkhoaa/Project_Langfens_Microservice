@@ -1,0 +1,309 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="1180" height="840" viewBox="0 0 1180 840" role="img" aria-labelledby="fig3-14-class-title fig3-14-class-desc" id="fig3_14_uml_class_domain-root">
+  <title id="fig3-14-class-title">Biểu đồ lớp miền cho cụm giao đề bất biến và xử lý tác vụ bất đồng bộ</title>
+  <desc id="fig3-14-class-desc">Biểu đồ lớp miền gồm hai cụm: Cụm A quản lý phiên bản đề, bản chụp bất biến Sa, phép chiếu lọc đáp án Π và phép chấm tất định 𝒢; Cụm B điều phối tác vụ phát âm, lưu lịch sử nhập vai và chấm bài viết bất đồng bộ kèm bộ ngắt mạch bảo vệ.</desc>
+  <defs>
+    <style>
+      #fig3_14_uml_class_domain-root {
+        font-family: 'Noto Sans', 'Liberation Sans', 'DejaVu Sans', sans-serif;
+        color: #0f172a;
+      }
+      .zone-title { font-size: 12.2px; font-weight: 700; letter-spacing: 0.04em; fill: #1e293b; }
+      .svc-title  { font-size: 10.8px; font-weight: 700; letter-spacing: 0.05em; fill: #475569; }
+      .cls-title  { font-size: 13.8px; font-weight: 700; fill: #0f172a; text-anchor: middle; }
+      .cls-title-focal { font-size: 13.8px; font-weight: 700; fill: #1e3a5f; text-anchor: middle; }
+      .cls-stereo { font-size: 10.6px; font-weight: 600; fill: #475569; text-anchor: middle; }
+      .cls-body   { font-size: 11.8px; fill: #334155; }
+      .cls-body-f { font-size: 11.8px; fill: #1e293b; }
+      .cls-muted  { font-size: 11.6px; fill: #475569; font-style: italic; }
+      .arr-lbl    { font-size: 11.4px; font-weight: 700; fill: #334155; }
+      .arr-lbl-a  { font-size: 11.4px; font-weight: 700; fill: #1e3a5f; }
+      .leg-head   { font-size: 11.8px; font-weight: 700; letter-spacing: 0.06em; fill: #1e293b; }
+      .leg-text   { font-size: 11.8px; fill: #1e293b; }
+    </style>
+    <marker id="fig3_14_arr" markerWidth="9" markerHeight="7" refX="8" refY="3.5" orient="auto">
+      <polygon points="0 0, 9 3.5, 0 7" fill="#334155"/>
+    </marker>
+    <marker id="fig3_14_arr_accent" markerWidth="9" markerHeight="7" refX="8" refY="3.5" orient="auto">
+      <polygon points="0 0, 9 3.5, 0 7" fill="#1e3a5f"/>
+    </marker>
+    <marker id="fig3_14_arr_dashed" markerWidth="9" markerHeight="7" refX="8" refY="3.5" orient="auto">
+      <polygon points="0 0, 9 3.5, 0 7" fill="#475569"/>
+    </marker>
+    <marker id="fig3_14_inh" markerWidth="13" markerHeight="12" refX="11.5" refY="6" orient="auto">
+      <polygon points="1 1, 11.5 6, 1 11" fill="#ffffff" stroke="#334155" stroke-width="1.5"/>
+    </marker>
+  </defs>
+
+  <rect x="0" y="0" width="1180" height="840" fill="#ffffff"/>
+
+  <!-- ==================== OUTER CLUSTERS ==================== -->
+  <!-- Cluster A -->
+  <rect x="16" y="16" width="640" height="744" rx="8" fill="#f8fafc" stroke="#64748b" stroke-width="1.3"/>
+  <text x="32" y="40" class="zone-title">CỤM A · GIAO ĐỀ BẤT BIẾN, PHIÊN BẢN VÀ CHẤM TẤT ĐỊNH</text>
+
+  <!-- Cluster B -->
+  <rect x="676" y="16" width="488" height="744" rx="8" fill="#f8fafc" stroke="#64748b" stroke-width="1.3"/>
+  <text x="692" y="40" class="zone-title">CỤM B · TÁC VỤ AI BẤT ĐỒNG BỘ &amp; XÁC THỰC NGUỒN</text>
+
+  <!-- ==================== SERVICE SUB-ZONES (NO DASHED BORDERS TO CROSS) ==================== -->
+  <!-- A1: Ngân hàng đề -->
+  <rect x="28" y="54" width="616" height="166" rx="6" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.1"/>
+  <text x="40" y="74" class="svc-title">DỊCH VỤ NGÂN HÀNG ĐỀ</text>
+
+  <!-- A2: Lượt làm bài -->
+  <rect x="28" y="264" width="616" height="484" rx="6" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.1"/>
+  <text x="632" y="284" class="svc-title" text-anchor="end">DỊCH VỤ LƯỢT LÀM BÀI</text>
+
+  <!-- B1: Kỹ năng nói -->
+  <rect x="688" y="54" width="464" height="312" rx="6" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.1"/>
+  <text x="700" y="74" class="svc-title">DỊCH VỤ KỸ NĂNG NÓI</text>
+
+  <!-- B2: Kỹ năng viết -->
+  <rect x="688" y="390" width="464" height="358" rx="6" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.1"/>
+  <text x="700" y="410" class="svc-title">DỊCH VỤ KỸ NĂNG VIẾT</text>
+
+  <!-- ==================== CONNECTORS (100% ORTHOGONAL) ==================== -->
+  <!-- A1 horizontal associations -->
+  <line x1="220" y1="147" x2="244" y2="147" stroke="#334155" stroke-width="1.5" marker-end="url(#fig3_14_arr)"/>
+  <line x1="426" y1="147" x2="450" y2="147" stroke="#334155" stroke-width="1.5" marker-end="url(#fig3_14_arr)"/>
+
+  <!-- Cross-service: Đề thi -> Lượt làm bài (Bản chụp Sa) -->
+  <line x1="130" y1="208" x2="130" y2="296" stroke="#1e3a5f" stroke-width="1.8" stroke-dasharray="6,4" marker-end="url(#fig3_14_arr_accent)"/>
+
+  <!-- A2: Lượt làm bài -> Bộ lọc bản chụp đề -->
+  <line x1="304" y1="361" x2="366" y2="361" stroke="#1e3a5f" stroke-width="1.8" stroke-dasharray="6,4" marker-end="url(#fig3_14_arr_accent)"/>
+
+  <!-- A2: Lượt làm bài -> Bộ chấm câu hỏi (straight vertical drop) -->
+  <line x1="240" y1="424" x2="240" y2="466" stroke="#334155" stroke-width="1.6" marker-end="url(#fig3_14_arr)"/>
+
+  <!-- A2: Strategy realization bus (4 concrete classes -> Bộ chấm câu hỏi) -->
+  <line x1="336" y1="566" x2="336" y2="546" stroke="#334155" stroke-width="1.6" marker-end="url(#fig3_14_inh)"/>
+  <line x1="108" y1="566" x2="564" y2="566" stroke="#334155" stroke-width="1.5"/>
+  <line x1="108" y1="582" x2="108" y2="566" stroke="#334155" stroke-width="1.5"/>
+  <line x1="260" y1="582" x2="260" y2="566" stroke="#334155" stroke-width="1.5"/>
+  <line x1="412" y1="582" x2="412" y2="566" stroke="#334155" stroke-width="1.5"/>
+  <line x1="564" y1="582" x2="564" y2="566" stroke="#334155" stroke-width="1.5"/>
+
+  <!-- A2: Điền khuyết & Trả lời ngắn -> Bộ khớp biến thể ngữ pháp -->
+  <line x1="412" y1="646" x2="412" y2="670" stroke="#475569" stroke-width="1.5" stroke-dasharray="5,4" marker-end="url(#fig3_14_arr_dashed)"/>
+  <line x1="564" y1="646" x2="564" y2="670" stroke="#475569" stroke-width="1.5" stroke-dasharray="5,4" marker-end="url(#fig3_14_arr_dashed)"/>
+
+  <!-- B1: Bộ xử lý phát âm -> Phân tích phát âm -->
+  <line x1="948" y1="148" x2="894" y2="148" stroke="#1e3a5f" stroke-width="1.8" marker-end="url(#fig3_14_arr_accent)"/>
+
+  <!-- B1: Lưu lịch sử nhập vai -> Phiên nhập vai -->
+  <line x1="948" y1="292" x2="894" y2="292" stroke="#334155" stroke-width="1.6" marker-end="url(#fig3_14_arr)"/>
+
+  <!-- B2: Tiến trình chấm nền -> Tác vụ chấm viết -->
+  <line x1="948" y1="488" x2="894" y2="488" stroke="#334155" stroke-width="1.6" marker-end="url(#fig3_14_arr)"/>
+
+  <!-- B2: Tiến trình chấm nền -> Bộ chấm viết AI -->
+  <line x1="1044" y1="544" x2="1044" y2="610" stroke="#475569" stroke-width="1.6" stroke-dasharray="5,4" marker-end="url(#fig3_14_arr_dashed)"/>
+
+  <!-- B2: Bộ chấm viết AI -> Bộ ngắt mạch -->
+  <line x1="948" y1="668" x2="894" y2="668" stroke="#334155" stroke-width="1.6" marker-end="url(#fig3_14_arr)"/>
+
+  <!-- ==================== ARROW LABELS (BORDERLESS OPAQUE MASKS) ==================== -->
+  <!-- Bản chụp Sa (beside vertical line, inside open corridor) -->
+  <rect x="138" y="232" width="84" height="20" rx="3" fill="#f8fafc"/>
+  <text x="142" y="246" class="arr-lbl-a" text-anchor="start">Bản chụp Sa</text>
+
+  <!-- lọc -->
+  <rect x="319" y="336" width="32" height="18" rx="3" fill="#ffffff"/>
+  <text x="335" y="349" class="arr-lbl-a" text-anchor="middle">lọc</text>
+
+  <!-- ủy quyền (beside vertical line) -->
+  <rect x="248" y="436" width="66" height="18" rx="3" fill="#ffffff"/>
+  <text x="252" y="449" class="arr-lbl" text-anchor="start">ủy quyền</text>
+
+  <!-- xử lý -->
+  <rect x="900" y="123" width="40" height="18" rx="3" fill="#ffffff"/>
+  <text x="920" y="136" class="arr-lbl-a" text-anchor="middle">xử lý</text>
+
+  <!-- lưu -->
+  <rect x="904" y="267" width="32" height="18" rx="3" fill="#ffffff"/>
+  <text x="920" y="280" class="arr-lbl" text-anchor="middle">lưu</text>
+
+  <!-- nhận -->
+  <rect x="900" y="463" width="40" height="18" rx="3" fill="#ffffff"/>
+  <text x="920" y="476" class="arr-lbl" text-anchor="middle">nhận</text>
+
+  <!-- gọi chấm AI (beside vertical line) -->
+  <rect x="954" y="568" width="80" height="19" rx="3" fill="#ffffff"/>
+  <text x="1030" y="582" class="arr-lbl" text-anchor="end">gọi chấm AI</text>
+
+  <!-- bảo vệ -->
+  <rect x="896" y="643" width="48" height="18" rx="3" fill="#ffffff"/>
+  <text x="920" y="656" class="arr-lbl" text-anchor="middle">bảo vệ</text>
+
+  <!-- ==================== CLUSTER A1 CLASSES ==================== -->
+  <!-- Đề thi -->
+  <rect x="40" y="86" width="180" height="122" rx="6" fill="#ffffff" stroke="#334155" stroke-width="1.3"/>
+  <text x="130" y="108" class="cls-title">Đề thi</text>
+  <line x1="50" y1="118" x2="210" y2="118" stroke="#cbd5e1" stroke-width="1.0"/>
+  <text x="52" y="138" class="cls-body">• Mã định danh</text>
+  <text x="52" y="158" class="cls-body">• Trạng thái, phạm vi</text>
+  <text x="52" y="178" class="cls-body">• Mã chủ sở hữu</text>
+  <text x="52" y="198" class="cls-body">• Dấu bản đã duyệt</text>
+
+  <!-- Quản lý phiên bản -->
+  <rect x="246" y="86" width="180" height="122" rx="6" fill="#ffffff" stroke="#334155" stroke-width="1.3"/>
+  <text x="336" y="108" class="cls-title">Quản lý phiên bản</text>
+  <line x1="256" y1="118" x2="416" y2="118" stroke="#cbd5e1" stroke-width="1.0"/>
+  <text x="258" y="138" class="cls-body">+ Kiểm tra nguồn gốc</text>
+  <text x="258" y="158" class="cls-body">+ Tính dấu băm nội dung</text>
+  <text x="258" y="178" class="cls-body">+ Thu hồi duyệt khi sửa</text>
+  <text x="258" y="198" class="cls-body">+ Xác nhận giao dịch</text>
+
+  <!-- Nhật ký kiểm duyệt -->
+  <rect x="452" y="86" width="180" height="122" rx="6" fill="#ffffff" stroke="#334155" stroke-width="1.3"/>
+  <text x="542" y="108" class="cls-title">Nhật ký kiểm duyệt</text>
+  <line x1="462" y1="118" x2="622" y2="118" stroke="#cbd5e1" stroke-width="1.0"/>
+  <text x="464" y="138" class="cls-body">• Mã nhật ký &amp; đề</text>
+  <text x="464" y="158" class="cls-body">• Người thao tác</text>
+  <text x="464" y="178" class="cls-body">• Hành động duyệt</text>
+  <text x="464" y="198" class="cls-body">• Dấu phiên bản</text>
+
+  <!-- ==================== CLUSTER A2 CLASSES ==================== -->
+  <!-- Lượt làm bài -->
+  <rect x="40" y="298" width="264" height="126" rx="6" fill="#ffffff" stroke="#334155" stroke-width="1.3"/>
+  <text x="172" y="320" class="cls-title">Lượt làm bài</text>
+  <line x1="52" y1="330" x2="292" y2="330" stroke="#cbd5e1" stroke-width="1.0"/>
+  <text x="54" y="350" class="cls-body">• Mã định danh, mã người học</text>
+  <text x="54" y="370" class="cls-body">• Mã đề gốc, trạng thái lượt</text>
+  <text x="54" y="390" class="cls-body">• Bản chụp đề bất biến (Sa)</text>
+  <text x="54" y="410" class="cls-muted">… điểm thô và điểm quy đổi</text>
+
+  <!-- Bộ lọc bản chụp đề (FOCAL 1/2) -->
+  <rect x="368" y="298" width="264" height="126" rx="6" fill="#eff6ff" stroke="#1e3a5f" stroke-width="1.9"/>
+  <text x="500" y="320" class="cls-title-focal">Bộ lọc bản chụp đề</text>
+  <line x1="380" y1="330" x2="620" y2="330" stroke="#93c5fd" stroke-width="1.2"/>
+  <text x="382" y="350" class="cls-body-f">+ Chiếu loại đáp án chuẩn (Π)</text>
+  <text x="382" y="370" class="cls-body-f">+ Loại lời giải &amp; bản chép nghe</text>
+  <text x="382" y="390" class="cls-body-f">+ Tạo bản giao đề an toàn (Da)</text>
+  <text x="382" y="410" class="cls-body-f">+ Giữ nguyên mã câu &amp; ô trống</text>
+
+  <!-- Bộ chấm câu hỏi (strategy interface) -->
+  <rect x="176" y="468" width="320" height="76" rx="6" fill="#ffffff" stroke="#0f172a" stroke-width="1.4"/>
+  <text x="336" y="486" class="cls-stereo">«giao diện chiến lược»</text>
+  <text x="336" y="505" class="cls-title">Bộ chấm câu hỏi</text>
+  <line x1="188" y1="514" x2="484" y2="514" stroke="#cbd5e1" stroke-width="1.0"/>
+  <text x="336" y="534" class="cls-body" text-anchor="middle">+ Chấm điểm tất định đối chiếu Sa (𝒢)</text>
+
+  <!-- 4 concrete strategies -->
+  <rect x="40" y="582" width="136" height="64" rx="6" fill="#ffffff" stroke="#334155" stroke-width="1.3"/>
+  <text x="108" y="604" class="cls-title" font-size="13">Chọn một</text>
+  <line x1="50" y1="612" x2="166" y2="612" stroke="#cbd5e1" stroke-width="1.0"/>
+  <text x="108" y="633" class="cls-body" text-anchor="middle" font-size="11.2">Khớp 1 đáp án</text>
+
+  <rect x="192" y="582" width="136" height="64" rx="6" fill="#ffffff" stroke="#334155" stroke-width="1.3"/>
+  <text x="260" y="604" class="cls-title" font-size="13">Chọn nhiều</text>
+  <line x1="202" y1="612" x2="318" y2="612" stroke="#cbd5e1" stroke-width="1.0"/>
+  <text x="260" y="633" class="cls-body" text-anchor="middle" font-size="11.2">Khớp tập đúng</text>
+
+  <rect x="344" y="582" width="136" height="64" rx="6" fill="#ffffff" stroke="#334155" stroke-width="1.3"/>
+  <text x="412" y="604" class="cls-title" font-size="13">Điền khuyết</text>
+  <line x1="354" y1="612" x2="470" y2="612" stroke="#cbd5e1" stroke-width="1.0"/>
+  <text x="412" y="633" class="cls-body" text-anchor="middle" font-size="11.2">Chuẩn hóa chuỗi</text>
+
+  <rect x="496" y="582" width="136" height="64" rx="6" fill="#ffffff" stroke="#334155" stroke-width="1.3"/>
+  <text x="564" y="604" class="cls-title" font-size="13">Trả lời ngắn</text>
+  <line x1="506" y1="612" x2="622" y2="612" stroke="#cbd5e1" stroke-width="1.0"/>
+  <text x="564" y="633" class="cls-body" text-anchor="middle" font-size="11.2">Biến thể mở</text>
+
+  <!-- Bộ khớp biến thể ngữ pháp -->
+  <rect x="344" y="672" width="288" height="66" rx="6" fill="#ffffff" stroke="#334155" stroke-width="1.3"/>
+  <text x="488" y="692" class="cls-title" font-size="13.2">Bộ khớp biến thể ngữ pháp</text>
+  <line x1="356" y1="700" x2="620" y2="700" stroke="#cbd5e1" stroke-width="1.0"/>
+  <text x="358" y="717" class="cls-body" font-size="11.4">+ Kiểm tra biến thể an toàn</text>
+  <text x="358" y="732" class="cls-body" font-size="11.4">+ Đánh dấu chờ duyệt nếu gần đúng</text>
+
+  <!-- ==================== CLUSTER B1 CLASSES ==================== -->
+  <!-- Phân tích phát âm -->
+  <rect x="700" y="92" width="192" height="112" rx="6" fill="#ffffff" stroke="#334155" stroke-width="1.3"/>
+  <text x="796" y="114" class="cls-title">Phân tích phát âm</text>
+  <line x1="710" y1="124" x2="882" y2="124" stroke="#cbd5e1" stroke-width="1.0"/>
+  <text x="712" y="146" class="cls-body">• Mã định danh, trạng thái</text>
+  <text x="712" y="168" class="cls-body">• Phiên bản khóa &amp; hạn</text>
+  <text x="712" y="190" class="cls-body">• Số lần thu hồi tác vụ</text>
+
+  <!-- Bộ xử lý phát âm (FOCAL 2/2) -->
+  <rect x="948" y="92" width="192" height="112" rx="6" fill="#eff6ff" stroke="#1e3a5f" stroke-width="1.9"/>
+  <text x="1044" y="114" class="cls-title-focal">Bộ xử lý phát âm</text>
+  <line x1="958" y1="124" x2="1130" y2="124" stroke="#93c5fd" stroke-width="1.2"/>
+  <text x="960" y="146" class="cls-body-f">+ Nhận từ hàng đợi</text>
+  <text x="960" y="168" class="cls-body-f">+ Gia hạn quyền xử lý</text>
+  <text x="960" y="190" class="cls-body-f">+ Thu hồi quá hạn</text>
+
+  <!-- Phiên nhập vai -->
+  <rect x="700" y="236" width="192" height="112" rx="6" fill="#ffffff" stroke="#334155" stroke-width="1.3"/>
+  <text x="796" y="258" class="cls-title">Phiên nhập vai</text>
+  <line x1="710" y1="268" x2="882" y2="268" stroke="#cbd5e1" stroke-width="1.0"/>
+  <text x="712" y="290" class="cls-body">• Mã phiên &amp; phiên ngoài</text>
+  <text x="712" y="312" class="cls-body">• Mã người học, chế độ</text>
+  <text x="712" y="334" class="cls-body">• Tóm tắt phản hồi</text>
+
+  <!-- Lưu lịch sử nhập vai -->
+  <rect x="948" y="236" width="192" height="112" rx="6" fill="#ffffff" stroke="#334155" stroke-width="1.3"/>
+  <text x="1044" y="258" class="cls-title">Lưu lịch sử nhập vai</text>
+  <line x1="958" y1="268" x2="1130" y2="268" stroke="#cbd5e1" stroke-width="1.0"/>
+  <text x="960" y="290" class="cls-body">+ Đăng ký giao dịch lưu</text>
+  <text x="960" y="312" class="cls-body">+ Xác thực nguồn phiên</text>
+  <text x="960" y="334" class="cls-body">+ Lưu từng lượt thoại</text>
+
+  <!-- ==================== CLUSTER B2 CLASSES ==================== -->
+  <!-- Tác vụ chấm viết -->
+  <rect x="700" y="432" width="192" height="112" rx="6" fill="#ffffff" stroke="#334155" stroke-width="1.3"/>
+  <text x="796" y="454" class="cls-title">Tác vụ chấm viết</text>
+  <line x1="710" y1="464" x2="882" y2="464" stroke="#cbd5e1" stroke-width="1.0"/>
+  <text x="712" y="486" class="cls-body">• Mã định danh, trạng thái</text>
+  <text x="712" y="508" class="cls-body">• Phiên bản khóa &amp; hạn</text>
+  <text x="712" y="530" class="cls-body">• Số lượt đã thử chấm</text>
+
+  <!-- Tiến trình chấm nền -->
+  <rect x="948" y="432" width="192" height="112" rx="6" fill="#ffffff" stroke="#334155" stroke-width="1.3"/>
+  <text x="1044" y="454" class="cls-title">Tiến trình chấm nền</text>
+  <line x1="958" y1="464" x2="1130" y2="464" stroke="#cbd5e1" stroke-width="1.0"/>
+  <text x="960" y="486" class="cls-body">+ Lấy tác vụ, giữ khóa</text>
+  <text x="960" y="508" class="cls-body">+ Ghi nguyên tử kết quả</text>
+  <text x="960" y="530" class="cls-body">+ Lập lịch thử lại khi lỗi</text>
+
+  <!-- Bộ ngắt mạch -->
+  <rect x="700" y="612" width="192" height="112" rx="6" fill="#ffffff" stroke="#334155" stroke-width="1.3"/>
+  <text x="796" y="634" class="cls-title">Bộ ngắt mạch</text>
+  <line x1="710" y1="644" x2="882" y2="644" stroke="#cbd5e1" stroke-width="1.0"/>
+  <text x="712" y="666" class="cls-body">• Trạng thái đóng / mở</text>
+  <text x="712" y="688" class="cls-body">• Bộ đếm lỗi liên tiếp</text>
+  <text x="712" y="710" class="cls-body">+ Chặn gọi khi quá tải</text>
+
+  <!-- Bộ chấm viết AI -->
+  <rect x="948" y="612" width="192" height="112" rx="6" fill="#ffffff" stroke="#334155" stroke-width="1.3"/>
+  <text x="1044" y="634" class="cls-title">Bộ chấm viết AI</text>
+  <line x1="958" y1="644" x2="1130" y2="644" stroke="#cbd5e1" stroke-width="1.0"/>
+  <text x="960" y="666" class="cls-body">+ Kiểm tra ngắt mạch</text>
+  <text x="960" y="688" class="cls-body">+ Chấm 4 tiêu chí IELTS</text>
+  <text x="960" y="710" class="cls-body">+ Xác thực trích dẫn</text>
+
+  <!-- ==================== CLEAN HAIRLINE LEGEND STRIP ==================== -->
+  <line x1="16" y1="784" x2="1164" y2="784" stroke="#94a3b8" stroke-width="1.0"/>
+  <text x="16" y="818" class="leg-head">CHÚ GIẢI</text>
+
+  <line x1="114" y1="814" x2="152" y2="814" stroke="#334155" stroke-width="1.6" marker-end="url(#fig3_14_arr)"/>
+  <text x="162" y="818" class="leg-text">Điều phối trực tiếp</text>
+
+  <line x1="308" y1="814" x2="346" y2="814" stroke="#1e3a5f" stroke-width="1.7" stroke-dasharray="6,4" marker-end="url(#fig3_14_arr_accent)"/>
+  <text x="356" y="818" class="leg-text">Phụ thuộc trọng tâm</text>
+
+  <line x1="518" y1="814" x2="556" y2="814" stroke="#475569" stroke-width="1.5" stroke-dasharray="5,4" marker-end="url(#fig3_14_arr_dashed)"/>
+  <text x="566" y="818" class="leg-text">Phụ thuộc nội bộ</text>
+
+  <line x1="704" y1="814" x2="742" y2="814" stroke="#334155" stroke-width="1.6" marker-end="url(#fig3_14_inh)"/>
+  <text x="754" y="818" class="leg-text">Thực thi giao diện</text>
+
+  <rect x="898" y="806" width="24" height="15" rx="3" fill="#eff6ff" stroke="#1e3a5f" stroke-width="1.8"/>
+  <text x="930" y="818" class="leg-text">Lớp trọng tâm</text>
+
+  <rect x="1044" y="806" width="24" height="15" rx="3" fill="#ffffff" stroke="#334155" stroke-width="1.3"/>
+  <text x="1076" y="818" class="leg-text">Lớp nghiệp vụ</text>
+</svg>

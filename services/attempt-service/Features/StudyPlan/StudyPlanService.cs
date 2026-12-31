@@ -5,6 +5,7 @@ using attempt_service.Features.Helpers;
 using attempt_service.Infrastructure.Persistence;
 using Microsoft.EntityFrameworkCore;
 using Shared.ExamDto.Contracts;
+using Shared.PublicContracts.Contracts.Taxonomy;
 
 namespace attempt_service.Features.StudyPlan;
 
@@ -139,7 +140,8 @@ public class StudyPlanService(AttemptDbContext context) : IStudyPlanService
 
         var snapshots = await context.LearnerSkillSnapshots
             .AsNoTracking()
-            .Where(s => s.UserId == userId && s.EstimatedBand.HasValue && s.EstimatedBand.Value > 0)
+            .Where(s => s.UserId == userId && s.EstimatedBand.HasValue && s.EstimatedBand.Value > 0
+                && s.Skill != "PRONUNCIATION")
             .ToListAsync(token);
 
         var attemptBands = attempts.Select(a =>
@@ -151,7 +153,9 @@ public class StudyPlanService(AttemptDbContext context) : IStudyPlanService
             return IeltsBandConverter.FromScaledPercent(a.ScaledScore!.Value, isListening: isListening);
         }).ToList();
         var activityBands = activities
-            .Where(a => a.EvidenceWeight > 0 && a.NormalizedScore.HasValue)
+            // Acoustic practice (even complete) is not an IELTS band observation.
+            .Where(a => a.EvidenceWeight > 0 && a.NormalizedScore.HasValue
+                && !AcousticDiagnosticEvidence.IsAcoustic(a.Skill, a.EvidenceSource))
             .Select(a => IeltsBandConverter.RoundHalfBand((decimal)(a.NormalizedScore!.Value * 9.0)))
             .ToList();
         var allBands = attemptBands.Concat(activityBands).ToList();

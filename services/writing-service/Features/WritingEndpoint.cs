@@ -12,6 +12,7 @@ public static class WritingEndpoint
         app.MapPost("/grade/async", WritingHandler.SubmitAsyncHandler).RequireAuthorization("LearnerAccess");
         app.MapPost("/jobs", WritingHandler.SubmitAsyncHandler).RequireAuthorization("LearnerAccess");
         app.MapGet("/jobs/{jobId:guid}", WritingHandler.GetJobHandler).RequireAuthorization("LearnerAccess");
+        app.MapPost("/jobs/{jobId:guid}/cancel", WritingHandler.CancelJobHandler).RequireAuthorization("LearnerAccess");
         app.MapGet("/submissions/{submissionId:guid}/revisions", WritingHandler.GetRevisionsHandler).RequireAuthorization("LearnerAccess");
         app.MapGet("/exams", WritingHandler.GetExamListHandler);
         app.MapPost("/start/{examId}", WritingHandler.StartWritingExamHandler).RequireAuthorization("LearnerAccess");

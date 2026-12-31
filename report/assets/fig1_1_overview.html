@@ -1,0 +1,175 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light">
+  <title>Hình 1.1. Bài toán học tập và phạm vi kiểm chứng trong Langfens</title>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&amp;family=Geist+Mono:wght@500;600&amp;family=Instrument+Serif&amp;family=Noto+Serif&amp;display=swap">
+  <style>
+    * { box-sizing: border-box; }
+    body { margin: 0; padding: 32px 16px; background: #f7f7f4; color: #2b2b2b; }
+    main { width: 100%; max-width: 1120px; margin: auto; }
+    header { margin-bottom: 24px; }
+    p { margin: 0 0 8px; font: 500 14px/20px 'Geist Mono', monospace; letter-spacing: .08em; color: #4a4a4a; }
+    h1 { margin: 0; font: 400 32px/1.25 'Instrument Serif', 'Noto Serif', serif; }
+    .diagram-container { width: 100%; overflow-x: auto; }
+    svg { display: block; width: 100%; min-width: 1120px; }
+    @page { size: A4 landscape; margin: 10mm; }
+    @media print {
+      body { background: white; padding: 0; }
+      header { display: none; }
+      main { width: 268mm; max-width: 100%; break-inside: avoid; }
+      .diagram-container { overflow-x: visible; }
+      svg { min-width: 0; print-color-adjust: exact; }
+    }
+  </style>
+</head>
+<body>
+  <main>
+    <header>
+      <p>HÌNH 1.1</p>
+      <h1>Chuỗi bài toán học tập, câu hỏi nghiên cứu và phạm vi kiểm chứng trong Langfens</h1>
+    </header>
+    <div class="diagram-container" tabindex="0" role="region" aria-label="Sơ đồ Hình 1.1">
+      <!-- Mono-print light. The 1120-unit artwork is set at twice the thesis column width (148 mm ≈ 560 CSS px). -->
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1120 792" role="img"
+           aria-labelledby="fig1_1_overview-title fig1_1_overview-desc"
+           font-family="'Geist', 'Inter', system-ui, sans-serif" text-anchor="middle" fill="#2b2b2b">
+        <title id="fig1_1_overview-title">Bài toán học tập và phạm vi kiểm chứng trong Langfens</title>
+        <desc id="fig1_1_overview-desc">Đối chiếu lỗi âm vị, độ nhạy lược đồ, chi phí sinh đề và các phân hệ hỗ trợ. Thẩm định mù của chuyên gia là hướng phát triển tiếp theo.</desc>
+        <defs>
+          <marker id="arrow" markerWidth="8" markerHeight="6" refX="8" refY="3" orient="auto">
+            <polygon points="0 0, 8 3, 0 6" fill="#4a4a4a"/>
+          </marker>
+          <marker id="arrow-accent" markerWidth="8" markerHeight="6" refX="8" refY="3" orient="auto">
+            <polygon points="0 0, 8 3, 0 6" fill="#111111"/>
+          </marker>
+          <marker id="arrow-link" markerWidth="8" markerHeight="6" refX="8" refY="3" orient="auto">
+            <polygon points="0 0, 8 3, 0 6" fill="#111111"/>
+          </marker>
+        </defs>
+        <rect width="100%" height="100%" fill="#ffffff"/>
+        <rect id="evidence" x="64" y="340" width="1016" height="232" rx="8" fill="#f7f7f4" stroke="#b0b0b0" stroke-width="1.4"/>
+
+        <!-- Three branches, five measurements and one conclusion from the whole evidence group. -->
+        <g fill="none" stroke="#4a4a4a" stroke-width="2.2">
+          <path d="M444 116 V140 Q444 148 436 148 H272 Q264 148 264 156 V180" marker-end="url(#arrow)"/>
+          <path d="M572 116 V140 Q572 148 580 148 H648 Q656 148 656 156 V180" marker-end="url(#arrow)"/>
+          <path d="M700 116 V140 Q700 148 708 148 H956 Q964 148 964 156 V180" marker-end="url(#arrow)"/>
+          <path d="M202.67 284 V308 Q202.67 316 194.67 316 H174 Q166 316 166 324 V364" marker-end="url(#arrow)"/>
+          <path d="M325.33 284 V308 Q325.33 316 333.33 316 H354 Q362 316 362 324 V364" marker-end="url(#arrow)"/>
+          <path d="M594.67 284 V308 Q594.67 316 586.67 316 H566 Q558 316 558 324 V364" marker-end="url(#arrow)"/>
+          <path d="M717.33 284 V308 Q717.33 316 725.33 316 H746 Q754 316 754 324 V364" marker-end="url(#arrow)"/>
+          <line x1="964" y1="284" x2="964" y2="364" marker-end="url(#arrow)"/>
+          <line x1="824" y1="572" x2="824" y2="628" stroke="#111111" marker-end="url(#arrow-accent)"/>
+        </g>
+        <!-- Future expert review of RQ1 and RQ2. -->
+        <g fill="none" stroke="#4a4a4a" stroke-width="2" stroke-dasharray="10 8">
+          <path d="M80 232 H48 Q40 232 40 240 V660 Q40 668 48 668 H80" marker-end="url(#arrow)"/>
+          <path d="M558 548 V592 Q558 600 550 600 H328 Q320 600 320 608 V628" marker-end="url(#arrow)"/>
+        </g>
+
+        <g font-size="24" font-weight="600">
+          <g id="langfens">
+            <rect x="316" y="40" width="512" height="76" rx="6" fill="#f7f7f4" stroke="#2b2b2b" stroke-width="2"/>
+            <text x="572" y="88" font-size="28">Tự học tiếng Anh với Langfens</text>
+          </g>
+          <g id="rq1">
+            <rect x="80" y="180" width="368" height="104" rx="6" fill="#ffffff" stroke="#2b2b2b" stroke-width="2"/>
+            <text x="264" y="219" font-family="'Geist Mono', monospace" font-size="20" letter-spacing=".08em" fill="#4a4a4a">RQ1</text>
+            <text x="264" y="256">Phát hiện lỗi âm vị</text>
+          </g>
+          <g id="rq2">
+            <rect x="472" y="180" width="368" height="104" rx="6" fill="#ffffff" stroke="#2b2b2b" stroke-width="2"/>
+            <text x="656" y="219" font-family="'Geist Mono', monospace" font-size="20" letter-spacing=".08em" fill="#4a4a4a">RQ2</text>
+            <text x="656" y="256">Tự động tạo đề luyện tập</text>
+          </g>
+          <g id="assistant" font-size="22">
+            <rect x="864" y="180" width="200" height="104" rx="6" fill="#ffffff" stroke="#2b2b2b" stroke-width="2"/>
+            <text x="964" y="224">Trợ lý hội thoại</text>
+            <text x="964" y="256">và phản hồi AI</text>
+          </g>
+        </g>
+
+        <g font-size="24" font-weight="600" aria-label="Bằng chứng thực nghiệm trong khóa luận">
+          <g id="phoneme-labels">
+            <rect x="80" y="364" width="172" height="184" rx="6" fill="#ffffff" stroke="#5c5c5c" stroke-width="1.6"/>
+            <text x="166" y="400">Khớp nhãn</text>
+            <text x="166" y="428">âm vị</text>
+            <line x1="142" y1="446" x2="190" y2="446" stroke="#b0b0b0" stroke-width="1.6"/>
+            <g font-size="20" font-weight="400" fill="#4a4a4a">
+              <text x="166" y="474">Thay âm (S)</text>
+              <text x="166" y="499">Bỏ âm (O)</text>
+              <text x="166" y="524">Chèn âm (I)</text>
+            </g>
+          </g>
+          <g id="out-of-domain">
+            <rect x="276" y="364" width="172" height="184" rx="6" fill="#ffffff" stroke="#5c5c5c" stroke-width="1.6"/>
+            <text x="362" y="400">Tương quan</text>
+            <text x="362" y="428">ngoài miền</text>
+            <line x1="338" y1="446" x2="386" y2="446" stroke="#b0b0b0" stroke-width="1.6"/>
+            <g font-size="20" font-weight="400" fill="#4a4a4a">
+              <text x="362" y="474">487 bản ghi,</text>
+              <text x="362" y="499">93 có điểm</text>
+              <text x="362" y="524">phát âm</text>
+            </g>
+          </g>
+          <g id="schema-sensitivity">
+            <rect x="472" y="364" width="172" height="184" rx="6" fill="#ffffff" stroke="#5c5c5c" stroke-width="1.6"/>
+            <text x="558" y="400">Độ nhạy</text>
+            <text x="558" y="428">lược đồ</text>
+            <line x1="534" y1="446" x2="582" y2="446" stroke="#b0b0b0" stroke-width="1.6"/>
+            <g font-size="20" font-weight="400" fill="#4a4a4a">
+              <text x="558" y="474">So sánh</text>
+              <text x="558" y="499">trước và sau</text>
+              <text x="558" y="524">chuẩn hóa</text>
+            </g>
+          </g>
+          <g id="generation-metrics">
+            <rect x="668" y="364" width="172" height="184" rx="6" fill="#ffffff" stroke="#5c5c5c" stroke-width="1.6"/>
+            <text x="754" y="400">Chỉ số</text>
+            <text x="754" y="428">sinh đề</text>
+            <line x1="730" y1="446" x2="778" y2="446" stroke="#b0b0b0" stroke-width="1.6"/>
+            <g font-size="20" font-weight="400" fill="#4a4a4a">
+              <text x="754" y="474" font-size="19">Tuân thủ lược đồ</text>
+              <text x="754" y="499">Thời gian</text>
+              <text x="754" y="524">Chi phí</text>
+            </g>
+          </g>
+          <g id="system-tests">
+            <rect x="864" y="364" width="200" height="184" rx="6" fill="#ffffff" stroke="#5c5c5c" stroke-width="1.6"/>
+            <text x="964" y="400">Đánh giá</text>
+            <text x="964" y="428">hệ thống</text>
+            <line x1="940" y1="446" x2="988" y2="446" stroke="#b0b0b0" stroke-width="1.6"/>
+            <g font-size="20" font-weight="400" fill="#4a4a4a">
+              <text x="964" y="474">Đo thành phần</text>
+              <text x="964" y="499">và kiểm thử</text>
+              <text x="964" y="524">tích hợp</text>
+            </g>
+          </g>
+        </g>
+
+        <g font-size="24" font-weight="600">
+          <g id="expert-review">
+            <rect x="80" y="628" width="480" height="80" rx="6" fill="#ffffff" stroke="#4a4a4a" stroke-width="2" stroke-dasharray="10 8"/>
+            <text x="320" y="677">Thẩm định chuyên gia độc lập</text>
+          </g>
+          <g id="conclusion">
+            <rect x="584" y="628" width="480" height="80" rx="6" fill="#f7f7f4" stroke="#111111" stroke-width="2.8"/>
+            <text x="824" y="677" fill="#111111">Kết luận trong phạm vi đã đo</text>
+          </g>
+        </g>
+
+        <g id="legend" font-size="20" text-anchor="start" fill="#4a4a4a">
+          <line x1="64" y1="732" x2="1080" y2="732" stroke="#b0b0b0"/>
+          <line x1="112" y1="760" x2="176" y2="760" stroke="#4a4a4a" stroke-width="2" stroke-dasharray="10 8" marker-end="url(#arrow)"/>
+          <text x="192" y="767">Hướng phát triển (ngoài phạm vi đo)</text>
+          <line x1="596" y1="760" x2="660" y2="760" stroke="#4a4a4a" stroke-width="2.2" marker-end="url(#arrow)"/>
+          <text x="676" y="767">Bằng chứng thực nghiệm trong khóa luận</text>
+        </g>
+      </svg>
+    </div>
+  </main>
+</body>
+</html>

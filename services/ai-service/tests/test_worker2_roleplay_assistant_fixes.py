@@ -113,6 +113,8 @@ def test_assistant_prompt_adds_strict_error_guard_when_tool_fails():
 
 @pytest.mark.asyncio
 async def test_assistant_orchestrator_does_not_hallucinate_success_when_tool_fails_and_synth_throws(monkeypatch):
+    monkeypatch.setattr(assistant_orchestrator, "enforce_exam_guard", AsyncMock())
+    monkeypatch.setattr(assistant_orchestrator, "is_ai_memory_consented", AsyncMock(return_value=True))
     monkeypatch.setattr(assistant_orchestrator, "get_l1_window", lambda *_a, **_kw: [])
     monkeypatch.setattr(assistant_orchestrator, "get_l2_summary", lambda *_a, **_kw: "")
     monkeypatch.setattr(assistant_orchestrator, "list_memory_facts", AsyncMock(return_value=[]))

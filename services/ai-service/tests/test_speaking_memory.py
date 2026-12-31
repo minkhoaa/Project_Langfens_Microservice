@@ -76,6 +76,13 @@ class TestSummariseMemoryForPrompt:
 from app.services.speaking_memory_service import save_speaking_memory
 
 
+@pytest.fixture(autouse=True)
+def explicit_memory_consent(monkeypatch):
+    # These unit tests focus on embedding/Qdrant behavior; opt-in is
+    # separately tested with real consent logic.
+    monkeypatch.setattr("app.services.assistant_memory_service.is_ai_memory_consented", AsyncMock(return_value=True))
+
+
 class TestSaveSpeakingMemory:
     @pytest.mark.asyncio
     async def test_successful_save_calls_upsert(self):

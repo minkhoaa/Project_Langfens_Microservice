@@ -16,7 +16,7 @@ public static class AdminExamEndpoint
         adminGroup.MapPost("/import-draft", AdminDraftImport.ImportDraftAsync).RequireAuthorization(ExamScope.ExamManage);
         adminGroup.MapPost("/{id:guid}/approve", AdminExamReview.ApproveAsync).RequireAuthorization(ExamScope.ExamManage);
         adminGroup.MapGet("/{id:guid}/review-status", AdminExamReview.ReviewStatusAsync).RequireAuthorization(ExamScope.ExamManage);
-        adminGroup.MapPost("/micro-bank/batch-approve", AdminExamReview.BatchApproveMicroBankAsync).RequireAuthorization(ExamScope.ExamManage);
+        adminGroup.MapPost("/micro-bank/batch-approve", AdminExamReview.BatchApproveMicroBankAsync).RequireAuthorization(Roles.Admin);
         adminGroup.MapGet("/audit-logs", AdminExamReview.GetAuditLogsAsync).RequireAuthorization(ExamScope.ExamManage);
         adminGroup.MapPost("/addexam", AdminExamHandler.AddExamHandler).RequireAuthorization(Roles.Admin)
             .Produces(StatusCodes.Status401Unauthorized)

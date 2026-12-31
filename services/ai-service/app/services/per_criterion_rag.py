@@ -242,8 +242,14 @@ async def retrieve(task: str, task_type: str, essay: str = "", band_estimate: fl
 
 def build_writing_evidence(
     retrieved: dict[str, list],
+    *,
+    prompt_excerpts: dict[str, str] | None = None,
 ) -> tuple[dict[str, list[Evidence]], list[Evidence]]:
-    """Share one excerpt and the best observed relevance per document ID."""
+    """Share one excerpt and the best observed relevance per document ID.
+
+    When the prompt renderer supplies its actual excerpts, the wire catalog
+    is limited to exactly that text (or a prefix allowed by the schema).
+    """
     catalog: dict[str, Evidence] = {}
     essay_limit = _essay_excerpt_limit()
 
@@ -262,7 +268,12 @@ def build_writing_evidence(
 
             # Evidence schema caps wire excerpts at 2000 chars; prompt rendering
             # uses the full essay_limit (>= 2500) directly from ReassembledEssay.
-            text = item.text.strip()[: min(limit, 2000)].rstrip()
+            source_text = (
+                prompt_excerpts.get(evidence_id, "")
+                if prompt_excerpts is not None
+                else item.text.strip()[:limit]
+            )
+            text = source_text[:2000].rstrip()
             if not evidence_id or not text:
                 continue
             evidence = catalog.get(evidence_id)

@@ -20,7 +20,8 @@ public sealed record QuestionKey(
     List<string>? OrderCorrects = null,
     IReadOnlyList<string>? ShortAnswerAcceptTexts = null,
     IReadOnlyList<string>? ShortAnswerAcceptRegex = null,
-    IReadOnlyList<string>? WordList = null
+    IReadOnlyList<string>? WordList = null,
+    string? Skill = null
 );
 
 

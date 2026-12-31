@@ -120,8 +120,9 @@ namespace attempt_service.Features.Helpers
                     !string.IsNullOrWhiteSpace(writingAnswer);
             if (hasWriting)
             {
-                var writingRequest = new WritingGradeRequestMessage
-                (attemptId, attempt.UserId, writingQuestionId, QuestionSkill.Writing, writingTask, writingAnswer);
+                var writingRequest = new WritingGradeRequestMessage(
+                    attemptId, attempt.UserId, writingQuestionId, QuestionSkill.Writing, writingTask, writingAnswer,
+                    MinWordCount: 120); // Placement short essay: 120–150 words.
                 _logger.LogInformation("Publishing writing grade request for attempt {AttemptId}", attemptId);
 
                 await _bus.Publish(writingRequest, token);
@@ -311,9 +312,17 @@ namespace attempt_service.Features.Helpers
 
                 // Apply atomic partial update for ONLY the arriving skill, preserving any sibling skill
                 // band already committed on the latest DB row.
+                var previousWriting = placement.WritingGradeJson;
+                var previousSpeaking = placement.SpeakingGradeJson;
+                var previousWritingBand = placement.WritingBand;
+                var previousSpeakingBand = placement.SpeakingBand;
                 applyPartial(placement);
-                RecomputePlacementOverall(placement);
-                placement.UpdatedAt = DateTime.UtcNow;
+                if (previousWriting != placement.WritingGradeJson || previousSpeaking != placement.SpeakingGradeJson
+                    || previousWritingBand != placement.WritingBand || previousSpeakingBand != placement.SpeakingBand)
+                {
+                    RecomputePlacementOverall(placement);
+                    placement.UpdatedAt = DateTime.UtcNow;
+                }
 
                 // Mark GRADED only once every submitted async skill has been graded.
                 var attempt = await _context.Attempts
@@ -329,7 +338,8 @@ namespace attempt_service.Features.Helpers
                 {
                     var transitioningToGraded = attempt.Status != AttemptStatus.Graded;
                     attempt.Status = AttemptStatus.Graded;
-                    attempt.GradedAt = DateTime.UtcNow;
+                    if (transitioningToGraded)
+                        attempt.GradedAt = DateTime.UtcNow;
                     if (transitioningToGraded && !completionEventStaged)
                     {
                         await _bus.Publish(new AttemptCompletedEvent(
@@ -428,7 +438,17 @@ namespace attempt_service.Features.Helpers
             placement.Band = mapped.Band;
         }
 
-        private static bool HasSubmittedSkill(Domain.Entities.Attempt? attempt, string skill)
+        internal static string[] PendingSkills(Domain.Entities.Attempt? attempt, PlacementResult placement)
+        {
+            var pending = new List<string>();
+            if (!placement.WritingBand.HasValue && HasSubmittedSkill(attempt, QuestionSkill.Writing))
+                pending.Add(QuestionSkill.Writing);
+            if (!placement.SpeakingBand.HasValue && HasSubmittedSkill(attempt, QuestionSkill.Speaking))
+                pending.Add(QuestionSkill.Speaking);
+            return pending.ToArray();
+        }
+
+        internal static bool HasSubmittedSkill(Domain.Entities.Attempt? attempt, string skill)
         {
             if (attempt?.PaperJson == null || attempt.Answers.Count == 0)
                 return false;

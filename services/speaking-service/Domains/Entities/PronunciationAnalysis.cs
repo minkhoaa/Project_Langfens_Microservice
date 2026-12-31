@@ -18,5 +18,7 @@ public sealed class PronunciationAnalysis
     public DateTimeOffset CreatedAt { get; set; }
     public DateTimeOffset Deadline { get; set; }
     public DateTimeOffset ExpiresAt { get; set; }
+    public DateTimeOffset? LeaseExpiresAt { get; set; }
+    public int RecoveryCount { get; set; }
     public Guid Version { get; set; } = Guid.NewGuid();
 }

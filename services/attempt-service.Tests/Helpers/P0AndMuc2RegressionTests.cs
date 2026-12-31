@@ -424,6 +424,10 @@ public sealed class P0AndMuc2RegressionTests
             readingCorrect: 30, readingTotal: 40,
             CancellationToken.None);
 
+        bus.Verify(b => b.Publish(It.Is<WritingGradeRequestMessage>(m =>
+            m.AttemptId == attemptId && m.QuestionId == wQId && m.MinWordCount == 120),
+            It.IsAny<CancellationToken>()), Times.Once);
+
         await wf.OnWritingGradedAsync(new WritingGradeResponseMessage
         {
             AttemptId = attemptId,

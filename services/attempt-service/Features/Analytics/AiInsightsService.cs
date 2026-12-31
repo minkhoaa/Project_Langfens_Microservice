@@ -305,11 +305,14 @@ public class AiInsightsService : IAiInsightsService
 
         static string LabelWithSkill(QuestionTypeAccuracyDto dto)
         {
-            if (string.IsNullOrWhiteSpace(dto.Skill)) return dto.Type;
-            var skillTitle = CultureInfo.InvariantCulture.TextInfo.ToTitleCase(dto.Skill.ToLowerInvariant());
-            return dto.Type.StartsWith(skillTitle, StringComparison.OrdinalIgnoreCase)
-                ? dto.Type
-                : $"{skillTitle} - {dto.Type}";
+            var label = dto.Type;
+            if (!string.IsNullOrWhiteSpace(dto.Skill))
+            {
+                var skillTitle = CultureInfo.InvariantCulture.TextInfo.ToTitleCase(dto.Skill.ToLowerInvariant());
+                if (!label.StartsWith(skillTitle, StringComparison.OrdinalIgnoreCase))
+                    label = $"{skillTitle} - {label}";
+            }
+            return dto.MeasurementKind == "diagnostic_mastery" ? $"{label} (diagnostic mastery, not answer accuracy)" : label;
         }
 
         var strengths = strengthDtos.Take(5).Select(s => (LabelWithSkill(s), (decimal)s.Accuracy)).ToList();

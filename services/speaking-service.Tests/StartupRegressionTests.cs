@@ -26,7 +26,9 @@ public sealed class StartupRegressionTests
             "20261130042458_AddPronunciationAnalyses",
             "20261130173316_LinkSpeakingSubmissionToPronunciation",
             "20261201200723_AddRoleplayHistory",
-            "20261205082701_AddSpeakingM1M2AndRoleplayMemoryOutbox"
+            "20261205082701_AddSpeakingM1M2AndRoleplayMemoryOutbox",
+            "20261224150000_AddPronunciationRecoveryLease",
+            "20261225110000_AddPronunciationSummaryProvenance"
         }, db.Database.GetMigrations());
         Assert.False(db.Database.HasPendingModelChanges());
     }
@@ -42,6 +44,18 @@ public sealed class StartupRegressionTests
         Assert.Contains("text NOT NULL DEFAULT ''", sql);
         Assert.Contains("CREATE TABLE pronunciation_analyses", sql);
         Assert.Contains("ALTER TABLE speaking_submissions ADD \"PronunciationAnalysisId\" uuid", sql);
+    }
+
+    [Fact]
+    public void SummaryProvenanceMigrationAddsNullableMetadataWithoutRewritingRows()
+    {
+        using var db = ModelOnly();
+        var sql = db.GetService<IMigrator>().GenerateScript("20261224150000_AddPronunciationRecoveryLease");
+        Assert.Contains("ADD \"ReportSchemaVersion\" character varying(64)", sql);
+        Assert.Contains("ADD \"VersionsJson\" jsonb", sql);
+        Assert.DoesNotContain("DELETE", sql, StringComparison.OrdinalIgnoreCase);
+        Assert.DoesNotContain("UPDATE pronunciation_diagnostic_summaries", sql, StringComparison.OrdinalIgnoreCase);
+        Assert.False(db.Database.HasPendingModelChanges());
     }
 
     [Fact]

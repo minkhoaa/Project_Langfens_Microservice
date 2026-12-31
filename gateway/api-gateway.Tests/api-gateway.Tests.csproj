@@ -10,6 +10,7 @@
     <PackageReference Include="xunit" Version="2.9.3" />
     <PackageReference Include="xunit.runner.visualstudio" Version="3.0.0" />
     <PackageReference Include="Microsoft.AspNetCore.TestHost" Version="10.0.0" />
+    <PackageReference Include="MassTransit" Version="8.5.10" />
     <ProjectReference Include="../api-gateway/api-gateway.csproj" />
     <None Include="../api-gateway/appsettings.json" Link="gateway-appsettings.json" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>

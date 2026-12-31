@@ -286,6 +286,9 @@ namespace speaking_service.Migrations
                     b.Property<DateTimeOffset>("ExpiresAt")
                         .HasColumnType("timestamp with time zone");
 
+                    b.Property<DateTimeOffset?>("LeaseExpiresAt")
+                        .HasColumnType("timestamp with time zone");
+
                     b.Property<string>("Mode")
                         .IsRequired()
                         .HasMaxLength(20)
@@ -295,6 +298,9 @@ namespace speaking_service.Migrations
                         .IsRequired()
                         .HasMaxLength(64)
                         .HasColumnType("character varying(64)");
+
+                    b.Property<int>("RecoveryCount")
+                        .HasColumnType("integer");
 
                     b.Property<string>("Reference")
                         .IsRequired()
@@ -328,6 +334,8 @@ namespace speaking_service.Migrations
                     b.HasIndex("ExpiresAt");
 
                     b.HasIndex("Status", "Deadline");
+
+                    b.HasIndex("Status", "LeaseExpiresAt");
 
                     b.HasIndex("UserId", "RequestId")
                         .IsUnique();
@@ -384,6 +392,10 @@ namespace speaking_service.Migrations
                     b.Property<int>("PhonesTotal")
                         .HasColumnType("integer");
 
+                    b.Property<string>("ReportSchemaVersion")
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)");
+
                     b.Property<string>("Status")
                         .IsRequired()
                         .HasMaxLength(20)
@@ -401,6 +413,9 @@ namespace speaking_service.Migrations
 
                     b.Property<Guid>("UserId")
                         .HasColumnType("uuid");
+
+                    b.Property<string>("VersionsJson")
+                        .HasColumnType("jsonb");
 
                     b.Property<double?>("WeightedErrorRate")
                         .HasColumnType("double precision");

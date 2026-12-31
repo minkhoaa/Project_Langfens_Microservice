@@ -81,6 +81,8 @@ async def save_speaking_memory(
     text: str,
     errors: list | None,
     score: float | None,
+    *,
+    forward_auth: str | None = None,
 ) -> None:
     """
     Embed the spoken utterance and upsert a single point into the
@@ -91,6 +93,10 @@ async def save_speaking_memory(
 
     safe_text = _sanitize_text_for_payload(text, max_len=1000)
     if not safe_text or not user_id or not session_id:
+        return
+    # Lazy import: assistant memory erasure also uses this module.
+    from app.services.assistant_memory_service import is_ai_memory_consented
+    if not await is_ai_memory_consented(user_id, forward_auth=forward_auth):
         return
 
     try:
@@ -160,6 +166,8 @@ async def search_speaking_memory(
     query_text: str,
     scenario_slug: str | None = None,
     limit: int = 5,
+    *,
+    forward_auth: str | None = None,
 ) -> list[dict]:
     """
     Search the speaking_memory collection for past turns similar to
@@ -168,6 +176,9 @@ async def search_speaking_memory(
     from app.services.embedding_service import embed_query
 
     if not user_id or not query_text or not query_text.strip():
+        return []
+    from app.services.assistant_memory_service import is_ai_memory_consented
+    if not await is_ai_memory_consented(user_id, forward_auth=forward_auth):
         return []
 
     try:

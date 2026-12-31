@@ -22,7 +22,14 @@ internal static partial class AdminDraftImport
     private static readonly JsonSerializerOptions ReceiptJson = new()
     {
         Encoder = JavaScriptEncoder.UnsafeRelaxedJsonEscaping,
-        WriteIndented = true
+        WriteIndented = true,
+        NewLine = "\n",
+    };
+
+    private static readonly JsonSerializerOptions CompactReceiptJson = new()
+    {
+        Encoder = JavaScriptEncoder.UnsafeRelaxedJsonEscaping,
+        WriteIndented = false,
     };
 
     public static async Task<IResult> ImportDraftAsync(DraftImportRequest request, ExamDbContext db, HttpContext? httpContext, CancellationToken ct)
@@ -57,13 +64,36 @@ internal static partial class AdminDraftImport
 
         var slug = SlugHelper.ToSlug(exam.Title);
         exam.Slug = $"{(string.IsNullOrEmpty(slug) ? "generated-exam" : slug)}-{exam.ArtifactSha256}";
-        db.Exams.Add(exam);
-        AdminExamReview.AddAuditLog(db, httpContext, "IMPORT_DRAFT", exam.Id, "EXAM", exam.Id.ToString(), exam.ArtifactSha256,
-            new { exam.Category, exam.Level, exam.SourceRunId, Sections = exam.Sections.Count });
         try
         {
-            // EF persists the entire graph in the implicit SaveChanges transaction.
-            await db.SaveChangesAsync(ct);
+            // The new row is not visible to editors until commit. Hash the persisted
+            // graph (including PostgreSQL JSONB normalization) in this transaction,
+            // so the import receipt cannot accidentally describe a concurrent edit.
+            var importedRevision = await db.Database.CreateExecutionStrategy().ExecuteAsync(async () =>
+            {
+                db.ChangeTracker.Clear();
+                db.Exams.Add(exam);
+                AdminExamReview.AddAuditLog(db, httpContext, "IMPORT_DRAFT", exam.Id, "EXAM", exam.Id.ToString(), exam.ArtifactSha256,
+                    new { exam.Category, exam.Level, exam.SourceRunId, Sections = exam.Sections.Count });
+
+                await using var transaction = db.Database.IsRelational()
+                    ? await db.Database.BeginTransactionAsync(ct)
+                    : null;
+                try
+                {
+                    await db.SaveChangesAsync(ct);
+                    var rev = await ExamRevision.ComputeExamRevisionHashAsync(db, exam.Id, ct)
+                        ?? throw new InvalidOperationException("Imported revision could not be verified.");
+                    if (transaction != null) await transaction.CommitAsync(ct);
+                    return rev;
+                }
+                catch
+                {
+                    db.ChangeTracker.Clear();
+                    throw;
+                }
+            });
+            return Imported(exam, false, importedRevision);
         }
         catch (DbUpdateException ex) when (ex.InnerException is PostgresException
             { SqlState: PostgresErrorCodes.UniqueViolation, ConstraintName: "IX_exams_ArtifactSha256" or "IX_exams_Slug" })
@@ -73,16 +103,18 @@ internal static partial class AdminDraftImport
             if (existing == null) throw;
             return Imported(existing, true);
         }
-        return Imported(exam, false);
     }
 
     private static Task<Exam?> FindAsync(ExamDbContext db, string hash, CancellationToken ct) =>
         db.Exams.AsNoTracking().SingleOrDefaultAsync(e => e.ArtifactSha256 == hash, ct);
 
-    private static IResult Imported(Exam exam, bool alreadyImported) => Results.Ok(new
+    private static IResult Imported(Exam exam, bool alreadyImported, string? importedRevisionSha256 = null) => Results.Ok(new
     {
         Exam = AdminExamReview.Summary(exam),
-        AlreadyImported = alreadyImported
+        AlreadyImported = alreadyImported,
+        // Only a newly created graph represents the exact artifact just inspected.
+        // Existing drafts may have been edited and must be reviewed in the editor.
+        ImportedRevisionSha256 = alreadyImported ? null : importedRevisionSha256
     });
 
     private static string ArtifactDigest(JsonElement artifact, string? supplied)
@@ -95,8 +127,17 @@ internal static partial class AdminDraftImport
         if (supplied == null) return canonical;
         Require(supplied.Length == 64 && supplied.All(Uri.IsHexDigit), "artifactSha256 must contain 64 hex digits.");
         var digest = supplied.ToLowerInvariant();
-        if (digest == canonical || digest == ExamRevision.Digest(JsonSerializer.SerializeToUtf8Bytes(artifact, ReceiptJson))
-            || digest == ExamRevision.Digest(Encoding.UTF8.GetBytes(artifact.GetRawText())))
+        var indentedBytes = JsonSerializer.SerializeToUtf8Bytes(artifact, ReceiptJson);
+        var indentedLfBytes = indentedBytes.Concat([(byte)'\n']).ToArray();
+        var compactBytes = JsonSerializer.SerializeToUtf8Bytes(artifact, CompactReceiptJson);
+        var compactLfBytes = compactBytes.Concat([(byte)'\n']).ToArray();
+        var rawBytes = Encoding.UTF8.GetBytes(artifact.GetRawText());
+        if (digest == canonical
+            || digest == ExamRevision.Digest(indentedBytes)
+            || digest == ExamRevision.Digest(indentedLfBytes)
+            || digest == ExamRevision.Digest(compactBytes)
+            || digest == ExamRevision.Digest(compactLfBytes)
+            || digest == ExamRevision.Digest(rawBytes))
             return canonical;
         throw new FormatException("artifactSha256 does not match the artifact.");
     }
@@ -201,6 +242,9 @@ internal static partial class AdminDraftImport
                 case "ERROR_CORRECTION":
                     question.Type = QuestionType.ShortAnswer;
                     question.ShortAnswerAcceptTexts = answers.ToList();
+                    var acceptRegex = Texts(item, "acceptRegex");
+                    if (acceptRegex is { Count: > 0 })
+                        question.ShortAnswerAcceptRegex = acceptRegex.ToList();
                     break;
                 default:
                     throw new FormatException($"{id}: unsupported Grammar question type.");

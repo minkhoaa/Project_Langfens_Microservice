@@ -28,16 +28,10 @@ public class ExamInternalGrpcService : ExamInternal.ExamInternalBase
         if (exam == null) throw new RpcException(new Status(StatusCode.NotFound, "Exam not found"));
 
         var isAdmin = context.GetHttpContext()?.User?.IsInRole(Roles.Admin) == true;
-        if (string.Equals(exam.VisibilityScope, "PRIVATE_LEARNER", StringComparison.Ordinal) && !isAdmin)
-        {
-            var hasRequester = Guid.TryParse(request.RequesterUserId, out var requesterId) && requesterId != Guid.Empty;
-            if (!exam.OwnerUserId.HasValue || !hasRequester || exam.OwnerUserId.Value != requesterId)
-            {
-                throw new RpcException(new Status(
-                    StatusCode.PermissionDenied,
-                    "This private exam is restricted to its assigned learner."));
-            }
-        }
+        Guid? requesterId = Guid.TryParse(request.RequesterUserId, out var parsedRequester) ? parsedRequester : null;
+        if (!PrivateExamAccess.CanDeliver(exam, requesterId, isAdmin))
+            throw new RpcException(new Status(StatusCode.PermissionDenied,
+                "This private exam is restricted to its assigned learner."));
 
         var res = ProtoHelper.MapToProto(exam, request.ShowAnswers);
         return res;

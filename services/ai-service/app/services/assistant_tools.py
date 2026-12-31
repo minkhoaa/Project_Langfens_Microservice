@@ -8,6 +8,7 @@ import hmac
 import json
 import logging
 import secrets
+import threading
 import time
 from datetime import datetime, timedelta, timezone
 from typing import Any
@@ -16,9 +17,10 @@ from urllib.parse import quote
 import httpx
 
 from app.config import settings
-from app.services import search_service
+from app.services import assistant_memory_service, cache_service, search_service
 from app.services.assistant_memory_service import (
     delete_memory_fact,
+    is_ai_memory_consented,
     list_memory_facts,
     record_memory_observation,
     update_memory_fact,
@@ -28,6 +30,60 @@ logger = logging.getLogger(__name__)
 
 _EPHEMERAL_ACTION_SECRET = secrets.token_hex(32)
 _ACTION_TTL_SECONDS = 600
+# Local-only fallback: never evict unexpired claims to free space.
+_LOCAL_ACTION_CLAIM_LIMIT = 10000
+_local_action_claims: dict[str, int] = {}
+_action_claim_lock = threading.Lock()
+
+
+class ActionClaimUnavailable(RuntimeError):
+    """The confirmation store cannot guarantee one-time dispatch."""
+
+
+def claim_pending_action(payload: dict[str, Any]) -> bool:
+    """Atomically consume a verified pending action before emitting any side effect.
+
+    Redis SET NX EX protects concurrent requests and all workers. For isolated local use with an
+    ephemeral process-bound signature and no remote store, use a bounded locked
+    store; deployments fail closed if shared storage cannot be reached.
+    A consumed token stays consumed even when dispatch fails (the write may
+    already have succeeded).
+    """
+    now = int(time.time())
+    expires_at = int(payload["exp"])
+    if expires_at < now:
+        return False
+    key = f"assistant:confirmed:{payload['action_id']}"
+    expiry = max(1, expires_at - now + 1)
+    # Choose a fixed storage mode from configuration. Falling back after a
+    # Redis claim (or moving a local claim to Redis) could reopen a token.
+    shared_store_required = (
+        assistant_memory_service._is_consent_fail_closed()
+        or assistant_memory_service._is_remote_redis_configured()
+        or settings.assistant_action_secret
+        or settings.gateway_internal_auth_secret
+    )
+    if shared_store_required:
+        # Cache client retries connection on later requests after an outage,
+        # unlike the optional L1/L2 memory fallback. Never dispatch on failure.
+        client = cache_service._get_redis()
+        if client is None:
+            raise ActionClaimUnavailable("Confirmation store unavailable.")
+        try:
+            return bool(client.set(key, "1", nx=True, ex=expiry))
+        except Exception as exc:
+            raise ActionClaimUnavailable("Confirmation store unavailable.") from exc
+
+    with _action_claim_lock:
+        expired = [k for k, exp in _local_action_claims.items() if exp < now]
+        for k in expired:
+            del _local_action_claims[k]
+        if key in _local_action_claims:
+            return False
+        if len(_local_action_claims) >= _LOCAL_ACTION_CLAIM_LIMIT:
+            raise ActionClaimUnavailable("Confirmation store unavailable.")
+        _local_action_claims[key] = expires_at
+        return True
 
 TIER_0_TOOLS = frozenset({
     "query_rag_kb",
@@ -79,7 +135,7 @@ def create_pending_action(
     """Create an HMAC-SHA256 signed PendingAction bound to user_id + tool + args + expiry."""
     clean_args = {k: v for k, v in (args or {}).items() if k != "user_id"}
     exp = int(time.time()) + _ACTION_TTL_SECONDS
-    action_id = secrets.token_hex(8)
+    action_id = secrets.token_hex(16)
     payload = {
         "action_id": action_id,
         "user_id": user_id,
@@ -115,7 +171,11 @@ def verify_pending_action_token(token: str, authenticated_user_id: str) -> dict[
     if not hmac.compare_digest(expected_sig, supplied_sig):
         raise ValueError("Invalid confirmation token signature.")
 
-    if int(payload.get("exp", 0)) < int(time.time()):
+    if not isinstance(payload, dict):
+        raise ValueError("Malformed confirmation token.")
+    if not isinstance(payload.get("action_id"), str) or not payload["action_id"]:
+        raise ValueError("Missing confirmation action ID.")
+    if not isinstance(payload.get("exp"), int) or payload["exp"] < int(time.time()):
         raise ValueError("Confirmation token has expired.")
 
     if payload.get("user_id") != authenticated_user_id:
@@ -175,7 +235,11 @@ async def _tool_query_rag_kb(user_id: str, args: dict[str, Any], **_: Any) -> di
 async def _tool_get_learner_weaknesses(
     user_id: str, args: dict[str, Any], *, forward_auth: str | None = None, **_: Any
 ) -> dict[str, Any]:
-    facts = await list_memory_facts(user_id)
+    facts = (
+        await list_memory_facts(user_id)
+        if await is_ai_memory_consented(user_id, forward_auth=forward_auth)
+        else []
+    )
     remote_data: dict[str, Any] | None = None
     attempt_url = (settings.attempt_service_url or "").rstrip("/")
     if attempt_url:
@@ -296,7 +360,9 @@ async def _tool_lookup_dictionary(user_id: str, args: dict[str, Any], **_: Any) 
 # Tier 1 Soft Write Tools (2)
 # ---------------------------------------------------------------------------
 
-async def _tool_launch_pronunciation_drill(user_id: str, args: dict[str, Any], **_: Any) -> dict[str, Any]:
+async def _tool_launch_pronunciation_drill(
+    user_id: str, args: dict[str, Any], *, forward_auth: str | None = None, **_: Any
+) -> dict[str, Any]:
     target_text = str(args.get("target_text") or "").strip()[:600]
     mode = str(args.get("mode") or "read_aloud").strip()
     if mode not in ("read_aloud", "free_speech"):
@@ -311,6 +377,7 @@ async def _tool_launch_pronunciation_drill(user_id: str, args: dict[str, Any], *
         fact_type="goal",
         canonical_key=f"drill:{target_text[:40].lower() or 'free_speech'}",
         summary=f"Launched pronunciation drill: {target_text[:120] or 'free speech'}",
+        forward_auth=forward_auth,
     )
     query = f"mode={mode}"
     if target_text:
@@ -331,32 +398,88 @@ async def _tool_create_sm2_flashcard(
     meaning = str(args.get("meaning") or "").strip()[:500]
     example = str(args.get("example") or "").strip()[:500]
     if not word or not meaning:
-        return {"error": "word and meaning are required"}
+        return {"created": False, "error": "word and meaning are required"}
 
     vocab_url = (settings.vocabulary_service_url or "").rstrip("/")
-    if vocab_url and deck_id:
-        try:
-            async with httpx.AsyncClient(timeout=4.0) as client:
-                resp = await client.post(
-                    f"{vocab_url}/api/users/deck/{deck_id}/card",
-                    json={"word": word, "meaning": meaning, "example": example},
-                    headers=_service_headers(user_id, forward_auth),
-                )
-                if resp.status_code in (200, 201):
-                    return {"created": True, "deck_id": deck_id, "word": word, "card": resp.json()}
-                return {"created": False, "status_code": resp.status_code, "error": "Vocabulary service rejected flashcard"}
-        except Exception as exc:
-            logger.warning("create_sm2_flashcard failed: %s", exc)
-            return {"created": False, "error": "Vocabulary service unavailable"}
+    if not vocab_url:
+        return {"created": False, "error": "vocabulary_service_url is not configured"}
 
-    return {"created": False, "error": "deck_id and vocabulary_service_url are required to persist flashcard"}
+    if not forward_auth:
+        return {
+            "created": False,
+            "error": "User authentication token is required to create flashcards in a deck.",
+        }
+
+    headers = _service_headers(user_id, forward_auth)
+    try:
+        async with httpx.AsyncClient(timeout=4.0) as client:
+            if not deck_id:
+                own_resp = await client.get(
+                    f"{vocab_url}/api/users/{user_id}/own",
+                    headers=headers,
+                )
+                if own_resp.status_code == 200:
+                    own_payload = own_resp.json()
+                    decks = own_payload.get("data") if isinstance(own_payload, dict) else own_payload
+                    if isinstance(decks, list) and decks:
+                        first = decks[0]
+                        if isinstance(first, dict):
+                            deck_id = str(first.get("id") or first.get("deckId") or "").strip()
+                if not deck_id:
+                    return {
+                        "created": False,
+                        "error": "No owned vocabulary deck found; supply deck_id or create a deck first.",
+                    }
+
+            # D05: Match vocabulary-service CreateCardRequest(Idx, FrontMd, BackMd, HintMd) contract.
+            card_payload: dict[str, Any] = {
+                "frontMd": word,
+                "backMd": meaning,
+            }
+            if example:
+                card_payload["hintMd"] = example
+
+            resp = await client.post(
+                f"{vocab_url}/api/users/deck/{deck_id}/card",
+                json=card_payload,
+                headers=headers,
+            )
+            if resp.status_code in (200, 201):
+                return {"created": True, "deck_id": deck_id, "word": word, "card": resp.json()}
+            if resp.status_code in (401, 403):
+                return {
+                    "created": False,
+                    "status_code": resp.status_code,
+                    "error": "Not authorized to add flashcards to this deck (ownership or role check failed).",
+                }
+            return {
+                "created": False,
+                "status_code": resp.status_code,
+                "error": "Vocabulary service rejected flashcard",
+            }
+    except Exception as exc:
+        logger.warning("create_sm2_flashcard failed: %s", exc)
+        return {"created": False, "error": "Vocabulary service unavailable"}
 
 
 # ---------------------------------------------------------------------------
 # Tier 2 Confirmed Write Tools (3)
 # ---------------------------------------------------------------------------
 
-async def _tool_request_remedial_exercise(user_id: str, args: dict[str, Any], **_: Any) -> dict[str, Any]:
+_REMEDIAL_DEEP_LINKS: dict[str, str] = {
+    "speaking": "/speaking/read-aloud",
+    "pronunciation": "/speaking/read-aloud",
+    "writing": "/practice/writing",
+    "reading": "/practice/reading",
+    "listening": "/practice/listening",
+    "grammar": "/practice/grammar",
+    "vocabulary": "/vocabulary",
+}
+
+
+async def _tool_request_remedial_exercise(
+    user_id: str, args: dict[str, Any], *, forward_auth: str | None = None, **_: Any
+) -> dict[str, Any]:
     skill = str(args.get("skill") or "speaking").strip().lower()[:32]
     topic = str(args.get("topic") or "general fluency").strip()[:128]
     difficulty = str(args.get("difficulty") or "INTERMEDIATE").strip().upper()
@@ -369,13 +492,32 @@ async def _tool_request_remedial_exercise(user_id: str, args: dict[str, Any], **
         topic=topic,
         fact_type="goal",
         canonical_key=f"remedial:{skill}:{topic.lower()}",
-        summary=f"Confirmed remedial {skill} exercise on '{topic}' ({difficulty})",
+        summary=f"Confirmed remedial {skill} focus goal on '{topic}' ({difficulty})",
+        forward_auth=forward_auth,
     )
+    base_link = _REMEDIAL_DEEP_LINKS.get(skill, "/practice")
+    deep_link = f"{base_link}?topic={quote(topic)}&difficulty={quote(difficulty)}"
+    if isinstance(fact, dict) and fact.get("skipped"):
+        return {
+            "status": "consent_disabled",
+            "recorded": False,
+            "scheduled": False,
+            "skill": skill,
+            "topic": topic,
+            "difficulty": difficulty,
+            "deep_link": deep_link,
+            "note": "AI memory consent is disabled; remedial goal was not stored. Open the practice link directly.",
+            "fact": fact,
+        }
     return {
-        "scheduled": True,
+        "status": "goal_recorded",
+        "recorded": True,
+        "scheduled": False,
         "skill": skill,
         "topic": topic,
         "difficulty": difficulty,
+        "deep_link": deep_link,
+        "note": "Remedial study goal recorded in learner memory (no auto-generated task was scheduled). Open the practice link to begin.",
         "fact": fact,
     }
 
@@ -403,6 +545,7 @@ async def _tool_update_study_focus(
         fact_type="preference",
         canonical_key=f"focus:{skill}",
         summary=" | ".join(summary_parts),
+        forward_auth=forward_auth,
     )
 
     study_goal_synced = False
@@ -440,7 +583,9 @@ async def _tool_update_study_focus(
     }
 
 
-async def _tool_manage_learner_memory(user_id: str, args: dict[str, Any], **_: Any) -> dict[str, Any]:
+async def _tool_manage_learner_memory(
+    user_id: str, args: dict[str, Any], *, forward_auth: str | None = None, **_: Any
+) -> dict[str, Any]:
     operation = str(args.get("operation") or "").strip().lower()
     fact_id = str(args.get("fact_id") or "").strip()
     if not fact_id:
@@ -451,6 +596,8 @@ async def _tool_manage_learner_memory(user_id: str, args: dict[str, Any], **_: A
         return {"deleted": deleted, "fact_id": fact_id}
 
     if operation in ("resolve", "update"):
+        if not await is_ai_memory_consented(user_id, forward_auth=forward_auth):
+            return {"updated": False, "error": "AI memory consent is disabled"}
         new_status = "RESOLVED_SKILL" if operation == "resolve" else args.get("status")
         updated = await update_memory_fact(
             user_id,

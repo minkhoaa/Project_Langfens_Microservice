@@ -1,0 +1,442 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg width="1400" height="1348" viewBox="0 0 1400 1348" xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="fig3-4-sequence-title fig3-4-sequence-desc" id="fig3_3_uml_sequence-root">
+        <title id="fig3-4-sequence-title">Biểu đồ tuần tự UML giao đề bất biến và ExamRevision</title>
+        <desc id="fig3-4-sequence-desc">Biểu đồ tuần tự UML trình bày hai luồng bảo vệ cốt lõi của Langfens: luồng giao đề bất biến kiểm tra quyền sở hữu đề riêng tư qua gRPC (từ chối HTTP 403 nếu sai chủ sở hữu), lưu bản chụp PaperJson S_a, chiếu lọc đáp án chuẩn Π(S_a) và chấm điểm tất định trên bản chụp; và luồng phê duyệt kèm expectedRevisionSha256 cùng phát hành đối chiếu mã băm SHA-256 của ExamRevision trong giao dịch Serializable (từ chối HTTP 409 khi lệch mã băm hoặc cập nhật trạng thái phát hành kèm nhật ký kiểm toán biên tập khi khớp).</desc>
+        <defs>
+      <style>#fig3_3_uml_sequence-root { --color-paper:      #ffffff;
+      --color-paper-2:    #f8fafc;
+      --color-ink:        #0f172a;
+      --color-muted:      #475569;
+      --color-soft:       #64748b;
+      --color-accent:     #1e3a5f;
+      --color-accent-bg:  #eff6ff;
+      --font-sans:        'Inter', 'Noto Sans', system-ui, sans-serif;
+      --font-serif:       'Noto Serif', 'Liberation Serif', Georgia, serif;
+      --font-mono:        'Noto Sans Mono', 'Liberation Mono', ui-monospace, monospace; }
+      #fig3_3_uml_sequence-root { font-family: var(--font-sans); color: var(--color-ink); }
+      #fig3_3_uml_sequence-root .diagram-container { width: 100%; overflow-x: auto; }
+      @media print {
+#fig3_3_uml_sequence-root .diagram-container { overflow-x: visible; }
+}</style>
+          <!-- Synchronous call: filled arrowhead -->
+          <marker id="fig3_3_uml_sequence-arrow" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto">
+            <polygon points="0 0, 8 3, 0 6" fill="#475569"/>
+          </marker>
+          <marker id="fig3_3_uml_sequence-arrow-accent" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto">
+            <polygon points="0 0, 8 3, 0 6" fill="#1e3a5f"/>
+          </marker>
+          <!-- UML 2.5 return / reply message: open V-arrowhead -->
+          <marker id="fig3_3_uml_sequence-arrow-return" markerWidth="8.5" markerHeight="7" refX="7.5" refY="3.5" orient="auto">
+            <polyline points="1 1, 7.5 3.5, 1 6" fill="none" stroke="#475569" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round"/>
+          </marker>
+          <marker id="fig3_3_uml_sequence-arrow-return-ink" markerWidth="8.5" markerHeight="7" refX="7.5" refY="3.5" orient="auto">
+            <polyline points="1 1, 7.5 3.5, 1 6" fill="none" stroke="#0f172a" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/>
+          </marker>
+          <marker id="fig3_3_uml_sequence-arrow-return-accent" markerWidth="8.5" markerHeight="7" refX="7.5" refY="3.5" orient="auto">
+            <polyline points="1 1, 7.5 3.5, 1 6" fill="none" stroke="#1e3a5f" stroke-width="1.45" stroke-linecap="round" stroke-linejoin="round"/>
+          </marker>
+        </defs>
+
+        <!-- Pure white academic canvas -->
+        <rect width="100%" height="100%" fill="#ffffff"/>
+
+        <!-- =================================================================
+             PANEL 1 · LUỒNG 1: GIAO ĐỀ BẤT BIẾN, CHIẾU LỌC ĐÁP ÁN & CHẤM ĐIỂM
+             Frame: x=40 y=40 w=1320 h=624 (y=40..664), inner pad=24 (64..1336)
+             Lifelines: L1=168 · L2=464 · L3=760 · L4=1056
+             ================================================================= -->
+        <rect x="40" y="40" width="1320" height="624" rx="8"
+              fill="#ffffff" stroke="#cbd5e1" stroke-width="1.1"/>
+        <!-- Subtle header band (top rounded corners rx=8) -->
+        <path d="M 48,40 H 1352 Q 1360,40 1360,48 V 76 H 40 V 48 Q 40,40 48,40 Z"
+              fill="#f8fafc"/>
+        <line x1="40" y1="76" x2="1360" y2="76" stroke="#cbd5e1" stroke-width="0.9"/>
+        <text x="64" y="62" fill="#0f172a" font-size="9.5" font-weight="700"
+              font-family="'Inter', 'Noto Sans', sans-serif"
+              text-anchor="start" letter-spacing="0.04em">LUỒNG 1 · GIAO ĐỀ BẤT BIẾN, CHIẾU LỌC ĐÁP ÁN CHUẨN &amp; CHẤM ĐIỂM</text>
+        <text x="1336" y="62" fill="#1e3a5f" font-size="8.6" font-weight="600"
+              font-family="'Inter', 'Noto Sans', sans-serif"
+              text-anchor="end">Bất biến: Bản giao = Π(S<tspan dy="2" font-size="6.8">a</tspan><tspan dx="0.5" dy="-2">) · Chấm bài = Grade(S</tspan><tspan dy="2" font-size="6.8">a</tspan><tspan dx="0.5" dy="-2">, x</tspan><tspan dy="2" font-size="6.8">a</tspan><tspan dx="0.5" dy="-2">)</tspan></text>
+
+        <!-- Panel 1 · alt combined fragment (symmetric x=64..1336, y=296..532) -->
+        <rect x="64" y="296" width="1272" height="236" rx="4"
+              fill="#f8fafc" stroke="#94a3b8" stroke-width="1.1"/>
+        <!-- UML pentagon operator tab -->
+        <polygon points="64,296 112,296 112,308 104,316 64,316"
+                 fill="#ffffff" stroke="#64748b" stroke-width="1"/>
+        <text x="86" y="309" fill="#0f172a" font-size="8.5" font-weight="600"
+              font-family="'Noto Sans Mono', monospace" text-anchor="middle">alt</text>
+        <!-- alt region divider -->
+        <line x1="64" y1="392" x2="1336" y2="392"
+              stroke="#94a3b8" stroke-width="1" stroke-dasharray="5,4"/>
+
+        <!-- Panel 1 · Vertical dashed lifelines -->
+        <line x1="168" y1="144" x2="168" y2="648" stroke="#94a3b8" stroke-width="1" stroke-dasharray="4,4"/>
+        <line x1="464" y1="144" x2="464" y2="648" stroke="#94a3b8" stroke-width="1" stroke-dasharray="4,4"/>
+        <line x1="760" y1="144" x2="760" y2="648" stroke="#94a3b8" stroke-width="1" stroke-dasharray="4,4"/>
+        <line x1="1056" y1="144" x2="1056" y2="648" stroke="#94a3b8" stroke-width="1" stroke-dasharray="4,4"/>
+
+        <!-- Panel 1 · Activation bars (w=8, centered on lifelines) -->
+        <!-- L1: fetch paper & submit attempt -->
+        <rect x="164" y="172" width="8" height="348" fill="#f1f5f9" stroke="#475569" stroke-width="0.9"/>
+        <rect x="164" y="560" width="8" height="72" fill="#f1f5f9" stroke="#475569" stroke-width="0.9"/>
+        <!-- L2: YARP edge JWT auth & route -->
+        <rect x="460" y="176" width="8" height="36" fill="#f1f5f9" stroke="#475569" stroke-width="0.9"/>
+        <!-- L3: attempt-service (snapshot/projection + deterministic grading) -->
+        <rect x="756" y="208" width="8" height="312" fill="#f1f5f9" stroke="#475569" stroke-width="0.9"/>
+        <rect x="756" y="564" width="8" height="68" fill="#f1f5f9" stroke="#475569" stroke-width="0.9"/>
+        <!-- L4: exam-service (gRPC authz & exam lookup) -->
+        <rect x="1052" y="240" width="8" height="200" fill="#f1f5f9" stroke="#475569" stroke-width="0.9"/>
+
+        <!-- Panel 1 · Sequence messages (arrows) -->
+        <!-- M1: L1 -> L2 -->
+        <line x1="172" y1="176" x2="460" y2="176"
+              stroke="#475569" stroke-width="1.2" marker-end="url(#fig3_3_uml_sequence-arrow)"/>
+        <!-- M2: L2 -> L3 -->
+        <line x1="468" y1="208" x2="756" y2="208"
+              stroke="#475569" stroke-width="1.2" marker-end="url(#fig3_3_uml_sequence-arrow)"/>
+        <!-- M3: L3 -> L4 (gRPC) -->
+        <line x1="764" y1="240" x2="1052" y2="240"
+              stroke="#475569" stroke-width="1.2" marker-end="url(#fig3_3_uml_sequence-arrow)"/>
+        <!-- M4: L4 self-call (orthogonal r=8) -->
+        <path d="M 1060,256 H 1084 Q 1092,256 1092,264 V 272 Q 1092,280 1084,280 H 1060"
+              fill="none" stroke="#475569" stroke-width="1.2" marker-end="url(#fig3_3_uml_sequence-arrow)"/>
+
+        <!-- M5 (alt branch 1): L4 -> L3 PermissionDenied -->
+        <line x1="1052" y1="344" x2="764" y2="344"
+              stroke="#475569" stroke-width="1.2" stroke-dasharray="5,4" marker-end="url(#fig3_3_uml_sequence-arrow-return)"/>
+        <!-- M6 (alt branch 1): L3 -> L1 HTTP 403 -->
+        <line x1="756" y1="376" x2="172" y2="376"
+              stroke="#0f172a" stroke-width="1.25" stroke-dasharray="5,4" marker-end="url(#fig3_3_uml_sequence-arrow-return-ink)"/>
+
+        <!-- M7 (alt branch 2): L4 -> L3 full exam S_a -->
+        <line x1="1052" y1="436" x2="764" y2="436"
+              stroke="#475569" stroke-width="1.2" stroke-dasharray="5,4" marker-end="url(#fig3_3_uml_sequence-arrow-return)"/>
+        <!-- M8 (alt branch 2 · FOCAL NAVY #1): L3 self-call snapshot S_a & projection Π(S_a) -->
+        <path d="M 764,460 H 788 Q 796,460 796,468 V 476 Q 796,484 788,484 H 764"
+              fill="none" stroke="#1e3a5f" stroke-width="1.5" marker-end="url(#fig3_3_uml_sequence-arrow-accent)"/>
+        <!-- M9 (alt branch 2 · FOCAL NAVY): L3 -> L1 safe paper Π(S_a) -->
+        <line x1="756" y1="516" x2="172" y2="516"
+              stroke="#1e3a5f" stroke-width="1.5" stroke-dasharray="5,4" marker-end="url(#fig3_3_uml_sequence-arrow-return-accent)"/>
+
+        <!-- M10: L1 -> L3 submit answers x_a -->
+        <line x1="172" y1="564" x2="756" y2="564"
+              stroke="#475569" stroke-width="1.2" marker-end="url(#fig3_3_uml_sequence-arrow)"/>
+        <!-- M11: L3 self-call deterministic grade on immutable snapshot -->
+        <path d="M 764,576 H 788 Q 796,576 796,584 V 592 Q 796,600 788,600 H 764"
+              fill="none" stroke="#475569" stroke-width="1.2" marker-end="url(#fig3_3_uml_sequence-arrow)"/>
+        <!-- M12: L3 -> L1 return grading result -->
+        <line x1="756" y1="628" x2="172" y2="628"
+              stroke="#475569" stroke-width="1.2" stroke-dasharray="5,4" marker-end="url(#fig3_3_uml_sequence-arrow-return)"/>
+
+        <!-- Panel 1 · Labels (opaque masks, 8px visible gap above arrows) -->
+        <!-- M1 label -->
+        <rect x="220" y="154" width="192" height="14" rx="2" fill="#ffffff"/>
+        <text x="316" y="164" fill="#0f172a" font-size="8.6" font-weight="500"
+              font-family="'Inter', 'Noto Sans', sans-serif" text-anchor="middle">1. Bắt đầu làm bài (JWT, examId)</text>
+
+        <!-- M2 label -->
+        <rect x="504" y="186" width="216" height="14" rx="2" fill="#ffffff"/>
+        <text x="612" y="196" fill="#0f172a" font-size="8.5" font-weight="500"
+              font-family="'Inter', 'Noto Sans', sans-serif" text-anchor="middle">2. Xác thực JWT &amp; chuyển tiếp (userId)</text>
+
+        <!-- M3 label -->
+        <rect x="786" y="218" width="244" height="14" rx="2" fill="#ffffff"/>
+        <text x="908" y="228" fill="#0f172a" font-size="8.3" font-weight="500"
+              font-family="'Inter', 'Noto Sans', sans-serif" text-anchor="middle">3. gRPC GetInternalExam (requester_user_id)</text>
+
+        <!-- M4 self-call label (right of L4 loop) -->
+        <text x="1104" y="265" fill="#0f172a" font-size="8.6" font-weight="500"
+              font-family="'Inter', 'Noto Sans', sans-serif" text-anchor="start">4. Kiểm tra Published &amp; chủ sở hữu</text>
+        <text x="1104" y="279" fill="#64748b" font-size="8.1"
+              font-family="'Inter', 'Noto Sans', sans-serif" text-anchor="start">Đề riêng tư phải khớp OwnerUserId</text>
+
+        <!-- alt Region 1 guard (cleanly in L1..L2 open span) -->
+        <text x="184" y="313" fill="#475569" font-size="8.4" font-weight="600"
+              font-family="'Inter', 'Noto Sans', sans-serif" text-anchor="start">[Sai chủ sở hữu / chưa phát hành]</text>
+
+        <!-- M5 label -->
+        <rect x="824" y="322" width="168" height="14" rx="2" fill="#f8fafc"/>
+        <text x="908" y="332" fill="#475569" font-size="8.5" font-weight="500"
+              font-family="'Inter', 'Noto Sans', sans-serif" text-anchor="middle">5. PermissionDenied (gRPC)</text>
+
+        <!-- M6 label (centered in L1..L2 open span) -->
+        <rect x="220" y="354" width="192" height="14" rx="2" fill="#f8fafc"/>
+        <text x="316" y="364" fill="#0f172a" font-size="8.6" font-weight="600"
+              font-family="'Inter', 'Noto Sans', sans-serif" text-anchor="middle">6. Từ chối truy cập · HTTP 403</text>
+
+        <!-- alt Region 2 guard (cleanly in L1..L2 open span) -->
+        <text x="184" y="410" fill="#1e3a5f" font-size="8.4" font-weight="600"
+              font-family="'Inter', 'Noto Sans', sans-serif" text-anchor="start">[Hợp lệ — đúng quyền &amp; đã phát hành]</text>
+
+        <!-- M7 label -->
+        <rect x="808" y="414" width="200" height="14" rx="2" fill="#f8fafc"/>
+        <text x="908" y="424" fill="#0f172a" font-size="8.6" font-weight="500"
+              font-family="'Inter', 'Noto Sans', sans-serif" text-anchor="middle">7. Trả dữ liệu đề gốc đầy đủ S<tspan dy="2" font-size="6.8">a</tspan></text>
+
+        <!-- M8 FOCAL NAVY #1 highlight box (right of L3 loop, x=804..1032, 16px clear of M7 arrow) -->
+        <rect x="804" y="452" width="228" height="40" rx="5"
+              fill="#eff6ff" stroke="#1e3a5f" stroke-width="1.4"/>
+        <text x="816" y="468" fill="#1e3a5f" font-size="8.4" font-weight="700"
+              font-family="'Inter', 'Noto Sans', sans-serif" text-anchor="start">8. Lưu bản chụp bất biến PaperJson = S<tspan dy="2" font-size="6.6">a</tspan></text>
+        <text x="816" y="483" fill="#0f172a" font-size="8.2" font-weight="500"
+              font-family="'Inter', 'Noto Sans', sans-serif" text-anchor="start">Chiếu lọc loại bỏ đáp án chuẩn Π(S<tspan dy="2" font-size="6.6">a</tspan><tspan dx="0.5" dy="-2">)</tspan></text>
+
+        <!-- M9 label (focal navy, centered in L1..L2 open span) -->
+        <rect x="196" y="494" width="240" height="14" rx="2" fill="#f8fafc"/>
+        <text x="316" y="504" fill="#1e3a5f" font-size="8.6" font-weight="600"
+              font-family="'Inter', 'Noto Sans', sans-serif" text-anchor="middle">9. Trả bản đề an toàn Π(S<tspan dy="2" font-size="6.8">a</tspan><tspan dx="0.5" dy="-2">) (không đáp án)</tspan></text>
+
+        <!-- M10 label -->
+        <rect x="244" y="542" width="144" height="14" rx="2" fill="#ffffff"/>
+        <text x="316" y="552" fill="#0f172a" font-size="8.6" font-weight="500"
+              font-family="'Inter', 'Noto Sans', sans-serif" text-anchor="middle">10. Nộp bài làm (x<tspan dy="2" font-size="6.8">a</tspan><tspan dx="0.5" dy="-2">)</tspan></text>
+
+        <!-- M11 self-call label (right of L3 loop, clears L4 lifeline at 1056) -->
+        <text x="804" y="585" fill="#0f172a" font-size="8.5" font-weight="500"
+              font-family="'Inter', 'Noto Sans', sans-serif" text-anchor="start">11. Đọc S<tspan dy="2" font-size="6.8">a</tspan><tspan dx="3" dy="-2">&amp; chấm tất định Grade(S</tspan><tspan dy="2" font-size="6.8">a</tspan><tspan dx="0.5" dy="-2">, x</tspan><tspan dy="2" font-size="6.8">a</tspan><tspan dx="0.5" dy="-2">)</tspan></text>
+        <text x="804" y="599" fill="#64748b" font-size="8.0"
+              font-family="'Inter', 'Noto Sans', sans-serif" text-anchor="start">Độc lập thay đổi sau đó ở ngân hàng đề</text>
+
+        <!-- M12 label -->
+        <rect x="236" y="606" width="160" height="14" rx="2" fill="#ffffff"/>
+        <text x="316" y="616" fill="#475569" font-size="8.6" font-weight="500"
+              font-family="'Inter', 'Noto Sans', sans-serif" text-anchor="middle">12. Trả kết quả chấm điểm</text>
+
+        <!-- Panel 1 · Actor / Lifeline Header Boxes (drawn after arrows) -->
+        <!-- L1: Người học -->
+        <rect x="64" y="92" width="208" height="52" rx="6" fill="#ffffff"/>
+        <rect x="64" y="92" width="208" height="52" rx="6" fill="#ffffff" stroke="#475569" stroke-width="1.1"/>
+        <text x="168" y="114" fill="#0f172a" font-size="11" font-weight="600"
+              font-family="'Inter', 'Noto Sans', sans-serif" text-anchor="middle">Người học</text>
+        <text x="168" y="132" fill="#64748b" font-size="8.6"
+              font-family="'Inter', 'Noto Sans', sans-serif" text-anchor="middle">Trình duyệt (Next.js 16)</text>
+
+        <!-- L2: api-gateway -->
+        <rect x="360" y="92" width="208" height="52" rx="6" fill="#ffffff"/>
+        <rect x="360" y="92" width="208" height="52" rx="6" fill="#ffffff" stroke="#0f172a" stroke-width="1.1"/>
+        <text x="464" y="114" fill="#0f172a" font-size="11" font-weight="600"
+              font-family="'Noto Sans Mono', monospace" text-anchor="middle">api-gateway</text>
+        <text x="464" y="132" fill="#64748b" font-size="8.6"
+              font-family="'Inter', 'Noto Sans', sans-serif" text-anchor="middle">YARP · Xác thực JWT</text>
+
+        <!-- L3: attempt-service -->
+        <rect x="656" y="92" width="208" height="52" rx="6" fill="#ffffff"/>
+        <rect x="656" y="92" width="208" height="52" rx="6" fill="#ffffff" stroke="#0f172a" stroke-width="1.2"/>
+        <text x="760" y="114" fill="#0f172a" font-size="11" font-weight="600"
+              font-family="'Noto Sans Mono', monospace" text-anchor="middle">attempt-service</text>
+        <text x="760" y="132" fill="#64748b" font-size="8.6"
+              font-family="'Inter', 'Noto Sans', sans-serif" text-anchor="middle">Bản chụp PaperJson (attempt-db)</text>
+
+        <!-- L4: exam-service -->
+        <rect x="952" y="92" width="208" height="52" rx="6" fill="#ffffff"/>
+        <rect x="952" y="92" width="208" height="52" rx="6" fill="#ffffff" stroke="#0f172a" stroke-width="1.2"/>
+        <text x="1056" y="114" fill="#0f172a" font-size="11" font-weight="600"
+              font-family="'Noto Sans Mono', monospace" text-anchor="middle">exam-service</text>
+        <text x="1056" y="132" fill="#64748b" font-size="8.6"
+              font-family="'Inter', 'Noto Sans', sans-serif" text-anchor="middle">Ngân hàng đề (exam-db)</text>
+
+        <!-- =================================================================
+             PANEL 2 · LUỒNG 2: PHÊ DUYỆT & PHÁT HÀNH KIỂM SOÁT EXAMREVISION
+             Frame: x=40 y=688 w=1320 h=576 (y=688..1264), inner pad=24 (64..1336)
+             Lifelines: L1=168 · L2=612 · L3=1056
+             ================================================================= -->
+        <rect x="40" y="688" width="1320" height="576" rx="8"
+              fill="#ffffff" stroke="#cbd5e1" stroke-width="1.1"/>
+        <!-- Subtle header band (top rounded corners rx=8) -->
+        <path d="M 48,688 H 1352 Q 1360,688 1360,696 V 724 H 40 V 696 Q 40,688 48,688 Z"
+              fill="#f8fafc"/>
+        <line x1="40" y1="724" x2="1360" y2="724" stroke="#cbd5e1" stroke-width="0.9"/>
+        <text x="64" y="710" fill="#0f172a" font-size="9.5" font-weight="700"
+              font-family="'Inter', 'Noto Sans', sans-serif"
+              text-anchor="start" letter-spacing="0.04em">LUỒNG 2 · PHÊ DUYỆT &amp; PHÁT HÀNH KIỂM SOÁT TOÀN VẸN PHIÊN BẢN EXAMREVISION</text>
+        <text x="1336" y="710" fill="#1e3a5f" font-size="8.6" font-weight="600"
+              font-family="'Inter', 'Noto Sans', sans-serif"
+              text-anchor="end">Toàn vẹn: Khóa đối chiếu mã băm SHA-256 trên ExamRevision</text>
+
+        <!-- Panel 2 · alt combined fragment (symmetric x=64..1336, y=1056..1232) -->
+        <rect x="64" y="1056" width="1272" height="176" rx="4"
+              fill="#f8fafc" stroke="#94a3b8" stroke-width="1.1"/>
+        <!-- UML pentagon operator tab -->
+        <polygon points="64,1056 112,1056 112,1068 104,1076 64,1076"
+                 fill="#ffffff" stroke="#64748b" stroke-width="1"/>
+        <text x="86" y="1069" fill="#0f172a" font-size="8.5" font-weight="600"
+              font-family="'Noto Sans Mono', monospace" text-anchor="middle">alt</text>
+        <!-- alt region divider -->
+        <line x1="64" y1="1124" x2="1336" y2="1124"
+              stroke="#94a3b8" stroke-width="1" stroke-dasharray="5,4"/>
+
+        <!-- Panel 2 · Vertical dashed lifelines -->
+        <line x1="168" y1="792" x2="168" y2="1248" stroke="#94a3b8" stroke-width="1" stroke-dasharray="4,4"/>
+        <line x1="612" y1="792" x2="612" y2="1248" stroke="#94a3b8" stroke-width="1" stroke-dasharray="4,4"/>
+        <line x1="1056" y1="792" x2="1056" y2="1248" stroke="#94a3b8" stroke-width="1" stroke-dasharray="4,4"/>
+
+        <!-- Panel 2 · Activation bars (w=8, centered on lifelines) -->
+        <!-- L1: approve request & publish request -->
+        <rect x="164" y="820" width="8" height="104" fill="#f1f5f9" stroke="#475569" stroke-width="0.9"/>
+        <rect x="164" y="952" width="8" height="264" fill="#f1f5f9" stroke="#475569" stroke-width="0.9"/>
+        <!-- L2: YARP JWT & role checks -->
+        <rect x="608" y="824" width="8" height="36" fill="#f1f5f9" stroke="#475569" stroke-width="0.9"/>
+        <rect x="608" y="956" width="8" height="36" fill="#f1f5f9" stroke="#475569" stroke-width="0.9"/>
+        <!-- L3: exam-service (approve + SHA-256 publish verification) -->
+        <rect x="1052" y="856" width="8" height="68" fill="#f1f5f9" stroke="#475569" stroke-width="0.9"/>
+        <rect x="1052" y="988" width="8" height="228" fill="#f1f5f9" stroke="#475569" stroke-width="0.9"/>
+
+        <!-- Panel 2 · Sequence messages (arrows) -->
+        <!-- M1: L1 -> L2 approve request -->
+        <line x1="172" y1="824" x2="608" y2="824"
+              stroke="#475569" stroke-width="1.2" marker-end="url(#fig3_3_uml_sequence-arrow)"/>
+        <!-- M2: L2 -> L3 JWT REVIEWER/ADMIN check -->
+        <line x1="616" y1="856" x2="1052" y2="856"
+              stroke="#475569" stroke-width="1.2" marker-end="url(#fig3_3_uml_sequence-arrow)"/>
+        <!-- M3: L3 self-call check expectedRevisionSha256 & save approval -->
+        <path d="M 1060,868 H 1084 Q 1092,868 1092,876 V 884 Q 1092,892 1084,892 H 1060"
+              fill="none" stroke="#475569" stroke-width="1.2" marker-end="url(#fig3_3_uml_sequence-arrow)"/>
+        <!-- M4: L3 -> L1 approve OK -->
+        <line x1="1052" y1="920" x2="172" y2="920"
+              stroke="#475569" stroke-width="1.2" stroke-dasharray="5,4" marker-end="url(#fig3_3_uml_sequence-arrow-return)"/>
+
+        <!-- M5: L1 -> L2 publish request -->
+        <line x1="172" y1="956" x2="608" y2="956"
+              stroke="#475569" stroke-width="1.2" marker-end="url(#fig3_3_uml_sequence-arrow)"/>
+        <!-- M6: L2 -> L3 JWT ADMIN-only check -->
+        <line x1="616" y1="988" x2="1052" y2="988"
+              stroke="#475569" stroke-width="1.2" marker-end="url(#fig3_3_uml_sequence-arrow)"/>
+        <!-- M7 (FOCAL NAVY #2): L3 self-call recompute & match SHA-256 Serializable -->
+        <path d="M 1060,1008 H 1084 Q 1092,1008 1092,1016 V 1024 Q 1092,1032 1084,1032 H 1060"
+              fill="none" stroke="#1e3a5f" stroke-width="1.5" marker-end="url(#fig3_3_uml_sequence-arrow-accent)"/>
+
+        <!-- M8 (alt branch 1): L3 -> L1 HTTP 409 conflict -->
+        <line x1="1052" y1="1108" x2="172" y2="1108"
+              stroke="#0f172a" stroke-width="1.25" stroke-dasharray="5,4" marker-end="url(#fig3_3_uml_sequence-arrow-return-ink)"/>
+
+        <!-- M9 (alt branch 2): L3 self-call update PUBLISHED & audit log -->
+        <path d="M 1060,1156 H 1084 Q 1092,1156 1092,1164 V 1172 Q 1092,1180 1084,1180 H 1060"
+              fill="none" stroke="#475569" stroke-width="1.2" marker-end="url(#fig3_3_uml_sequence-arrow)"/>
+        <!-- M10 (alt branch 2 · FOCAL NAVY): L3 -> L1 HTTP 200 OK -->
+        <line x1="1052" y1="1212" x2="172" y2="1212"
+              stroke="#1e3a5f" stroke-width="1.5" stroke-dasharray="5,4" marker-end="url(#fig3_3_uml_sequence-arrow-return-accent)"/>
+
+        <!-- Panel 2 · Labels (opaque masks, 8px visible gap above arrows) -->
+        <!-- M1 label -->
+        <rect x="248" y="802" width="284" height="14" rx="2" fill="#ffffff"/>
+        <text x="390" y="812" fill="#0f172a" font-size="8.5" font-weight="500"
+              font-family="'Inter', 'Noto Sans', sans-serif" text-anchor="middle">1. Yêu cầu phê duyệt (JWT, expectedRevisionSha256)</text>
+
+        <!-- M2 label -->
+        <rect x="698" y="834" width="272" height="14" rx="2" fill="#ffffff"/>
+        <text x="834" y="844" fill="#0f172a" font-size="8.5" font-weight="500"
+              font-family="'Inter', 'Noto Sans', sans-serif" text-anchor="middle">2. Xác thực JWT (REVIEWER / ADMIN) &amp; chuyển tiếp</text>
+
+        <!-- M3 self-call label (right of L3 loop) -->
+        <text x="1104" y="877" fill="#0f172a" font-size="8.6" font-weight="500"
+              font-family="'Inter', 'Noto Sans', sans-serif" text-anchor="start">3. Đối chiếu expectedRevisionSha256</text>
+        <text x="1104" y="891" fill="#64748b" font-size="8.1"
+              font-family="'Inter', 'Noto Sans', sans-serif" text-anchor="start">Lưu mã duyệt &amp; nhật ký kiểm toán biên tập</text>
+
+        <!-- M4 label (centered in L1..L2 open span) -->
+        <rect x="268" y="898" width="244" height="14" rx="2" fill="#ffffff"/>
+        <text x="390" y="908" fill="#475569" font-size="8.5" font-weight="500"
+              font-family="'Inter', 'Noto Sans', sans-serif" text-anchor="middle">4. Xác nhận phê duyệt thành công (HTTP 200)</text>
+
+        <!-- M5 label -->
+        <rect x="254" y="934" width="272" height="14" rx="2" fill="#ffffff"/>
+        <text x="390" y="944" fill="#0f172a" font-size="8.5" font-weight="500"
+              font-family="'Inter', 'Noto Sans', sans-serif" text-anchor="middle">5. Yêu cầu phát hành đề (JWT · chuyển PUBLISHED)</text>
+
+        <!-- M6 label -->
+        <rect x="696" y="966" width="276" height="14" rx="2" fill="#ffffff"/>
+        <text x="834" y="976" fill="#0f172a" font-size="8.5" font-weight="500"
+              font-family="'Inter', 'Noto Sans', sans-serif" text-anchor="middle">6. Xác thực JWT (chỉ vai trò ADMIN) &amp; chuyển tiếp</text>
+
+        <!-- M7 FOCAL NAVY #2 highlight box (right of L3 loop, x=1100..1336, 16px clear of alt top) -->
+        <rect x="1100" y="1000" width="236" height="40" rx="5"
+              fill="#eff6ff" stroke="#1e3a5f" stroke-width="1.4"/>
+        <text x="1112" y="1016" fill="#1e3a5f" font-size="8.5" font-weight="700"
+              font-family="'Inter', 'Noto Sans', sans-serif" text-anchor="start">7. Đối chiếu SHA-256 (ExamRevision)</text>
+        <text x="1112" y="1031" fill="#0f172a" font-size="8.2" font-weight="500"
+              font-family="'Inter', 'Noto Sans', sans-serif" text-anchor="start">Khớp bản đã duyệt · giao dịch Serializable</text>
+
+        <!-- alt Region 1 guard (cleanly in L1..L2 open span) -->
+        <text x="184" y="1073" fill="#475569" font-size="8.4" font-weight="600"
+              font-family="'Inter', 'Noto Sans', sans-serif" text-anchor="start">[Lệch SHA-256 — đề đã bị chỉnh sửa sau khi duyệt hoặc sửa đồng thời]</text>
+
+        <!-- M8 label (centered in L1..L2 open span, generous gap below guard) -->
+        <rect x="234" y="1086" width="312" height="14" rx="2" fill="#f8fafc"/>
+        <text x="390" y="1096" fill="#0f172a" font-size="8.5" font-weight="600"
+              font-family="'Inter', 'Noto Sans', sans-serif" text-anchor="middle">8. Từ chối xung đột · HTTP 409 (yêu cầu phê duyệt lại)</text>
+
+        <!-- alt Region 2 guard (cleanly in L1..L2 open span) -->
+        <text x="184" y="1142" fill="#1e3a5f" font-size="8.4" font-weight="600"
+              font-family="'Inter', 'Noto Sans', sans-serif" text-anchor="start">[Khớp mã băm SHA-256 &amp; không có chỉnh sửa đồng thời]</text>
+
+        <!-- M9 self-call label (right of L3 loop) -->
+        <text x="1104" y="1165" fill="#0f172a" font-size="8.6" font-weight="500"
+              font-family="'Inter', 'Noto Sans', sans-serif" text-anchor="start">9. Cập nhật trạng thái PUBLISHED</text>
+        <text x="1104" y="1179" fill="#64748b" font-size="8.1"
+              font-family="'Inter', 'Noto Sans', sans-serif" text-anchor="start">Ghi nhật ký kiểm toán biên tập (exam-db)</text>
+
+        <!-- M10 label (focal navy, centered in L1..L2 open span) -->
+        <rect x="272" y="1190" width="236" height="14" rx="2" fill="#f8fafc"/>
+        <text x="390" y="1200" fill="#1e3a5f" font-size="8.6" font-weight="600"
+              font-family="'Inter', 'Noto Sans', sans-serif" text-anchor="middle">10. Phát hành đề thành công · HTTP 200 OK</text>
+
+        <!-- Panel 2 · Actor / Lifeline Header Boxes (drawn after arrows) -->
+        <!-- L1: Người duyệt / Quản trị -->
+        <rect x="64" y="740" width="208" height="52" rx="6" fill="#ffffff"/>
+        <rect x="64" y="740" width="208" height="52" rx="6" fill="#ffffff" stroke="#475569" stroke-width="1.1"/>
+        <text x="168" y="762" fill="#0f172a" font-size="11" font-weight="600"
+              font-family="'Inter', 'Noto Sans', sans-serif" text-anchor="middle">Người duyệt / Quản trị</text>
+        <text x="168" y="780" fill="#64748b" font-size="8.6"
+              font-family="'Inter', 'Noto Sans', sans-serif" text-anchor="middle">Trình duyệt (Next.js 16)</text>
+
+        <!-- L2: api-gateway -->
+        <rect x="508" y="740" width="208" height="52" rx="6" fill="#ffffff"/>
+        <rect x="508" y="740" width="208" height="52" rx="6" fill="#ffffff" stroke="#0f172a" stroke-width="1.1"/>
+        <text x="612" y="762" fill="#0f172a" font-size="11" font-weight="600"
+              font-family="'Noto Sans Mono', monospace" text-anchor="middle">api-gateway</text>
+        <text x="612" y="780" fill="#64748b" font-size="8.6"
+              font-family="'Inter', 'Noto Sans', sans-serif" text-anchor="middle">YARP · Xác thực JWT &amp; vai trò</text>
+
+        <!-- L3: exam-service -->
+        <rect x="952" y="740" width="208" height="52" rx="6" fill="#ffffff"/>
+        <rect x="952" y="740" width="208" height="52" rx="6" fill="#ffffff" stroke="#0f172a" stroke-width="1.2"/>
+        <text x="1056" y="762" fill="#0f172a" font-size="11" font-weight="600"
+              font-family="'Noto Sans Mono', monospace" text-anchor="middle">exam-service</text>
+        <text x="1056" y="780" fill="#64748b" font-size="8.6"
+              font-family="'Inter', 'Noto Sans', sans-serif" text-anchor="middle">ExamRevision · exam-db</text>
+
+        <!-- =================================================================
+             LEGEND STRIP (ZERO guillemets, evenly spanned 40..1360, hairline rule)
+             ================================================================= -->
+        <line x1="40" y1="1288" x2="1360" y2="1288" stroke="#0f172a" stroke-width="0.8" stroke-opacity="0.12"/>
+        <text x="40" y="1320" fill="#64748b" font-size="8" font-weight="600"
+              font-family="'Inter', 'Noto Sans', sans-serif" letter-spacing="0.12em">CHÚ GIẢI</text>
+
+        <line x1="144" y1="1317" x2="176" y2="1317" stroke="#475569" stroke-width="1.2" marker-end="url(#fig3_3_uml_sequence-arrow)"/>
+        <text x="184" y="1320" fill="#334155" font-size="9.5"
+              font-family="'Inter', 'Noto Sans', sans-serif">Gọi đồng bộ (HTTP / gRPC)</text>
+
+        <line x1="364" y1="1317" x2="396" y2="1317" stroke="#475569" stroke-width="1.2" stroke-dasharray="5,4" marker-end="url(#fig3_3_uml_sequence-arrow-return)"/>
+        <text x="404" y="1320" fill="#334155" font-size="9.5"
+              font-family="'Inter', 'Noto Sans', sans-serif">Phản hồi / trả kết quả</text>
+
+        <line x1="568" y1="1317" x2="600" y2="1317" stroke="#1e3a5f" stroke-width="1.5" stroke-dasharray="5,4" marker-end="url(#fig3_3_uml_sequence-arrow-return-accent)"/>
+        <text x="608" y="1320" fill="#334155" font-size="9.5"
+              font-family="'Inter', 'Noto Sans', sans-serif">Luồng bảo vệ trọng tâm</text>
+
+        <rect x="780" y="1310" width="22" height="14" rx="3" fill="#eff6ff" stroke="#1e3a5f" stroke-width="1.4"/>
+        <text x="810" y="1320" fill="#334155" font-size="9.5"
+              font-family="'Inter', 'Noto Sans', sans-serif">Chốt bất biến &amp; toàn vẹn</text>
+
+        <rect x="992" y="1309" width="8" height="16" fill="#f1f5f9" stroke="#475569" stroke-width="0.9"/>
+        <text x="1008" y="1320" fill="#334155" font-size="9.5"
+              font-family="'Inter', 'Noto Sans', sans-serif">Thanh kích hoạt</text>
+
+        <rect x="1148" y="1308" width="32" height="18" rx="2" fill="#f8fafc" stroke="#94a3b8" stroke-width="1"/>
+        <polygon points="1148,1308 1170,1308 1170,1315 1166,1319 1148,1319" fill="#ffffff" stroke="#64748b" stroke-width="0.8"/>
+        <text x="1158" y="1316" fill="#0f172a" font-size="6.5" font-weight="600"
+              font-family="'Noto Sans Mono', monospace" text-anchor="middle">alt</text>
+        <text x="1188" y="1320" fill="#334155" font-size="9.5"
+              font-family="'Inter', 'Noto Sans', sans-serif">Khối rẽ nhánh điều kiện (alt)</text>
+      </svg>

@@ -1,0 +1,541 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Hình 3.2 · Biểu đồ thành phần UML 12 dịch vụ Langfens, cổng YARP và ranh giới hạ tầng tách bạch</title>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    :root {
+      --color-paper:      #ffffff;
+      --color-paper-2:    #f8fafc;
+      --color-ink:        #0f172a;
+      --color-muted:      #475569;
+      --color-soft:       #64748b;
+      --color-accent:     #1e3a5f;
+      --color-accent-bg:  #eff6ff;
+      --font-sans:        'Inter', 'Noto Sans', system-ui, sans-serif;
+      --font-serif:       'Noto Serif', 'Liberation Serif', Georgia, serif;
+      --font-mono:        'Noto Sans Mono', 'Liberation Mono', ui-monospace, monospace;
+    }
+
+    body {
+      font-family: var(--font-sans);
+      background: var(--color-paper);
+      color: var(--color-ink);
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 2.5rem 2rem;
+    }
+
+    .frame { max-width: 1440px; width: 100%; }
+    .diagram-container { width: 100%; overflow-x: auto; }
+
+    .eyebrow {
+      font-family: var(--font-sans);
+      font-size: 0.68rem;
+      font-weight: 600;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      color: var(--color-soft);
+      margin-bottom: 0.4rem;
+    }
+
+    h1 {
+      font-family: var(--font-serif);
+      font-size: 1.5rem;
+      font-weight: 600;
+      letter-spacing: -0.01em;
+      line-height: 1.25;
+      color: var(--color-ink);
+      margin-bottom: 1.25rem;
+    }
+
+    svg { width: 100%; min-width: 1400px; display: block; }
+
+    @media print {
+      .diagram-container { overflow-x: visible; }
+      svg { min-width: 0; }
+    }
+  </style>
+</head>
+<body>
+  <div class="frame">
+    <p class="eyebrow">HÌNH 3.2 · KIẾN TRÚC DỊCH VỤ &amp; QUYỀN SỞ HỮU DỮ LIỆU</p>
+    <h1>Biểu đồ thành phần UML 12 dịch vụ Langfens, cổng YARP và ranh giới hạ tầng tách bạch</h1>
+
+    <div class="diagram-container">
+      <svg viewBox="0 0 1400 980" xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="fig3-2-architecture-title fig3-2-architecture-desc">
+        <title id="fig3-2-architecture-title">Biểu đồ thành phần UML kiến trúc 12 dịch vụ Langfens</title>
+        <desc id="fig3-2-architecture-desc">Biểu đồ thành phần UML bốn tầng của hệ thống Langfens gồm giao diện Next.js 16 và cổng điều phối Cổng YARP, cụm mười dịch vụ nghiệp vụ .NET 10 giao tiếp gRPC nội bộ giữa Lượt làm bài và Ngân hàng đề, phân hệ AI gồm Trợ lý và phân tích AI giao tiếp HTTP hai chiều với cụm .NET và Bộ sinh đề cô lập không gọi trực tiếp Ngân hàng đề, cùng tầng hạ tầng tách bạch PostgreSQL 16, RabbitMQ chỉ dành cho .NET, MinIO S3, Redis, Qdrant, Ollama, cổng LLM ngoài và Thu thập dấu vết.</desc>
+        <defs>
+          <marker id="arrow" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto">
+            <polygon points="0 0, 8 3, 0 6" fill="#475569"/>
+          </marker>
+          <marker id="arrow-accent" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto">
+            <polygon points="0 0, 8 3, 0 6" fill="#1e3a5f"/>
+          </marker>
+          <marker id="arrow-dashed" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto">
+            <polygon points="0 0, 8 3, 0 6" fill="#64748b"/>
+          </marker>
+        </defs>
+
+        <!-- Pure white academic canvas -->
+        <rect width="100%" height="100%" fill="#ffffff"/>
+
+        <!-- ==================== TIER ZONES (drawn first) ==================== -->
+
+        <!-- Tier 1: Frontend & API Gateway -->
+        <rect x="40" y="40" width="1320" height="140" rx="8"
+              fill="#f8fafc" stroke="#cbd5e1" stroke-width="1"/>
+        <text x="56" y="64" fill="#475569" font-size="8.5" font-weight="600"
+              font-family="'Inter', 'Noto Sans', sans-serif"
+              text-anchor="start" letter-spacing="0.06em">TẦNG 1 · GIAO DIỆN NGƯỜI DÙNG &amp; CỔNG API</text>
+
+        <!-- Tier 2a: 10 .NET 10 Business Microservices -->
+        <rect x="40" y="244" width="800" height="352" rx="8"
+              fill="#f8fafc" stroke="#cbd5e1" stroke-width="1"/>
+        <text x="56" y="268" fill="#475569" font-size="8.5" font-weight="600"
+              font-family="'Inter', 'Noto Sans', sans-serif"
+              text-anchor="start" letter-spacing="0.06em">TẦNG 2A · CỤM DỊCH VỤ NGHIỆP VỤ (.NET 10 · 10 DỊCH VỤ)</text>
+
+        <!-- Tier 2b: AI & Exam Generation Subsystem -->
+        <rect x="1000" y="244" width="360" height="352" rx="8"
+              fill="#f8fafc" stroke="#cbd5e1" stroke-width="1"/>
+        <text x="1016" y="268" fill="#475569" font-size="8.5" font-weight="600"
+              font-family="'Inter', 'Noto Sans', sans-serif"
+              text-anchor="start" letter-spacing="0.06em">TẦNG 2B · PHÂN HỆ AI &amp; SINH ĐỀ</text>
+
+        <!-- Tier 3: Segregated Data, Messaging & Observability Infrastructure -->
+        <rect x="40" y="660" width="1320" height="232" rx="8"
+              fill="#f8fafc" stroke="#cbd5e1" stroke-width="1"/>
+        <text x="56" y="684" fill="#475569" font-size="8.5" font-weight="600"
+              font-family="'Inter', 'Noto Sans', sans-serif"
+              text-anchor="start" letter-spacing="0.06em">TẦNG 3 · HẠ TẦNG DỮ LIỆU, HÀNG ĐỢI &amp; GIÁM SÁT (SỞ HỮU DỮ LIỆU TÁCH BIỆT)</text>
+
+        <!-- ==================== CONNECTORS (drawn before arrow labels & nodes) ==================== -->
+
+        <!-- 1. Next.js 16 -> api-gateway (YARP) -->
+        <line x1="600" y1="122" x2="744" y2="122"
+              stroke="#1e3a5f" stroke-width="1.5" marker-end="url(#arrow-accent)"/>
+
+        <!-- 2. api-gateway (YARP) -> Tier 2a (.NET 10 cluster) [orthogonal elbow r=8] -->
+        <path d="M 840,164 V 204 Q 840,212 832,212 H 448 Q 440,212 440,220 V 244"
+              fill="none" stroke="#1e3a5f" stroke-width="1.5" marker-end="url(#arrow-accent)"/>
+
+        <!-- 3. api-gateway (YARP) -> Tier 2b (AI & generation subsystem) [straight vertical] -->
+        <line x1="1180" y1="164" x2="1180" y2="244"
+              stroke="#1e3a5f" stroke-width="1.5" marker-end="url(#arrow-accent)"/>
+
+        <!-- 4. Internal gRPC: attempt-service -> exam-service -->
+        <line x1="176" y1="392" x2="176" y2="360"
+              stroke="#475569" stroke-width="1.2" marker-end="url(#arrow)"/>
+
+        <!-- 5. Bidirectional HTTP/REST (top): ai-service -> Tier 2a (.NET 10) [M3 consent & tools] -->
+        <line x1="1016" y1="324" x2="840" y2="324"
+              stroke="#1e3a5f" stroke-width="1.5" marker-end="url(#arrow-accent)"/>
+
+        <!-- 6. Bidirectional HTTP/REST (bottom): Tier 2a (.NET 10) -> ai-service [MDD & Writing] -->
+        <line x1="840" y1="400" x2="1016" y2="400"
+              stroke="#1e3a5f" stroke-width="1.5" marker-end="url(#arrow-accent)"/>
+
+        <!-- 7. Tier 2a -> Tier 3 (PostgreSQL, MinIO/S3, Redis OTP, OTLP) -->
+        <line x1="208" y1="596" x2="208" y2="660"
+              stroke="#475569" stroke-width="1.2" marker-end="url(#arrow)"/>
+
+        <!-- 8. Tier 2a -> Tier 3 (RabbitMQ MassTransit async events, .NET only) -->
+        <line x1="536" y1="596" x2="536" y2="660"
+              stroke="#64748b" stroke-width="1.1" stroke-dasharray="5,4" marker-end="url(#arrow-dashed)"/>
+
+        <!-- 9. Tier 2b -> Tier 3 (Redis M1-M2, Qdrant, Ollama, External LLM) -->
+        <line x1="1180" y1="596" x2="1180" y2="660"
+              stroke="#475569" stroke-width="1.2" marker-end="url(#arrow)"/>
+
+        <!-- ==================== ARROW LABELS (opaque mask, 8px gap from stroke) ==================== -->
+
+        <!-- Label 1: HTTPS, WS, SSE (8px above y=122, inside Tier 1 zone) -->
+        <rect x="624" y="100" width="96" height="14" rx="2" fill="#f8fafc"/>
+        <text x="672" y="110" fill="#1e3a5f" font-size="8" font-weight="600"
+              font-family="'Noto Sans Mono', monospace" text-anchor="middle" letter-spacing="0.03em">HTTPS, WS, SSE</text>
+
+        <!-- Label 2: REST, JWT (8px above horizontal rail y=212) -->
+        <rect x="606" y="190" width="68" height="14" rx="2" fill="#ffffff"/>
+        <text x="640" y="200" fill="#1e3a5f" font-size="8" font-weight="600"
+              font-family="'Noto Sans Mono', monospace" text-anchor="middle" letter-spacing="0.03em">REST, JWT</text>
+
+        <!-- Label 3: HTTP, WS, SSE (8px right of x=1180, open gap y=180..244) -->
+        <rect x="1188" y="204" width="92" height="14" rx="2" fill="#ffffff"/>
+        <text x="1192" y="214" fill="#1e3a5f" font-size="8" font-weight="600"
+              font-family="'Noto Sans Mono', monospace" text-anchor="start" letter-spacing="0.03em">HTTP, WS, SSE</text>
+
+        <!-- Label 4: gRPC (8px right of x=176, open gap y=360..392 inside Tier 2a) -->
+        <rect x="184" y="368" width="36" height="14" rx="2" fill="#f8fafc"/>
+        <text x="188" y="378" fill="#475569" font-size="8" font-weight="600"
+              font-family="'Noto Sans Mono', monospace" text-anchor="start" letter-spacing="0.04em">gRPC</text>
+
+        <!-- Label 5: HTTP · QUYỀN M3 & CÔNG CỤ (8px above y=324, open gap x=840..1000) -->
+        <rect x="848" y="302" width="144" height="14" rx="2" fill="#ffffff"/>
+        <text x="920" y="312" fill="#1e3a5f" font-size="8" font-weight="600"
+              font-family="'Inter', 'Noto Sans', sans-serif" text-anchor="middle" letter-spacing="0.03em">HTTP · QUYỀN M3 &amp; CÔNG CỤ</text>
+
+        <!-- Label 6: HTTP · PHÁT ÂM & CHẤM VIẾT (8px above y=400, open gap x=840..1000) -->
+        <rect x="848" y="378" width="144" height="14" rx="2" fill="#ffffff"/>
+        <text x="920" y="388" fill="#1e3a5f" font-size="8" font-weight="600"
+              font-family="'Inter', 'Noto Sans', sans-serif" text-anchor="middle" letter-spacing="0.03em">HTTP · PHÁT ÂM &amp; CHẤM VIẾT</text>
+
+        <!-- Label 7: SQL, S3, REDIS, OTLP (8px right of x=208, open gap y=596..660) -->
+        <rect x="216" y="620" width="124" height="14" rx="2" fill="#ffffff"/>
+        <text x="220" y="630" fill="#475569" font-size="8" font-weight="600"
+              font-family="'Noto Sans Mono', monospace" text-anchor="start" letter-spacing="0.02em">SQL, S3, REDIS, OTLP</text>
+
+        <!-- Label 8: AMQP (CHỈ .NET) (8px right of x=536, open gap y=596..660) -->
+        <rect x="544" y="620" width="96" height="14" rx="2" fill="#ffffff"/>
+        <text x="548" y="630" fill="#64748b" font-size="8" font-weight="600"
+              font-family="'Inter', 'Noto Sans', sans-serif" text-anchor="start" letter-spacing="0.03em">AMQP (CHỈ .NET)</text>
+
+        <!-- Label 9: REDIS, QDRANT, OLLAMA, LLM (8px left of x=1180, open gap y=596..660) -->
+        <rect x="1012" y="620" width="160" height="14" rx="2" fill="#ffffff"/>
+        <text x="1168" y="630" fill="#475569" font-size="8" font-weight="600"
+              font-family="'Noto Sans Mono', monospace" text-anchor="end" letter-spacing="0.02em">REDIS, QDRANT, OLLAMA, LLM</text>
+
+        <!-- ==================== TIER 1 NODES ==================== -->
+
+        <!-- Next.js 16 -->
+        <rect x="56" y="80" width="544" height="84" rx="6" fill="#ffffff"/>
+        <rect x="56" y="80" width="544" height="84" rx="6" fill="#ffffff" stroke="#0f172a" stroke-width="1.2"/>
+        <text x="68" y="98" fill="#64748b" font-size="7.5" font-weight="500"
+              font-family="'Noto Sans Mono', monospace" text-anchor="start">«thành phần»</text>
+        <!-- UML component icon -->
+        <rect x="579" y="88" width="11" height="13" fill="none" stroke="#475569" stroke-width="1"/>
+        <rect x="576" y="90.5" width="5" height="2.5" fill="#ffffff" stroke="#475569" stroke-width="0.9"/>
+        <rect x="576" y="95.5" width="5" height="2.5" fill="#ffffff" stroke="#475569" stroke-width="0.9"/>
+        <text x="328" y="117" fill="#0f172a" font-size="11.5" font-weight="600"
+              font-family="'Noto Sans Mono', monospace" text-anchor="middle">Next.js 16</text>
+        <text x="328" y="136" fill="#475569" font-size="9.5"
+              font-family="'Inter', 'Noto Sans', sans-serif" text-anchor="middle">Giao diện web học tập, duyệt nội dung &amp; quản trị</text>
+        <text x="328" y="152" fill="#64748b" font-size="8.5"
+              font-family="'Inter', 'Noto Sans', sans-serif" text-anchor="middle">Tải bản nháp từ Bộ sinh đề rồi gửi nhập đề qua cổng API</text>
+
+        <!-- FOCAL #1: api-gateway (YARP) -->
+        <rect x="744" y="80" width="600" height="84" rx="6" fill="#ffffff"/>
+        <rect x="744" y="80" width="600" height="84" rx="6" fill="#eff6ff" stroke="#1e3a5f" stroke-width="1.5"/>
+        <text x="756" y="98" fill="#1e3a5f" font-size="7.5" font-weight="600"
+              font-family="'Noto Sans Mono', monospace" text-anchor="start">«thành phần» (.NET 10)</text>
+        <!-- UML component icon (focal navy) -->
+        <rect x="1323" y="88" width="11" height="13" fill="none" stroke="#1e3a5f" stroke-width="1"/>
+        <rect x="1320" y="90.5" width="5" height="2.5" fill="#eff6ff" stroke="#1e3a5f" stroke-width="0.9"/>
+        <rect x="1320" y="95.5" width="5" height="2.5" fill="#eff6ff" stroke="#1e3a5f" stroke-width="0.9"/>
+        <text x="1044" y="117" fill="#0f172a" font-size="11.5" font-weight="600"
+              font-family="'Noto Sans Mono', monospace" text-anchor="middle">Cổng YARP</text>
+        <text x="1044" y="136" fill="#1e3a5f" font-size="9.5" font-weight="500"
+              font-family="'Inter', 'Noto Sans', sans-serif" text-anchor="middle">Cổng điều phối biên · xác thực JWT &amp; định tuyến REST / WebSocket / SSE</text>
+        <text x="1044" y="152" fill="#475569" font-size="8.5"
+              font-family="'Inter', 'Noto Sans', sans-serif" text-anchor="middle">Phân tách tuyến công khai, kiểm soát quyền truy cập &amp; chặn tuyến nội bộ</text>
+
+        <!-- ==================== TIER 2A NODES (10 .NET 10 SERVICES) ==================== -->
+
+        <!-- Row 1, Col 1: exam-service -->
+        <rect x="56" y="284" width="240" height="76" rx="6" fill="#ffffff"/>
+        <rect x="56" y="284" width="240" height="76" rx="6" fill="#ffffff" stroke="#475569" stroke-width="1"/>
+        <text x="66" y="301" fill="#64748b" font-size="7.5" font-family="'Noto Sans Mono', monospace" text-anchor="start">«thành phần»</text>
+        <rect x="275" y="292" width="11" height="13" fill="none" stroke="#64748b" stroke-width="0.95"/>
+        <rect x="272" y="294.5" width="5" height="2.5" fill="#ffffff" stroke="#64748b" stroke-width="0.85"/>
+        <rect x="272" y="299.5" width="5" height="2.5" fill="#ffffff" stroke="#64748b" stroke-width="0.85"/>
+        <text x="176" y="325" fill="#0f172a" font-size="10.5" font-weight="600"
+              font-family="'Noto Sans Mono', monospace" text-anchor="middle">Ngân hàng đề</text>
+        <text x="176" y="344" fill="#475569" font-size="9"
+              font-family="'Inter', 'Noto Sans', sans-serif" text-anchor="middle">Ngân hàng đề &amp; kiểm duyệt phiên bản</text>
+
+        <!-- Row 1, Col 2: email-service -->
+        <rect x="320" y="284" width="240" height="76" rx="6" fill="#ffffff"/>
+        <rect x="320" y="284" width="240" height="76" rx="6" fill="#ffffff" stroke="#475569" stroke-width="1"/>
+        <text x="330" y="301" fill="#64748b" font-size="7.5" font-family="'Noto Sans Mono', monospace" text-anchor="start">«thành phần»</text>
+        <rect x="539" y="292" width="11" height="13" fill="none" stroke="#64748b" stroke-width="0.95"/>
+        <rect x="536" y="294.5" width="5" height="2.5" fill="#ffffff" stroke="#64748b" stroke-width="0.85"/>
+        <rect x="536" y="299.5" width="5" height="2.5" fill="#ffffff" stroke="#64748b" stroke-width="0.85"/>
+        <text x="440" y="325" fill="#0f172a" font-size="10.5" font-weight="600"
+              font-family="'Noto Sans Mono', monospace" text-anchor="middle">Thư điện tử</text>
+        <text x="440" y="344" fill="#475569" font-size="9"
+              font-family="'Inter', 'Noto Sans', sans-serif" text-anchor="middle">Gửi mã OTP &amp; thông báo qua SMTP</text>
+
+        <!-- Row 1, Col 3: auth-service -->
+        <rect x="584" y="284" width="240" height="76" rx="6" fill="#ffffff"/>
+        <rect x="584" y="284" width="240" height="76" rx="6" fill="#ffffff" stroke="#475569" stroke-width="1"/>
+        <text x="594" y="301" fill="#64748b" font-size="7.5" font-family="'Noto Sans Mono', monospace" text-anchor="start">«thành phần»</text>
+        <rect x="803" y="292" width="11" height="13" fill="none" stroke="#64748b" stroke-width="0.95"/>
+        <rect x="800" y="294.5" width="5" height="2.5" fill="#ffffff" stroke="#64748b" stroke-width="0.85"/>
+        <rect x="800" y="299.5" width="5" height="2.5" fill="#ffffff" stroke="#64748b" stroke-width="0.85"/>
+        <text x="704" y="325" fill="#0f172a" font-size="10.5" font-weight="600"
+              font-family="'Noto Sans Mono', monospace" text-anchor="middle">Tài khoản</text>
+        <text x="704" y="344" fill="#475569" font-size="9"
+              font-family="'Inter', 'Noto Sans', sans-serif" text-anchor="middle">Xác thực JWT, hồ sơ &amp; quyền M3</text>
+
+        <!-- Row 2, Col 1: attempt-service -->
+        <rect x="56" y="392" width="240" height="76" rx="6" fill="#ffffff"/>
+        <rect x="56" y="392" width="240" height="76" rx="6" fill="#ffffff" stroke="#475569" stroke-width="1"/>
+        <text x="66" y="409" fill="#64748b" font-size="7.5" font-family="'Noto Sans Mono', monospace" text-anchor="start">«thành phần»</text>
+        <rect x="275" y="400" width="11" height="13" fill="none" stroke="#64748b" stroke-width="0.95"/>
+        <rect x="272" y="402.5" width="5" height="2.5" fill="#ffffff" stroke="#64748b" stroke-width="0.85"/>
+        <rect x="272" y="407.5" width="5" height="2.5" fill="#ffffff" stroke="#64748b" stroke-width="0.85"/>
+        <text x="176" y="433" fill="#0f172a" font-size="10.5" font-weight="600"
+              font-family="'Noto Sans Mono', monospace" text-anchor="middle">Lượt làm bài</text>
+        <text x="176" y="452" fill="#475569" font-size="9"
+              font-family="'Inter', 'Noto Sans', sans-serif" text-anchor="middle">Bản chụp đề, lọc đáp án &amp; chấm bài</text>
+
+        <!-- Row 2, Col 2: writing-service -->
+        <rect x="320" y="392" width="240" height="76" rx="6" fill="#ffffff"/>
+        <rect x="320" y="392" width="240" height="76" rx="6" fill="#ffffff" stroke="#475569" stroke-width="1"/>
+        <text x="330" y="409" fill="#64748b" font-size="7.5" font-family="'Noto Sans Mono', monospace" text-anchor="start">«thành phần»</text>
+        <rect x="539" y="400" width="11" height="13" fill="none" stroke="#64748b" stroke-width="0.95"/>
+        <rect x="536" y="402.5" width="5" height="2.5" fill="#ffffff" stroke="#64748b" stroke-width="0.85"/>
+        <rect x="536" y="407.5" width="5" height="2.5" fill="#ffffff" stroke="#64748b" stroke-width="0.85"/>
+        <text x="440" y="433" fill="#0f172a" font-size="10.5" font-weight="600"
+              font-family="'Noto Sans Mono', monospace" text-anchor="middle">Luyện viết</text>
+        <text x="440" y="452" fill="#475569" font-size="9"
+              font-family="'Inter', 'Noto Sans', sans-serif" text-anchor="middle">Nộp bài viết &amp; hàng đợi chấm bài</text>
+
+        <!-- Row 2, Col 3: speaking-service -->
+        <rect x="584" y="392" width="240" height="76" rx="6" fill="#ffffff"/>
+        <rect x="584" y="392" width="240" height="76" rx="6" fill="#ffffff" stroke="#475569" stroke-width="1"/>
+        <text x="594" y="409" fill="#64748b" font-size="7.5" font-family="'Noto Sans Mono', monospace" text-anchor="start">«thành phần»</text>
+        <rect x="803" y="400" width="11" height="13" fill="none" stroke="#64748b" stroke-width="0.95"/>
+        <rect x="800" y="402.5" width="5" height="2.5" fill="#ffffff" stroke="#64748b" stroke-width="0.85"/>
+        <rect x="800" y="407.5" width="5" height="2.5" fill="#ffffff" stroke="#64748b" stroke-width="0.85"/>
+        <text x="704" y="433" fill="#0f172a" font-size="10.5" font-weight="600"
+              font-family="'Noto Sans Mono', monospace" text-anchor="middle">Luyện nói</text>
+        <text x="704" y="452" fill="#475569" font-size="9"
+              font-family="'Inter', 'Noto Sans', sans-serif" text-anchor="middle">Bản thu thoại, phát âm &amp; dữ kiện M3</text>
+
+        <!-- Row 3, Col 1: vocabulary-service -->
+        <rect x="56" y="500" width="180" height="76" rx="6" fill="#ffffff"/>
+        <rect x="56" y="500" width="180" height="76" rx="6" fill="#ffffff" stroke="#475569" stroke-width="1"/>
+        <text x="66" y="517" fill="#64748b" font-size="7.5" font-family="'Noto Sans Mono', monospace" text-anchor="start">«thành phần»</text>
+        <rect x="215" y="508" width="11" height="13" fill="none" stroke="#64748b" stroke-width="0.95"/>
+        <rect x="212" y="510.5" width="5" height="2.5" fill="#ffffff" stroke="#64748b" stroke-width="0.85"/>
+        <rect x="212" y="515.5" width="5" height="2.5" fill="#ffffff" stroke="#64748b" stroke-width="0.85"/>
+        <text x="146" y="541" fill="#0f172a" font-size="10" font-weight="600"
+              font-family="'Noto Sans Mono', monospace" text-anchor="middle">Từ vựng</text>
+        <text x="146" y="560" fill="#475569" font-size="9"
+              font-family="'Inter', 'Noto Sans', sans-serif" text-anchor="middle">Thẻ từ vựng SM-2 &amp; ôn tập</text>
+
+        <!-- Row 3, Col 2: dictionary-service -->
+        <rect x="252" y="500" width="180" height="76" rx="6" fill="#ffffff"/>
+        <rect x="252" y="500" width="180" height="76" rx="6" fill="#ffffff" stroke="#475569" stroke-width="1"/>
+        <text x="262" y="517" fill="#64748b" font-size="7.5" font-family="'Noto Sans Mono', monospace" text-anchor="start">«thành phần»</text>
+        <rect x="411" y="508" width="11" height="13" fill="none" stroke="#64748b" stroke-width="0.95"/>
+        <rect x="408" y="510.5" width="5" height="2.5" fill="#ffffff" stroke="#64748b" stroke-width="0.85"/>
+        <rect x="408" y="515.5" width="5" height="2.5" fill="#ffffff" stroke="#64748b" stroke-width="0.85"/>
+        <text x="342" y="541" fill="#0f172a" font-size="10" font-weight="600"
+              font-family="'Noto Sans Mono', monospace" text-anchor="middle">Từ điển</text>
+        <text x="342" y="560" fill="#475569" font-size="9"
+              font-family="'Inter', 'Noto Sans', sans-serif" text-anchor="middle">Tra cứu từ điển tiếng Anh</text>
+
+        <!-- Row 3, Col 3: course-service -->
+        <rect x="448" y="500" width="180" height="76" rx="6" fill="#ffffff"/>
+        <rect x="448" y="500" width="180" height="76" rx="6" fill="#ffffff" stroke="#475569" stroke-width="1"/>
+        <text x="458" y="517" fill="#64748b" font-size="7.5" font-family="'Noto Sans Mono', monospace" text-anchor="start">«thành phần»</text>
+        <rect x="607" y="508" width="11" height="13" fill="none" stroke="#64748b" stroke-width="0.95"/>
+        <rect x="604" y="510.5" width="5" height="2.5" fill="#ffffff" stroke="#64748b" stroke-width="0.85"/>
+        <rect x="604" y="515.5" width="5" height="2.5" fill="#ffffff" stroke="#64748b" stroke-width="0.85"/>
+        <text x="538" y="541" fill="#0f172a" font-size="10" font-weight="600"
+              font-family="'Noto Sans Mono', monospace" text-anchor="middle">Khóa học</text>
+        <text x="538" y="560" fill="#475569" font-size="9"
+              font-family="'Inter', 'Noto Sans', sans-serif" text-anchor="middle">Khóa học &amp; tiến độ học tập</text>
+
+        <!-- Row 3, Col 4: gamification-service -->
+        <rect x="644" y="500" width="180" height="76" rx="6" fill="#ffffff"/>
+        <rect x="644" y="500" width="180" height="76" rx="6" fill="#ffffff" stroke="#475569" stroke-width="1"/>
+        <text x="654" y="517" fill="#64748b" font-size="7.5" font-family="'Noto Sans Mono', monospace" text-anchor="start">«thành phần»</text>
+        <rect x="803" y="508" width="11" height="13" fill="none" stroke="#64748b" stroke-width="0.95"/>
+        <rect x="800" y="510.5" width="5" height="2.5" fill="#ffffff" stroke="#64748b" stroke-width="0.85"/>
+        <rect x="800" y="515.5" width="5" height="2.5" fill="#ffffff" stroke="#64748b" stroke-width="0.85"/>
+        <text x="734" y="541" fill="#0f172a" font-size="10" font-weight="600"
+              font-family="'Noto Sans Mono', monospace" text-anchor="middle">Thành tích</text>
+        <text x="734" y="560" fill="#475569" font-size="9"
+              font-family="'Inter', 'Noto Sans', sans-serif" text-anchor="middle">Điểm XP &amp; thành tích sự kiện</text>
+
+        <!-- ==================== TIER 2B NODES (AI & EXAM GENERATION) ==================== -->
+
+        <!-- FOCAL #2: ai-service -->
+        <rect x="1016" y="284" width="328" height="152" rx="6" fill="#ffffff"/>
+        <rect x="1016" y="284" width="328" height="152" rx="6" fill="#eff6ff" stroke="#1e3a5f" stroke-width="1.5"/>
+        <text x="1028" y="302" fill="#1e3a5f" font-size="7.5" font-weight="600"
+              font-family="'Noto Sans Mono', monospace" text-anchor="start">«thành phần» (Python, FastAPI)</text>
+        <!-- UML component icon (focal navy) -->
+        <rect x="1323" y="292" width="11" height="13" fill="none" stroke="#1e3a5f" stroke-width="1"/>
+        <rect x="1320" y="294.5" width="5" height="2.5" fill="#eff6ff" stroke="#1e3a5f" stroke-width="0.9"/>
+        <rect x="1320" y="299.5" width="5" height="2.5" fill="#eff6ff" stroke="#1e3a5f" stroke-width="0.9"/>
+        <text x="1180" y="330" fill="#0f172a" font-size="12" font-weight="600"
+              font-family="'Noto Sans Mono', monospace" text-anchor="middle">Trợ lý và phân tích AI</text>
+        <text x="1180" y="354" fill="#1e3a5f" font-size="9.5" font-weight="500"
+              font-family="'Inter', 'Noto Sans', sans-serif" text-anchor="middle">Trợ lý thoại thời gian thực (WS) &amp; truy xuất RAG</text>
+        <text x="1180" y="374" fill="#475569" font-size="9.5"
+              font-family="'Inter', 'Noto Sans', sans-serif" text-anchor="middle">Chẩn đoán phát âm MDD (Koel0–Conformer, ASR)</text>
+        <text x="1180" y="394" fill="#475569" font-size="9.5"
+              font-family="'Inter', 'Noto Sans', sans-serif" text-anchor="middle">Chấm bài Writing, sửa Grammar &amp; thực thi công cụ</text>
+        <line x1="1036" y1="408" x2="1324" y2="408" stroke="rgba(30,58,95,0.20)" stroke-width="0.8"/>
+        <text x="1180" y="424" fill="#1e3a5f" font-size="8.5"
+              font-family="'Inter', 'Noto Sans', sans-serif" text-anchor="middle">Gọi HTTP nội bộ sang .NET · không nối trực tiếp RabbitMQ</text>
+
+        <!-- generation-harness -->
+        <rect x="1016" y="460" width="328" height="116" rx="6" fill="#ffffff"/>
+        <rect x="1016" y="460" width="328" height="116" rx="6" fill="#ffffff" stroke="#0f172a" stroke-width="1.2"/>
+        <text x="1028" y="477" fill="#64748b" font-size="7.5" font-weight="500"
+              font-family="'Noto Sans Mono', monospace" text-anchor="start">«thành phần» (Node.js, TypeScript)</text>
+        <!-- UML component icon -->
+        <rect x="1323" y="468" width="11" height="13" fill="none" stroke="#475569" stroke-width="1"/>
+        <rect x="1320" y="470.5" width="5" height="2.5" fill="#ffffff" stroke="#475569" stroke-width="0.9"/>
+        <rect x="1320" y="475.5" width="5" height="2.5" fill="#ffffff" stroke="#475569" stroke-width="0.9"/>
+        <text x="1180" y="500" fill="#0f172a" font-size="11.5" font-weight="600"
+              font-family="'Noto Sans Mono', monospace" text-anchor="middle">Bộ sinh đề</text>
+        <text x="1180" y="518" fill="#475569" font-size="9.2"
+              font-family="'Inter', 'Noto Sans', sans-serif" text-anchor="middle">Điều phối sinh đề đa tác nhân &amp; bốn cổng kiểm định</text>
+        <line x1="1036" y1="530" x2="1324" y2="530" stroke="rgba(15,23,42,0.12)" stroke-width="0.8"/>
+        <text x="1180" y="547" fill="#0f172a" font-size="8.8" font-weight="600"
+              font-family="'Inter', 'Noto Sans', sans-serif" text-anchor="middle">Ranh giới cô lập: không gọi trực tiếp Ngân hàng đề</text>
+        <text x="1180" y="563" fill="#64748b" font-size="8.5"
+              font-family="'Inter', 'Noto Sans', sans-serif" text-anchor="middle">Nhập nháp qua quy trình duyệt Next.js → YARP</text>
+
+        <!-- ==================== TIER 3 NODES (INFRASTRUCTURE & OBSERVABILITY) ==================== -->
+
+        <!-- Row 1, Col 1: PostgreSQL 16 -->
+        <rect x="56" y="700" width="304" height="80" rx="6" fill="#ffffff"/>
+        <rect x="56" y="700" width="304" height="80" rx="6" fill="#ffffff" stroke="#94a3b8" stroke-width="1"/>
+        <rect x="64" y="708" width="40" height="14" rx="2" fill="transparent" stroke="rgba(100,116,139,0.45)" stroke-width="0.8"/>
+        <text x="84" y="718" fill="#475569" font-size="7" font-weight="600"
+              font-family="'Inter', 'Noto Sans', sans-serif" text-anchor="middle" letter-spacing="0.05em">CSDL</text>
+        <text x="208" y="736" fill="#0f172a" font-size="11" font-weight="600"
+              font-family="'Noto Sans Mono', monospace" text-anchor="middle">PostgreSQL 16</text>
+        <text x="208" y="753" fill="#475569" font-size="9.2"
+              font-family="'Inter', 'Noto Sans', sans-serif" text-anchor="middle">9 cơ sở dữ liệu tách quyền sở hữu</text>
+        <text x="208" y="768" fill="#64748b" font-size="8.3"
+              font-family="'Inter', 'Noto Sans', sans-serif" text-anchor="middle">Dịch vụ sở hữu quản lý dữ liệu riêng</text>
+
+        <!-- Row 1, Col 2: RabbitMQ -->
+        <rect x="384" y="700" width="304" height="80" rx="6" fill="#ffffff"/>
+        <rect x="384" y="700" width="304" height="80" rx="6" fill="#ffffff" stroke="#94a3b8" stroke-width="1"/>
+        <rect x="392" y="708" width="40" height="14" rx="2" fill="transparent" stroke="rgba(100,116,139,0.45)" stroke-width="0.8"/>
+        <text x="412" y="718" fill="#475569" font-size="7" font-weight="600"
+              font-family="'Noto Sans Mono', monospace" text-anchor="middle" letter-spacing="0.05em">AMQP</text>
+        <text x="536" y="736" fill="#0f172a" font-size="11" font-weight="600"
+              font-family="'Noto Sans Mono', monospace" text-anchor="middle">RabbitMQ (MassTransit)</text>
+        <text x="536" y="753" fill="#475569" font-size="9.2"
+              font-family="'Inter', 'Noto Sans', sans-serif" text-anchor="middle">Hàng đợi sự kiện bất đồng bộ (chỉ cụm .NET)</text>
+        <text x="536" y="768" fill="#64748b" font-size="8.3"
+              font-family="'Inter', 'Noto Sans', sans-serif" text-anchor="middle">Truyền sự kiện miền &amp; mẫu Outbox tin cậy</text>
+
+        <!-- Row 1, Col 3: Redis -->
+        <rect x="712" y="700" width="304" height="80" rx="6" fill="#ffffff"/>
+        <rect x="712" y="700" width="304" height="80" rx="6" fill="#ffffff" stroke="#94a3b8" stroke-width="1"/>
+        <rect x="720" y="708" width="48" height="14" rx="2" fill="transparent" stroke="rgba(100,116,139,0.45)" stroke-width="0.8"/>
+        <text x="744" y="718" fill="#475569" font-size="7" font-weight="600"
+              font-family="'Inter', 'Noto Sans', sans-serif" text-anchor="middle" letter-spacing="0.04em">BỘ NHỚ</text>
+        <text x="864" y="736" fill="#0f172a" font-size="11" font-weight="600"
+              font-family="'Noto Sans Mono', monospace" text-anchor="middle">Redis</text>
+        <text x="864" y="753" fill="#475569" font-size="9.2"
+              font-family="'Inter', 'Noto Sans', sans-serif" text-anchor="middle">Bộ nhớ phiên M1–M2 &amp; trạng thái hội thoại</text>
+        <text x="864" y="768" fill="#64748b" font-size="8.3"
+              font-family="'Inter', 'Noto Sans', sans-serif" text-anchor="middle">Lưu phiên nhập vai, OTP &amp; xác nhận công cụ</text>
+
+        <!-- Row 1, Col 4: Qdrant -->
+        <rect x="1040" y="700" width="304" height="80" rx="6" fill="#ffffff"/>
+        <rect x="1040" y="700" width="304" height="80" rx="6" fill="#ffffff" stroke="#94a3b8" stroke-width="1"/>
+        <rect x="1048" y="708" width="40" height="14" rx="2" fill="transparent" stroke="rgba(100,116,139,0.45)" stroke-width="0.8"/>
+        <text x="1068" y="718" fill="#475569" font-size="7" font-weight="600"
+              font-family="'Noto Sans Mono', monospace" text-anchor="middle" letter-spacing="0.05em">RAG</text>
+        <text x="1192" y="736" fill="#0f172a" font-size="11" font-weight="600"
+              font-family="'Noto Sans Mono', monospace" text-anchor="middle">Qdrant</text>
+        <text x="1192" y="753" fill="#475569" font-size="9.2"
+              font-family="'Inter', 'Noto Sans', sans-serif" text-anchor="middle">Kho vectơ tri thức cho truy xuất RAG</text>
+        <text x="1192" y="768" fill="#64748b" font-size="8.3"
+              font-family="'Inter', 'Noto Sans', sans-serif" text-anchor="middle">Chỉ mục học liệu ngữ pháp &amp; tiêu chí chấm</text>
+
+        <!-- Row 2, Col 1: MinIO / S3 -->
+        <rect x="56" y="796" width="304" height="80" rx="6" fill="#ffffff"/>
+        <rect x="56" y="796" width="304" height="80" rx="6" fill="#ffffff" stroke="#94a3b8" stroke-width="1"/>
+        <rect x="64" y="804" width="52" height="14" rx="2" fill="transparent" stroke="rgba(100,116,139,0.45)" stroke-width="0.8"/>
+        <text x="90" y="814" fill="#475569" font-size="7" font-weight="600"
+              font-family="'Inter', 'Noto Sans', sans-serif" text-anchor="middle" letter-spacing="0.04em">LƯU TRỮ</text>
+        <text x="208" y="832" fill="#0f172a" font-size="11" font-weight="600"
+              font-family="'Noto Sans Mono', monospace" text-anchor="middle">MinIO/S3</text>
+        <text x="208" y="849" fill="#475569" font-size="9.2"
+              font-family="'Inter', 'Noto Sans', sans-serif" text-anchor="middle">Bản thu Speaking thông thường</text>
+        <text x="208" y="864" fill="#64748b" font-size="8.3"
+              font-family="'Inter', 'Noto Sans', sans-serif" text-anchor="middle">Bản luyện đọc lưu riêng trên đĩa cục bộ</text>
+
+        <!-- Row 2, Col 2: otel-collector -->
+        <rect x="384" y="796" width="304" height="80" rx="6" fill="#ffffff"/>
+        <rect x="384" y="796" width="304" height="80" rx="6" fill="#ffffff" stroke="#94a3b8" stroke-width="1"/>
+        <rect x="392" y="804" width="40" height="14" rx="2" fill="transparent" stroke="rgba(100,116,139,0.45)" stroke-width="0.8"/>
+        <text x="412" y="814" fill="#475569" font-size="7" font-weight="600"
+              font-family="'Noto Sans Mono', monospace" text-anchor="middle" letter-spacing="0.05em">OTLP</text>
+        <text x="536" y="832" fill="#0f172a" font-size="11" font-weight="600"
+              font-family="'Noto Sans Mono', monospace" text-anchor="middle">Thu thập dấu vết</text>
+        <text x="536" y="849" fill="#475569" font-size="9.2"
+              font-family="'Inter', 'Noto Sans', sans-serif" text-anchor="middle">Giám sát &amp; thu thập dấu vết OpenTelemetry</text>
+        <text x="536" y="864" fill="#64748b" font-size="8.3"
+              font-family="'Inter', 'Noto Sans', sans-serif" text-anchor="middle">Liên kết chuỗi dấu vết phân tán xuyên dịch vụ</text>
+
+        <!-- Row 2, Col 3: Ollama -->
+        <rect x="712" y="796" width="304" height="80" rx="6" fill="#ffffff"/>
+        <rect x="712" y="796" width="304" height="80" rx="6" fill="#ffffff" stroke="#94a3b8" stroke-width="1"/>
+        <rect x="720" y="804" width="44" height="14" rx="2" fill="transparent" stroke="rgba(100,116,139,0.45)" stroke-width="0.8"/>
+        <text x="742" y="814" fill="#475569" font-size="7" font-weight="600"
+              font-family="'Inter', 'Noto Sans', sans-serif" text-anchor="middle" letter-spacing="0.04em">NHÚNG</text>
+        <text x="864" y="832" fill="#0f172a" font-size="11" font-weight="600"
+              font-family="'Noto Sans Mono', monospace" text-anchor="middle">Ollama</text>
+        <text x="864" y="849" fill="#475569" font-size="9.2"
+              font-family="'Inter', 'Noto Sans', sans-serif" text-anchor="middle">Mô hình nhúng ngữ nghĩa BGE-M3 cục bộ</text>
+        <text x="864" y="864" fill="#64748b" font-size="8.3"
+              font-family="'Inter', 'Noto Sans', sans-serif" text-anchor="middle">Chuyển đổi văn bản sang biểu diễn vectơ</text>
+
+        <!-- Row 2, Col 4: External LLM -->
+        <rect x="1040" y="796" width="304" height="80" rx="6" fill="#ffffff"/>
+        <rect x="1040" y="796" width="304" height="80" rx="6" fill="#ffffff" stroke="#94a3b8" stroke-width="1"/>
+        <rect x="1048" y="804" width="36" height="14" rx="2" fill="transparent" stroke="rgba(100,116,139,0.45)" stroke-width="0.8"/>
+        <text x="1066" y="814" fill="#475569" font-size="7" font-weight="600"
+              font-family="'Noto Sans Mono', monospace" text-anchor="middle" letter-spacing="0.05em">LLM</text>
+        <text x="1192" y="832" fill="#0f172a" font-size="11" font-weight="600"
+              font-family="'Inter', 'Noto Sans', sans-serif" text-anchor="middle">Cổng LLM ngoài (<tspan font-family="'Noto Sans Mono', monospace" font-size="10">Groq</tspan>)</text>
+        <text x="1192" y="849" fill="#475569" font-size="9.2"
+              font-family="'Inter', 'Noto Sans', sans-serif" text-anchor="middle">Suy luận mô hình ngôn ngữ lớn trực tuyến</text>
+        <text x="1192" y="864" fill="#64748b" font-size="8.3"
+              font-family="'Inter', 'Noto Sans', sans-serif" text-anchor="middle">Phục vụ trợ lý AI, chấm viết và sửa lỗi</text>
+
+        <!-- ==================== LEGEND STRIP ==================== -->
+        <line x1="40" y1="920" x2="1360" y2="920" stroke="rgba(15,23,42,0.12)" stroke-width="0.8"/>
+        <text x="40" y="952" fill="#64748b" font-size="8" font-weight="600"
+              font-family="'Inter', 'Noto Sans', sans-serif" letter-spacing="0.12em">CHÚ GIẢI</text>
+
+        <line x1="136" y1="949" x2="168" y2="949" stroke="#475569" stroke-width="1.2" marker-end="url(#arrow)"/>
+        <text x="176" y="952" fill="#334155" font-size="9.5"
+              font-family="'Inter', 'Noto Sans', sans-serif">Gọi đồng bộ (HTTP / gRPC / CSDL)</text>
+
+        <line x1="404" y1="949" x2="436" y2="949" stroke="#1e3a5f" stroke-width="1.5" marker-end="url(#arrow-accent)"/>
+        <text x="444" y="952" fill="#334155" font-size="9.5"
+              font-family="'Inter', 'Noto Sans', sans-serif">Cổng biên &amp; AI hai chiều</text>
+
+        <line x1="628" y1="949" x2="660" y2="949" stroke="#64748b" stroke-width="1.1" stroke-dasharray="5,4" marker-end="url(#arrow-dashed)"/>
+        <text x="668" y="952" fill="#334155" font-size="9.5"
+              font-family="'Inter', 'Noto Sans', sans-serif">Bất đồng bộ (AMQP)</text>
+
+        <rect x="820" y="942" width="24" height="14" rx="3" fill="#eff6ff" stroke="#1e3a5f" stroke-width="1.5"/>
+        <text x="852" y="952" fill="#334155" font-size="9.5"
+              font-family="'Inter', 'Noto Sans', sans-serif">Thành phần trọng tâm</text>
+
+        <rect x="1012" y="942" width="24" height="14" rx="3" fill="#ffffff" stroke="#475569" stroke-width="1"/>
+        <rect x="1009" y="944.5" width="5" height="2.5" fill="#ffffff" stroke="#475569" stroke-width="0.8"/>
+        <rect x="1009" y="950" width="5" height="2.5" fill="#ffffff" stroke="#475569" stroke-width="0.8"/>
+        <text x="1044" y="952" fill="#334155" font-size="9.5"
+              font-family="'Inter', 'Noto Sans', sans-serif">Thành phần dịch vụ</text>
+
+        <rect x="1196" y="942" width="24" height="14" rx="3" fill="#ffffff" stroke="#94a3b8" stroke-width="1"/>
+        <text x="1228" y="952" fill="#334155" font-size="9.5"
+              font-family="'Inter', 'Noto Sans', sans-serif">Hạ tầng lưu trữ &amp; giám sát</text>
+      </svg>
+    </div>
+  </div>
+</body>
+</html>

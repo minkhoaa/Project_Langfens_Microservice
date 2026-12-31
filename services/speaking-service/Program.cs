@@ -59,7 +59,8 @@ var connectionString = builder.Configuration.GetConnectionString("speaking-db")
     ?? $"Host=localhost;Port=5432;Database=speaking-db;Username=speaking;Password=speaking";
 
 builder.Services.AddHealthChecks()
-    .AddNpgSql(connectionString, name: "speaking-db", failureStatus: HealthStatus.Unhealthy, tags: new[] { "db", "postgresql" });
+    .AddNpgSql(connectionString, name: "speaking-db", failureStatus: HealthStatus.Unhealthy, tags: new[] { "db", "postgresql" })
+    .AddCheck<WhisperModelReadinessCheck>("whisper-model", failureStatus: HealthStatus.Degraded, tags: new[] { "asr", "ready" });
 
 builder.Services.AddMassTransit(cfg =>
 {
@@ -154,3 +155,11 @@ app.MapUploadEndpoint();
 app.Run();
 
 public partial class Program { }
+
+internal sealed class WhisperModelReadinessCheck(IWhisperModelProvider whisper) : IHealthCheck
+{
+    public Task<HealthCheckResult> CheckHealthAsync(HealthCheckContext context, CancellationToken cancellationToken = default)
+        => Task.FromResult(whisper.IsReady
+            ? HealthCheckResult.Healthy($"Whisper model {whisper.ModelName} ready")
+            : HealthCheckResult.Degraded(whisper.DegradedReason ?? $"Whisper status: {whisper.Status}"));
+}

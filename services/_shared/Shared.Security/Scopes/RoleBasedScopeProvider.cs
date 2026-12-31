@@ -8,7 +8,7 @@ public static class RoleBasedScopeProvider
             UserScope.UserReadAny,
             CourseScope.CourseRead, CourseScope.CourseEnroll, CourseScope.CourseComplete, CourseScope.CourseManage,
             ExamScope.ExamRead,   ExamScope.ExamManage,
-            AttemptScope.AttemptStart, AttemptScope.AttemptSubmit, AttemptScope.AttemptReadOwn, AttemptScope.AttemptReadAny,
+            AttemptScope.AttemptStart, AttemptScope.AttemptSubmit, AttemptScope.AttemptReadOwn, AttemptScope.AttemptReadAny, AttemptScope.AttemptReview,
             VocabScope.VocabRead,  VocabScope.VocabManage,
             WritingScope.WritingCreate, WritingScope.WritingViewAny, WritingScope.WritingViewOwn, WritingScope.WritingStart,
             SpeakingScope.SpeakingCreate, SpeakingScope.SpeakingViewAny, SpeakingScope.SpeakingViewOwn, SpeakingScope.SpeakingStart

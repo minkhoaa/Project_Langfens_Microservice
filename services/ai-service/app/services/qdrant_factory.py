@@ -12,10 +12,12 @@ def get_qdrant_client() -> QdrantClient:
             _client = QdrantClient(
                 url=settings.qdrant_endpoint,
                 api_key=settings.qdrant_api_key,
+                check_compatibility=False,
             )
         else:
             _client = QdrantClient(
                 host=settings.qdrant_host,
                 port=settings.qdrant_port,
+                check_compatibility=False,
             )
     return _client

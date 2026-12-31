@@ -1,0 +1,367 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg width="1280" height="626" viewBox="0 0 1280 626" xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="fig4-1-soi-confusion-title fig4-1-soi-confusion-desc" id="fig4_1_soi_confusion_breakdown-root">
+        <title id="fig4-1-soi-confusion-title">Đối chiếu F1 (S/O/I) và ma trận nhầm lẫn Conformer 18K</title>
+        <desc id="fig4-1-soi-confusion-desc">Biểu đồ hai khung so sánh F1 theo loại lỗi thay âm, bỏ âm và chèn âm của ba mô hình trên L2-ARCTIC Held-6 và trình bày ma trận nhầm lẫn âm đích 3×3 cùng khe chèn 2×2 của Conformer 18K trên 802 câu âm thanh gốc.</desc>
+        <defs>
+      <style>#fig4_1_soi_confusion_breakdown-root { --color-paper:       #ffffff;
+      --color-paper-2:     #f8fafc;
+      --color-ink:         #0f172a;
+      --color-ink-strong:  #ffffff;
+      --color-muted:       #475569;
+      --color-soft:        #64748b;
+      --color-rule:        rgba(15, 23, 42, 0.12);
+      --color-rule-solid:  #cbd5e1;
+      --color-accent:      #1e3a5f;
+      --color-accent-tint: #eff6ff;
+      --font-sans:         'Inter', 'Noto Sans', system-ui, sans-serif;
+      --font-serif:        'Noto Serif', 'Liberation Serif', Georgia, serif;
+      --font-mono:         'Noto Sans Mono', 'Liberation Mono', ui-monospace, monospace; }
+      #fig4_1_soi_confusion_breakdown-root { font-family: var(--font-sans); color: var(--color-ink); }
+      #fig4_1_soi_confusion_breakdown-root .diagram-container { width: 100%; overflow-x: auto; }
+      @media print {
+#fig4_1_soi_confusion_breakdown-root .diagram-container { overflow-x: visible; }
+}</style>
+          <!-- Subtle diagonal hatch for BiGRU series (grayscale-safe distinction) -->
+          <pattern id="fig4_1_soi_confusion_breakdown-bigru-hatch" width="8" height="8" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+            <rect width="8" height="8" fill="#64748b"/>
+            <line x1="0" y1="0" x2="0" y2="8" stroke="#ffffff" stroke-width="2.2" stroke-opacity="0.34"/>
+          </pattern>
+          <marker id="fig4_1_soi_confusion_breakdown-arrow-accent" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto">
+            <polygon points="0 0, 8 3, 0 6" fill="#1e3a5f"/>
+          </marker>
+        </defs>
+
+        <!-- Pure white academic print paper -->
+        <rect width="100%" height="100%" fill="#ffffff"/>
+
+        <!-- ==================== PANEL (a) CONTAINER ==================== -->
+        <rect x="24" y="20" width="648" height="528" rx="8" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1"/>
+        <line x1="44" y1="64" x2="652" y2="64" stroke="#0f172a" stroke-width="0.8" stroke-opacity="0.12"/>
+        <text x="44" y="48" fill="#0f172a" font-size="13.2" font-weight="700"
+              font-family="'Inter', 'Noto Sans', system-ui, sans-serif">(a) Đối chiếu F1 theo loại lỗi trên L2-ARCTIC</text>
+        <text x="652" y="48" fill="#64748b" font-size="9.5" font-weight="600" text-anchor="end" letter-spacing="0.06em"
+              font-family="'Noto Sans Mono', 'Liberation Mono', ui-monospace, monospace">HELD-6 (802 CÂU)</text>
+
+        <!-- Panel (a) horizontal legend -->
+        <rect x="46" y="79" width="13" height="10" rx="2" fill="#cbd5e1" stroke="#64748b" stroke-width="0.9"/>
+        <text x="65" y="88.5" fill="#475569" font-size="9.8" font-weight="500"
+              font-family="'Inter', 'Noto Sans', system-ui, sans-serif">Koel0 nguyên bản (CTC–Levenshtein)</text>
+
+        <rect x="278" y="79" width="13" height="10" rx="2" fill="url(#fig4_1_soi_confusion_breakdown-bigru-hatch)" stroke="#334155" stroke-width="0.9"/>
+        <text x="297" y="88.5" fill="#475569" font-size="9.8" font-weight="500"
+              font-family="'Inter', 'Noto Sans', system-ui, sans-serif">BiGRU 18K (46,82 MB)</text>
+
+        <rect x="442" y="79" width="13" height="10" rx="2" fill="#1e3a5f" stroke="#0f172a" stroke-width="0.9"/>
+        <text x="461" y="88.5" fill="#1e3a5f" font-size="9.8" font-weight="700"
+              font-family="'Inter', 'Noto Sans', system-ui, sans-serif">Conformer 18K (111,31 MB)</text>
+
+        <!-- Subtle hairline separating legend from chart area -->
+        <line x1="44" y1="100" x2="652" y2="100" stroke="#0f172a" stroke-width="0.8" stroke-opacity="0.08"/>
+
+        <!-- Y-axis rotated title -->
+        <text transform="rotate(-90 40 324)" x="40" y="324" fill="#475569" font-size="10.2" font-weight="500"
+              font-family="'Inter', 'Noto Sans', system-ui, sans-serif" text-anchor="middle">F1 khớp đồng thời vị trí và loại</text>
+
+        <!-- Y-axis horizontal gridlines (exact scale: Y_BASE=484, 4.0 px per 1%, domain 0% to 80%) -->
+        <line x1="88" y1="444" x2="648" y2="444" stroke="#0f172a" stroke-width="0.8" stroke-opacity="0.08"/>
+        <line x1="88" y1="404" x2="648" y2="404" stroke="#0f172a" stroke-width="0.8" stroke-opacity="0.08"/>
+        <line x1="88" y1="364" x2="648" y2="364" stroke="#0f172a" stroke-width="0.8" stroke-opacity="0.08"/>
+        <line x1="88" y1="324" x2="648" y2="324" stroke="#0f172a" stroke-width="0.8" stroke-opacity="0.08"/>
+        <line x1="88" y1="284" x2="648" y2="284" stroke="#0f172a" stroke-width="0.8" stroke-opacity="0.08"/>
+        <line x1="88" y1="244" x2="648" y2="244" stroke="#0f172a" stroke-width="0.8" stroke-opacity="0.08"/>
+        <line x1="88" y1="204" x2="648" y2="204" stroke="#0f172a" stroke-width="0.8" stroke-opacity="0.08"/>
+        <line x1="88" y1="164" x2="648" y2="164" stroke="#0f172a" stroke-width="0.8" stroke-opacity="0.08"/>
+
+        <!-- Y-axis and X-axis baselines -->
+        <line x1="88" y1="164" x2="88" y2="484" stroke="#0f172a" stroke-width="1" stroke-opacity="0.35"/>
+        <line x1="88" y1="484" x2="648" y2="484" stroke="#0f172a" stroke-width="1" stroke-opacity="0.40"/>
+
+        <!-- Y-axis tick marks & labels (0% to 80%) -->
+        <line x1="84" y1="484" x2="88" y2="484" stroke="#0f172a" stroke-width="1" stroke-opacity="0.35"/>
+        <line x1="84" y1="444" x2="88" y2="444" stroke="#0f172a" stroke-width="0.8" stroke-opacity="0.28"/>
+        <line x1="84" y1="404" x2="88" y2="404" stroke="#0f172a" stroke-width="0.8" stroke-opacity="0.28"/>
+        <line x1="84" y1="364" x2="88" y2="364" stroke="#0f172a" stroke-width="0.8" stroke-opacity="0.28"/>
+        <line x1="84" y1="324" x2="88" y2="324" stroke="#0f172a" stroke-width="0.8" stroke-opacity="0.28"/>
+        <line x1="84" y1="284" x2="88" y2="284" stroke="#0f172a" stroke-width="0.8" stroke-opacity="0.28"/>
+        <line x1="84" y1="244" x2="88" y2="244" stroke="#0f172a" stroke-width="0.8" stroke-opacity="0.28"/>
+        <line x1="84" y1="204" x2="88" y2="204" stroke="#0f172a" stroke-width="0.8" stroke-opacity="0.28"/>
+        <line x1="84" y1="164" x2="88" y2="164" stroke="#0f172a" stroke-width="0.8" stroke-opacity="0.28"/>
+
+        <text x="80" y="487" fill="#475569" font-size="9.8" font-weight="500" font-family="'Inter', 'Noto Sans', system-ui, sans-serif" text-anchor="end">0,00</text>
+        <text x="80" y="447" fill="#475569" font-size="9.8" font-weight="500" font-family="'Inter', 'Noto Sans', system-ui, sans-serif" text-anchor="end">0,10</text>
+        <text x="80" y="407" fill="#475569" font-size="9.8" font-weight="500" font-family="'Inter', 'Noto Sans', system-ui, sans-serif" text-anchor="end">0,20</text>
+        <text x="80" y="367" fill="#475569" font-size="9.8" font-weight="500" font-family="'Inter', 'Noto Sans', system-ui, sans-serif" text-anchor="end">0,30</text>
+        <text x="80" y="327" fill="#475569" font-size="9.8" font-weight="500" font-family="'Inter', 'Noto Sans', system-ui, sans-serif" text-anchor="end">0,40</text>
+        <text x="80" y="287" fill="#475569" font-size="9.8" font-weight="500" font-family="'Inter', 'Noto Sans', system-ui, sans-serif" text-anchor="end">0,50</text>
+        <text x="80" y="247" fill="#475569" font-size="9.8" font-weight="500" font-family="'Inter', 'Noto Sans', system-ui, sans-serif" text-anchor="end">0,60</text>
+        <text x="80" y="207" fill="#475569" font-size="9.8" font-weight="500" font-family="'Inter', 'Noto Sans', system-ui, sans-serif" text-anchor="end">0,70</text>
+        <text x="80" y="167" fill="#475569" font-size="9.8" font-weight="500" font-family="'Inter', 'Noto Sans', system-ui, sans-serif" text-anchor="end">0,80</text>
+
+        <!-- Group 0: Micro-F1 gộp (S/O/I) — centers 117, 158, 199; bar width 28; gap 13 -->
+        <!-- Koel0 raw: 0.5938 -> y=246.48, h=237.52 -->
+        <rect x="103" y="246.48" width="28" height="237.52" fill="#cbd5e1" stroke="#64748b" stroke-width="0.9"/>
+        <text x="117" y="240" fill="#475569" font-size="8.7" font-weight="500" font-family="'Inter', 'Noto Sans', system-ui, sans-serif" text-anchor="middle">0,5938</text>
+        <!-- BiGRU: 0.6703 -> y=215.88, h=268.12 -->
+        <rect x="144" y="215.88" width="28" height="268.12" fill="url(#fig4_1_soi_confusion_breakdown-bigru-hatch)" stroke="#334155" stroke-width="0.9"/>
+        <text x="158" y="209.5" fill="#334155" font-size="8.7" font-weight="600" font-family="'Inter', 'Noto Sans', system-ui, sans-serif" text-anchor="middle">0,6703</text>
+        <!-- Conformer: 0.6738 -> y=214.48, h=269.52 -->
+        <rect x="185" y="214.48" width="28" height="269.52" fill="#1e3a5f" stroke="#0f172a" stroke-width="1"/>
+        <text x="199" y="207.5" fill="#1e3a5f" font-size="8.8" font-weight="700" font-family="'Inter', 'Noto Sans', system-ui, sans-serif" text-anchor="middle">0,6738</text>
+
+        <!-- Group 1: Thay âm (S) — centers 257, 298, 339 -->
+        <!-- Koel0 raw: 0.6002 -> y=243.92, h=240.08 -->
+        <rect x="243" y="243.92" width="28" height="240.08" fill="#cbd5e1" stroke="#64748b" stroke-width="0.9"/>
+        <text x="257" y="237.5" fill="#475569" font-size="8.7" font-weight="500" font-family="'Inter', 'Noto Sans', system-ui, sans-serif" text-anchor="middle">0,6002</text>
+        <!-- BiGRU: 0.6611 -> y=219.56, h=264.44 -->
+        <rect x="284" y="219.56" width="28" height="264.44" fill="url(#fig4_1_soi_confusion_breakdown-bigru-hatch)" stroke="#334155" stroke-width="0.9"/>
+        <text x="298" y="213" fill="#334155" font-size="8.7" font-weight="600" font-family="'Inter', 'Noto Sans', system-ui, sans-serif" text-anchor="middle">0,6611</text>
+        <!-- Conformer: 0.6622 -> y=219.12, h=264.88 -->
+        <rect x="325" y="219.12" width="28" height="264.88" fill="#1e3a5f" stroke="#0f172a" stroke-width="1"/>
+        <text x="339" y="212.5" fill="#1e3a5f" font-size="8.8" font-weight="700" font-family="'Inter', 'Noto Sans', system-ui, sans-serif" text-anchor="middle">0,6622</text>
+
+        <!-- Group 2: Bỏ âm (O) — centers 397, 438, 479 -->
+        <!-- Koel0 raw: 0.6028 -> y=242.88, h=241.12 -->
+        <rect x="383" y="242.88" width="28" height="241.12" fill="#cbd5e1" stroke="#64748b" stroke-width="0.9"/>
+        <text x="397" y="236.5" fill="#475569" font-size="8.7" font-weight="500" font-family="'Inter', 'Noto Sans', system-ui, sans-serif" text-anchor="middle">0,6028</text>
+        <!-- BiGRU: 0.7136 -> y=198.56, h=285.44 -->
+        <rect x="424" y="198.56" width="28" height="285.44" fill="url(#fig4_1_soi_confusion_breakdown-bigru-hatch)" stroke="#334155" stroke-width="0.9"/>
+        <text x="438" y="192" fill="#334155" font-size="8.7" font-weight="600" font-family="'Inter', 'Noto Sans', system-ui, sans-serif" text-anchor="middle">0,7136</text>
+        <!-- Conformer: 0.7141 -> y=198.36, h=285.64 -->
+        <rect x="465" y="198.36" width="28" height="285.64" fill="#1e3a5f" stroke="#0f172a" stroke-width="1"/>
+        <text x="479" y="191.5" fill="#1e3a5f" font-size="8.8" font-weight="700" font-family="'Inter', 'Noto Sans', system-ui, sans-serif" text-anchor="middle">0,7141</text>
+
+        <!-- Group 3: Chèn âm (I) — centers 537, 578, 619 -->
+        <!-- Koel0 raw: 0.4692 -> y=296.32, h=187.68 -->
+        <rect x="523" y="296.32" width="28" height="187.68" fill="#cbd5e1" stroke="#64748b" stroke-width="0.9"/>
+        <text x="537" y="290" fill="#475569" font-size="8.7" font-weight="500" font-family="'Inter', 'Noto Sans', system-ui, sans-serif" text-anchor="middle">0,4692</text>
+        <!-- BiGRU: 0.6012 -> y=243.52, h=240.48 -->
+        <rect x="564" y="243.52" width="28" height="240.48" fill="url(#fig4_1_soi_confusion_breakdown-bigru-hatch)" stroke="#334155" stroke-width="0.9"/>
+        <text x="578" y="237" fill="#334155" font-size="8.7" font-weight="600" font-family="'Inter', 'Noto Sans', system-ui, sans-serif" text-anchor="middle">0,6012</text>
+        <!-- Conformer: 0.6506 -> y=223.76, h=260.24 -->
+        <rect x="605" y="223.76" width="28" height="260.24" fill="#1e3a5f" stroke="#0f172a" stroke-width="1"/>
+        <text x="619" y="217" fill="#1e3a5f" font-size="8.8" font-weight="700" font-family="'Inter', 'Noto Sans', system-ui, sans-serif" text-anchor="middle">0,6506</text>
+
+        <!-- Highlighted orthogonal callout for Insertion (I) gain -->
+        <line x1="619" y1="154" x2="619" y2="201" stroke="#1e3a5f" stroke-width="1.3" marker-end="url(#fig4_1_soi_confusion_breakdown-arrow-accent)"/>
+        <rect x="410" y="110" width="240" height="44" rx="6" fill="#eff6ff" stroke="#1e3a5f" stroke-width="1.1"/>
+        <text x="530" y="128" fill="#1e3a5f" font-size="10.2" font-weight="700"
+              font-family="'Inter', 'Noto Sans', system-ui, sans-serif" text-anchor="middle">+0,0494 so với BiGRU 18K</text>
+        <text x="530" y="145" fill="#475569" font-size="9.4" font-weight="500"
+              font-family="'Inter', 'Noto Sans', system-ui, sans-serif" text-anchor="middle">(+0,1814 so với Koel0 nguyên bản)</text>
+
+        <!-- X-axis category labels (2 lines each, centered on group pitch 140) -->
+        <text x="158" y="505" fill="#0f172a" font-size="10.8" font-weight="600" font-family="'Inter', 'Noto Sans', system-ui, sans-serif" text-anchor="middle">Micro-F1</text>
+        <text x="158" y="521" fill="#475569" font-size="9.8" font-weight="500" font-family="'Inter', 'Noto Sans', system-ui, sans-serif" text-anchor="middle">gộp (S/O/I)</text>
+
+        <text x="298" y="505" fill="#0f172a" font-size="10.8" font-weight="600" font-family="'Inter', 'Noto Sans', system-ui, sans-serif" text-anchor="middle">Thay âm</text>
+        <text x="298" y="521" fill="#475569" font-size="9.8" font-weight="500" font-family="'Inter', 'Noto Sans', system-ui, sans-serif" text-anchor="middle">(S)</text>
+
+        <text x="438" y="505" fill="#0f172a" font-size="10.8" font-weight="600" font-family="'Inter', 'Noto Sans', system-ui, sans-serif" text-anchor="middle">Bỏ âm</text>
+        <text x="438" y="521" fill="#475569" font-size="9.8" font-weight="500" font-family="'Inter', 'Noto Sans', system-ui, sans-serif" text-anchor="middle">(O)</text>
+
+        <text x="578" y="505" fill="#0f172a" font-size="10.8" font-weight="600" font-family="'Inter', 'Noto Sans', system-ui, sans-serif" text-anchor="middle">Chèn âm</text>
+        <text x="578" y="521" fill="#475569" font-size="9.8" font-weight="500" font-family="'Inter', 'Noto Sans', system-ui, sans-serif" text-anchor="middle">(I)</text>
+
+        <!-- ==================== PANEL (b) CONTAINER ==================== -->
+        <rect x="692" y="20" width="564" height="528" rx="8" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1"/>
+        <line x1="712" y1="64" x2="1236" y2="64" stroke="#0f172a" stroke-width="0.8" stroke-opacity="0.12"/>
+        <text x="712" y="48" fill="#0f172a" font-size="13.0" font-weight="700"
+              font-family="'Inter', 'Noto Sans', system-ui, sans-serif">(b) Ma trận nhầm lẫn Conformer 18K (âm thanh gốc)</text>
+        <text x="1236" y="48" fill="#64748b" font-size="9.5" font-weight="600" text-anchor="end" letter-spacing="0.06em"
+              font-family="'Noto Sans Mono', 'Liberation Mono', ui-monospace, monospace">802 CÂU</text>
+
+        <!-- === SUB-MATRIX 1: 3x3 Target Phones (C/S/O), x=812..1216 (w=404), y=104..280 (h=176) === -->
+        <!-- Monochrome navy ramp: alpha = 0.02 + 0.98 * (pct/100)^0.70 over #ffffff -->
+        <text x="1014" y="88" fill="#0f172a" font-size="10.4" font-weight="600" text-anchor="middle"
+              font-family="'Inter', 'Noto Sans', system-ui, sans-serif">Âm đích 3×3 (26.347 vị trí: C đúng, S thay, O bỏ)</text>
+
+        <!-- Row labels 3x3 -->
+        <text x="800" y="128" fill="#0f172a" font-size="10" font-weight="600" text-anchor="end"
+              font-family="'Inter', 'Noto Sans', system-ui, sans-serif">Nhãn C</text>
+        <text x="800" y="142" fill="#64748b" font-size="8.8" text-anchor="end"
+              font-family="'Inter', 'Noto Sans', system-ui, sans-serif">(21.472)</text>
+
+        <text x="800" y="188" fill="#0f172a" font-size="10" font-weight="600" text-anchor="end"
+              font-family="'Inter', 'Noto Sans', system-ui, sans-serif">Nhãn S</text>
+        <text x="800" y="202" fill="#64748b" font-size="8.8" text-anchor="end"
+              font-family="'Inter', 'Noto Sans', system-ui, sans-serif">(3.738)</text>
+
+        <text x="800" y="248" fill="#0f172a" font-size="10" font-weight="600" text-anchor="end"
+              font-family="'Inter', 'Noto Sans', system-ui, sans-serif">Nhãn O</text>
+        <text x="800" y="262" fill="#64748b" font-size="8.8" text-anchor="end"
+              font-family="'Inter', 'Noto Sans', system-ui, sans-serif">(1.137)</text>
+
+        <!-- Row C (y=104, h=56) -->
+        <rect x="812" y="104" width="132" height="56" fill="#ffffff"/>
+        <rect data-row="C" data-col="C" data-value="19726" x="812" y="104" width="132" height="56"
+              fill="#1e3a5f" stroke="#0f172a" stroke-width="1.4" fill-opacity="0.944"/>
+        <text x="878" y="128" fill="#ffffff" font-size="11.5" font-weight="700" text-anchor="middle"
+              font-family="'Inter', 'Noto Sans', system-ui, sans-serif">19.726</text>
+        <text x="878" y="144" fill="#ffffff" font-size="9.5" font-weight="500" text-anchor="middle"
+              font-family="'Inter', 'Noto Sans', system-ui, sans-serif">(0,9187)</text>
+
+        <rect x="948" y="104" width="132" height="56" fill="#ffffff"/>
+        <rect data-row="C" data-col="S" data-value="1388" x="948" y="104" width="132" height="56"
+              fill="#1e3a5f" stroke="#cbd5e1" stroke-width="0.8" fill-opacity="0.164"/>
+        <text x="1014" y="128" fill="#0f172a" font-size="11.2" font-weight="500" text-anchor="middle"
+              font-family="'Inter', 'Noto Sans', system-ui, sans-serif">1.388</text>
+        <text x="1014" y="144" fill="#0f172a" font-size="9.3" font-weight="400" text-anchor="middle"
+              font-family="'Inter', 'Noto Sans', system-ui, sans-serif">(0,0646)</text>
+
+        <rect x="1084" y="104" width="132" height="56" fill="#ffffff"/>
+        <rect data-row="C" data-col="O" data-value="358" x="1084" y="104" width="132" height="56"
+              fill="#1e3a5f" stroke="#cbd5e1" stroke-width="0.8" fill-opacity="0.076"/>
+        <text x="1150" y="128" fill="#0f172a" font-size="11.2" font-weight="500" text-anchor="middle"
+              font-family="'Inter', 'Noto Sans', system-ui, sans-serif">358</text>
+        <text x="1150" y="144" fill="#0f172a" font-size="9.3" font-weight="400" text-anchor="middle"
+              font-family="'Inter', 'Noto Sans', system-ui, sans-serif">(0,0167)</text>
+
+        <!-- Row S (y=164, h=56) -->
+        <rect x="812" y="164" width="132" height="56" fill="#ffffff"/>
+        <rect data-row="S" data-col="C" data-value="1013" x="812" y="164" width="132" height="56"
+              fill="#1e3a5f" stroke="#cbd5e1" stroke-width="0.8" fill-opacity="0.413"/>
+        <text x="878" y="188" fill="#0f172a" font-size="11.2" font-weight="500" text-anchor="middle"
+              font-family="'Inter', 'Noto Sans', system-ui, sans-serif">1.013</text>
+        <text x="878" y="204" fill="#0f172a" font-size="9.3" font-weight="400" text-anchor="middle"
+              font-family="'Inter', 'Noto Sans', system-ui, sans-serif">(0,2710)</text>
+
+        <rect x="948" y="164" width="132" height="56" fill="#ffffff"/>
+        <rect data-row="S" data-col="S" data-value="2579" x="948" y="164" width="132" height="56"
+              fill="#1e3a5f" stroke="#0f172a" stroke-width="1.4" fill-opacity="0.776"/>
+        <text x="1014" y="188" fill="#ffffff" font-size="11.5" font-weight="700" text-anchor="middle"
+              font-family="'Inter', 'Noto Sans', system-ui, sans-serif">2.579</text>
+        <text x="1014" y="204" fill="#ffffff" font-size="9.5" font-weight="500" text-anchor="middle"
+              font-family="'Inter', 'Noto Sans', system-ui, sans-serif">(0,6899)</text>
+
+        <rect x="1084" y="164" width="132" height="56" fill="#ffffff"/>
+        <rect data-row="S" data-col="O" data-value="146" x="1084" y="164" width="132" height="56"
+              fill="#1e3a5f" stroke="#cbd5e1" stroke-width="0.8" fill-opacity="0.121"/>
+        <text x="1150" y="188" fill="#0f172a" font-size="11.2" font-weight="500" text-anchor="middle"
+              font-family="'Inter', 'Noto Sans', system-ui, sans-serif">146</text>
+        <text x="1150" y="204" fill="#0f172a" font-size="9.3" font-weight="400" text-anchor="middle"
+              font-family="'Inter', 'Noto Sans', system-ui, sans-serif">(0,0391)</text>
+
+        <!-- Row O (y=224, h=56) -->
+        <rect x="812" y="224" width="132" height="56" fill="#ffffff"/>
+        <rect data-row="O" data-col="C" data-value="138" x="812" y="224" width="132" height="56"
+              fill="#1e3a5f" stroke="#cbd5e1" stroke-width="0.8" fill-opacity="0.244"/>
+        <text x="878" y="248" fill="#0f172a" font-size="11.2" font-weight="500" text-anchor="middle"
+              font-family="'Inter', 'Noto Sans', system-ui, sans-serif">138</text>
+        <text x="878" y="264" fill="#0f172a" font-size="9.3" font-weight="400" text-anchor="middle"
+              font-family="'Inter', 'Noto Sans', system-ui, sans-serif">(0,1214)</text>
+
+        <rect x="948" y="224" width="132" height="56" fill="#ffffff"/>
+        <rect data-row="O" data-col="S" data-value="85" x="948" y="224" width="132" height="56"
+              fill="#1e3a5f" stroke="#cbd5e1" stroke-width="0.8" fill-opacity="0.180"/>
+        <text x="1014" y="248" fill="#0f172a" font-size="11.2" font-weight="500" text-anchor="middle"
+              font-family="'Inter', 'Noto Sans', system-ui, sans-serif">85</text>
+        <text x="1014" y="264" fill="#0f172a" font-size="9.3" font-weight="400" text-anchor="middle"
+              font-family="'Inter', 'Noto Sans', system-ui, sans-serif">(0,0748)</text>
+
+        <rect x="1084" y="224" width="132" height="56" fill="#ffffff"/>
+        <rect data-row="O" data-col="O" data-value="914" x="1084" y="224" width="132" height="56"
+              fill="#1e3a5f" stroke="#0f172a" stroke-width="1.4" fill-opacity="0.861"/>
+        <text x="1150" y="248" fill="#ffffff" font-size="11.5" font-weight="700" text-anchor="middle"
+              font-family="'Inter', 'Noto Sans', system-ui, sans-serif">914</text>
+        <text x="1150" y="264" fill="#ffffff" font-size="9.5" font-weight="500" text-anchor="middle"
+              font-family="'Inter', 'Noto Sans', system-ui, sans-serif">(0,8039)</text>
+
+        <!-- Column labels 3x3 -->
+        <text x="878" y="298" fill="#0f172a" font-size="9.8" font-weight="600" text-anchor="middle"
+              font-family="'Inter', 'Noto Sans', system-ui, sans-serif">Dự đoán C</text>
+        <text x="878" y="311" fill="#64748b" font-size="8.8" text-anchor="middle"
+              font-family="'Inter', 'Noto Sans', system-ui, sans-serif">(20.877)</text>
+
+        <text x="1014" y="298" fill="#0f172a" font-size="9.8" font-weight="600" text-anchor="middle"
+              font-family="'Inter', 'Noto Sans', system-ui, sans-serif">Dự đoán S</text>
+        <text x="1014" y="311" fill="#64748b" font-size="8.8" text-anchor="middle"
+              font-family="'Inter', 'Noto Sans', system-ui, sans-serif">(4.052)</text>
+
+        <text x="1150" y="298" fill="#0f172a" font-size="9.8" font-weight="600" text-anchor="middle"
+              font-family="'Inter', 'Noto Sans', system-ui, sans-serif">Dự đoán O</text>
+        <text x="1150" y="311" fill="#64748b" font-size="8.8" text-anchor="middle"
+              font-family="'Inter', 'Noto Sans', system-ui, sans-serif">(1.418)</text>
+
+        <!-- === SUB-MATRIX 2: 2x2 Insertion Gaps (N/I), x=812..1216 (w=404), y=360..476 (h=116) === -->
+        <text x="1014" y="346" fill="#0f172a" font-size="10.4" font-weight="600" text-anchor="middle"
+              font-family="'Inter', 'Noto Sans', system-ui, sans-serif">Khe chèn 2×2 (27.149 khe: N không chèn, I chèn âm)</text>
+
+        <!-- Row labels 2x2 -->
+        <text x="800" y="384" fill="#0f172a" font-size="10" font-weight="600" text-anchor="end"
+              font-family="'Inter', 'Noto Sans', system-ui, sans-serif">Nhãn N</text>
+        <text x="800" y="398" fill="#64748b" font-size="8.8" text-anchor="end"
+              font-family="'Inter', 'Noto Sans', system-ui, sans-serif">(26.876)</text>
+
+        <text x="800" y="444" fill="#0f172a" font-size="10" font-weight="600" text-anchor="end"
+              font-family="'Inter', 'Noto Sans', system-ui, sans-serif">Nhãn I</text>
+        <text x="800" y="458" fill="#64748b" font-size="8.8" text-anchor="end"
+              font-family="'Inter', 'Noto Sans', system-ui, sans-serif">(273)</text>
+
+        <!-- Row N (y=360, h=56) -->
+        <rect x="812" y="360" width="200" height="56" fill="#ffffff"/>
+        <rect data-row="N" data-col="N" data-value="26785" x="812" y="360" width="200" height="56"
+              fill="#1e3a5f" stroke="#0f172a" stroke-width="1.4" fill-opacity="0.998"/>
+        <text x="912" y="384" fill="#ffffff" font-size="11.5" font-weight="700" text-anchor="middle"
+              font-family="'Inter', 'Noto Sans', system-ui, sans-serif">26.785</text>
+        <text x="912" y="400" fill="#ffffff" font-size="9.5" font-weight="500" text-anchor="middle"
+              font-family="'Inter', 'Noto Sans', system-ui, sans-serif">(0,9966)</text>
+
+        <rect x="1016" y="360" width="200" height="56" fill="#ffffff"/>
+        <rect data-row="N" data-col="I" data-value="91" x="1016" y="360" width="200" height="56"
+              fill="#1e3a5f" stroke="#cbd5e1" stroke-width="0.8" fill-opacity="0.038"/>
+        <text x="1116" y="384" fill="#0f172a" font-size="11.2" font-weight="500" text-anchor="middle"
+              font-family="'Inter', 'Noto Sans', system-ui, sans-serif">91</text>
+        <text x="1116" y="400" fill="#0f172a" font-size="9.3" font-weight="400" text-anchor="middle"
+              font-family="'Inter', 'Noto Sans', system-ui, sans-serif">(0,0034)</text>
+
+        <!-- Row I (y=420, h=56) -->
+        <rect x="812" y="420" width="200" height="56" fill="#ffffff"/>
+        <rect data-row="I" data-col="N" data-value="98" x="812" y="420" width="200" height="56"
+              fill="#1e3a5f" stroke="#cbd5e1" stroke-width="0.8" fill-opacity="0.498"/>
+        <text x="912" y="444" fill="#0f172a" font-size="11.2" font-weight="500" text-anchor="middle"
+              font-family="'Inter', 'Noto Sans', system-ui, sans-serif">98</text>
+        <text x="912" y="460" fill="#0f172a" font-size="9.3" font-weight="400" text-anchor="middle"
+              font-family="'Inter', 'Noto Sans', system-ui, sans-serif">(0,3590)</text>
+
+        <rect x="1016" y="420" width="200" height="56" fill="#ffffff"/>
+        <rect data-row="I" data-col="I" data-value="175" x="1016" y="420" width="200" height="56"
+              fill="#1e3a5f" stroke="#0f172a" stroke-width="1.4" fill-opacity="0.738"/>
+        <text x="1116" y="444" fill="#ffffff" font-size="11.5" font-weight="700" text-anchor="middle"
+              font-family="'Inter', 'Noto Sans', system-ui, sans-serif">175</text>
+        <text x="1116" y="460" fill="#ffffff" font-size="9.5" font-weight="500" text-anchor="middle"
+              font-family="'Inter', 'Noto Sans', system-ui, sans-serif">(0,6410)</text>
+
+        <!-- Column labels 2x2 -->
+        <text x="912" y="494" fill="#0f172a" font-size="9.6" font-weight="600" text-anchor="middle"
+              font-family="'Inter', 'Noto Sans', system-ui, sans-serif">Dự đoán N: không chèn (26.883)</text>
+        <text x="1116" y="494" fill="#0f172a" font-size="9.6" font-weight="600" text-anchor="middle"
+              font-family="'Inter', 'Noto Sans', system-ui, sans-serif">Dự đoán I: chèn âm (266)</text>
+
+        <!-- Panel (b) discrete monochrome navy ramp strip (per type-heatmap.md) -->
+        <line x1="712" y1="510" x2="1236" y2="510" stroke="#0f172a" stroke-width="0.8" stroke-opacity="0.10"/>
+        <text x="800" y="531" fill="#64748b" font-size="9.4" font-weight="500" text-anchor="end"
+              font-family="'Inter', 'Noto Sans', system-ui, sans-serif">Tỷ lệ hàng</text>
+        <text x="812" y="531" fill="#64748b" font-size="9.2" font-weight="500" font-family="'Inter', 'Noto Sans', system-ui, sans-serif">0,0</text>
+
+        <rect x="832" y="522" width="18" height="10" fill="#ffffff"/><rect x="832" y="522" width="18" height="10" fill="#1e3a5f" stroke="#cbd5e1" stroke-width="0.5" fill-opacity="0.038"/>
+        <rect x="852" y="522" width="18" height="10" fill="#ffffff"/><rect x="852" y="522" width="18" height="10" fill="#1e3a5f" fill-opacity="0.180"/>
+        <rect x="872" y="522" width="18" height="10" fill="#ffffff"/><rect x="872" y="522" width="18" height="10" fill="#1e3a5f" fill-opacity="0.340"/>
+        <rect x="892" y="522" width="18" height="10" fill="#ffffff"/><rect x="892" y="522" width="18" height="10" fill="#1e3a5f" fill-opacity="0.498"/>
+        <rect x="912" y="522" width="18" height="10" fill="#ffffff"/><rect x="912" y="522" width="18" height="10" fill="#1e3a5f" fill-opacity="0.630"/>
+        <rect x="932" y="522" width="18" height="10" fill="#ffffff"/><rect x="932" y="522" width="18" height="10" fill="#1e3a5f" fill-opacity="0.776"/>
+        <rect x="952" y="522" width="18" height="10" fill="#ffffff"/><rect x="952" y="522" width="18" height="10" fill="#1e3a5f" fill-opacity="0.890"/>
+        <rect x="972" y="522" width="18" height="10" fill="#ffffff"/><rect x="972" y="522" width="18" height="10" fill="#1e3a5f" fill-opacity="0.998"/>
+
+        <text x="996" y="531" fill="#64748b" font-size="9.2" font-weight="500" font-family="'Inter', 'Noto Sans', system-ui, sans-serif">1,0</text>
+
+        <rect x="1036" y="522" width="14" height="10" fill="#1e3a5f" stroke="#0f172a" stroke-width="1.4"/>
+        <text x="1056" y="531" fill="#475569" font-size="9.4" font-weight="500"
+              font-family="'Inter', 'Noto Sans', system-ui, sans-serif">Viền đậm: dự đoán đúng (đường chéo)</text>
+
+        <!-- ==================== FOOTER SUMMARY STRIP ==================== -->
+        <line x1="24" y1="564" x2="1256" y2="564" stroke="#0f172a" stroke-width="0.8" stroke-opacity="0.12"/>
+        <text x="640" y="584" fill="#334155" font-size="10.8" font-style="italic" text-anchor="middle"
+              font-family="'Inter', 'Noto Sans', system-ui, sans-serif">Macro-SOI (Held-6): Koel0 nguyên bản = 0,5574 · BiGRU 18K = 0,6586 · Conformer 18K = 0,6756</text>
+        <text x="640" y="604" fill="#334155" font-size="10.6" font-style="italic" text-anchor="middle"
+              font-family="'Inter', 'Noto Sans', system-ui, sans-serif">Đánh giá trên âm thanh gốc (Conformer 18K): TP = 3.668 · FP = 2.068 (1.837 cảnh báo giả + 231 nhầm S↔O) · FN = 1.480 · micro-F1 = 0,6740 (định vị = 0,7165).</text>
+      </svg>

@@ -2,7 +2,7 @@
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { evaluateExamArtifact } from '../.generation/reading/evaluator.ts';
+import { evaluateExamArtifact, evaluateRq2ReadingArtifact, RQ2_READING_EVALUATOR } from '../.generation/reading/evaluator.ts';
 import { evaluateGrammarArtifact } from '../.generation/grammar/evaluator.ts';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
@@ -19,10 +19,11 @@ export function createSeededRng(seed = 20261118) {
   };
 }
 
-export function evaluateSingleArtifact(domain, examData, failureStatus = 'MISSING_ARTIFACT') {
+export function evaluateSingleArtifact(domain, examData, failureStatus = 'MISSING_ARTIFACT', { profile = 'rq2-v2' } = {}) {
+  if (!['rq2-v2', 'legacy-v1'].includes(profile)) throw new Error('Unknown profile: ' + profile);
   if (!examData) {
     return {
-      evaluator: domain === 'reading' ? 'langfens-common-evaluator/v1' : 'langfens-grammar-evaluator/v1',
+      evaluator: domain === 'reading' ? (profile === 'rq2-v2' ? RQ2_READING_EVALUATOR : 'langfens-common-evaluator/v1') : 'langfens-grammar-evaluator/v1',
       verdict: 'FAIL',
       score: 0,
       flaws: [{ code: failureStatus, severity: 'CRITICAL', message: `Artifact unavailable (${failureStatus})` }],
@@ -42,14 +43,14 @@ export function evaluateSingleArtifact(domain, examData, failureStatus = 'MISSIN
       },
     };
   }
-  return domain === 'reading' ? evaluateExamArtifact(examData) : evaluateGrammarArtifact(examData);
+  return domain === 'reading' ? (profile === 'rq2-v2' ? evaluateRq2ReadingArtifact(examData) : evaluateExamArtifact(examData)) : evaluateGrammarArtifact(examData);
 }
 
 /**
  * Strips arm/request identifiers, shuffles deterministically, evaluates blindly,
  * and writes blind-inputs.json, blind-key.json, and blind-results.json.
  */
-export function runBlindEvaluation({ runDir, entries, seed = 20261118 }) {
+export function runBlindEvaluation({ runDir, entries, seed = 20261118, profile = 'rq2-v2' }) {
   const blindDir = join(runDir, 'blind-eval');
   mkdirSync(blindDir, { recursive: true });
 
@@ -91,7 +92,7 @@ export function runBlindEvaluation({ runDir, entries, seed = 20261118 }) {
   const blindResults = {};
   for (const item of blindInputs) {
     const evalStart = Date.now();
-    const evaluation = evaluateSingleArtifact(item.domain, item.artifact, item.status);
+    const evaluation = evaluateSingleArtifact(item.domain, item.artifact, item.status, { profile });
     const evalDurationMs = Date.now() - evalStart;
     blindResults[item.blindId] = {
       blindId: item.blindId,
@@ -158,7 +159,10 @@ if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.ur
     });
   }
 
-  const out = runBlindEvaluation({ runDir, entries, seed: seedArg });
+  const configPath = join(runDir, 'experiment-config.json');
+  const config = existsSync(configPath) ? JSON.parse(readFileSync(configPath, 'utf8')) : {};
+  const profile = config.evaluators?.reading === RQ2_READING_EVALUATOR ? 'rq2-v2' : 'legacy-v1';
+  const out = runBlindEvaluation({ runDir, entries, seed: seedArg, profile });
   let mismatches = 0;
   if (existsSync(join(runDir, 'paired-results.json'))) {
     const paired = JSON.parse(readFileSync(join(runDir, 'paired-results.json'), 'utf8'));

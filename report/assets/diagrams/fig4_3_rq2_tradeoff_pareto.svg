@@ -1,0 +1,232 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg width="1040" height="584" viewBox="0 0 1040 584" xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="fig4-3-rq2-tradeoff-title fig4-3-rq2-tradeoff-desc" id="fig4_3_rq2_tradeoff_pareto-root">
+  <title id="fig4-3-rq2-tradeoff-title">Tỷ lệ đạt Reading và đánh đổi chi phí – độ trễ RQ2</title>
+  <desc id="fig4-3-rq2-tradeoff-desc">Biểu đồ hai khung trình bày tỷ lệ vượt đủ bốn tiêu chí kiểm định trên Reading trước và sau chuẩn hóa lược đồ của ba phương án A, B và C ở đợt 2 cùng đánh đổi giữa thời gian trung vị P50, chi phí mỗi đề đạt và tỷ lệ đạt trên Reading và Grammar.</desc>
+  <defs>
+    <marker id="fig52-arrow" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto">
+      <polygon points="0 0, 8 3, 0 6" fill="#1e3a5f"/>
+    </marker>
+    <style>
+      text { font-family: 'Inter', 'Noto Sans', system-ui, sans-serif; }
+    </style>
+  </defs>
+
+  <rect width="1040" height="584" fill="#ffffff"/>
+
+  <!-- ==================== PANEL (a) CONTAINER (x=14..512, w=498, y=14..570, h=556) ==================== -->
+  <rect x="14" y="14" width="498" height="556" rx="10" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1.2"/>
+  <text x="32" y="44" fill="#0f172a" font-size="15.8" font-weight="700">(a) Reading: tỷ lệ đạt trước và sau chuẩn hóa</text>
+  <text x="32" y="64" fill="#64748b" font-size="12.2" font-weight="600">Đợt 2 · 30 yêu cầu ghép cặp mỗi phương án (A, B, C)</text>
+  <line x1="32" y1="76" x2="494" y2="76" stroke="#0f172a" stroke-width="0.9" stroke-opacity="0.12"/>
+
+  <!-- Panel (a) legend -->
+  <rect x="78" y="90" width="16" height="12" rx="2" fill="#cbd5e1" stroke="#64748b" stroke-width="1"/>
+  <text x="102" y="100.5" fill="#334155" font-size="13.2" font-weight="500">Nguyên trạng</text>
+
+  <rect x="232" y="90" width="16" height="12" rx="2" fill="#1e3a5f" stroke="#0f172a" stroke-width="1"/>
+  <text x="256" y="100.5" fill="#1e3a5f" font-size="13.2" font-weight="700">Sau chuẩn hóa lược đồ</text>
+  <line x1="32" y1="114" x2="494" y2="114" stroke="#0f172a" stroke-width="0.8" stroke-opacity="0.08"/>
+
+  <!-- Panel (a) plot: x=82..492 (w=410), y=162..492 (h=330 -> 3.30 px per 1%, 0.00..1.00) -->
+  <line x1="82" y1="426" x2="492" y2="426" stroke="#0f172a" stroke-width="0.8" stroke-opacity="0.09"/>
+  <line x1="82" y1="360" x2="492" y2="360" stroke="#0f172a" stroke-width="0.8" stroke-opacity="0.09"/>
+  <line x1="82" y1="294" x2="492" y2="294" stroke="#0f172a" stroke-width="0.8" stroke-opacity="0.09"/>
+  <line x1="82" y1="228" x2="492" y2="228" stroke="#0f172a" stroke-width="0.8" stroke-opacity="0.09"/>
+  <line x1="82" y1="162" x2="492" y2="162" stroke="#0f172a" stroke-width="0.8" stroke-opacity="0.09"/>
+
+  <line x1="82" y1="162" x2="82" y2="492" stroke="#0f172a" stroke-width="1.2" stroke-opacity="0.45"/>
+  <line x1="82" y1="492" x2="492" y2="492" stroke="#0f172a" stroke-width="1.2" stroke-opacity="0.45"/>
+
+  <!-- Y ticks -->
+  <line x1="77" y1="492" x2="82" y2="492" stroke="#0f172a" stroke-width="1" stroke-opacity="0.4"/>
+  <text x="73" y="496.5" fill="#334155" font-size="12.6" font-weight="500" text-anchor="end">0,00</text>
+  <line x1="77" y1="426" x2="82" y2="426" stroke="#0f172a" stroke-width="1" stroke-opacity="0.4"/>
+  <text x="73" y="430.5" fill="#334155" font-size="12.6" font-weight="500" text-anchor="end">0,20</text>
+  <line x1="77" y1="360" x2="82" y2="360" stroke="#0f172a" stroke-width="1" stroke-opacity="0.4"/>
+  <text x="73" y="364.5" fill="#334155" font-size="12.6" font-weight="500" text-anchor="end">0,40</text>
+  <line x1="77" y1="294" x2="82" y2="294" stroke="#0f172a" stroke-width="1" stroke-opacity="0.4"/>
+  <text x="73" y="298.5" fill="#334155" font-size="12.6" font-weight="500" text-anchor="end">0,60</text>
+  <line x1="77" y1="228" x2="82" y2="228" stroke="#0f172a" stroke-width="1" stroke-opacity="0.4"/>
+  <text x="73" y="232.5" fill="#334155" font-size="12.6" font-weight="500" text-anchor="end">0,80</text>
+  <line x1="77" y1="162" x2="82" y2="162" stroke="#0f172a" stroke-width="1" stroke-opacity="0.4"/>
+  <text x="73" y="166.5" fill="#334155" font-size="12.6" font-weight="500" text-anchor="end">1,00</text>
+
+  <text transform="rotate(-90 34 327)" x="34" y="327" fill="#334155" font-size="13.2" font-weight="600" text-anchor="middle">Tỷ lệ vượt đủ 4 tiêu chí kiểm định</text>
+
+  <!-- Bars: 3 groups centered at x=152, 287, 422; bar width=40, gap=10 -->
+  <!-- Group A (center 152): raw c=127, norm x=157..197 (c=177), h=142.89 (0.433*330) -> y=349.1 -->
+  <text x="127" y="483" fill="#475569" font-size="12.8" font-weight="600" text-anchor="middle">0,000</text>
+  <rect x="157" y="349.1" width="40" height="142.9" fill="#1e3a5f" stroke="#0f172a" stroke-width="1"/>
+  <text x="177" y="340" fill="#1e3a5f" font-size="13.0" font-weight="700" text-anchor="middle">0,433</text>
+
+  <!-- Group B (center 287): raw c=262, norm x=292..332 (c=312), h=297.0 (0.900*330) -> y=195.0 -->
+  <text x="262" y="483" fill="#475569" font-size="12.8" font-weight="600" text-anchor="middle">0,000</text>
+  <rect x="292" y="195.0" width="40" height="297.0" fill="#1e3a5f" stroke="#0f172a" stroke-width="1.5"/>
+  <text x="312" y="185" fill="#1e3a5f" font-size="13.8" font-weight="700" text-anchor="middle">0,900</text>
+
+  <!-- Group C (center 422): raw x=377..417 (c=397, y=228, h=264), norm x=427..467 (c=447, y=217.1, h=274.9) -->
+  <rect x="377" y="228.0" width="40" height="264.0" fill="#cbd5e1" stroke="#64748b" stroke-width="1"/>
+  <text x="397" y="219" fill="#475569" font-size="12.8" font-weight="600" text-anchor="middle">0,800</text>
+  <rect x="427" y="217.1" width="40" height="274.9" fill="#1e3a5f" stroke="#0f172a" stroke-width="1"/>
+  <text x="447" y="208" fill="#1e3a5f" font-size="13.0" font-weight="700" text-anchor="middle">0,833</text>
+
+  <!-- Callout for B jump -->
+  <path d="M 182 224 V 210 Q 182 204 188 204 H 288" fill="none" stroke="#1e3a5f" stroke-width="1.6" marker-end="url(#fig52-arrow)"/>
+  <rect x="94" y="224" width="184" height="68" rx="7" fill="#eff6ff" stroke="#1e3a5f" stroke-width="1.2"/>
+  <text x="186" y="245" fill="#1e3a5f" font-size="13.8" font-weight="700" text-anchor="middle">0,000 → 0,900</text>
+  <text x="186" y="264" fill="#334155" font-size="12.2" font-weight="600" text-anchor="middle">B so với C: p = 0,727</text>
+  <text x="186" y="282" fill="#475569" font-size="11.6" font-style="italic" text-anchor="middle">(chưa có ý nghĩa thống kê)</text>
+
+  <!-- X-axis labels -->
+  <text x="152" y="517" fill="#0f172a" font-size="14.2" font-weight="700" text-anchor="middle">Phương án A</text>
+  <text x="152" y="537" fill="#475569" font-size="12.4" font-weight="500" text-anchor="middle">(Sinh trực tiếp)</text>
+
+  <text x="287" y="517" fill="#1e3a5f" font-size="14.2" font-weight="700" text-anchor="middle">Phương án B</text>
+  <text x="287" y="537" fill="#475569" font-size="12.4" font-weight="500" text-anchor="middle">(Tự rà soát)</text>
+
+  <text x="422" y="517" fill="#0f172a" font-size="14.2" font-weight="700" text-anchor="middle">Phương án C</text>
+  <text x="422" y="537" fill="#475569" font-size="12.4" font-weight="500" text-anchor="middle">(Đa tác nhân)</text>
+
+  <!-- ==================== PANEL (b) CONTAINER (x=526..1026, w=500, y=14..570, h=556) ==================== -->
+  <rect x="526" y="14" width="500" height="556" rx="10" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1.2"/>
+  <text x="544" y="44" fill="#0f172a" font-size="15.8" font-weight="700">(b) Độ trễ, chi phí và tỷ lệ đạt (Đợt 2)</text>
+  <text x="544" y="64" fill="#64748b" font-size="12.2" font-weight="600">Cỡ điểm tỷ lệ với mức đạt · 1 cent USD = 0,01 USD</text>
+  <line x1="544" y1="76" x2="1008" y2="76" stroke="#0f172a" stroke-width="0.9" stroke-opacity="0.12"/>
+
+  <!-- Panel (b) 2-row crisp legend -->
+  <circle cx="556" cy="95" r="5.5" fill="#1e3a5f" stroke="#ffffff" stroke-width="1"/>
+  <text x="568" y="99.5" fill="#1e3a5f" font-size="12.6" font-weight="700">Reading (sau chuẩn hóa)</text>
+
+  <rect x="760" y="89.5" width="11" height="11" rx="1.5" fill="#64748b" stroke="#0f172a" stroke-width="1.1"/>
+  <text x="778" y="99.5" fill="#334155" font-size="12.6" font-weight="600">Grammar (nguyên trạng)</text>
+
+  <circle cx="672" cy="122" r="7.2" fill="#eff6ff" stroke="#1e3a5f" stroke-width="1.4"/>
+  <circle cx="672" cy="122" r="3.8" fill="#1e3a5f"/>
+  <text x="686" y="126.5" fill="#334155" font-size="12.6" font-weight="500">Phương án B (điểm cân bằng chi phí – độ trễ)</text>
+  <line x1="544" y1="138" x2="1008" y2="138" stroke="#0f172a" stroke-width="0.8" stroke-opacity="0.08"/>
+
+  <!-- Panel (b) plot: x=596..1006 (w=410; 0..320 s -> 1.28125 px/s), y=162..492 (h=330; 0..5 cent -> 66.0 px/cent) -->
+  <!-- Horizontal gridlines -->
+  <line x1="596" y1="426" x2="1006" y2="426" stroke="#0f172a" stroke-width="0.8" stroke-opacity="0.09"/>
+  <line x1="596" y1="360" x2="1006" y2="360" stroke="#0f172a" stroke-width="0.8" stroke-opacity="0.09"/>
+  <line x1="596" y1="294" x2="1006" y2="294" stroke="#0f172a" stroke-width="0.8" stroke-opacity="0.09"/>
+  <line x1="596" y1="228" x2="1006" y2="228" stroke="#0f172a" stroke-width="0.8" stroke-opacity="0.09"/>
+  <line x1="596" y1="162" x2="1006" y2="162" stroke="#0f172a" stroke-width="0.8" stroke-opacity="0.09"/>
+  <!-- Vertical gridlines (50, 100, 150, 200, 250, 300 s) -->
+  <line x1="660.1" y1="162" x2="660.1" y2="492" stroke="#0f172a" stroke-width="0.8" stroke-opacity="0.08"/>
+  <line x1="724.1" y1="162" x2="724.1" y2="492" stroke="#0f172a" stroke-width="0.8" stroke-opacity="0.08"/>
+  <line x1="788.2" y1="162" x2="788.2" y2="492" stroke="#0f172a" stroke-width="0.8" stroke-opacity="0.08"/>
+  <line x1="852.3" y1="162" x2="852.3" y2="492" stroke="#0f172a" stroke-width="0.8" stroke-opacity="0.08"/>
+  <line x1="916.3" y1="162" x2="916.3" y2="492" stroke="#0f172a" stroke-width="0.8" stroke-opacity="0.08"/>
+  <line x1="980.4" y1="162" x2="980.4" y2="492" stroke="#0f172a" stroke-width="0.8" stroke-opacity="0.08"/>
+
+  <!-- Axes -->
+  <line x1="596" y1="162" x2="596" y2="492" stroke="#0f172a" stroke-width="1.2" stroke-opacity="0.45"/>
+  <line x1="596" y1="492" x2="1006" y2="492" stroke="#0f172a" stroke-width="1.2" stroke-opacity="0.45"/>
+
+  <!-- Y ticks (0..5 cent) -->
+  <line x1="591" y1="492" x2="596" y2="492" stroke="#0f172a" stroke-width="1" stroke-opacity="0.4"/>
+  <text x="587" y="496.5" fill="#334155" font-size="12.6" font-weight="500" text-anchor="end">0</text>
+  <line x1="591" y1="426" x2="596" y2="426" stroke="#0f172a" stroke-width="1" stroke-opacity="0.4"/>
+  <text x="587" y="430.5" fill="#334155" font-size="12.6" font-weight="500" text-anchor="end">1</text>
+  <line x1="591" y1="360" x2="596" y2="360" stroke="#0f172a" stroke-width="1" stroke-opacity="0.4"/>
+  <text x="587" y="364.5" fill="#334155" font-size="12.6" font-weight="500" text-anchor="end">2</text>
+  <line x1="591" y1="294" x2="596" y2="294" stroke="#0f172a" stroke-width="1" stroke-opacity="0.4"/>
+  <text x="587" y="298.5" fill="#334155" font-size="12.6" font-weight="500" text-anchor="end">3</text>
+  <line x1="591" y1="228" x2="596" y2="228" stroke="#0f172a" stroke-width="1" stroke-opacity="0.4"/>
+  <text x="587" y="232.5" fill="#334155" font-size="12.6" font-weight="500" text-anchor="end">4</text>
+  <line x1="591" y1="162" x2="596" y2="162" stroke="#0f172a" stroke-width="1" stroke-opacity="0.4"/>
+  <text x="587" y="166.5" fill="#334155" font-size="12.6" font-weight="500" text-anchor="end">5</text>
+
+  <!-- X ticks (0..300 s) -->
+  <line x1="596" y1="492" x2="596" y2="497" stroke="#0f172a" stroke-width="1" stroke-opacity="0.4"/>
+  <text x="596" y="514" fill="#0f172a" font-size="12.4" font-weight="600" text-anchor="middle">0</text>
+  <line x1="660.1" y1="492" x2="660.1" y2="497" stroke="#0f172a" stroke-width="1" stroke-opacity="0.4"/>
+  <text x="660.1" y="514" fill="#0f172a" font-size="12.4" font-weight="600" text-anchor="middle">50</text>
+  <line x1="724.1" y1="492" x2="724.1" y2="497" stroke="#0f172a" stroke-width="1" stroke-opacity="0.4"/>
+  <text x="724.1" y="514" fill="#0f172a" font-size="12.4" font-weight="600" text-anchor="middle">100</text>
+  <line x1="788.2" y1="492" x2="788.2" y2="497" stroke="#0f172a" stroke-width="1" stroke-opacity="0.4"/>
+  <text x="788.2" y="514" fill="#0f172a" font-size="12.4" font-weight="600" text-anchor="middle">150</text>
+  <line x1="852.3" y1="492" x2="852.3" y2="497" stroke="#0f172a" stroke-width="1" stroke-opacity="0.4"/>
+  <text x="852.3" y="514" fill="#0f172a" font-size="12.4" font-weight="600" text-anchor="middle">200</text>
+  <line x1="916.3" y1="492" x2="916.3" y2="497" stroke="#0f172a" stroke-width="1" stroke-opacity="0.4"/>
+  <text x="916.3" y="514" fill="#0f172a" font-size="12.4" font-weight="600" text-anchor="middle">250</text>
+  <line x1="980.4" y1="492" x2="980.4" y2="497" stroke="#0f172a" stroke-width="1" stroke-opacity="0.4"/>
+  <text x="980.4" y="514" fill="#0f172a" font-size="12.4" font-weight="600" text-anchor="middle">300</text>
+
+  <!-- Axis titles -->
+  <text transform="rotate(-90 552 327)" x="552" y="327" fill="#334155" font-size="13.2" font-weight="600" text-anchor="middle">Chi phí mỗi đề đạt (cent USD)</text>
+  <text x="801" y="544" fill="#334155" font-size="13.2" font-weight="600" text-anchor="middle">Thời gian trung vị P50 mỗi yêu cầu (giây)</text>
+
+  <!-- Exact data coordinates:
+       x(s) = 596 + s * 1.28125; y(c) = 492 - c * 66.0
+       Reading C: (296.9, 4.562) -> (976.4, 190.9)
+       Reading B: (125.6, 1.063) -> (756.9, 421.8)
+       Reading A: (89.4,  1.225) -> (710.5, 411.2)
+       Grammar C: (165.7, 0.995) -> (808.3, 426.3)
+       Grammar B: (78.8,  0.359) -> (697.0, 468.3)
+       Grammar A: (38.0,  0.229) -> (644.7, 476.9)
+  -->
+
+  <!-- Dashed trade-off elbow: Reading B -> Reading C -->
+  <path d="M 756.9 406 V 199 Q 756.9 190.9 765 190.9 H 962" fill="none" stroke="#1e3a5f" stroke-width="1.7" stroke-dasharray="5,3.5" marker-end="url(#fig52-arrow)"/>
+
+  <!-- Callout box for Reading C vs B -->
+  <rect x="774" y="216" width="218" height="52" rx="7" fill="#eff6ff" stroke="#1e3a5f" stroke-width="1.2"/>
+  <text x="883" y="236" fill="#1e3a5f" font-size="12.8" font-weight="700" text-anchor="middle">Reading C so với B:</text>
+  <text x="883" y="256" fill="#334155" font-size="12.4" font-weight="600" text-anchor="middle">4,29× chi phí · 2,36× độ trễ</text>
+
+  <!-- Matching callout box for Grammar C vs B in open mid-right space -->
+  <rect x="774" y="278" width="218" height="50" rx="7" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.1"/>
+  <text x="883" y="298" fill="#334155" font-size="12.6" font-weight="700" text-anchor="middle">Grammar C so với B:</text>
+  <text x="883" y="317" fill="#475569" font-size="12.2" font-weight="600" text-anchor="middle">2,77× chi phí · 2,10× độ trễ</text>
+
+  <!-- Leader lines for non-overlapping labels in lower-left zone -->
+  <line x1="710.5" y1="403" x2="710.5" y2="352" stroke="#1e3a5f" stroke-width="1.15"/>
+  <line x1="756.9" y1="436" x2="756.9" y2="458" stroke="#1e3a5f" stroke-width="1.25"/>
+  <line x1="691" y1="459" x2="664" y2="412" stroke="#64748b" stroke-width="1.1"/>
+  <line x1="644.7" y1="469" x2="636" y2="456" stroke="#64748b" stroke-width="1.1"/>
+
+  <!-- Data marks (area proportional to pass rate) -->
+  <!-- Grammar C (100%): side=18 -->
+  <rect x="799.3" y="417.3" width="18" height="18" rx="1.5" fill="#64748b" stroke="#0f172a" stroke-width="1.2"/>
+  <!-- Grammar B (100%): side=18 -->
+  <rect x="688.0" y="459.3" width="18" height="18" rx="1.5" fill="#64748b" stroke="#0f172a" stroke-width="1.2"/>
+  <!-- Grammar A (70%): side=15 -->
+  <rect x="637.2" y="469.4" width="15" height="15" rx="1.5" fill="#64748b" stroke="#0f172a" stroke-width="1.2"/>
+  <!-- Reading C (83.3%): r=9.5 -->
+  <circle cx="976.4" cy="190.9" r="9.5" fill="#1e3a5f" stroke="#ffffff" stroke-width="1.2"/>
+  <!-- Reading B (90.0%): halo r=14.5 + dot r=9.8 -->
+  <circle cx="756.9" cy="421.8" r="14.5" fill="#eff6ff" stroke="#1e3a5f" stroke-width="1.7"/>
+  <circle cx="756.9" cy="421.8" r="9.8" fill="#1e3a5f" stroke="#ffffff" stroke-width="1.2"/>
+  <!-- Reading A (43.3%): r=6.8 -->
+  <circle cx="710.5" cy="411.2" r="6.8" fill="#1e3a5f" stroke="#ffffff" stroke-width="1.1"/>
+
+  <!-- Clean, large, non-overlapping Vietnamese labels -->
+  <!-- Reading C -->
+  <rect x="920" y="146" width="84" height="34" rx="4" fill="#f8fafc"/>
+  <text x="962" y="161" fill="#1e3a5f" font-size="12.6" font-weight="700" text-anchor="middle">Reading C</text>
+  <text x="962" y="176" fill="#334155" font-size="12.0" font-weight="600" text-anchor="middle">(0,833)</text>
+
+  <!-- Reading A (cleanly above dot via vertical leader at x=710.5) -->
+  <rect x="626" y="324" width="126" height="27" rx="4" fill="#f8fafc"/>
+  <text x="689" y="342" fill="#1e3a5f" font-size="12.6" font-weight="600" text-anchor="middle">Reading A (0,433)</text>
+
+  <!-- Reading B (clean 1-line bold label below halo, zero collision) -->
+  <rect x="720" y="458" width="134" height="26" rx="4" fill="#f8fafc"/>
+  <text x="787" y="476" fill="#1e3a5f" font-size="12.8" font-weight="700" text-anchor="middle">Reading B (0,900)</text>
+
+  <!-- Grammar C (right of square) -->
+  <rect x="822" y="414" width="138" height="25" rx="4" fill="#f8fafc"/>
+  <text x="826" y="431.5" fill="#334155" font-size="12.6" font-weight="600" text-anchor="start">Grammar C (1,000)</text>
+
+  <!-- Grammar B (compact 2-line label strictly left of Reading A leader) -->
+  <rect x="602" y="376" width="82" height="35" rx="4" fill="#f8fafc"/>
+  <text x="643" y="391.5" fill="#334155" font-size="12.2" font-weight="600" text-anchor="middle">Grammar B</text>
+  <text x="643" y="406.5" fill="#475569" font-size="11.6" font-weight="500" text-anchor="middle">(1,000)</text>
+
+  <!-- Grammar A (compact 2-line label cleanly left of Grammar B leader) -->
+  <rect x="598" y="422" width="74" height="34" rx="4" fill="#f8fafc"/>
+  <text x="635" y="437" fill="#334155" font-size="11.8" font-weight="600" text-anchor="middle">Grammar A</text>
+  <text x="635" y="451.5" fill="#475569" font-size="11.4" font-weight="500" text-anchor="middle">(0,700)</text>
+</svg>

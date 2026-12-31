@@ -98,7 +98,8 @@ internal sealed class ExamServiceTestHost : IAsyncDisposable
     }
 
     public string Jwt(string role) => new JwtSecurityTokenHandler().WriteToken(new JwtSecurityToken(
-        "offline-issuer", "offline-audience", [new Claim(CustomClaims.Roles, role)],
+        "offline-issuer", "offline-audience", [new Claim(CustomClaims.Roles, role),
+            new Claim(CustomClaims.Scope, string.Join(" ", Shared.Security.Scopes.RoleBasedScopeProvider.CustomRoleOptions[role]))],
         expires: DateTime.UtcNow.AddMinutes(5),
         signingCredentials: new SigningCredentials(new SymmetricSecurityKey(Encoding.UTF8.GetBytes(signingKey)),
             SecurityAlgorithms.HmacSha256)));

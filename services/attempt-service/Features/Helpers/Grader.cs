@@ -2,6 +2,7 @@ using System.Text.Json;
 using System.Text.Json.Serialization;
 using System.Text.RegularExpressions;
 using attempt_service.Domain.Entities;
+using Shared.ExamDto.Contracts.Exam.Enums;
 
 namespace attempt_service.Features.Helpers;
 
@@ -541,6 +542,149 @@ public sealed class ShortAnswerGrader : IQuestionGrader
             }
         }
 
+        // D04: Controlled Grammar transformation / error-correction normalization.
+        // STRICTLY isolated to Skill == GRAMMAR so Reading and Listening SHORT_ANSWER items
+        // remain 100% deterministic binary grading (TextNorm + acceptRegex only).
+        var isGrammarSkill = string.Equals(key.Skill, QuestionSkill.Grammar, StringComparison.OrdinalIgnoreCase);
+        if (isGrammarSkill && !matched && !string.IsNullOrEmpty(normalized) && accepts.Count > 0)
+        {
+            if (GrammarShortAnswerMatcher.IsSafeGrammarVariantMatch(input, accepts))
+            {
+                matched = true;
+            }
+            else if (GrammarShortAnswerMatcher.ShouldFlagForManualReview(input, accepts))
+            {
+                return new GradeResult(
+                    0m,
+                    false,
+                    NeedsManualReview: true,
+                    Feedback: "Close sentence transformation or error-correction variant flagged for manual grammar review.");
+            }
+        }
+
         return new GradeResult(matched ? key.QuestionPoints : 0m, matched);
+    }
+}
+
+internal static class GrammarShortAnswerMatcher
+{
+    private static readonly Regex ArrowRegex = new(@"\s*(?:->|→|=>)\s*", RegexOptions.Compiled);
+    private static readonly Regex InternalPunctRegex = new(@"[,;:]", RegexOptions.Compiled);
+
+    // Unambiguous UK/US spelling pairs that do not change grammatical class (excludes practise/practice).
+    private static readonly Dictionary<string, string> SafeOrthographyMap = new(StringComparer.OrdinalIgnoreCase)
+    {
+        ["colour"] = "color", ["colours"] = "colors", ["coloured"] = "colored",
+        ["favour"] = "favor", ["favours"] = "favors", ["favourite"] = "favorite",
+        ["behaviour"] = "behavior", ["honour"] = "honor", ["neighbour"] = "neighbor",
+        ["organise"] = "organize", ["organised"] = "organized", ["organising"] = "organizing",
+        ["organisation"] = "organization", ["analyse"] = "analyze", ["analysed"] = "analyzed",
+        ["realise"] = "realize", ["realised"] = "realized", ["recognise"] = "recognize",
+        ["centre"] = "center", ["theatre"] = "theater", ["metre"] = "meter",
+        ["programme"] = "program", ["travelling"] = "traveling", ["travelled"] = "traveled",
+        ["cancelled"] = "canceled", ["fulfil"] = "fulfill", ["defence"] = "defense",
+    };
+
+    // Contraction canonicalization used ONLY for near-miss manual-review detection (never auto-pass).
+    private static readonly (Regex Pattern, string Expanded)[] ContractionPatterns =
+    [
+        (new Regex(@"\bcan't\b", RegexOptions.IgnoreCase | RegexOptions.Compiled), "cannot"),
+        (new Regex(@"\bwon't\b", RegexOptions.IgnoreCase | RegexOptions.Compiled), "will not"),
+        (new Regex(@"\bshan't\b", RegexOptions.IgnoreCase | RegexOptions.Compiled), "shall not"),
+        (new Regex(@"\b(\w+)n't\b", RegexOptions.IgnoreCase | RegexOptions.Compiled), "$1 not"),
+        (new Regex(@"\b(i|you|we|they)'ve\b", RegexOptions.IgnoreCase | RegexOptions.Compiled), "$1 have"),
+        (new Regex(@"\b(i|you|we|they|he|she|it)'ll\b", RegexOptions.IgnoreCase | RegexOptions.Compiled), "$1 will"),
+        (new Regex(@"\b(i|you|we|they|he|she|it)'d\b", RegexOptions.IgnoreCase | RegexOptions.Compiled), "$1 would"),
+        (new Regex(@"\b(he|she|it|that|there|what|who)'s\b", RegexOptions.IgnoreCase | RegexOptions.Compiled), "$1 is"),
+        (new Regex(@"\b(you|we|they)'re\b", RegexOptions.IgnoreCase | RegexOptions.Compiled), "$1 are"),
+        (new Regex(@"\bi'm\b", RegexOptions.IgnoreCase | RegexOptions.Compiled), "i am"),
+    ];
+
+    private static string NormalizeSafeOrthography(string text)
+    {
+        var norm = TextNorm.Normalize(text);
+        if (string.IsNullOrEmpty(norm)) return norm;
+        var tokens = norm.Split(' ', StringSplitOptions.RemoveEmptyEntries);
+        for (var i = 0; i < tokens.Length; i++)
+        {
+            var raw = tokens[i];
+            var trimmed = raw.Trim(',', ';', ':');
+            if (SafeOrthographyMap.TryGetValue(trimmed, out var canonical))
+                tokens[i] = raw.Replace(trimmed, canonical, StringComparison.Ordinal);
+        }
+        return string.Join(' ', tokens);
+    }
+
+    public static bool IsSafeGrammarVariantMatch(string rawInput, IReadOnlyList<string> accepts)
+    {
+        var inputCanonical = NormalizeSafeOrthography(ArrowRegex.Replace(rawInput, " -> "));
+        var inputRightOnly = ArrowRegex.IsMatch(rawInput)
+            ? NormalizeSafeOrthography(ArrowRegex.Split(rawInput)[^1])
+            : inputCanonical;
+
+        foreach (var acc in accepts)
+        {
+            if (string.IsNullOrWhiteSpace(acc)) continue;
+            var isErrorCorrection = ArrowRegex.IsMatch(acc);
+            var accCanonical = NormalizeSafeOrthography(ArrowRegex.Replace(acc, " -> "));
+            if (string.Equals(inputCanonical, accCanonical, StringComparison.Ordinal))
+                return true;
+
+            if (isErrorCorrection)
+            {
+                var parts = ArrowRegex.Split(acc);
+                var rightCanonical = NormalizeSafeOrthography(parts[^1]);
+                // Learner typed just the corrected form (or matching "wrong -> right" arrow spacing).
+                if (!string.IsNullOrEmpty(rightCanonical) &&
+                    string.Equals(inputRightOnly, rightCanonical, StringComparison.Ordinal))
+                    return true;
+            }
+        }
+        return false;
+    }
+
+    public static bool ShouldFlagForManualReview(string rawInput, IReadOnlyList<string> accepts)
+    {
+        var inputNorm = NormalizeSafeOrthography(rawInput);
+        if (string.IsNullOrWhiteSpace(inputNorm)) return false;
+
+        foreach (var acc in accepts)
+        {
+            if (string.IsNullOrWhiteSpace(acc)) continue;
+            var target = ArrowRegex.IsMatch(acc) ? ArrowRegex.Split(acc)[^1] : acc;
+            var accNorm = NormalizeSafeOrthography(target);
+            var accWords = accNorm.Split(' ', StringSplitOptions.RemoveEmptyEntries);
+
+            // Restrict near-miss manual-review routing to sentence-length grammar keys (>= 5 words)
+            // so 1-3 word IELTS Reading/Listening short answers remain strictly binary.
+            if (accWords.Length < 5) continue;
+
+            var inputWords = inputNorm.Split(' ', StringSplitOptions.RemoveEmptyEntries);
+            if (inputWords.Length < 4) continue;
+
+            // Case 1: Differs ONLY in internal punctuation (e.g., comma placement) or contractions.
+            if (string.Equals(RelaxForReviewDetection(inputNorm), RelaxForReviewDetection(accNorm), StringComparison.Ordinal))
+                return true;
+
+            // Case 2: High lexical overlap sentence paraphrase/transformation near-miss (Jaccard >= 0.75).
+            var setA = inputWords.Select(w => w.Trim(',', ';', ':')).Where(w => w.Length > 0).ToHashSet(StringComparer.Ordinal);
+            var setB = accWords.Select(w => w.Trim(',', ';', ':')).Where(w => w.Length > 0).ToHashSet(StringComparer.Ordinal);
+            var unionCount = setA.Union(setB).Count();
+            if (unionCount > 0)
+            {
+                var jaccard = (double)setA.Intersect(setB).Count() / unionCount;
+                if (jaccard >= 0.75 && Math.Abs(inputWords.Length - accWords.Length) <= 3)
+                    return true;
+            }
+        }
+        return false;
+    }
+
+    private static string RelaxForReviewDetection(string norm)
+    {
+        var s = InternalPunctRegex.Replace(norm, " ");
+        foreach (var (pattern, expanded) in ContractionPatterns)
+            s = pattern.Replace(s, expanded);
+        return Regex.Replace(s, @"\s+", " ").Trim();
     }
 }

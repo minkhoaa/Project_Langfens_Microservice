@@ -159,7 +159,8 @@ class QA:
             repeat = self.call("repeat same import", "POST", EXAMS + "/import-draft", user="admin", body=payload)
             self.verify("import is idempotent", repeat["alreadyImported"] is True and repeat["exam"]["id"] == exam_id)
             self.call("unapproved publish blocked", "PUT", publish, user="admin", body=publish_body, expect=(409,))
-        review = self.call("approve draft", "POST", approve, user="admin")
+        review_before = self.call("inspect revision before approval", "GET", f"{EXAMS}/{exam_id}/review-status", user="admin")
+        review = self.call("approve draft", "POST", approve, user="admin", body={"expectedRevisionSha256": review_before["currentRevisionSha256"]})
         self.verify("approval matches current revision", review["isApproved"] is True and review["examId"] == exam_id
                     and review["approvedRevisionSha256"] == review["currentRevisionSha256"])
         if reading:
@@ -170,7 +171,7 @@ class QA:
             self.verify("edit invalidates approval", revised["isApproved"] is False
                         and review["currentRevisionSha256"] != revised["currentRevisionSha256"])
             self.call("stale approval blocks publish", "PUT", publish, user="admin", body=publish_body, expect=(409,))
-            renewed = self.call("approve edited revision", "POST", approve, user="admin")
+            renewed = self.call("approve edited revision", "POST", approve, user="admin", body={"expectedRevisionSha256": revised["currentRevisionSha256"]})
             self.verify("edited revision approved", renewed["isApproved"] is True
                         and renewed["approvedRevisionSha256"] == revised["currentRevisionSha256"])
         self.call("publish approved revision", "PUT", publish, user="admin", body=publish_body)

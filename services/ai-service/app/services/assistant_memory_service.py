@@ -25,6 +25,7 @@ _redis_disabled = False
 _redis_ever_connected = False
 _l1_mem: TTLCache = TTLCache(maxsize=5000, ttl=_WINDOW_TTL)
 _l2_mem: TTLCache = TTLCache(maxsize=5000, ttl=_WINDOW_TTL)
+_l2_state_mem: TTLCache = TTLCache(maxsize=5000, ttl=_WINDOW_TTL)
 _l3_lock = threading.Lock()
 _l3_fallback_store: dict[str, list[dict[str, Any]]] = {}
 
@@ -73,6 +74,10 @@ def _l2_key(user_id: str, session_id: str) -> str:
     return f"assistant:l2:{user_id}:{session_id}"
 
 
+def _l2_state_key(user_id: str, session_id: str) -> str:
+    return f"assistant:l2state:{user_id}:{session_id}"
+
+
 def _user_sessions_key(user_id: str) -> str:
     return f"assistant:sessions:{user_id}"
 
@@ -97,18 +102,25 @@ def get_l1_window(user_id: str, session_id: str) -> list[dict[str, Any]]:
 def append_l1_turn(user_id: str, session_id: str, role: str, content: str) -> list[dict[str, Any]]:
     key = _l1_key(user_id, session_id)
     turns = get_l1_window(user_id, session_id)
+    state = get_l2_state(user_id, session_id)
+    next_turn_seq = max(int(state.get("total_turns", 0)), len(turns)) + 1
     turns.append({
+        "seq": next_turn_seq,
         "role": role,
         "content": (content or "").strip()[:1500],
         "timestamp": datetime.now(timezone.utc).isoformat(),
     })
     turns = turns[-_MAX_L1_TURNS:]
 
+    state["total_turns"] = next_turn_seq
+    state_key = _l2_state_key(user_id, session_id)
+
     client = _get_redis()
     if client is not None:
         try:
             pipe = client.pipeline()
             pipe.setex(key, _WINDOW_TTL, json.dumps(turns))
+            pipe.setex(state_key, _WINDOW_TTL, json.dumps(state))
             pipe.sadd(_user_sessions_key(user_id), session_id)
             pipe.expire(_user_sessions_key(user_id), _WINDOW_TTL)
             pipe.execute()
@@ -117,12 +129,74 @@ def append_l1_turn(user_id: str, session_id: str, role: str, content: str) -> li
             pass
 
     _l1_mem[key] = turns
+    _l2_state_mem[state_key] = state
     return turns
 
 
 # ---------------------------------------------------------------------------
-# L2: Rolling Episode Summary
+# L2: Rolling Episode Summary + Monotonic Turn Cursor (D02)
 # ---------------------------------------------------------------------------
+
+def get_l2_state(user_id: str, session_id: str) -> dict[str, Any]:
+    state_key = _l2_state_key(user_id, session_id)
+    client = _get_redis()
+    if client is not None:
+        try:
+            raw = client.get(state_key)
+            if raw:
+                parsed = json.loads(raw)
+                if isinstance(parsed, dict):
+                    return {
+                        "summary": str(parsed.get("summary") or ""),
+                        "total_turns": int(parsed.get("total_turns") or 0),
+                        "summarized_turns": int(parsed.get("summarized_turns") or 0),
+                    }
+        except Exception:
+            pass
+    cached = _l2_state_mem.get(state_key)
+    if isinstance(cached, dict):
+        return {
+            "summary": str(cached.get("summary") or ""),
+            "total_turns": int(cached.get("total_turns") or 0),
+            "summarized_turns": int(cached.get("summarized_turns") or 0),
+        }
+    return {
+        "summary": get_l2_summary(user_id, session_id),
+        "total_turns": 0,
+        "summarized_turns": 0,
+    }
+
+
+def set_l2_state(
+    user_id: str,
+    session_id: str,
+    *,
+    summary: str,
+    total_turns: int,
+    summarized_turns: int,
+) -> dict[str, Any]:
+    clean = (summary or "").strip()[:1200]
+    state = {
+        "summary": clean,
+        "total_turns": max(0, int(total_turns)),
+        "summarized_turns": max(0, int(summarized_turns)),
+    }
+    l2_key = _l2_key(user_id, session_id)
+    state_key = _l2_state_key(user_id, session_id)
+    client = _get_redis()
+    if client is not None:
+        try:
+            pipe = client.pipeline()
+            pipe.setex(l2_key, _WINDOW_TTL, clean)
+            pipe.setex(state_key, _WINDOW_TTL, json.dumps(state))
+            pipe.execute()
+            return state
+        except Exception:
+            pass
+    _l2_mem[l2_key] = clean
+    _l2_state_mem[state_key] = state
+    return state
+
 
 def get_l2_summary(user_id: str, session_id: str) -> str:
     key = _l2_key(user_id, session_id)
@@ -138,16 +212,14 @@ def get_l2_summary(user_id: str, session_id: str) -> str:
 
 
 def set_l2_summary(user_id: str, session_id: str, summary: str) -> None:
-    key = _l2_key(user_id, session_id)
-    clean = (summary or "").strip()[:1200]
-    client = _get_redis()
-    if client is not None:
-        try:
-            client.setex(key, _WINDOW_TTL, clean)
-            return
-        except Exception:
-            pass
-    _l2_mem[key] = clean
+    state = get_l2_state(user_id, session_id)
+    set_l2_state(
+        user_id,
+        session_id,
+        summary=summary,
+        total_turns=state["total_turns"],
+        summarized_turns=state["summarized_turns"],
+    )
 
 
 # ---------------------------------------------------------------------------
@@ -190,12 +262,13 @@ async def is_ai_memory_consented(
     - Returns `False` whenever `auth-service` explicitly reports `consentAiMemory=false`.
     - Fails closed (`False`) when `auth-service` returns a non-200 error or is unreachable
       under enforced gateway auth / production.
-    - Returns `True` only when `auth-service` confirms consent, or in isolated dev/test
-      environments where `auth_service_url` is unset (or local fallback is allowed).
+    - Returns `True` only when auth-service explicitly confirms boolean true.
+      Missing configuration, unavailable services and malformed responses fail closed.
+      Isolated tests must stub the consent authority explicitly.
     """
     base = _auth_url()
     if not base:
-        return True
+        return False
 
     internal_headers = _speaking_internal_headers()
     try:
@@ -208,7 +281,7 @@ async def is_ai_memory_consented(
                 if resp.status_code == 200:
                     data = resp.json()
                     if isinstance(data, dict) and "consentAiMemory" in data:
-                        return bool(data["consentAiMemory"])
+                        return data["consentAiMemory"] is True
                     return False
                 if resp.status_code in (401, 403, 404) and forward_auth:
                     pass
@@ -229,7 +302,7 @@ async def is_ai_memory_consented(
                     payload = me_resp.json()
                     inner = payload.get("data", payload) if isinstance(payload, dict) else {}
                     if isinstance(inner, dict) and "consentAiMemory" in inner:
-                        return bool(inner["consentAiMemory"])
+                        return inner["consentAiMemory"] is True
                     return False
                 logger.warning(
                     "auth-service /me memory-consent check returned HTTP %s for user=%s; failing closed",
@@ -238,17 +311,12 @@ async def is_ai_memory_consented(
                 )
                 return False
     except Exception as exc:
-        if _is_consent_fail_closed():
-            logger.warning(
-                "auth-service memory-consent unreachable for user=%s (%s); failing closed",
-                user_id,
-                exc,
-            )
-            return False
-        logger.debug("auth-service memory-consent check skipped in non-enforced local mode: %s", exc)
-        return True
+        logger.warning(
+            "auth-service memory-consent unavailable; failing closed (%s)", type(exc).__name__,
+        )
+        return False
 
-    return not _is_consent_fail_closed()
+    return False
 
 
 async def list_memory_facts(
@@ -483,6 +551,7 @@ async def wipe_all_assistant_memory(
             for sid in s_ids:
                 keys_to_del.append(_l1_key(user_id, sid))
                 keys_to_del.append(_l2_key(user_id, sid))
+                keys_to_del.append(_l2_state_key(user_id, sid))
             if keys_to_del:
                 client.delete(*keys_to_del)
         except Exception as exc:
@@ -492,12 +561,16 @@ async def wipe_all_assistant_memory(
 
     prefix_l1 = f"assistant:l1:{user_id}:"
     prefix_l2 = f"assistant:l2:{user_id}:"
+    prefix_l2s = f"assistant:l2state:{user_id}:"
     for k in list(_l1_mem.keys()):
         if str(k).startswith(prefix_l1):
             _l1_mem.pop(k, None)
     for k in list(_l2_mem.keys()):
         if str(k).startswith(prefix_l2):
             _l2_mem.pop(k, None)
+    for k in list(_l2_state_mem.keys()):
+        if str(k).startswith(prefix_l2s):
+            _l2_state_mem.pop(k, None)
 
     # 2. Clear L3
     l3_wiped = False if skip_l3 else True

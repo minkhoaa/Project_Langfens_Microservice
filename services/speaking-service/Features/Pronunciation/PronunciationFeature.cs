@@ -62,25 +62,60 @@ public sealed class PronunciationService(SpeakingDbContext db, IPronunciationAud
             var existing = await db.PronunciationAnalyses.AsNoTracking().SingleOrDefaultAsync(
                 a => a.UserId == userId && a.RequestId == requestId, ct);
             if (existing is not null) return Duplicate(existing, row);
+            // C01: On relational PostgreSQL (MassTransit EF Core Bus Outbox), stage PronunciationAnalysis
+            // and PronunciationRequested in the same EF Core transaction so a committed "queued" row can
+            // never exist without its OutboxMessage. On non-relational InMemory test doubles without
+            // Bus Outbox, persist row before immediate in-memory dispatch so consumers see the row.
             db.PronunciationAnalyses.Add(row);
-            try { await db.SaveChangesAsync(ct); }
-            catch (DbUpdateException)
+            if (db.Database.IsRelational())
             {
-                db.Entry(row).State = EntityState.Detached;
-                existing = await db.PronunciationAnalyses.AsNoTracking().SingleOrDefaultAsync(
-                    a => a.UserId == userId && a.RequestId == requestId, ct);
-                if (existing is null) throw;
-                return Duplicate(existing, row);
+                try
+                {
+                    await bus.Publish(new PronunciationRequested(row.Id), ct);
+                }
+                catch (Exception exc) when (!ct.IsCancellationRequested)
+                {
+                    logger.LogWarning("Pronunciation dispatch failed ({ErrorType})", exc.GetType().Name);
+                    row.Status = "failed";
+                    row.Error = "The analysis could not be queued. Submit a new recording to retry.";
+                    row.Version = Guid.NewGuid();
+                }
+
+                try
+                {
+                    await db.SaveChangesAsync(ct);
+                }
+                catch (DbUpdateException)
+                {
+                    db.ChangeTracker.Clear();
+                    existing = await db.PronunciationAnalyses.AsNoTracking().SingleOrDefaultAsync(
+                        a => a.UserId == userId && a.RequestId == requestId, ct);
+                    if (existing is null) throw;
+                    return Duplicate(existing, row);
+                }
+                retained = true;
             }
-            retained = true;
-            try { await bus.Publish(new PronunciationRequested(row.Id), ct); await db.SaveChangesAsync(ct); }
-            catch (Exception exc) when (!ct.IsCancellationRequested)
+            else
             {
-                logger.LogWarning("Pronunciation dispatch failed ({ErrorType})", exc.GetType().Name);
-                row.Status = "failed";
-                row.Error = "The analysis could not be queued. Submit a new recording to retry.";
-                row.Version = Guid.NewGuid();
-                await db.SaveChangesAsync(ct);
+                try { await db.SaveChangesAsync(ct); }
+                catch (DbUpdateException)
+                {
+                    db.Entry(row).State = EntityState.Detached;
+                    existing = await db.PronunciationAnalyses.AsNoTracking().SingleOrDefaultAsync(
+                        a => a.UserId == userId && a.RequestId == requestId, ct);
+                    if (existing is null) throw;
+                    return Duplicate(existing, row);
+                }
+                retained = true;
+                try { await bus.Publish(new PronunciationRequested(row.Id), ct); await db.SaveChangesAsync(ct); }
+                catch (Exception exc) when (!ct.IsCancellationRequested)
+                {
+                    logger.LogWarning("Pronunciation dispatch failed ({ErrorType})", exc.GetType().Name);
+                    row.Status = "failed";
+                    row.Error = "The analysis could not be queued. Submit a new recording to retry.";
+                    row.Version = Guid.NewGuid();
+                    await db.SaveChangesAsync(ct);
+                }
             }
             return Results.Accepted($"/api/speaking/pronunciation/{row.Id}", new { data = View(row) });
         }
@@ -90,8 +125,9 @@ public sealed class PronunciationService(SpeakingDbContext db, IPronunciationAud
     private static IResult Duplicate(PronunciationAnalysis existing, PronunciationAnalysis incoming) =>
         existing.ExpiresAt <= incoming.CreatedAt ? Results.Problem("This analysis has expired. Start a new recording analysis.", statusCode: 410) :
         existing.Mode == incoming.Mode && existing.Reference == incoming.Reference && existing.AudioSha256 == incoming.AudioSha256
+            && existing.Accent == incoming.Accent
             ? Results.Ok(new { data = View(existing) })
-            : Results.Conflict(new { message = "This request ID already belongs to a different recording or reference revision." });
+            : Results.Conflict(new { message = "This request ID already belongs to a different recording, reference revision, or accent." });
 
     public async Task<IResult> GetAsync(Guid userId, Guid id, CancellationToken ct)
     {
@@ -136,6 +172,8 @@ public sealed class PronunciationService(SpeakingDbContext db, IPronunciationAud
             s.WeightedErrorRate,
             fluencyMetrics = s.FluencyMetricsJson is null ? (JsonElement?)null : JsonSerializer.Deserialize<JsonElement>(s.FluencyMetricsJson),
             topIssues = JsonSerializer.Deserialize<JsonElement>(s.TopIssuesJson),
+            s.ReportSchemaVersion,
+            versions = s.VersionsJson is null ? (JsonElement?)null : JsonSerializer.Deserialize<JsonElement>(s.VersionsJson),
             s.CreatedAt,
         });
         return Results.Ok(new { data });
@@ -210,6 +248,7 @@ public sealed class PronunciationService(SpeakingDbContext db, IPronunciationAud
         foreach (var row in overdue)
         {
             row.Status = "failed";
+            row.LeaseExpiresAt = null;
             row.Error = "Analysis timed out or was interrupted. No successful result was recorded; please submit again.";
             row.Version = Guid.NewGuid();
         }

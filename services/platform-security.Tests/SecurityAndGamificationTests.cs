@@ -285,6 +285,31 @@ public sealed class SecurityAndGamificationTests
         Assert.Equal(1, await db.XpTransactions.CountAsync(t => t.UserId == userId));
     }
 
+    [Theory]
+    [InlineData("PLACEMENT")]
+    [InlineData("GRAMMAR")]
+    public async Task Gamification_RevisionableScores_CompletionIsAwardedOnceWithoutAdvertisingFinalScore(string skill)
+    {
+        var dbOpts = new DbContextOptionsBuilder<GamifSvc::gamification_service.Infrastructure.Persistence.GamificationDbContext>()
+            .UseInMemoryDatabase(Guid.NewGuid().ToString()).Options;
+        await using var db = new GamifSvc::gamification_service.Infrastructure.Persistence.GamificationDbContext(dbOpts);
+        var notification = new Mock<GamifSvc::gamification_service.Features.INotificationService>();
+        var consumer = new GamifSvc::gamification_service.Features.Consumers.AttemptCompletedConsumer(db, notification.Object);
+        var userId = Guid.NewGuid();
+        var attemptId = Guid.NewGuid();
+        var msg = new AttemptCompletedEvent(userId, attemptId, skill, 15);
+        var delivery = new Mock<ConsumeContext<AttemptCompletedEvent>>();
+        delivery.SetupGet(c => c.Message).Returns(msg);
+        await consumer.Consume(delivery.Object);
+        await consumer.Consume(delivery.Object);
+        var stats = await db.UserStats.AsNoTracking().SingleAsync(s => s.UserId == userId);
+        Assert.Equal(1, stats.TotalTestsCompleted);
+        Assert.Single(await db.XpTransactions.AsNoTracking().Where(t => t.UserId == userId).ToListAsync());
+        notification.Verify(n => n.CreateNotification(userId, It.IsAny<string>(), "Test Completed!",
+            It.Is<string>(m => m.Contains("Open your result for the latest score") && !m.Contains("Band 15") && !m.Contains("15 correct")),
+            It.IsAny<string>()), Times.Once);
+    }
+
     private static IHttpContextAccessor MakeAccessor(Guid userId, string role)
     {
         var identity = new ClaimsIdentity(

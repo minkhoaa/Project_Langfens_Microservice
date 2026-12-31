@@ -81,10 +81,13 @@ class KBStatusResponse(BaseModel):
     manifest: ingestion_service.KBManifest | None
     qdrant_available: bool
     counts: dict[str, int]
+    collections_parity: dict[str, dict] = {}
+    overall_status: str = "OFFLINE"
 
 
 class KBReingestResponse(BaseModel):
     counts: dict[str, int]
+    skipped_already_synced: bool = False
 
 
 @router.get("/status")
@@ -98,16 +101,37 @@ def kb_status(response: Response) -> KBStatusResponse:
 
     try:
         counts = ingestion_service.live_counts()
-    except (ApiException, OSError, ValueError) as exc:
+        parity = ingestion_service.verify_live_parity(manifest) if manifest is not None else {}
+    except (ApiException, OSError, ValueError, ingestion_service.KBIngestionError) as exc:
         logger.warning("Qdrant unavailable for KB status: %s", exc)
-        return KBStatusResponse(manifest=manifest, qdrant_available=False, counts={})
-    return KBStatusResponse(manifest=manifest, qdrant_available=True, counts=counts)
+        return KBStatusResponse(
+            manifest=manifest,
+            qdrant_available=False,
+            counts={},
+            collections_parity={},
+            overall_status="OFFLINE",
+        )
+
+    overall = (
+        "SYNCED"
+        if parity and all(item.get("status") == "SYNCED" for item in parity.values())
+        else "DRIFT"
+    )
+    return KBStatusResponse(
+        manifest=manifest,
+        qdrant_available=True,
+        counts=counts,
+        collections_parity=parity,
+        overall_status=overall,
+    )
 
 
 @router.post("/reingest")
-async def kb_reingest() -> KBReingestResponse:
+async def kb_reingest(force: bool = True) -> KBReingestResponse:
     try:
-        counts = await asyncio.to_thread(ingestion_service.run_ingestion, clean=True)
+        counts = await asyncio.to_thread(
+            ingestion_service.run_ingestion, clean=True, skip_if_synced=not force
+        )
     except ingestion_service.KBIngestionBusy as exc:
         raise HTTPException(status_code=409, detail="KB ingestion is already running.") from exc
     except (ingestion_service.KBIngestionError, ApiException, OSError, ValueError) as exc:

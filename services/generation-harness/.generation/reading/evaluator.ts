@@ -25,8 +25,11 @@ export interface EvaluationFlaw {
   questionId?: string;
 }
 
+export const RQ2_READING_EVALUATOR = 'langfens-rq2-reading-evaluator/v2' as const;
+export type ReadingEvaluatorId = 'langfens-common-evaluator/v1' | typeof RQ2_READING_EVALUATOR;
+
 export interface CommonEvaluationResult {
-  evaluator: 'langfens-common-evaluator/v1';
+  evaluator: ReadingEvaluatorId;
   verdict: Status; // 'PASS' | 'FAIL' | 'UNVERIFIED'
   score: number; // 0 to 100
   flaws: EvaluationFlaw[];
@@ -59,14 +62,19 @@ export interface CommonEvaluationResult {
  * Objective, deterministic evaluation of an IELTS Reading exam artifact under the unified rubric.
  * Applied equally to outputs from Arm A (Direct), Arm B (Sequential Self-Review), and Arm C (Multi-Agent).
  */
-export function evaluateExamArtifact(examInput: string | CanonicalRecord, expectedCount = 13): CommonEvaluationResult {
+export function evaluateExamArtifact(
+  examInput: string | CanonicalRecord,
+  expectedCount = 13,
+  { rq2Pilot = false }: { rq2Pilot?: boolean } = {},
+): CommonEvaluationResult {
+  const evaluator = rq2Pilot ? RQ2_READING_EVALUATOR : 'langfens-common-evaluator/v1';
   let exam: CanonicalRecord;
   if (typeof examInput === 'string') {
     try {
       exam = JSON.parse(examInput);
     } catch (err) {
       return {
-        evaluator: 'langfens-common-evaluator/v1',
+        evaluator,
         verdict: 'FAIL',
         score: 0,
         flaws: [{ code: 'INVALID_JSON', severity: 'CRITICAL', message: (err as Error).message }],
@@ -85,7 +93,7 @@ export function evaluateExamArtifact(examInput: string | CanonicalRecord, expect
 
   // 1. Structural hierarchy validation
   try {
-    validateExam(context, report, exam);
+    validateExam(context, report, exam, '/exam', rq2Pilot ? true : undefined);
   } catch (err) {
     flaws.push({ code: 'CANONICAL_VALIDATION_THREW', severity: 'CRITICAL', message: (err as Error).message });
   }
@@ -130,11 +138,18 @@ export function evaluateExamArtifact(examInput: string | CanonicalRecord, expect
   }
 
   // Passage bounds
-  const minPassageWords = 500 * Math.max(1, sections.length);
-  const maxPassageWords = 1400 * Math.max(1, sections.length);
+  // RQ2 benchmark has a single 13-mark passage and declared 750–950
+  // whitespace-delimited words. Keep the general/legacy evaluator unchanged.
+  if (rq2Pilot && sections.length !== 1) {
+    flaws.push({ code: 'RQ2_SECTION_COUNT', severity: 'CRITICAL', message: 'RQ2 requires exactly one Reading section.' });
+  }
+  const minPassageWords = rq2Pilot ? 750 : 500 * Math.max(1, sections.length);
+  const maxPassageWords = rq2Pilot ? 950 : 1400 * Math.max(1, sections.length);
   const passageSubstantive = totalPassageWords >= minPassageWords && totalPassageWords <= maxPassageWords;
   if (totalPassageWords < minPassageWords) {
     flaws.push({ code: 'PASSAGE_TOO_SHORT', severity: 'MAJOR', message: `Passage has only ${totalPassageWords} words (min ${minPassageWords}).` });
+  } else if (rq2Pilot && totalPassageWords > maxPassageWords) {
+    flaws.push({ code: 'PASSAGE_TOO_LONG', severity: 'MAJOR', message: `Passage has ${totalPassageWords} words (max ${maxPassageWords}).` });
   }
 
   // 3. Choice collision, completion word limits, and distractor integrity
@@ -238,7 +253,7 @@ export function evaluateExamArtifact(examInput: string | CanonicalRecord, expect
   };
 
   return {
-    evaluator: 'langfens-common-evaluator/v1',
+    evaluator,
     verdict,
     score,
     flaws,
@@ -260,4 +275,9 @@ export function evaluateExamArtifact(examInput: string | CanonicalRecord, expect
     },
     dimensions,
   };
+}
+
+/** Versioned benchmark-only profile; no changes to the general evaluator or 40-question contract. */
+export function evaluateRq2ReadingArtifact(examInput: string | CanonicalRecord): CommonEvaluationResult {
+  return evaluateExamArtifact(examInput, 13, { rq2Pilot: true });
 }

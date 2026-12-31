@@ -201,7 +201,7 @@ public class RecommendationService(AttemptDbContext context, IExamGateway examGa
         }
 
         // Merge hysteresis-confirmed diagnostic weaknesses across all 4 skills + grammar/vocab/pronunciation
-        foreach (var diag in diagnosticWeaknesses)
+        foreach (var diag in diagnosticWeaknesses.Where(DiagnosticProfileService.HasQualifiedAcousticProfile))
         {
             if (!weaknesses.Any(w => w.Type == WeaknessType.Skill && string.Equals(w.Name, diag.Skill, StringComparison.OrdinalIgnoreCase)))
             {
@@ -217,7 +217,7 @@ public class RecommendationService(AttemptDbContext context, IExamGateway examGa
             }
         }
 
-        foreach (var snap in weakSkillSnapshots)
+        foreach (var snap in weakSkillSnapshots.Where(DiagnosticProfileService.HasQualifiedAcousticSnapshot))
         {
             if (!weaknesses.Any(w => w.Type == WeaknessType.Skill && string.Equals(w.Name, snap.Skill, StringComparison.OrdinalIgnoreCase)))
             {

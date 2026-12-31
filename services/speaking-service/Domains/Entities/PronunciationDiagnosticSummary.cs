@@ -25,5 +25,8 @@ public sealed class PronunciationDiagnosticSummary
     public double? FilledPauseDensity { get; set; }
     public string? FluencyMetricsJson { get; set; }
     public string TopIssuesJson { get; set; } = "[]";
+    // Old rows without retained worker metadata remain explicitly unknown (null).
+    public string? ReportSchemaVersion { get; set; }
+    public string? VersionsJson { get; set; }
     public DateTimeOffset CreatedAt { get; set; } = DateTimeOffset.UtcNow;
 }

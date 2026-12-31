@@ -25,6 +25,7 @@ public class WritingSubmission
     public int? TimeSpentSeconds { get; set; }
 
     public Guid? ParentSubmissionId { get; set; }
+    public Guid? GradingJobId { get; set; }
     public int RevisionNumber { get; set; } = 1;
     public string? RevisionDiffJson { get; set; }
 

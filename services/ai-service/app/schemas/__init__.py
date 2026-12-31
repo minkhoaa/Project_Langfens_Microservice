@@ -1,6 +1,6 @@
 from typing import TYPE_CHECKING, List, Literal, Optional
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, StrictInt
 
 from app.schemas.rag_feedback import Evidence
 
@@ -181,6 +181,14 @@ class RoleplayTurnWithSpeechResponse(BaseModel):
             "This is an approximation, not an official IELTS band."
         ),
     )
+    score_provenance_sig: Optional[str] = Field(
+        default=None,
+        description="HMAC-SHA256 attestation over server-originated coaching scores for speaking-service verification.",
+    )
+    metric_kind: str = Field(
+        default="coaching_metrics_only",
+        description="Explicitly marks roleplay turn metrics as coaching-only, not official IELTS bands.",
+    )
 
 
 class RoleplayTurnAudioResponse(RoleplayTurnWithSpeechResponse):
@@ -259,6 +267,7 @@ class WritingGradeRequest(BaseModel):
     task: str = Field(..., min_length=5, max_length=2000, description="Task/prompt text")
     answer: str = Field(..., min_length=50, max_length=5000, description="Essay text")
     word_count: int = Field(..., ge=0, description="Pre-computed word count")
+    min_word_count: Optional[StrictInt] = Field(default=None, ge=1, le=1000)
     chart_description: Optional[str] = Field(default=None, description="Human-written description of the chart/graph for Task 1")
     task_type: Literal["TASK_1", "TASK_2"] = Field(default="TASK_2", description="Task type for prompt selection and RAG filtering")
 

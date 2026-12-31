@@ -1,4 +1,5 @@
 import asyncio
+import hashlib
 import hmac
 import inspect
 import logging
@@ -69,6 +70,30 @@ logger = logging.getLogger(__name__)
 router = APIRouter(prefix="/v1/speaking", tags=["Speaking Roleplay & Memory"])
 
 _MAX_AUDIO_BYTES = 25 * 1024 * 1024  # 25 MB hard limit
+
+
+def _sign_roleplay_turn_provenance(
+    user_id: str,
+    session_id: str,
+    turn_index: int,
+    content_score: float | None,
+    grammar_score: float | None,
+    lexical_score: float | None,
+    fluency_score: float | None,
+    off_topic: bool | None,
+) -> str | None:
+    """Create HMAC-SHA256 provenance attestation over server-generated roleplay coaching scores (D08)."""
+    secret = (os.getenv("GATEWAY_INTERNAL_AUTH_SECRET") or settings.gateway_internal_auth_secret or "").strip()
+    if not secret:
+        return None
+    def _fmt(v: float | None) -> str:
+        return "" if v is None else f"{float(v):.4f}"
+    canonical = (
+        f"{user_id}|{session_id}|{int(turn_index)}|"
+        f"{_fmt(content_score)}|{_fmt(grammar_score)}|{_fmt(lexical_score)}|{_fmt(fluency_score)}|"
+        f"{'' if off_topic is None else ('1' if off_topic else '0')}"
+    )
+    return hmac.new(secret.encode("utf-8"), canonical.encode("utf-8"), hashlib.sha256).hexdigest()
 
 
 class _StartPayload(RoleplayStartRequest):
@@ -367,6 +392,7 @@ async def roleplay_turn_with_speech(req: _SpeechTurnPayload, request: Request):
                 query_text=error_words,
                 scenario_slug=scenario.slug,
                 limit=5,
+                forward_auth=request.headers.get("Authorization"),
             )
             memory_context = summarise_memory_for_prompt(memory_hits)
         except Exception as exc:
@@ -412,10 +438,21 @@ async def roleplay_turn_with_speech(req: _SpeechTurnPayload, request: Request):
                 text=req.text,
                 errors=req.errors,
                 score=req.score,
+                forward_auth=request.headers.get("Authorization"),
             )
         )
 
     pron_heuristic, pron_mode, band, enforced_content = _compute_heuristics(llm_output, acoustic_score=req.score)
+    prov_sig = _sign_roleplay_turn_provenance(
+        user_id=req.user_id,
+        session_id=req.session_id,
+        turn_index=int(user_turn.get("turn_index", 0)),
+        content_score=enforced_content,
+        grammar_score=llm_output.grammar_score,
+        lexical_score=llm_output.lexical_score,
+        fluency_score=llm_output.fluency_score,
+        off_topic=llm_output.off_topic,
+    )
 
     return RoleplayTurnWithSpeechResponse(
         session_id=req.session_id,
@@ -432,6 +469,7 @@ async def roleplay_turn_with_speech(req: _SpeechTurnPayload, request: Request):
         lexical_score=llm_output.lexical_score,
         off_topic=llm_output.off_topic,
         overall_speaking_band=band,
+        score_provenance_sig=prov_sig,
     )
 
 
@@ -480,6 +518,7 @@ async def roleplay_turn_local(req: _SpeechTurnPayload, request: Request):
                 query_text=error_words,
                 scenario_slug=scenario.slug,
                 limit=5,
+                forward_auth=request.headers.get("Authorization"),
             )
             memory_context = summarise_memory_for_prompt(memory_hits)
         except Exception as exc:
@@ -513,10 +552,21 @@ async def roleplay_turn_local(req: _SpeechTurnPayload, request: Request):
                 text=req.text,
                 errors=req.errors,
                 score=req.score,
+                forward_auth=request.headers.get("Authorization"),
             )
         )
 
     pron_heuristic, pron_mode, band, enforced_content = _compute_heuristics(llm_output, acoustic_score=req.score)
+    prov_sig = _sign_roleplay_turn_provenance(
+        user_id=req.user_id,
+        session_id=req.session_id,
+        turn_index=int(user_turn.get("turn_index", 0)),
+        content_score=enforced_content,
+        grammar_score=llm_output.grammar_score,
+        lexical_score=llm_output.lexical_score,
+        fluency_score=llm_output.fluency_score,
+        off_topic=llm_output.off_topic,
+    )
 
     return RoleplayTurnWithSpeechResponse(
         session_id=req.session_id,
@@ -533,6 +583,7 @@ async def roleplay_turn_local(req: _SpeechTurnPayload, request: Request):
         lexical_score=llm_output.lexical_score,
         off_topic=llm_output.off_topic,
         overall_speaking_band=band,
+        score_provenance_sig=prov_sig,
     )
 
 
@@ -615,6 +666,7 @@ async def roleplay_turn_audio(
                 query_text=error_words,
                 scenario_slug=scenario.slug,
                 limit=5,
+                forward_auth=request.headers.get("Authorization"),
             )
             memory_context = summarise_memory_for_prompt(memory_hits)
         except Exception as exc:
@@ -675,10 +727,21 @@ async def roleplay_turn_audio(
                 text=transcript,
                 errors=word_errors,
                 score=score,
+                forward_auth=request.headers.get("Authorization"),
             )
         )
 
     pron_heuristic, pron_mode, band, enforced_content = _compute_heuristics(llm_output, acoustic_score=score)
+    prov_sig = _sign_roleplay_turn_provenance(
+        user_id=user_id,
+        session_id=session_id,
+        turn_index=int(user_turn.get("turn_index", 0)),
+        content_score=enforced_content,
+        grammar_score=llm_output.grammar_score,
+        lexical_score=llm_output.lexical_score,
+        fluency_score=llm_output.fluency_score,
+        off_topic=llm_output.off_topic,
+    )
 
     return RoleplayTurnAudioResponse(
         session_id=session_id,
@@ -697,6 +760,7 @@ async def roleplay_turn_audio(
         lexical_score=llm_output.lexical_score,
         off_topic=llm_output.off_topic,
         overall_speaking_band=band,
+        score_provenance_sig=prov_sig,
     )
 
 

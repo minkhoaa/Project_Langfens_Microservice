@@ -64,6 +64,9 @@ public static class AttemptHandler
         IAttemptService service
     ) => service.GetAllAttempts(page, pageSize, status, examId, token);
 
+    public static Task<IResult> GetActiveAttemptStatus(CancellationToken token, IAttemptService service)
+        => service.GetActiveAttemptStatus(token);
+
     public static Task<IResult> GetUserLatestPlacement(CancellationToken token, IAttemptService service)
         => service.GetLatestPlacement(token);
 
@@ -72,4 +75,12 @@ public static class AttemptHandler
 
     public static Task<IResult> GetPublicExamStats(CancellationToken token, IAttemptService service)
         => service.GetPublicExamStats(token);
+
+    public static Task<IResult> ReviewAttemptAnswer(
+        [FromRoute] Guid attemptId,
+        [FromRoute] Guid questionId,
+        [FromBody] ManualReviewDecisionRequest request,
+        CancellationToken token,
+        IAttemptService service)
+        => service.ReviewAnswer(attemptId, questionId, request, token);
 }

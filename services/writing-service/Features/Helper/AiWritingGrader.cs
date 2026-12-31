@@ -32,13 +32,14 @@ public class AiWritingGrader : IWritingGrader
             task = submission.Task,
             answer = submission.Answer,
             word_count = wordCount,
+            min_word_count = submission.MinWordCount,
             chart_description = submission.ChartDescription,
             task_type = submission.TaskType
         };
 
         try
         {
-            var response = await _http.PostAsJsonAsync("/api/v1/writing/grade", request, ct);
+            using var response = await _http.PostAsJsonAsync("/api/v1/writing/grade", request, ct);
             response.EnsureSuccessStatusCode();
             _circuitBreaker.RecordSuccess();
 
@@ -63,6 +64,13 @@ public class AiWritingGrader : IWritingGrader
             };
 
             return result;
+        }
+        catch (HttpRequestException ex) when (ex.StatusCode == System.Net.HttpStatusCode.RequestEntityTooLarge)
+        {
+            // 413 is a deterministic request-specific budget rejection, not an upstream outage.
+            // Keep it neutral (neither increments nor resets failure counters).
+            _logger.LogInformation("AI grade call rejected: essay request exceeds the token budget");
+            throw;
         }
         catch (Exception ex)
         {

@@ -1,0 +1,159 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg width="1264" height="632" viewBox="16 20 1248 624" xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="fig1-1-overview-title fig1-1-overview-desc" id="fig1_1_overview-root">
+  <title id="fig1-1-overview-title">Chuỗi bài toán, câu hỏi nghiên cứu và phạm vi kiểm chứng trong Langfens</title>
+  <desc id="fig1-1-overview-desc">Sơ đồ liên kết hệ thống hỗ trợ tự học tiếng Anh Langfens với hai câu hỏi nghiên cứu RQ1, RQ2 và phân hệ trợ lý AI, dẫn tới năm nhóm bằng chứng thực nghiệm đã đo để rút ra kết luận trong phạm vi khóa luận, đồng thời tách biệt bước thẩm định chuyên gia thuộc hướng phát triển tiếp theo.</desc>
+  <defs>
+    <style>
+      #fig1_1_overview-root {
+        font-family: 'Noto Sans', 'Liberation Sans', 'DejaVu Sans', sans-serif;
+        color: #0f172a;
+      }
+    </style>
+    <marker id="fig1_1_overview-arrow" markerWidth="9" markerHeight="7" refX="8" refY="3.5" orient="auto">
+      <polygon points="0 0, 9 3.5, 0 7" fill="#334155"/>
+    </marker>
+    <marker id="fig1_1_overview-arrow-accent" markerWidth="9" markerHeight="7" refX="8" refY="3.5" orient="auto">
+      <polygon points="0 0, 9 3.5, 0 7" fill="#1e3a5f"/>
+    </marker>
+    <marker id="fig1_1_overview-arrow-dashed" markerWidth="9" markerHeight="7" refX="8" refY="3.5" orient="auto">
+      <polygon points="0 0, 9 3.5, 0 7" fill="#475569"/>
+    </marker>
+  </defs>
+
+  <!-- Pure white academic canvas -->
+  <rect x="16" y="20" width="1248" height="624" fill="#ffffff"/>
+
+  <!-- ==================== ZONE (SOLID border = in-scope empirical evidence) ==================== -->
+  <rect x="590" y="92" width="324" height="476" rx="8"
+        fill="#f8fafc" stroke="#1e3a5f" stroke-width="1.6"/>
+  <rect x="602" y="100" width="300" height="20" rx="3" fill="#e2ecf7"/>
+  <text x="752" y="114" fill="#1e3a5f" font-size="10.5" font-weight="700"
+        text-anchor="middle" letter-spacing="0.03em">BẰNG CHỨNG THỰC NGHIỆM TRONG KHÓA LUẬN</text>
+
+  <!-- ==================== CONNECTORS ==================== -->
+
+  <!-- Col 1 (Langfens) -> Col 2 (RQ1, RQ2, Trợ lý AI) -->
+  <path d="M 232,356 H 254 Q 262,356 262,348 V 214 Q 262,206 270,206 H 292"
+        fill="none" stroke="#334155" stroke-width="1.5" marker-end="url(#fig1_1_overview-arrow)"/>
+  <line x1="232" y1="378" x2="292" y2="378"
+        stroke="#334155" stroke-width="1.5" marker-end="url(#fig1_1_overview-arrow)"/>
+  <path d="M 232,400 H 254 Q 262,400 262,408 V 504 Q 262,512 270,512 H 292"
+        fill="none" stroke="#334155" stroke-width="1.5" marker-end="url(#fig1_1_overview-arrow)"/>
+
+  <!-- Col 2A (RQ1) -> Col 3 (E1, E2) -->
+  <path d="M 540,190 H 560 Q 568,190 568,182 V 172 Q 568,164 576,164 H 606"
+        fill="none" stroke="#334155" stroke-width="1.5" marker-end="url(#fig1_1_overview-arrow)"/>
+  <path d="M 540,224 H 560 Q 568,224 568,232 V 240 Q 568,248 576,248 H 606"
+        fill="none" stroke="#334155" stroke-width="1.5" marker-end="url(#fig1_1_overview-arrow)"/>
+
+  <!-- Col 2B (RQ2) -> Col 3 (E3, E4) -->
+  <path d="M 540,362 H 560 Q 568,362 568,354 V 346 Q 568,338 576,338 H 606"
+        fill="none" stroke="#334155" stroke-width="1.5" marker-end="url(#fig1_1_overview-arrow)"/>
+  <path d="M 540,394 H 560 Q 568,394 568,402 V 412 Q 568,420 576,420 H 606"
+        fill="none" stroke="#334155" stroke-width="1.5" marker-end="url(#fig1_1_overview-arrow)"/>
+
+  <!-- Col 2C (Trợ lý AI & phân hệ hỗ trợ) -> Col 3 (E5) -->
+  <line x1="540" y1="514" x2="606" y2="514"
+        stroke="#334155" stroke-width="1.5" marker-end="url(#fig1_1_overview-arrow)"/>
+
+  <!-- Dashed out-of-scope path 1: RQ1 (top) -> Thẩm định chuyên gia (top) -->
+  <path d="M 416,160 V 72 Q 416,64 424,64 H 1106 Q 1114,64 1114,72 V 144"
+        fill="none" stroke="#475569" stroke-width="1.4" stroke-dasharray="6,4" marker-end="url(#fig1_1_overview-arrow-dashed)"/>
+
+  <!-- Dashed out-of-scope path 2: E3 -> Thẩm định chuyên gia (bottom) -->
+  <path d="M 898,338 H 1106 Q 1114,338 1114,330 V 248"
+        fill="none" stroke="#475569" stroke-width="1.4" stroke-dasharray="6,4" marker-end="url(#fig1_1_overview-arrow-dashed)"/>
+
+  <!-- Focal solid navy path: Measured evidence zone -> Conclusion in measured scope -->
+  <line x1="914" y1="464" x2="978" y2="464"
+        stroke="#1e3a5f" stroke-width="2.0" marker-end="url(#fig1_1_overview-arrow-accent)"/>
+
+  <!-- Top dashed rail label: NGOÀI PHẠM VI KHÓA LUẬN -->
+  <rect x="646" y="34" width="212" height="20" rx="3" fill="#ffffff"/>
+  <text x="752" y="48" fill="#334155" font-size="10.5" font-weight="700"
+        text-anchor="middle" letter-spacing="0.04em">NGOÀI PHẠM VI KHÓA LUẬN</text>
+
+  <!-- ==================== NODES ==================== -->
+
+  <!-- Col 1: Root system node -->
+  <rect x="28" y="330" width="204" height="96" rx="7" fill="#f8fafc" stroke="#1e3a5f" stroke-width="1.6"/>
+  <rect x="38" y="339" width="76" height="19" rx="3" fill="#e2ecf7" stroke="#1e3a5f" stroke-width="0.9"/>
+  <text x="76" y="352" fill="#1e3a5f" font-size="9.5" font-weight="700" text-anchor="middle" letter-spacing="0.04em">HỆ THỐNG</text>
+  <text x="130" y="384" fill="#0f172a" font-size="14.5" font-weight="700" text-anchor="middle">Hệ thống Langfens</text>
+  <text x="130" y="407" fill="#334155" font-size="11.5" text-anchor="middle">Hỗ trợ tự học tiếng Anh</text>
+
+  <!-- Col 2A: RQ1 -->
+  <rect x="292" y="160" width="248" height="94" rx="7" fill="#ffffff" stroke="#0f172a" stroke-width="1.4"/>
+  <rect x="302" y="169" width="44" height="19" rx="3" fill="#f1f5f9" stroke="#0f172a" stroke-width="0.9"/>
+  <text x="324" y="182" fill="#0f172a" font-size="9.5" font-weight="700" text-anchor="middle">RQ1</text>
+  <text x="416" y="213" fill="#0f172a" font-size="14.5" font-weight="700" text-anchor="middle">Phát hiện lỗi âm vị</text>
+  <text x="416" y="236" fill="#334155" font-size="11.5" text-anchor="middle">Phân loại lỗi phát âm (S/O/I)</text>
+
+  <!-- Col 2B: RQ2 -->
+  <rect x="292" y="331" width="248" height="94" rx="7" fill="#ffffff" stroke="#0f172a" stroke-width="1.4"/>
+  <rect x="302" y="340" width="44" height="19" rx="3" fill="#f1f5f9" stroke="#0f172a" stroke-width="0.9"/>
+  <text x="324" y="353" fill="#0f172a" font-size="9.5" font-weight="700" text-anchor="middle">RQ2</text>
+  <text x="416" y="384" fill="#0f172a" font-size="14.5" font-weight="700" text-anchor="middle">Tự động tạo đề luyện tập</text>
+  <text x="416" y="407" fill="#334155" font-size="11.5" text-anchor="middle">A, B, C · Reading và Grammar</text>
+
+  <!-- Col 2C: Supporting AI Subsystems -->
+  <rect x="292" y="466" width="248" height="94" rx="7" fill="#ffffff" stroke="#334155" stroke-width="1.3"/>
+  <rect x="302" y="475" width="64" height="19" rx="3" fill="#f1f5f9" stroke="#334155" stroke-width="0.9"/>
+  <text x="334" y="488" fill="#1e293b" font-size="9.5" font-weight="700" text-anchor="middle">HỖ TRỢ</text>
+  <text x="416" y="519" fill="#0f172a" font-size="14.5" font-weight="700" text-anchor="middle">Trợ lý AI &amp; phân hệ hỗ trợ</text>
+  <text x="416" y="542" fill="#334155" font-size="11.5" text-anchor="middle">Hội thoại · RAG · Ngữ pháp · Writing</text>
+
+  <!-- Col 3 (Inside Solid Zone): E1–E5 Empirical Evidence -->
+  <rect x="606" y="132" width="292" height="66" rx="6" fill="#ffffff" stroke="#64748b" stroke-width="1.2"/>
+  <text x="752" y="160" fill="#0f172a" font-size="13.5" font-weight="700" text-anchor="middle">Đánh giá lỗi âm vị (S/O/I)</text>
+  <text x="752" y="182" fill="#334155" font-size="11.2" text-anchor="middle">L2-ARCTIC · EpaDB · lời nói tự phát</text>
+
+  <rect x="606" y="214" width="292" height="66" rx="6" fill="#ffffff" stroke="#64748b" stroke-width="1.2"/>
+  <text x="752" y="242" fill="#0f172a" font-size="13.5" font-weight="700" text-anchor="middle">Tương quan ngoài miền</text>
+  <text x="752" y="264" fill="#334155" font-size="11.2" text-anchor="middle">Đối chiếu điểm phát âm IELTS Speaking</text>
+
+  <rect x="606" y="305" width="292" height="66" rx="6" fill="#ffffff" stroke="#64748b" stroke-width="1.2"/>
+  <text x="752" y="333" fill="#0f172a" font-size="13.5" font-weight="700" text-anchor="middle">Độ nhạy của lược đồ</text>
+  <text x="752" y="355" fill="#334155" font-size="11.2" text-anchor="middle">Cùng bản đề trước và sau chuẩn hóa</text>
+
+  <rect x="606" y="387" width="292" height="66" rx="6" fill="#ffffff" stroke="#64748b" stroke-width="1.2"/>
+  <text x="752" y="415" fill="#0f172a" font-size="13.5" font-weight="700" text-anchor="middle">Tuân thủ quy tắc và chi phí</text>
+  <text x="752" y="437" fill="#334155" font-size="11.2" text-anchor="middle">360 lượt sinh · 2 đợt ghép cặp</text>
+
+  <rect x="606" y="481" width="292" height="66" rx="6" fill="#ffffff" stroke="#64748b" stroke-width="1.2"/>
+  <text x="752" y="509" fill="#0f172a" font-size="13.5" font-weight="700" text-anchor="middle">Đánh giá phân hệ hỗ trợ học tập</text>
+  <text x="752" y="531" fill="#334155" font-size="11.2" text-anchor="middle">Hội thoại · truy xuất · chấm viết &amp; ngữ pháp</text>
+
+  <!-- Col 4A: Expert evaluation (future work, dashed slate) -->
+  <rect x="978" y="144" width="272" height="104" rx="7" fill="#f8fafc" stroke="#475569" stroke-width="1.5" stroke-dasharray="6,4"/>
+  <rect x="988" y="153" width="134" height="19" rx="3" fill="#ffffff" stroke="#475569" stroke-width="0.9"/>
+  <text x="1055" y="166" fill="#334155" font-size="9.5" font-weight="700" text-anchor="middle" letter-spacing="0.03em">HƯỚNG PHÁT TRIỂN</text>
+  <text x="1114" y="200" fill="#0f172a" font-size="14" font-weight="700" text-anchor="middle">Thẩm định mù bởi chuyên gia</text>
+  <text x="1114" y="224" fill="#334155" font-size="11.5" text-anchor="middle">Theo dõi tiến bộ của người học</text>
+
+  <!-- Col 4B: Measured conclusion (focal navy accent node) -->
+  <rect x="978" y="412" width="272" height="104" rx="7" fill="#eff6ff" stroke="#1e3a5f" stroke-width="1.8"/>
+  <rect x="988" y="421" width="76" height="19" rx="3" fill="#dbeafe" stroke="#1e3a5f" stroke-width="0.9"/>
+  <text x="1026" y="434" fill="#1e3a5f" font-size="9.5" font-weight="700" text-anchor="middle" letter-spacing="0.04em">KẾT LUẬN</text>
+  <text x="1114" y="468" fill="#0f172a" font-size="14" font-weight="700" text-anchor="middle">Kết luận trong phạm vi đã đo</text>
+  <text x="1114" y="492" fill="#1e3a5f" font-size="11.5" font-weight="600" text-anchor="middle">Tổng hợp từ bằng chứng định lượng</text>
+
+  <!-- ==================== LEGEND STRIP ==================== -->
+  <line x1="28" y1="590" x2="1250" y2="590" stroke="#94a3b8" stroke-width="1.0"/>
+  <text x="28" y="622" fill="#1e293b" font-size="11" font-weight="700" letter-spacing="0.08em">CHÚ GIẢI</text>
+
+  <line x1="128" y1="618" x2="162" y2="618" stroke="#334155" stroke-width="1.5" marker-end="url(#fig1_1_overview-arrow)"/>
+  <text x="170" y="622" fill="#1e293b" font-size="11.5">Luồng bằng chứng thực nghiệm</text>
+
+  <line x1="382" y1="618" x2="416" y2="618" stroke="#1e3a5f" stroke-width="2.0" marker-end="url(#fig1_1_overview-arrow-accent)"/>
+  <text x="424" y="622" fill="#1e293b" font-size="11.5">Tổng hợp kết luận khóa luận</text>
+
+  <line x1="620" y1="618" x2="654" y2="618" stroke="#475569" stroke-width="1.4" stroke-dasharray="6,4" marker-end="url(#fig1_1_overview-arrow-dashed)"/>
+  <text x="662" y="622" fill="#1e293b" font-size="11.5">Liên kết hướng phát triển</text>
+
+  <rect x="844" y="611" width="22" height="14" rx="2" fill="#eff6ff" stroke="#1e3a5f" stroke-width="1.6"/>
+  <text x="874" y="622" fill="#1e293b" font-size="11.5">Trong phạm vi khóa luận</text>
+
+  <rect x="1050" y="611" width="22" height="14" rx="2" fill="#f8fafc" stroke="#475569" stroke-width="1.4" stroke-dasharray="4,3"/>
+  <text x="1080" y="622" fill="#1e293b" font-size="11.5">Hạng mục hướng phát triển</text>
+</svg>

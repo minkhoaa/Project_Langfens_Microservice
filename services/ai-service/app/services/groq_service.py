@@ -4,6 +4,8 @@ import asyncio
 import json
 import logging
 import os
+import random
+import re
 import threading
 import time
 from collections import defaultdict
@@ -11,11 +13,93 @@ from typing import Literal, Optional
 
 import httpx
 from langchain_core.prompts import PromptTemplate
-from openai import APIError, OpenAI, RateLimitError
+from openai import APIConnectionError, APIError, APITimeoutError, OpenAI, RateLimitError
 
 from app.core.cost_guardrails import record_usage
 
 logger = logging.getLogger(__name__)
+
+
+class LLMPayloadTooLargeError(RuntimeError):
+    """Raised on HTTP 413 / request-too-large / context-length errors (never blind-retried)."""
+
+    def __init__(self, message: str, status_code: int = 413):
+        super().__init__(message)
+        self.status_code = status_code
+
+
+def _parse_duration_seconds(raw: str | None) -> Optional[float]:
+    """Parse HTTP Retry-After or Groq rate-limit reset strings ('12', '2.5s', '1m5s', '500ms')."""
+    if not raw:
+        return None
+    s = str(raw).strip().lower()
+    if not s:
+        return None
+    try:
+        val = float(s)
+        return val if val >= 0 else None
+    except ValueError:
+        pass
+    ms_match = re.fullmatch(r"(\d+(?:\.\d+)?)\s*ms", s)
+    if ms_match:
+        return float(ms_match.group(1)) / 1000.0
+    total = 0.0
+    matched = False
+    for amount, unit in re.findall(r"(\d+(?:\.\d+)?)\s*(h|m|s|ms)", s):
+        matched = True
+        v = float(amount)
+        if unit == "h":
+            total += v * 3600.0
+        elif unit == "m":
+            total += v * 60.0
+        elif unit == "s":
+            total += v
+        elif unit == "ms":
+            total += v / 1000.0
+    return total if matched else None
+
+
+def _parse_retry_after_seconds(exc: Exception) -> Optional[float]:
+    """Extract suggested wait seconds from HTTP headers or Groq error message."""
+    resp = getattr(exc, "response", None)
+    headers = getattr(resp, "headers", None)
+    if headers is not None:
+        for header_name in (
+            "retry-after",
+            "Retry-After",
+            "retry-after-ms",
+            "x-ratelimit-reset-tokens",
+            "x-ratelimit-reset-requests",
+        ):
+            raw = headers.get(header_name)
+            if raw is not None:
+                if header_name.lower() == "retry-after-ms":
+                    try:
+                        return max(0.0, float(raw) / 1000.0)
+                    except ValueError:
+                        continue
+                parsed = _parse_duration_seconds(raw)
+                if parsed is not None:
+                    return parsed
+    msg = str(exc)
+    m = re.search(r"try again in\s+([0-9]+(?:\.[0-9]+)?\s*(?:ms|s|m))", msg, flags=re.IGNORECASE)
+    if m:
+        return _parse_duration_seconds(m.group(1))
+    return None
+
+
+def _is_payload_too_large_error(exc: APIError) -> bool:
+    code = getattr(exc, "status_code", None)
+    if code == 413:
+        return True
+    msg = str(exc).lower()
+    if code == 400 and (
+        "context_length_exceeded" in msg
+        or "reduce the length of the messages" in msg
+        or "request too large" in msg
+    ):
+        return True
+    return False
 
 _JSON_SYSTEM_FALLBACK = (
     "Respond ONLY with a single valid JSON object matching the requested schema. "
@@ -188,6 +272,21 @@ class KeyManager:
             if 0 <= key_index < len(keys):
                 logger.warning(f"⚠️ {provider.upper()}: Key #{key_index + 1} error - {error_msg}")
 
+    def get_min_cooldown_remaining(self, provider: str) -> Optional[float]:
+        with self._lock:
+            keys = self._keys.get(provider, [])
+            if not keys:
+                return None
+            now = time.time()
+            remaining: list[float] = []
+            for ki in keys:
+                if not ki["exhausted"]:
+                    return 0.0
+                if ki["exhausted_at"]:
+                    rem = ki.get("cooldown_seconds", 3600) - (now - ki["exhausted_at"])
+                    remaining.append(max(0.0, rem))
+            return min(remaining) if remaining else None
+
     def get_status(self, provider: str = None) -> dict:
         with self._lock:
             result = {}
@@ -257,7 +356,9 @@ class GroqService:
         cache_key = f"{provider}:{key[:8]}"
         if cache_key not in self._clients:
             config = PROVIDERS[provider]
-            self._clients[cache_key] = OpenAI(api_key=key, base_url=config["base_url"])
+            # max_retries=0 so GroqService's explicit 429/413/503 policy controls retries
+            # and prevents hidden SDK retry storms.
+            self._clients[cache_key] = OpenAI(api_key=key, base_url=config["base_url"], max_retries=0)
         return self._clients[cache_key]
 
     def probe(self) -> str:
@@ -295,7 +396,10 @@ class GroqService:
         messages: Optional[list[dict]] = None,
         route: Optional[str] = None,
         user_id: Optional[str] = None,
+        completion_ceiling: Optional[int] = None,
     ) -> dict:
+        if completion_ceiling is not None and completion_ceiling < 1:
+            raise LLMPayloadTooLargeError("No completion tokens left after prompt and system reserve")
         if messages is not None:
             formatted_prompt = ""
             base_messages = [
@@ -327,11 +431,28 @@ class GroqService:
             effective_max_tokens = max_tokens
             json_failures = 0
             max_json_failures = 2  # Bound JSON fallback retries to avoid retry storms.
+            transient_retries = 0
+            max_transient_retries = 2
+            rate_limit_waits = 0
+            max_rate_limit_waits = 1
             max_attempts = 6
             attempts = 0
             while attempts < max_attempts:
                 key_info = key_manager.get_next_key(provider_name)
                 if not key_info:
+                    min_cd = key_manager.get_min_cooldown_remaining(provider_name)
+                    if (
+                        min_cd is not None
+                        and 0.0 < min_cd <= 8.0
+                        and rate_limit_waits < max_rate_limit_waits
+                    ):
+                        rate_limit_waits += 1
+                        wait_s = min_cd + random.uniform(0.1, 0.4)
+                        logger.warning(
+                            f"⏳ All {provider_name.upper()} keys cooling down; waiting {wait_s:.2f}s (retry {rate_limit_waits}/{max_rate_limit_waits})"
+                        )
+                        await asyncio.sleep(wait_s)
+                        continue
                     logger.warning(f"🚫 All {provider_name.upper()} keys exhausted")
                     break
                 api_key, key_index = key_info
@@ -363,6 +484,10 @@ class GroqService:
                         "messages": call_messages,
                         "temperature": temperature if json_failures == 0 else min(temperature, 0.1),
                     }
+                    # Both malformed JSON and HTTP 400 recovery can expand the allowance.
+                    # Enforce the prompt's remaining budget on every attempt, including retries.
+                    if completion_ceiling is not None:
+                        effective_max_tokens = min(effective_max_tokens, completion_ceiling)
                     if reasoning_model:
                         create_kwargs["max_completion_tokens"] = effective_max_tokens
                         create_kwargs["reasoning_effort"] = reasoning_effort or "low"
@@ -410,22 +535,91 @@ class GroqService:
 
                 except RateLimitError as e:
                     error_msg = str(e)
-                    if "429" in error_msg or "rate limit" in error_msg.lower():
-                        # Groq TPM windows reset every minute.
-                        key_manager.mark_exhausted(provider_name, key_index, "rate limit", cooldown_seconds=60)
-                        last_error = e
-                        continue
+                    record_usage(
+                        provider=provider_name,
+                        model=model_name,
+                        route=route,
+                        user_id=user_id,
+                        success=False,
+                        error=f"429: {error_msg[:200]}",
+                    )
+                    retry_after = _parse_retry_after_seconds(e)
+                    cooldown = int(min(60, max(2, retry_after))) if retry_after is not None else 60
+                    key_manager.mark_exhausted(
+                        provider_name,
+                        key_index,
+                        f"rate limit (retry_after={retry_after})",
+                        cooldown_seconds=cooldown,
+                    )
+                    last_error = e
+                    continue
+
+                except (APITimeoutError, APIConnectionError) as e:
+                    error_msg = str(e)
+                    record_usage(
+                        provider=provider_name,
+                        model=model_name,
+                        route=route,
+                        user_id=user_id,
+                        success=False,
+                        error=f"transient_network: {error_msg[:200]}",
+                    )
                     key_manager.mark_error(provider_name, key_index, error_msg)
                     last_error = e
+                    if transient_retries < max_transient_retries:
+                        transient_retries += 1
+                        backoff = 0.5 * (2 ** (transient_retries - 1)) + random.uniform(0.05, 0.25)
+                        await asyncio.sleep(backoff)
+                        continue
                     break
 
                 except APIError as e:
                     error_code = getattr(e, "status_code", None)
                     error_msg = str(e)
+                    if _is_payload_too_large_error(e):
+                        # HTTP 413 / context length exceeded: key is healthy, payload is too big.
+                        # Never blind-retry or exhaust key; raise typed error for caller trimming.
+                        record_usage(
+                            provider=provider_name,
+                            model=model_name,
+                            route=route,
+                            user_id=user_id,
+                            success=False,
+                            error=f"413: {error_msg[:200]}",
+                        )
+                        raise LLMPayloadTooLargeError(error_msg, status_code=error_code or 413) from e
+
                     if error_code == 401:
+                        record_usage(
+                            provider=provider_name,
+                            model=model_name,
+                            route=route,
+                            user_id=user_id,
+                            success=False,
+                            error=f"401: {error_msg[:200]}",
+                        )
                         key_manager.mark_exhausted(provider_name, key_index, "invalid key", cooldown_seconds=3600)
                         last_error = e
                         continue
+
+                    if error_code in (500, 502, 503, 504):
+                        record_usage(
+                            provider=provider_name,
+                            model=model_name,
+                            route=route,
+                            user_id=user_id,
+                            success=False,
+                            error=f"{error_code}: {error_msg[:200]}",
+                        )
+                        key_manager.mark_error(provider_name, key_index, f"HTTP {error_code}: {error_msg}")
+                        last_error = e
+                        if transient_retries < max_transient_retries:
+                            transient_retries += 1
+                            backoff = 0.5 * (2 ** (transient_retries - 1)) + random.uniform(0.05, 0.25)
+                            await asyncio.sleep(backoff)
+                            continue
+                        break
+
                     if error_code == 400 and "tool_use_failed" in error_msg:
                         # Harmony models (e.g., openai/gpt-oss-20b) may emit a native tool call when
                         # tool_choice is none; recover and unwrap the structured tool invocation cleanly.
@@ -457,6 +651,14 @@ class GroqService:
                         json_failures += 1
                         last_error = e
                         if json_failures > max_json_failures:
+                            record_usage(
+                                provider=provider_name,
+                                model=model_name,
+                                route=route,
+                                user_id=user_id,
+                                success=False,
+                                error="400: json_validate_failed (retry cap reached)",
+                            )
                             key_manager.mark_error(
                                 provider_name, key_index, "json_validate_failed (retry cap reached)"
                             )
@@ -470,6 +672,14 @@ class GroqService:
                             f"json_validate_failed (falling back to plain JSON, attempt {json_failures}/{max_json_failures})",
                         )
                         continue
+                    record_usage(
+                        provider=provider_name,
+                        model=model_name,
+                        route=route,
+                        user_id=user_id,
+                        success=False,
+                        error=f"{error_code or 'api_error'}: {error_msg[:200]}",
+                    )
                     key_manager.mark_error(provider_name, key_index, error_msg)
                     last_error = e
                     break

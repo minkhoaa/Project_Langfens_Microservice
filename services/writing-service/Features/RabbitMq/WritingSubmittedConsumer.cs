@@ -84,7 +84,13 @@ namespace writing_service.Features.RabbitMq
                 };
                 await _db.WritingSubmissions.AddAsync(submission, context.CancellationToken);
 
-                var contentSubmission = new ContentSubmission { Task = taskText, Answer = answerText, TaskType = taskType };
+                var contentSubmission = new ContentSubmission
+                {
+                    Task = taskText,
+                    Answer = answerText,
+                    TaskType = taskType,
+                    MinWordCount = request.MinWordCount
+                };
                 var gradeResult = await _grader.GradeAsync(contentSubmission, context.CancellationToken);
                 response = gradeResult.Response;
                 var rawResponse = gradeResult.Compact;
@@ -154,7 +160,8 @@ namespace writing_service.Features.RabbitMq
                     GrammaticalRangeAndAccuracy = response.GrammaticalRangeAndAccuracy.ToCriterionScore(),
                     Suggestions = response.Suggestions,
                     ImprovedParagraph = response.ImprovedParagraph,
-                    ComparativeAnalysisJson = comparativeJson
+                    ComparativeAnalysisJson = comparativeJson,
+                    RagFeedbackJson = evaluation.RagFeedbackJson
                 };
                 await _bus.Publish(gradingResponse, context.CancellationToken);
                 await _bus.Publish(new LearningActivityCompletedEvent(

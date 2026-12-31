@@ -12,7 +12,8 @@ namespace Shared.ExamDto.Contracts.Writing
         string? TaskText,
         string? AnswerText,
         string TaskType = "TASK_2", // Default to TASK_2 (more common), explicit field replaces fragile length heuristic
-        Guid? SubmissionId = null   // Set by Flow A sync handler so the consumer can locate the existing WritingEvaluation row. NULL means Flow B (consumer must create the row).
+        Guid? SubmissionId = null, // Flow A reuses the existing evaluation; Flow B creates one.
+        int? MinWordCount = null   // Unset for standard IELTS tasks.
     );
     public class WritingGradeResponseMessage
     {
@@ -38,6 +39,9 @@ namespace Shared.ExamDto.Contracts.Writing
 
         // Progressive band comparison result (populated asynchronously after grading)
         public string? ComparativeAnalysisJson { get; set; }
+
+        // Grounded RAG feedback envelope JSON (populated when RAG evidence is returned)
+        public string? RagFeedbackJson { get; set; }
     };
     public class CriterionScore
     {

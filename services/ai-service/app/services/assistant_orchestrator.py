@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import asyncio
 import json
 import logging
 import re
@@ -22,12 +23,20 @@ from app.services import llm_service, search_service
 from app.services.assistant_memory_service import (
     append_l1_turn,
     get_l1_window,
+    get_l2_state,
     get_l2_summary,
+    is_ai_memory_consented,
     list_memory_facts,
     record_memory_observation,
+    set_l2_state,
     set_l2_summary,
 )
-from app.services.assistant_tools import dispatch_tool, verify_pending_action_token
+from app.services.assistant_tools import (
+    ActionClaimUnavailable,
+    claim_pending_action,
+    dispatch_tool,
+    verify_pending_action_token,
+)
 
 logger = logging.getLogger(__name__)
 
@@ -64,29 +73,24 @@ async def enforce_exam_guard(
     page_context: dict[str, Any] | None,
     forward_auth: str | None = None,
 ) -> None:
-    """
-    Server-enforced anti-cheating guard:
-    If PageContextEnvelope references an active attempt whose status != GRADED,
-    reject with HTTP 403 EXAM_IN_PROGRESS.
-    """
-    if not page_context:
-        return
+    """Reject support requests while the authenticated learner has any active attempt.
 
+    Client page context is supplementary; omitted/stale context cannot bypass the
+    server-owned current-attempt check. A supplied exam ID must also be GRADED.
+    """
+    page_context = page_context or {}
     surface = str(page_context.get("surface") or "").strip().lower()
     entity_id = str(page_context.get("entityId") or page_context.get("entity_id") or "").strip()
 
-    if surface == "exam_in_progress":
-        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="EXAM_IN_PROGRESS")
+    def blocked() -> HTTPException:
+        return HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="EXAM_IN_PROGRESS")
 
-    if surface not in _EXAM_SURFACES:
-        return
-
-    if not entity_id:
-        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="EXAM_IN_PROGRESS")
+    if surface == "exam_in_progress" or (surface in _EXAM_SURFACES and not entity_id):
+        raise blocked()
 
     attempt_url = (settings.attempt_service_url or "").rstrip("/")
     if not attempt_url:
-        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="EXAM_IN_PROGRESS")
+        raise blocked()
 
     headers = {"X-Authenticated-User-Id": user_id}
     if settings.gateway_internal_auth_secret:
@@ -94,21 +98,31 @@ async def enforce_exam_guard(
     if forward_auth:
         headers["Authorization"] = forward_auth
 
+    def response_data(resp: httpx.Response) -> dict:
+        if resp.status_code != 200:
+            raise blocked()
+        body = resp.json()
+        inner = body.get("data", body) if isinstance(body, dict) else None
+        if not isinstance(inner, dict):
+            raise blocked()
+        return inner
+
     try:
         async with httpx.AsyncClient(timeout=3.0) as client:
-            resp = await client.get(f"{attempt_url}/api/attempt/{entity_id}", headers=headers)
+            current = await client.get(f"{attempt_url}/api/attempt/active-status", headers=headers)
+            # Only an authoritative, explicit boolean false permits assistance.
+            if response_data(current).get("hasActiveAttempt") is not False:
+                raise blocked()
+            if surface in _EXAM_SURFACES:
+                resp = await client.get(f"{attempt_url}/api/attempt/{entity_id}", headers=headers)
+                attempt_status = str(response_data(resp).get("status") or "").strip().upper()
+                if attempt_status != "GRADED":
+                    raise blocked()
+    except HTTPException:
+        raise
     except Exception as exc:
-        logger.warning("Exam guard failed closed because attempt-service is unreachable: %s", exc)
-        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="EXAM_IN_PROGRESS") from exc
-
-    if resp.status_code != 200:
-        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="EXAM_IN_PROGRESS")
-
-    body = resp.json()
-    attempt_obj = body.get("data") if isinstance(body, dict) and isinstance(body.get("data"), dict) else body
-    attempt_status = str((attempt_obj or {}).get("status") or "").strip().upper()
-    if attempt_status != "GRADED":
-        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="EXAM_IN_PROGRESS")
+        logger.warning("Exam guard failed closed: %s", type(exc).__name__)
+        raise blocked() from exc
 
 
 async def _retrieve_rag_context(query: str) -> tuple[str, list[dict[str, Any]]]:
@@ -139,18 +153,110 @@ async def _retrieve_rag_context(query: str) -> tuple[str, list[dict[str, Any]]]:
     return "\n".join(lines), citations
 
 
+_L2_SUMMARY_MAX_CHARS = 1100
+_L2_MIN_TURNS_FOR_SUMMARY = 6
+_L2_REFRESH_DELTA_TURNS = 4
+
+
+def _compact_l2_extractive(prev_summary: str, new_turns: list[dict[str, Any]], max_chars: int = _L2_SUMMARY_MAX_CHARS) -> str:
+    """Tail-preserving extractive compaction fallback when small-LLM rolling summary is unavailable."""
+    snippets = [
+        f"{str(t.get('role', 'user')).upper()}: {sanitize_untrusted_xml(str(t.get('content', '')), max_len=160)}"
+        for t in new_turns
+        if str(t.get("content", "")).strip()
+    ]
+    new_chunk = "; ".join(snippets)
+    if not prev_summary:
+        return new_chunk[-max_chars:].lstrip("; |")
+    if not new_chunk:
+        return prev_summary[:max_chars]
+
+    combined = f"{prev_summary} | {new_chunk}".strip(" |")
+    if len(combined) <= max_chars:
+        return combined
+    new_budget = min(len(new_chunk), int(max_chars * 0.7))
+    trimmed_new = new_chunk[-new_budget:].lstrip("; ")
+    prev_budget = max(0, max_chars - len(trimmed_new) - 3)
+    if prev_budget <= 20:
+        return trimmed_new[:max_chars]
+    trimmed_prev = prev_summary[-prev_budget:].lstrip("; |")
+    return f"{trimmed_prev} | {trimmed_new}".strip(" |")[:max_chars]
+
+
 async def _maybe_refresh_l2(user_id: str, session_id: str, l1_turns: list[dict[str, Any]]) -> str:
-    summary = get_l2_summary(user_id, session_id)
-    if len(l1_turns) < 6 or len(l1_turns) % 6 != 0:
-        return summary
+    """Refresh L2 structured rolling summary using a monotonic turn cursor (D02)."""
+    state = get_l2_state(user_id, session_id)
+    prev_summary = state["summary"] or get_l2_summary(user_id, session_id)
+    total_turns = max(int(state["total_turns"]), len(l1_turns))
+    summarized_turns = int(state["summarized_turns"])
+
+    if total_turns < _L2_MIN_TURNS_FOR_SUMMARY:
+        return prev_summary
+    if (total_turns - summarized_turns) < _L2_REFRESH_DELTA_TURNS:
+        return prev_summary
 
     older = l1_turns[:-4]
     if not older:
-        return summary
-    snippets = [f"{t['role'].upper()}: {sanitize_untrusted_xml(t['content'], max_len=200)}" for t in older]
-    merged = f"{summary} | {'; '.join(snippets)}".strip(" |")[:1100]
-    set_l2_summary(user_id, session_id, merged)
-    return merged
+        return prev_summary
+
+    unsummarized = [
+        t for t in older
+        if int(t.get("seq") or 0) == 0 or int(t.get("seq") or 0) > summarized_turns
+    ]
+    if not unsummarized:
+        unsummarized = older
+
+    turn_lines = "\n".join(
+        f"- {str(t.get('role', 'user')).upper()}: {sanitize_untrusted_xml(str(t.get('content', '')), max_len=200)}"
+        for t in unsummarized
+    )
+
+    updated_summary = ""
+    try:
+        llm_out = await llm_service.generate(
+            prompt_template="",
+            variables={},
+            messages=[
+                {
+                    "role": "system",
+                    "content": (
+                        "Summarize the IELTS tutoring session state concisely in <= 120 words. "
+                        "Preserve: (1) learner goals/target band, (2) specific grammar/vocab/pronunciation errors, "
+                        "(3) key topics & decisions. Return JSON: {\"summary\": \"...\"}."
+                    ),
+                },
+                {
+                    "role": "user",
+                    "content": f"Prior summary:\n{prev_summary or '(none)'}\n\nNew turns to fold in:\n{turn_lines}",
+                },
+            ],
+            model_size="small",
+            expect_json=True,
+            max_tokens=240,
+            temperature=0.2,
+            user_id=user_id,
+            route="/internal/assistant/l2-summary",
+        )
+        if isinstance(llm_out, dict):
+            candidate = str(llm_out.get("summary") or llm_out.get("text") or "").strip()
+            if candidate and not candidate.startswith("{"):
+                updated_summary = candidate[:_L2_SUMMARY_MAX_CHARS]
+    except Exception as exc:
+        logger.debug("L2 structured rolling summary fell back to tail-preserving compaction: %s", exc)
+
+    if not updated_summary:
+        updated_summary = _compact_l2_extractive(prev_summary, unsummarized, max_chars=_L2_SUMMARY_MAX_CHARS)
+
+    max_folded_seq = max((int(t.get("seq") or 0) for t in unsummarized), default=0)
+    next_cursor = max(summarized_turns, max_folded_seq, total_turns - 4)
+    set_l2_state(
+        user_id,
+        session_id,
+        summary=updated_summary,
+        total_turns=total_turns,
+        summarized_turns=next_cursor,
+    )
+    return updated_summary
 
 
 async def handle_assistant_turn(
@@ -172,7 +278,11 @@ async def handle_assistant_turn(
     sid = (session_id or "").strip() or str(uuid4())
     l1_history = get_l1_window(user_id, sid)
     l2_summary = get_l2_summary(user_id, sid)
-    l3_facts = await list_memory_facts(user_id)
+    l3_facts = (
+        await list_memory_facts(user_id)
+        if await is_ai_memory_consented(user_id, forward_auth=forward_auth)
+        else []
+    )
     rag_context, citations = await _retrieve_rag_context(message)
 
     messages, _ = build_assistant_messages(
@@ -336,6 +446,14 @@ async def confirm_assistant_action(
         raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail=str(exc)) from exc
     except ValueError as exc:
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(exc)) from exc
+
+    await enforce_exam_guard(user_id=user_id, page_context=None, forward_auth=forward_auth)
+    try:
+        claimed = await asyncio.to_thread(claim_pending_action, payload)
+    except ActionClaimUnavailable as exc:
+        raise HTTPException(status_code=status.HTTP_503_SERVICE_UNAVAILABLE, detail=str(exc)) from exc
+    if not claimed:
+        raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail="Confirmation token already used or expired.")
 
     return await dispatch_tool(
         tool_name=payload["tool"],

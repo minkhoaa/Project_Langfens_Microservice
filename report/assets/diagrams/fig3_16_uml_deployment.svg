@@ -1,0 +1,424 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg width="1400" height="912" viewBox="0 0 1400 912" xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="figa-1-deployment-title figa-1-deployment-desc" id="fig3_16_uml_deployment-root">
+        <title id="figa-1-deployment-title">Biểu đồ triển khai UML ba cấu hình hệ thống Langfens</title>
+        <desc id="figa-1-deployment-desc">Biểu đồ triển khai UML đối chiếu ba cấu hình vận hành của Langfens: môi trường phát triển cục bộ .NET Aspire (PostgreSQL 17.6 x9, tiến trình ngoài Node.js cho bộ sinh đề và giao diện web Next.js 16 khởi chạy thủ công ngoài bộ điều phối), triển khai Docker Compose tách biệt 31 container (9/10 dịch vụ .NET dùng 9 thực thể và phân vùng PostgreSQL 16 riêng) và triển khai hợp nhất 23 container (1 cụm PostgreSQL 16), phân biệt rõ phân vùng đặt tên, gắn kết thư mục máy chủ, bộ nhớ đệm ảnh container và các điểm lỗi đơn.</desc>
+        <defs>
+      <style>#fig3_16_uml_deployment-root { --color-paper:      #ffffff;
+      --color-paper-2:    #f8fafc;
+      --color-ink:        #0f172a;
+      --color-muted:      #475569;
+      --color-soft:       #64748b;
+      --color-accent:     #1e3a5f;
+      --color-accent-bg:  #eff6ff;
+      --font-sans:        'Inter', 'Noto Sans', system-ui, sans-serif;
+      --font-serif:       'Noto Serif', 'Liberation Serif', Georgia, serif;
+      --font-mono:        'Noto Sans Mono', 'Liberation Mono', ui-monospace, monospace; }
+      #fig3_16_uml_deployment-root { font-family: var(--font-sans); color: var(--color-ink); }
+      #fig3_16_uml_deployment-root .diagram-container { width: 100%; overflow-x: auto; }
+      @media print {
+#fig3_16_uml_deployment-root .diagram-container { overflow-x: visible; }
+}</style>
+          <marker id="fig3_16_uml_deployment-arrow" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto">
+            <polygon points="0 0, 8 3, 0 6" fill="#475569"/>
+          </marker>
+          <marker id="fig3_16_uml_deployment-arrow-accent" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto">
+            <polygon points="0 0, 8 3, 0 6" fill="#1e3a5f"/>
+          </marker>
+          <marker id="fig3_16_uml_deployment-arrow-dashed" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto">
+            <polygon points="0 0, 8 3, 0 6" fill="#64748b"/>
+          </marker>
+        </defs>
+
+        <!-- Pure white academic canvas -->
+        <rect width="100%" height="100%" fill="#ffffff"/>
+
+        <!-- ==================== 3 PARALLEL DEPLOYMENT ZONES (drawn first) ==================== -->
+
+        <!-- Zone 1: Local Development (.NET Aspire) — dashed border for dev environment -->
+        <rect x="40" y="88" width="424" height="576" rx="8"
+              fill="#f8fafc" stroke="#64748b" stroke-width="1.1" stroke-dasharray="5,4"/>
+        <text x="60" y="112" fill="#0f172a" font-size="9" font-weight="700"
+              font-family="'Inter', 'Noto Sans', sans-serif"
+              text-anchor="start" letter-spacing="0.04em">CẤU HÌNH 1 · PHÁT TRIỂN CỤC BỘ (.NET ASPIRE)</text>
+        <text x="60" y="130" fill="#475569" font-size="8.6"
+              font-family="'Inter', 'Noto Sans', sans-serif"
+              text-anchor="start">Môi trường phát triển cục bộ · điều phối tự động</text>
+        <line x1="60" y1="142" x2="444" y2="142" stroke="#0f172a" stroke-width="0.8" stroke-opacity="0.10"/>
+
+        <!-- Zone 2: Isolated Docker Compose (31 containers) -->
+        <rect x="488" y="88" width="424" height="576" rx="8"
+              fill="#f8fafc" stroke="#cbd5e1" stroke-width="1.1"/>
+        <text x="508" y="112" fill="#0f172a" font-size="9" font-weight="700"
+              font-family="'Inter', 'Noto Sans', sans-serif"
+              text-anchor="start" letter-spacing="0.04em">CẤU HÌNH 2 · TRIỂN KHAI TÁCH BIỆT (31 CONTAINER)</text>
+        <text x="508" y="130" fill="#475569" font-size="8.6"
+              font-family="'Inter', 'Noto Sans', sans-serif"
+              text-anchor="start">29 container chạy dài hạn + 2 tiến trình khởi tạo</text>
+        <line x1="508" y1="142" x2="892" y2="142" stroke="#0f172a" stroke-width="0.8" stroke-opacity="0.10"/>
+
+        <!-- Zone 3: Consolidated Docker Compose (23 containers) -->
+        <rect x="936" y="88" width="424" height="576" rx="8"
+              fill="#f8fafc" stroke="#cbd5e1" stroke-width="1.1"/>
+        <text x="956" y="112" fill="#0f172a" font-size="9" font-weight="700"
+              font-family="'Inter', 'Noto Sans', sans-serif"
+              text-anchor="start" letter-spacing="0.04em">CẤU HÌNH 3 · TRIỂN KHAI HỢP NHẤT (23 CONTAINER)</text>
+        <text x="956" y="130" fill="#475569" font-size="8.6"
+              font-family="'Inter', 'Noto Sans', sans-serif"
+              text-anchor="start">21 container chạy dài hạn + 2 tiến trình khởi tạo</text>
+        <line x1="956" y1="142" x2="1340" y2="142" stroke="#0f172a" stroke-width="0.8" stroke-opacity="0.10"/>
+
+        <!-- ==================== CONNECTORS (drawn before arrow labels & nodes) ==================== -->
+
+        <!-- External Next.js 16 (outside Aspire) -> Local AppHost/YARP -->
+        <path d="M 432,64 V 184 Q 432,192 424,192 H 412"
+              fill="none" stroke="#64748b" stroke-width="1.1" stroke-dasharray="4,3" marker-end="url(#fig3_16_uml_deployment-arrow-dashed)"/>
+
+        <!-- Zone 1 (.NET Aspire) connectors -->
+        <!-- 1a. Local AppHost/.NET -> Docker AI & Infra -->
+        <line x1="236" y1="288" x2="236" y2="336"
+              stroke="#475569" stroke-width="1.2" marker-end="url(#fig3_16_uml_deployment-arrow)"/>
+        <!-- 1b. Docker AI & Infra -> Aspire Dashboard (OTLP telemetry) -->
+        <line x1="236" y1="468" x2="236" y2="516"
+              stroke="#64748b" stroke-width="1.1" stroke-dasharray="5,4" marker-end="url(#fig3_16_uml_deployment-arrow-dashed)"/>
+        <!-- 1c. Local AppHost/.NET -> Aspire Dashboard (right-side orthogonal bypass, r=8) -->
+        <path d="M 412,232 H 436 Q 444,232 444,240 V 574 Q 444,582 436,582 H 412"
+              fill="none" stroke="#64748b" stroke-width="1.1" stroke-dasharray="5,4" marker-end="url(#fig3_16_uml_deployment-arrow-dashed)"/>
+
+        <!-- Zone 2 (Docker Compose Isolated · 31) connectors -->
+        <!-- 2a. 14 App Containers -> 9 PostgreSQL 16 Containers -->
+        <line x1="684" y1="288" x2="684" y2="336"
+              stroke="#475569" stroke-width="1.2" marker-end="url(#fig3_16_uml_deployment-arrow)"/>
+        <!-- 2b. 14 App Containers -> 6 Infra + 2 Init (right-side orthogonal bypass, r=8) -->
+        <path d="M 860,222 H 880 Q 888,222 888,230 V 574 Q 888,582 880,582 H 860"
+              fill="none" stroke="#475569" stroke-width="1.2" marker-end="url(#fig3_16_uml_deployment-arrow)"/>
+
+        <!-- Zone 3 (Docker Compose Consolidated · 23) connectors -->
+        <!-- 3a. 14 App Containers -> 1 Consolidated PostgreSQL 16 (FOCAL NAVY PATH) -->
+        <line x1="1132" y1="288" x2="1132" y2="336"
+              stroke="#1e3a5f" stroke-width="1.5" marker-end="url(#fig3_16_uml_deployment-arrow-accent)"/>
+        <!-- 3b. 14 App Containers -> 6 Infra + 2 Init (right-side orthogonal bypass, r=8) -->
+        <path d="M 1308,222 H 1328 Q 1336,222 1336,230 V 574 Q 1336,582 1328,582 H 1308"
+              fill="none" stroke="#475569" stroke-width="1.2" marker-end="url(#fig3_16_uml_deployment-arrow)"/>
+
+        <!-- ==================== ARROW LABELS (opaque mask, 8px gap from stroke) ==================== -->
+
+        <!-- Next.js 16 -> YARP -->
+        <rect x="356" y="68" width="68" height="14" rx="2" fill="#ffffff"/>
+        <text x="390" y="78" fill="#64748b" font-size="8" font-weight="600"
+              font-family="'Noto Sans Mono', monospace" text-anchor="middle" letter-spacing="0.02em">HTTP / WS</text>
+
+        <!-- Zone 1 labels -->
+        <!-- 1a: SQL, Hàng đợi, AI (8px right of x=236) -->
+        <rect x="244" y="304" width="112" height="14" rx="2" fill="#f8fafc"/>
+        <text x="300" y="314" fill="#475569" font-size="7.8" font-weight="600"
+              font-family="'Inter', 'Noto Sans', sans-serif" text-anchor="middle">SQL, Hàng đợi, AI</text>
+
+        <!-- 1b: Giám sát OTLP (8px left of x=236) -->
+        <rect x="66" y="479" width="162" height="24" rx="2" fill="#f8fafc"/>
+        <text x="147" y="490" fill="#64748b" font-size="7.6" font-weight="600"
+              font-family="'Inter', 'Noto Sans', sans-serif" text-anchor="middle">Giám sát OTLP</text>
+        <text x="147" y="500" fill="#64748b" font-size="7.3" font-weight="500"
+              font-family="'Inter', 'Noto Sans', sans-serif" text-anchor="middle">(dấu vết khi bật bộ xuất)</text>
+
+        <!-- 1c: Giám sát (.NET) (8px left of x=444, in open gap y=468..516) -->
+        <rect x="348" y="484" width="88" height="14" rx="2" fill="#f8fafc"/>
+        <text x="392" y="494" fill="#64748b" font-size="7.8" font-weight="600"
+              font-family="'Inter', 'Noto Sans', sans-serif" text-anchor="middle">Giám sát (.NET)</text>
+
+        <!-- Zone 2 labels -->
+        <!-- 2a: SQL (9 CSDL) (8px right of x=684) -->
+        <rect x="692" y="304" width="80" height="14" rx="2" fill="#f8fafc"/>
+        <text x="732" y="314" fill="#475569" font-size="7.8" font-weight="600"
+              font-family="'Inter', 'Noto Sans', sans-serif" text-anchor="middle">SQL (9 CSDL)</text>
+
+        <!-- 2b: Hàng đợi, S3, Giám sát (8px left of x=888, in open gap y=468..516) -->
+        <rect x="756" y="484" width="124" height="14" rx="2" fill="#f8fafc"/>
+        <text x="818" y="494" fill="#475569" font-size="7.6" font-weight="600"
+              font-family="'Inter', 'Noto Sans', sans-serif" text-anchor="middle">Hàng đợi, S3, Giám sát</text>
+
+        <!-- Zone 3 labels -->
+        <!-- 3a: SQL (1 CỤM) (focal navy, 8px right of x=1132) -->
+        <rect x="1140" y="304" width="76" height="14" rx="2" fill="#f8fafc"/>
+        <text x="1178" y="314" fill="#1e3a5f" font-size="7.8" font-weight="600"
+              font-family="'Inter', 'Noto Sans', sans-serif" text-anchor="middle">SQL (1 CỤM)</text>
+
+        <!-- 3b: Hàng đợi, S3, Giám sát (8px left of x=1336, in open gap y=468..516) -->
+        <rect x="1204" y="484" width="124" height="14" rx="2" fill="#f8fafc"/>
+        <text x="1266" y="494" fill="#475569" font-size="7.6" font-weight="600"
+              font-family="'Inter', 'Noto Sans', sans-serif" text-anchor="middle">Hàng đợi, S3, Giám sát</text>
+
+        <!-- ==================== EXTERNAL NODE ABOVE ZONE 1 (Next.js 16 outside Aspire) ==================== -->
+        <rect x="40" y="20" width="424" height="44" rx="6" fill="#ffffff" stroke="#64748b" stroke-width="1" stroke-dasharray="4,3"/>
+        <rect x="356" y="28" width="96" height="14" rx="2" fill="#f8fafc" stroke="#64748b" stroke-width="0.8" stroke-opacity="0.45"/>
+        <text x="404" y="38" fill="#475569" font-size="7.2" font-weight="600"
+              font-family="'Noto Sans Mono', monospace" text-anchor="middle">NGOÀI ASPIRE</text>
+        <text x="56" y="39" fill="#0f172a" font-size="10.2" font-weight="600"
+              font-family="'Inter', 'Noto Sans', sans-serif" text-anchor="start">Next.js 16 (khởi chạy thủ công)</text>
+        <text x="56" y="54" fill="#64748b" font-size="8.2"
+              font-family="'Inter', 'Noto Sans', sans-serif" text-anchor="start">Ứng dụng web tách riêng, không do bộ điều phối quản lý</text>
+
+        <!-- ==================== ZONE 1 NODES (.NET ASPIRE) ==================== -->
+
+        <!-- Node 1.1: Bộ điều phối & Tiến trình cục bộ -->
+        <rect x="60" y="156" width="352" height="132" rx="6" fill="#ffffff"/>
+        <rect x="60" y="156" width="352" height="132" rx="6" fill="#ffffff" stroke="#475569" stroke-width="1"/>
+        <text x="72" y="174" fill="#64748b" font-size="7.5" font-weight="500"
+              font-family="'Inter', 'Noto Sans', sans-serif" text-anchor="start">«Môi trường thực thi»</text>
+        <rect x="352" y="164" width="48" height="14" rx="2" fill="none" stroke="#64748b" stroke-width="0.8" stroke-opacity="0.45"/>
+        <text x="376" y="174" fill="#475569" font-size="7.2" font-weight="600"
+              font-family="'Inter', 'Noto Sans', sans-serif" text-anchor="middle">CỤC BỘ</text>
+        <text x="236" y="196" fill="#0f172a" font-size="11" font-weight="600"
+              font-family="'Inter', 'Noto Sans', sans-serif" text-anchor="middle">Bộ điều phối &amp; Tiến trình cục bộ</text>
+        <rect x="76" y="204" width="320" height="20" rx="4" fill="#f8fafc" stroke="#cbd5e1" stroke-width="0.8"/>
+        <text x="236" y="217" fill="#475569" font-size="8.1" font-weight="500"
+              font-family="'Inter', 'Noto Sans', sans-serif" text-anchor="middle">.NET Aspire · .NET 10 · Cổng biên YARP · Node.js</text>
+        <text x="236" y="240" fill="#475569" font-size="8.6"
+              font-family="'Inter', 'Noto Sans', sans-serif" text-anchor="middle">Tự động định vị dịch vụ, cập nhật lược đồ và tạo dữ liệu mẫu</text>
+        <text x="236" y="257" fill="#475569" font-size="8.6"
+              font-family="'Inter', 'Noto Sans', sans-serif" text-anchor="middle">Chạy trực tiếp 10 dịch vụ .NET và gỡ lỗi cục bộ</text>
+        <text x="236" y="274" fill="#64748b" font-size="8.2"
+              font-family="'Inter', 'Noto Sans', sans-serif" text-anchor="middle">Bộ sinh đề cục bộ: Tiến trình ngoài (Node.js)</text>
+
+        <!-- Node 1.2: Docker Dependency & AI Containers -->
+        <rect x="60" y="336" width="352" height="132" rx="6" fill="#ffffff"/>
+        <rect x="60" y="336" width="352" height="132" rx="6" fill="#ffffff" stroke="#475569" stroke-width="1"/>
+        <text x="72" y="354" fill="#64748b" font-size="7.5" font-weight="500"
+              font-family="'Inter', 'Noto Sans', sans-serif" text-anchor="start">«Môi trường thực thi»</text>
+        <rect x="336" y="344" width="64" height="14" rx="2" fill="none" stroke="#64748b" stroke-width="0.8" stroke-opacity="0.45"/>
+        <text x="368" y="354" fill="#475569" font-size="7.2" font-weight="600"
+              font-family="'Inter', 'Noto Sans', sans-serif" text-anchor="middle">CONTAINER</text>
+        <text x="236" y="376" fill="#0f172a" font-size="11" font-weight="600"
+              font-family="'Inter', 'Noto Sans', sans-serif" text-anchor="middle">Container phụ thuộc &amp; Phân hệ AI</text>
+        <rect x="76" y="384" width="320" height="20" rx="4" fill="#f8fafc" stroke="#cbd5e1" stroke-width="0.8"/>
+        <text x="236" y="397" fill="#475569" font-size="8" font-weight="500"
+              font-family="'Inter', 'Noto Sans', sans-serif" text-anchor="middle">PostgreSQL 17.6 (x9, mặc định Aspire) · Dịch vụ AI</text>
+        <text x="236" y="420" fill="#475569" font-size="8.6"
+              font-family="'Inter', 'Noto Sans', sans-serif" text-anchor="middle">9 CSDL PostgreSQL 17.6, RabbitMQ, Redis, Qdrant</text>
+        <text x="236" y="437" fill="#475569" font-size="8.6"
+              font-family="'Inter', 'Noto Sans', sans-serif" text-anchor="middle">MinIO/S3 và Ollama (nhúng ngữ nghĩa BGE-M3)</text>
+        <text x="236" y="454" fill="#64748b" font-size="8.3"
+              font-family="'Inter', 'Noto Sans', sans-serif" text-anchor="middle">Dịch vụ AI (FastAPI); không chạy bộ sinh đề dạng container</text>
+
+        <!-- Node 1.3: Local Aspire Observability Dashboard -->
+        <rect x="60" y="516" width="352" height="132" rx="6" fill="#ffffff"/>
+        <rect x="60" y="516" width="352" height="132" rx="6" fill="#ffffff" stroke="#cbd5e1" stroke-width="1"/>
+        <text x="72" y="534" fill="#64748b" font-size="7.5" font-weight="500"
+              font-family="'Inter', 'Noto Sans', sans-serif" text-anchor="start">«Tạo phẩm»</text>
+        <rect x="340" y="524" width="60" height="14" rx="2" fill="none" stroke="#64748b" stroke-width="0.8" stroke-opacity="0.45"/>
+        <text x="370" y="534" fill="#475569" font-size="7.2" font-weight="600"
+              font-family="'Inter', 'Noto Sans', sans-serif" text-anchor="middle">GIÁM SÁT</text>
+        <text x="236" y="556" fill="#0f172a" font-size="11" font-weight="600"
+              font-family="'Inter', 'Noto Sans', sans-serif" text-anchor="middle">Bảng điều khiển giám sát cục bộ</text>
+        <rect x="76" y="564" width="320" height="20" rx="4" fill="#f8fafc" stroke="#cbd5e1" stroke-width="0.8"/>
+        <text x="236" y="577" fill="#475569" font-size="8.2" font-weight="500"
+              font-family="'Inter', 'Noto Sans', sans-serif" text-anchor="middle">Bảng điều khiển Aspire · OpenTelemetry</text>
+        <text x="236" y="600" fill="#475569" font-size="8.6"
+              font-family="'Inter', 'Noto Sans', sans-serif" text-anchor="middle">Thu thập dấu vết, chỉ số &amp; nhật ký OTLP</text>
+        <text x="236" y="617" fill="#475569" font-size="8.6"
+              font-family="'Inter', 'Noto Sans', sans-serif" text-anchor="middle">Kiểm chứng chuỗi truy vết W3C xuyên dịch vụ</text>
+        <text x="236" y="634" fill="#64748b" font-size="8.3"
+              font-family="'Inter', 'Noto Sans', sans-serif" text-anchor="middle">Hỗ trợ phát triển nhanh và kiểm thử tích hợp</text>
+
+        <!-- ==================== ZONE 2 NODES (COMPOSE ISOLATED · 31 CONTAINERS) ==================== -->
+
+        <!-- Node 2.1: 14 Application Containers -->
+        <rect x="508" y="156" width="352" height="132" rx="6" fill="#ffffff"/>
+        <rect x="508" y="156" width="352" height="132" rx="6" fill="#ffffff" stroke="#0f172a" stroke-width="1.1"/>
+        <text x="520" y="174" fill="#64748b" font-size="7.5" font-weight="500"
+              font-family="'Inter', 'Noto Sans', sans-serif" text-anchor="start">«Môi trường thực thi»</text>
+        <rect x="816" y="164" width="32" height="14" rx="2" fill="none" stroke="#0f172a" stroke-width="0.8" stroke-opacity="0.35"/>
+        <text x="832" y="174" fill="#0f172a" font-size="7.5" font-weight="600"
+              font-family="'Inter', 'Noto Sans', sans-serif" text-anchor="middle">x14</text>
+        <text x="684" y="196" fill="#0f172a" font-size="11" font-weight="600"
+              font-family="'Inter', 'Noto Sans', sans-serif" text-anchor="middle">Cụm ứng dụng &amp; Cổng điều phối</text>
+        <rect x="524" y="204" width="320" height="20" rx="4" fill="#f8fafc" stroke="#cbd5e1" stroke-width="0.8"/>
+        <text x="684" y="217" fill="#475569" font-size="8.2" font-weight="500"
+              font-family="'Inter', 'Noto Sans', sans-serif" text-anchor="middle">Giao diện web · Cổng biên YARP</text>
+        <text x="684" y="240" fill="#475569" font-size="8.6"
+              font-family="'Inter', 'Noto Sans', sans-serif" text-anchor="middle">Giao diện web, cổng biên YARP và 10 dịch vụ .NET 10</text>
+        <text x="684" y="257" fill="#475569" font-size="8.6"
+              font-family="'Inter', 'Noto Sans', sans-serif" text-anchor="middle">Dịch vụ AI (FastAPI) và Bộ sinh đề đa tác nhân</text>
+        <text x="684" y="274" fill="#64748b" font-size="8.3"
+              font-family="'Inter', 'Noto Sans', sans-serif" text-anchor="middle">Mạng Docker nội bộ; kiểm tra trạng thái tầng hạ tầng</text>
+
+        <!-- Node 2.2: 9 Separate PostgreSQL 16 Containers -->
+        <rect x="508" y="336" width="352" height="132" rx="6" fill="#ffffff"/>
+        <rect x="508" y="336" width="352" height="132" rx="6" fill="#ffffff" stroke="#0f172a" stroke-width="1.1"/>
+        <text x="520" y="354" fill="#64748b" font-size="7.5" font-weight="500"
+              font-family="'Inter', 'Noto Sans', sans-serif" text-anchor="start">«Thiết bị»</text>
+        <rect x="820" y="344" width="28" height="14" rx="2" fill="none" stroke="#0f172a" stroke-width="0.8" stroke-opacity="0.35"/>
+        <text x="834" y="354" fill="#0f172a" font-size="7.5" font-weight="600"
+              font-family="'Inter', 'Noto Sans', sans-serif" text-anchor="middle">x9</text>
+        <text x="684" y="376" fill="#0f172a" font-size="11" font-weight="600"
+              font-family="'Inter', 'Noto Sans', sans-serif" text-anchor="middle">9 Container PostgreSQL 16 tách biệt</text>
+        <rect x="524" y="384" width="320" height="20" rx="4" fill="#f8fafc" stroke="#cbd5e1" stroke-width="0.8"/>
+        <text x="684" y="397" fill="#475569" font-size="8.2" font-weight="500"
+              font-family="'Inter', 'Noto Sans', sans-serif" text-anchor="middle">9 thực thể PostgreSQL 16 · 9 phân vùng dữ liệu</text>
+        <text x="684" y="420" fill="#475569" font-size="8.4"
+              font-family="'Inter', 'Noto Sans', sans-serif" text-anchor="middle">9/10 dịch vụ .NET dùng 9 thực thể và phân vùng riêng</text>
+        <text x="684" y="437" fill="#475569" font-size="8.4"
+              font-family="'Inter', 'Noto Sans', sans-serif" text-anchor="middle">Dịch vụ email không có CSDL; tăng cách ly dữ liệu</text>
+        <text x="684" y="454" fill="#64748b" font-size="8.2"
+              font-family="'Inter', 'Noto Sans', sans-serif" text-anchor="middle">7/9 CSDL dùng mẫu hộp thư đi (hạ tầng dùng chung)</text>
+
+        <!-- Node 2.3: 6 Infrastructure + 2 Init Containers -->
+        <rect x="508" y="516" width="352" height="132" rx="6" fill="#ffffff"/>
+        <rect x="508" y="516" width="352" height="132" rx="6" fill="#ffffff" stroke="#cbd5e1" stroke-width="1"/>
+        <text x="520" y="534" fill="#64748b" font-size="7.5" font-weight="500"
+              font-family="'Inter', 'Noto Sans', sans-serif" text-anchor="start">«Môi trường thực thi»</text>
+        <rect x="768" y="524" width="80" height="14" rx="2" fill="none" stroke="#64748b" stroke-width="0.8" stroke-opacity="0.45"/>
+        <text x="808" y="534" fill="#475569" font-size="7.2" font-weight="600"
+              font-family="'Inter', 'Noto Sans', sans-serif" text-anchor="middle">6 + 2 khởi tạo</text>
+        <text x="684" y="556" fill="#0f172a" font-size="11" font-weight="600"
+              font-family="'Inter', 'Noto Sans', sans-serif" text-anchor="middle">Hạ tầng dùng chung &amp; Khởi tạo</text>
+        <rect x="524" y="564" width="320" height="20" rx="4" fill="#f8fafc" stroke="#cbd5e1" stroke-width="0.8"/>
+        <text x="684" y="577" fill="#475569" font-size="8" font-weight="500"
+              font-family="'Inter', 'Noto Sans', sans-serif" text-anchor="middle">RabbitMQ, Redis, Qdrant, MinIO, Ollama, Giám sát</text>
+        <text x="684" y="600" fill="#475569" font-size="8.6"
+              font-family="'Inter', 'Noto Sans', sans-serif" text-anchor="middle">6 container chạy dài hạn phục vụ AI, hàng đợi &amp; S3</text>
+        <text x="684" y="617" fill="#475569" font-size="8.6"
+              font-family="'Inter', 'Noto Sans', sans-serif" text-anchor="middle">Bộ thu thập giám sát xuất nhật ký kiểm thử</text>
+        <text x="684" y="634" fill="#64748b" font-size="8.3"
+              font-family="'Inter', 'Noto Sans', sans-serif" text-anchor="middle">2 tiến trình khởi tạo: kho đối tượng, mô hình nhúng</text>
+
+        <!-- ==================== ZONE 3 NODES (COMPOSE CONSOLIDATED · 23 CONTAINERS) ==================== -->
+
+        <!-- Node 3.1: 14 Application Containers -->
+        <rect x="956" y="156" width="352" height="132" rx="6" fill="#ffffff"/>
+        <rect x="956" y="156" width="352" height="132" rx="6" fill="#ffffff" stroke="#0f172a" stroke-width="1.1"/>
+        <text x="968" y="174" fill="#64748b" font-size="7.5" font-weight="500"
+              font-family="'Inter', 'Noto Sans', sans-serif" text-anchor="start">«Môi trường thực thi»</text>
+        <rect x="1264" y="164" width="32" height="14" rx="2" fill="none" stroke="#0f172a" stroke-width="0.8" stroke-opacity="0.35"/>
+        <text x="1280" y="174" fill="#0f172a" font-size="7.5" font-weight="600"
+              font-family="'Inter', 'Noto Sans', sans-serif" text-anchor="middle">x14</text>
+        <text x="1132" y="196" fill="#0f172a" font-size="11" font-weight="600"
+              font-family="'Inter', 'Noto Sans', sans-serif" text-anchor="middle">Cụm ứng dụng &amp; Cổng điều phối</text>
+        <rect x="972" y="204" width="320" height="20" rx="4" fill="#f8fafc" stroke="#cbd5e1" stroke-width="0.8"/>
+        <text x="1132" y="217" fill="#475569" font-size="8.2" font-weight="500"
+              font-family="'Inter', 'Noto Sans', sans-serif" text-anchor="middle">Giao diện web · Cổng biên YARP</text>
+        <text x="1132" y="240" fill="#475569" font-size="8.6"
+              font-family="'Inter', 'Noto Sans', sans-serif" text-anchor="middle">Giữ nguyên toàn bộ 14 container lớp ứng dụng</text>
+        <text x="1132" y="257" fill="#475569" font-size="8.6"
+              font-family="'Inter', 'Noto Sans', sans-serif" text-anchor="middle">Giao diện web, cổng biên YARP và 10 dịch vụ .NET 10</text>
+        <text x="1132" y="274" fill="#64748b" font-size="8.3"
+              font-family="'Inter', 'Noto Sans', sans-serif" text-anchor="middle">Dịch vụ AI (FastAPI) và Bộ sinh đề đa tác nhân</text>
+
+        <!-- Node 3.2 (FOCAL #1): 1 Consolidated PostgreSQL 16 Cluster -->
+        <rect x="956" y="336" width="352" height="132" rx="6" fill="#ffffff"/>
+        <rect x="956" y="336" width="352" height="132" rx="6" fill="#eff6ff" stroke="#1e3a5f" stroke-width="1.5"/>
+        <text x="968" y="354" fill="#1e3a5f" font-size="7.5" font-weight="600"
+              font-family="'Inter', 'Noto Sans', sans-serif" text-anchor="start">«Thiết bị»</text>
+        <rect x="1220" y="344" width="76" height="14" rx="2" fill="#ffffff" stroke="#1e3a5f" stroke-width="0.9"/>
+        <text x="1258" y="354" fill="#1e3a5f" font-size="7.2" font-weight="600"
+              font-family="'Inter', 'Noto Sans', sans-serif" text-anchor="middle">x1 / lỗi đơn</text>
+        <text x="1132" y="376" fill="#0f172a" font-size="11" font-weight="700"
+              font-family="'Inter', 'Noto Sans', sans-serif" text-anchor="middle">1 Cụm PostgreSQL 16 hợp nhất</text>
+        <rect x="972" y="384" width="320" height="20" rx="4" fill="#ffffff" stroke="#1e3a5f" stroke-width="0.9" stroke-opacity="0.35"/>
+        <text x="1132" y="397" fill="#1e3a5f" font-size="8.2" font-weight="600"
+              font-family="'Inter', 'Noto Sans', sans-serif" text-anchor="middle">Cụm PostgreSQL chính · 9 CSDL logic</text>
+        <text x="1132" y="420" fill="#0f172a" font-size="8.6" font-weight="500"
+              font-family="'Inter', 'Noto Sans', sans-serif" text-anchor="middle">Hợp nhất 9 CSDL logic trên một cụm máy chủ duy nhất</text>
+        <text x="1132" y="437" fill="#1e3a5f" font-size="8.6"
+              font-family="'Inter', 'Noto Sans', sans-serif" text-anchor="middle">Vẫn giữ tách quyền sở hữu dữ liệu theo từng dịch vụ</text>
+        <text x="1132" y="454" fill="#475569" font-size="8.3"
+              font-family="'Inter', 'Noto Sans', sans-serif" text-anchor="middle">Tối ưu tài nguyên triển khai · đánh đổi điểm lỗi đơn</text>
+
+        <!-- Node 3.3: 6 Infrastructure + 2 Init Containers -->
+        <rect x="956" y="516" width="352" height="132" rx="6" fill="#ffffff"/>
+        <rect x="956" y="516" width="352" height="132" rx="6" fill="#ffffff" stroke="#cbd5e1" stroke-width="1"/>
+        <text x="968" y="534" fill="#64748b" font-size="7.5" font-weight="500"
+              font-family="'Inter', 'Noto Sans', sans-serif" text-anchor="start">«Môi trường thực thi»</text>
+        <rect x="1216" y="524" width="80" height="14" rx="2" fill="none" stroke="#64748b" stroke-width="0.8" stroke-opacity="0.45"/>
+        <text x="1256" y="534" fill="#475569" font-size="7.2" font-weight="600"
+              font-family="'Inter', 'Noto Sans', sans-serif" text-anchor="middle">6 + 2 khởi tạo</text>
+        <text x="1132" y="556" fill="#0f172a" font-size="11" font-weight="600"
+              font-family="'Inter', 'Noto Sans', sans-serif" text-anchor="middle">Hạ tầng dùng chung &amp; Khởi tạo</text>
+        <rect x="972" y="564" width="320" height="20" rx="4" fill="#f8fafc" stroke="#cbd5e1" stroke-width="0.8"/>
+        <text x="1132" y="577" fill="#475569" font-size="8" font-weight="500"
+              font-family="'Inter', 'Noto Sans', sans-serif" text-anchor="middle">RabbitMQ, Redis, Qdrant, MinIO, Ollama, Giám sát</text>
+        <text x="1132" y="600" fill="#475569" font-size="8.6"
+              font-family="'Inter', 'Noto Sans', sans-serif" text-anchor="middle">Giữ nguyên 6 container hạ tầng chạy dài hạn</text>
+        <text x="1132" y="617" fill="#475569" font-size="8.6"
+              font-family="'Inter', 'Noto Sans', sans-serif" text-anchor="middle">Bộ thu thập giám sát xuất nhật ký kiểm thử</text>
+        <text x="1132" y="634" fill="#64748b" font-size="8.3"
+              font-family="'Inter', 'Noto Sans', sans-serif" text-anchor="middle">2 tiến trình khởi tạo: kho đối tượng, mô hình nhúng</text>
+
+        <!-- ==================== CROSS-CUTTING RELIABILITY & STORAGE STRIP ==================== -->
+
+        <!-- Left Card: Storage Mechanisms -->
+        <rect x="40" y="688" width="620" height="140" rx="8" fill="#ffffff"/>
+        <rect x="40" y="688" width="620" height="140" rx="8" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1.1"/>
+        <text x="56" y="706" fill="#64748b" font-size="7.5" font-weight="500"
+              font-family="'Inter', 'Noto Sans', sans-serif" text-anchor="start">«Tạo phẩm»</text>
+        <rect x="580" y="696" width="64" height="14" rx="2" fill="#ffffff" stroke="#64748b" stroke-width="0.8" stroke-opacity="0.45"/>
+        <text x="612" y="706" fill="#475569" font-size="7.2" font-weight="600"
+              font-family="'Inter', 'Noto Sans', sans-serif" text-anchor="middle">LƯU TRỮ</text>
+        <text x="56" y="726" fill="#0f172a" font-size="11" font-weight="700"
+              font-family="'Inter', 'Noto Sans', sans-serif" text-anchor="start">Cơ chế lưu trữ bền vững, Gắn kết thư mục &amp; Ảnh Docker</text>
+        <line x1="56" y1="736" x2="644" y2="736" stroke="#0f172a" stroke-width="0.8" stroke-opacity="0.10"/>
+
+        <rect x="56" y="752" width="4" height="4" rx="1" fill="#475569"/>
+        <text x="68" y="758" fill="#475569" font-size="8.8"
+              font-family="'Inter', 'Noto Sans', sans-serif" text-anchor="start"><tspan font-weight="600" fill="#0f172a">Phân vùng đặt tên:</tspan> PostgreSQL, MinIO/S3, Qdrant, Ollama, RabbitMQ, Redis và dữ liệu phát âm.</text>
+
+        <rect x="56" y="776" width="4" height="4" rx="1" fill="#475569"/>
+        <text x="68" y="782" fill="#475569" font-size="8.8"
+              font-family="'Inter', 'Noto Sans', sans-serif" text-anchor="start"><tspan font-weight="600" fill="#0f172a">Gắn kết máy chủ:</tspan> trọng số Conformer/P2B, Koel0 và dữ liệu ngoài.</text>
+
+        <rect x="56" y="800" width="4" height="4" rx="1" fill="#475569"/>
+        <text x="68" y="806" fill="#475569" font-size="8.8"
+              font-family="'Inter', 'Noto Sans', sans-serif" text-anchor="start"><tspan font-weight="600" fill="#0f172a">Ảnh container:</tspan> bộ nhớ đệm nhận dạng Whisper được đóng gói sẵn lúc dựng ảnh.</text>
+
+        <!-- Right Card (FOCAL #2): Single point of failure & Single-Node Constraints -->
+        <rect x="684" y="688" width="676" height="140" rx="8" fill="#ffffff"/>
+        <rect x="684" y="688" width="676" height="140" rx="8" fill="#f8fafc" stroke="#1e3a5f" stroke-width="1.3" stroke-dasharray="5,4"/>
+        <text x="700" y="706" fill="#1e3a5f" font-size="7.5" font-weight="600"
+              font-family="'Inter', 'Noto Sans', sans-serif" text-anchor="start">«Ràng buộc»</text>
+        <rect x="1280" y="696" width="64" height="14" rx="2" fill="#eff6ff" stroke="#1e3a5f" stroke-width="0.9"/>
+        <text x="1312" y="706" fill="#1e3a5f" font-size="7.2" font-weight="600"
+              font-family="'Inter', 'Noto Sans', sans-serif" text-anchor="middle">LỖI ĐƠN</text>
+        <text x="700" y="726" fill="#1e3a5f" font-size="11" font-weight="700"
+              font-family="'Inter', 'Noto Sans', sans-serif" text-anchor="start">Điểm lỗi đơn &amp; Giới hạn triển khai trên một nút</text>
+        <line x1="700" y1="736" x2="1344" y2="736" stroke="#1e3a5f" stroke-width="0.8" stroke-opacity="0.18"/>
+
+        <rect x="700" y="752" width="4" height="4" rx="1" fill="#1e3a5f"/>
+        <text x="712" y="758" fill="#0f172a" font-size="8.7"
+              font-family="'Inter', 'Noto Sans', sans-serif" text-anchor="start">Cổng biên: Cổng biên YARP là đầu mối API tập trung luồng ứng dụng (một nút).</text>
+
+        <rect x="700" y="776" width="4" height="4" rx="1" fill="#1e3a5f"/>
+        <text x="712" y="782" fill="#0f172a" font-size="8.7"
+              font-family="'Inter', 'Noto Sans', sans-serif" text-anchor="start">CSDL hợp nhất (23 container): 1 cụm PostgreSQL 16 gây điểm lỗi đơn; nên sao lưu CSDL &amp; nhật ký giao dịch.</text>
+
+        <rect x="700" y="800" width="4" height="4" rx="1" fill="#1e3a5f"/>
+        <text x="712" y="806" fill="#0f172a" font-size="8.7"
+              font-family="'Inter', 'Noto Sans', sans-serif" text-anchor="start">Hạ tầng &amp; âm thanh một nút: RabbitMQ, Redis, Qdrant chưa dự phòng; tệp WAV cục bộ (lưu 24 giờ).</text>
+
+        <!-- ==================== LEGEND STRIP ==================== -->
+        <line x1="40" y1="852" x2="1360" y2="852" stroke="#0f172a" stroke-width="0.8" stroke-opacity="0.12"/>
+        <text x="40" y="884" fill="#64748b" font-size="8" font-weight="600"
+              font-family="'Inter', 'Noto Sans', sans-serif" letter-spacing="0.12em">CHÚ GIẢI</text>
+
+        <line x1="128" y1="881" x2="158" y2="881" stroke="#475569" stroke-width="1.2" marker-end="url(#fig3_16_uml_deployment-arrow)"/>
+        <text x="166" y="884" fill="#475569" font-size="9.5"
+              font-family="'Inter', 'Noto Sans', sans-serif">Luồng dữ liệu &amp; hạ tầng</text>
+
+        <line x1="328" y1="881" x2="358" y2="881" stroke="#64748b" stroke-width="1.1" stroke-dasharray="5,4" marker-end="url(#fig3_16_uml_deployment-arrow-dashed)"/>
+        <text x="366" y="884" fill="#475569" font-size="9.5"
+              font-family="'Inter', 'Noto Sans', sans-serif">Giám sát OTLP / ngoài Aspire</text>
+
+        <line x1="540" y1="881" x2="570" y2="881" stroke="#1e3a5f" stroke-width="1.5" marker-end="url(#fig3_16_uml_deployment-arrow-accent)"/>
+        <text x="578" y="884" fill="#475569" font-size="9.5"
+              font-family="'Inter', 'Noto Sans', sans-serif">Luồng CSDL hợp nhất</text>
+
+        <rect x="716" y="874" width="24" height="14" rx="3" fill="#eff6ff" stroke="#1e3a5f" stroke-width="1.5"/>
+        <text x="748" y="884" fill="#475569" font-size="9.5"
+              font-family="'Inter', 'Noto Sans', sans-serif">CSDL hợp nhất (điểm đánh đổi)</text>
+
+        <rect x="940" y="874" width="24" height="14" rx="3" fill="#ffffff" stroke="#0f172a" stroke-width="1.1"/>
+        <text x="972" y="884" fill="#475569" font-size="9.5"
+              font-family="'Inter', 'Noto Sans', sans-serif">Nút triển khai / cụm container</text>
+
+        <rect x="1156" y="874" width="24" height="14" rx="3" fill="#f8fafc" stroke="#1e3a5f" stroke-width="1.2" stroke-dasharray="4,3"/>
+        <text x="1188" y="884" fill="#475569" font-size="9.5"
+              font-family="'Inter', 'Noto Sans', sans-serif">Môi trường cục bộ / ranh giới lỗi đơn</text>
+      </svg>

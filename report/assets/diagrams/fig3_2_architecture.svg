@@ -1,0 +1,277 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg width="1368" height="1060" viewBox="16 20 1368 1060" xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="fig3-2-architecture-title fig3-2-architecture-desc" id="fig3_2_architecture-root">
+  <title id="fig3-2-architecture-title">Biểu đồ thành phần UML kiến trúc 12 dịch vụ Langfens</title>
+  <desc id="fig3-2-architecture-desc">Biểu đồ thành phần kiến trúc của hệ thống Langfens gồm giao diện web, cổng truy cập, cụm mười dịch vụ nghiệp vụ tách quyền quản lý dữ liệu, phân hệ suy luận AI, phân hệ sinh đề đa tác nhân cô lập và hạ tầng dữ liệu, hàng đợi, suy luận.</desc>
+  <defs>
+    <style>
+      #fig3_2_architecture-root {
+        font-family: 'Noto Sans', 'Liberation Sans', 'DejaVu Sans', sans-serif;
+        color: #0f172a;
+      }
+    </style>
+    <marker id="fig3_2_arrow" markerWidth="9" markerHeight="7" refX="8" refY="3.5" orient="auto">
+      <polygon points="0 0, 9 3.5, 0 7" fill="#334155"/>
+    </marker>
+    <marker id="fig3_2_arrow_accent" markerWidth="9" markerHeight="7" refX="8" refY="3.5" orient="auto">
+      <polygon points="0 0, 9 3.5, 0 7" fill="#1e3a5f"/>
+    </marker>
+    <marker id="fig3_2_arrow_accent_start" markerWidth="9" markerHeight="7" refX="1" refY="3.5" orient="auto">
+      <polygon points="9 0, 0 3.5, 9 7" fill="#1e3a5f"/>
+    </marker>
+    <marker id="fig3_2_arrow_dashed" markerWidth="9" markerHeight="7" refX="8" refY="3.5" orient="auto">
+      <polygon points="0 0, 9 3.5, 0 7" fill="#475569"/>
+    </marker>
+  </defs>
+
+  <rect x="16" y="20" width="1368" height="1060" fill="#ffffff"/>
+
+  <!-- ==================== TIER ZONES ==================== -->
+  <!-- Tier 1: Frontend & Gateway -->
+  <rect x="28" y="32" width="1344" height="134" rx="8" fill="#f8fafc" stroke="#64748b" stroke-width="1.3"/>
+  <text x="44" y="55" fill="#1e293b" font-size="11" font-weight="700" letter-spacing="0.04em">TẦNG 1 · GIAO DIỆN NGƯỜI DÙNG &amp; CỔNG TRUY CẬP</text>
+
+  <!-- Tier 2A: 10 Business Services -->
+  <rect x="28" y="226" width="816" height="404" rx="8" fill="#f8fafc" stroke="#64748b" stroke-width="1.3"/>
+  <text x="44" y="250" fill="#1e293b" font-size="11" font-weight="700" letter-spacing="0.04em">TẦNG 2A · CỤM DỊCH VỤ NGHIỆP VỤ (10 DỊCH VỤ)</text>
+
+  <!-- Tier 2B: AI & Generation Subsystems -->
+  <rect x="1028" y="226" width="344" height="404" rx="8" fill="#f8fafc" stroke="#64748b" stroke-width="1.3"/>
+  <text x="1044" y="250" fill="#1e293b" font-size="11" font-weight="700" letter-spacing="0.04em">TẦNG 2B · PHÂN HỆ AI &amp; SINH ĐỀ</text>
+
+  <!-- Tier 3: Data, Queue & Inference Infrastructure -->
+  <rect x="28" y="700" width="1344" height="296" rx="8" fill="#f8fafc" stroke="#64748b" stroke-width="1.3"/>
+  <text x="44" y="724" fill="#1e293b" font-size="11" font-weight="700" letter-spacing="0.04em">TẦNG 3 · HẠ TẦNG LƯU TRỮ, HÀNG ĐỢI &amp; SUY LUẬN (QUẢN LÝ DỮ LIỆU TÁCH BIỆT)</text>
+
+  <!-- ==================== CONNECTORS ==================== -->
+  <!-- 1. Giao diện Web <-> Cổng truy cập (TRUE BIDIRECTIONAL) -->
+  <line x1="564" y1="112" x2="754" y2="112"
+        stroke="#1e3a5f" stroke-width="1.9"
+        marker-start="url(#fig3_2_arrow_accent_start)" marker-end="url(#fig3_2_arrow_accent)"/>
+
+  <!-- 2. Cổng truy cập -> Tier 2A -->
+  <path d="M 856,154 V 188 Q 856,196 848,196 H 444 Q 436,196 436,204 V 224"
+        fill="none" stroke="#1e3a5f" stroke-width="1.8" marker-end="url(#fig3_2_arrow_accent)"/>
+
+  <!-- 3. Cổng truy cập -> Tier 2B -->
+  <line x1="1200" y1="154" x2="1200" y2="224"
+        stroke="#1e3a5f" stroke-width="1.8" marker-end="url(#fig3_2_arrow_accent)"/>
+
+  <!-- 4. Internal sync: Lượt làm bài -> Ngân hàng đề -->
+  <line x1="168" y1="398" x2="168" y2="358"
+        stroke="#334155" stroke-width="1.5" marker-end="url(#fig3_2_arrow)"/>
+
+  <!-- 5. Phân hệ suy luận AI -> Tier 2A (Xác minh đồng ý & công cụ) -->
+  <line x1="1042" y1="322" x2="846" y2="322"
+        stroke="#1e3a5f" stroke-width="1.8" marker-end="url(#fig3_2_arrow_accent)"/>
+
+  <!-- 6. Tier 2A -> Phân hệ suy luận AI (Phát âm & chấm viết) -->
+  <line x1="844" y1="406" x2="1040" y2="406"
+        stroke="#1e3a5f" stroke-width="1.8" marker-end="url(#fig3_2_arrow_accent)"/>
+
+  <!-- 7. Tier 2A -> Tier 3 (Dữ liệu nghiệp vụ & lưu trữ) -->
+  <line x1="196" y1="630" x2="196" y2="698"
+        stroke="#334155" stroke-width="1.6" marker-end="url(#fig3_2_arrow)"/>
+
+  <!-- 8. Tier 2A -> Tier 3 (Sự kiện bất đồng bộ) -->
+  <line x1="536" y1="630" x2="536" y2="698"
+        stroke="#475569" stroke-width="1.5" stroke-dasharray="6,4" marker-end="url(#fig3_2_arrow_dashed)"/>
+
+  <!-- 9. Tier 2B -> Tier 3 (Bộ nhớ, kho học liệu & mô hình AI) -->
+  <line x1="1200" y1="630" x2="1200" y2="698"
+        stroke="#334155" stroke-width="1.6" marker-end="url(#fig3_2_arrow)"/>
+
+  <!-- ==================== ARROW LABELS ==================== -->
+  <rect x="576" y="84" width="166" height="20" rx="3" fill="#f8fafc"/>
+  <text x="659" y="98" fill="#1e3a5f" font-size="10.5" font-weight="700" text-anchor="middle">Đồng bộ &amp; hai chiều</text>
+
+  <rect x="556" y="170" width="180" height="20" rx="3" fill="#ffffff"/>
+  <text x="646" y="184" fill="#1e3a5f" font-size="10.5" font-weight="700" text-anchor="middle">Yêu cầu đã xác thực</text>
+
+  <rect x="1208" y="180" width="154" height="20" rx="3" fill="#ffffff"/>
+  <text x="1212" y="194" fill="#1e3a5f" font-size="10.5" font-weight="700" text-anchor="start">Hội thoại &amp; theo dõi</text>
+
+  <rect x="176" y="368" width="112" height="19" rx="3" fill="#f8fafc"/>
+  <text x="180" y="381" fill="#334155" font-size="10" font-weight="700" text-anchor="start">Giao đề đồng bộ</text>
+
+  <rect x="850" y="294" width="172" height="20" rx="3" fill="#ffffff"/>
+  <text x="936" y="308" fill="#1e3a5f" font-size="10.2" font-weight="700" text-anchor="middle">Xác minh đồng ý &amp; công cụ</text>
+
+  <rect x="850" y="378" width="172" height="20" rx="3" fill="#ffffff"/>
+  <text x="936" y="392" fill="#1e3a5f" font-size="10.2" font-weight="700" text-anchor="middle">Phát âm &amp; chấm viết</text>
+
+  <rect x="206" y="654" width="212" height="20" rx="3" fill="#ffffff"/>
+  <text x="210" y="668" fill="#1e293b" font-size="10.5" font-weight="700" text-anchor="start">Dữ liệu nghiệp vụ &amp; lưu trữ</text>
+
+  <rect x="546" y="654" width="158" height="20" rx="3" fill="#ffffff"/>
+  <text x="550" y="668" fill="#334155" font-size="10.5" font-weight="700" text-anchor="start">Sự kiện bất đồng bộ</text>
+
+  <rect x="920" y="654" width="270" height="20" rx="3" fill="#ffffff"/>
+  <text x="1186" y="668" fill="#1e293b" font-size="10.5" font-weight="700" text-anchor="end">Bộ nhớ, kho học liệu &amp; mô hình AI</text>
+
+  <!-- ==================== TIER 1 NODES ==================== -->
+  <!-- Giao diện Web -->
+  <rect x="44" y="68" width="516" height="86" rx="7" fill="#ffffff" stroke="#0f172a" stroke-width="1.4"/>
+  <text x="58" y="88" fill="#475569" font-size="9.5" font-weight="600">«thành phần»</text>
+  <rect x="536" y="76" width="13" height="15" fill="none" stroke="#334155" stroke-width="1.1"/>
+  <rect x="532" y="79" width="6" height="3" fill="#ffffff" stroke="#334155" stroke-width="1"/>
+  <rect x="532" y="85" width="6" height="3" fill="#ffffff" stroke="#334155" stroke-width="1"/>
+  <text x="302" y="114" fill="#0f172a" font-size="15" font-weight="700" text-anchor="middle">Giao diện Web</text>
+  <text x="302" y="138" fill="#334155" font-size="12" text-anchor="middle">Tương tác tự học, duyệt nội dung và quản trị hệ thống</text>
+
+  <!-- Cổng truy cập (FOCAL) -->
+  <rect x="758" y="68" width="598" height="86" rx="7" fill="#eff6ff" stroke="#1e3a5f" stroke-width="1.9"/>
+  <text x="772" y="88" fill="#1e3a5f" font-size="9.5" font-weight="700">«thành phần»</text>
+  <rect x="1332" y="76" width="13" height="15" fill="none" stroke="#1e3a5f" stroke-width="1.1"/>
+  <rect x="1328" y="79" width="6" height="3" fill="#eff6ff" stroke="#1e3a5f" stroke-width="1"/>
+  <rect x="1328" y="85" width="6" height="3" fill="#eff6ff" stroke="#1e3a5f" stroke-width="1"/>
+  <text x="1057" y="114" fill="#0f172a" font-size="15" font-weight="700" text-anchor="middle">Cổng truy cập tập trung</text>
+  <text x="1057" y="138" fill="#1e3a5f" font-size="12" font-weight="600" text-anchor="middle">Xác thực danh tính, tách phạm vi công khai–quản trị &amp; điều phối</text>
+
+  <!-- ==================== TIER 2A: 10 BUSINESS SERVICES ==================== -->
+  <!-- Row 1 -->
+  <rect x="44" y="268" width="248" height="88" rx="6" fill="#ffffff" stroke="#334155" stroke-width="1.3"/>
+  <text x="56" y="287" fill="#475569" font-size="9" font-weight="600">«thành phần»</text>
+  <text x="168" y="316" fill="#0f172a" font-size="13.5" font-weight="700" text-anchor="middle">Ngân hàng đề</text>
+  <text x="168" y="340" fill="#334155" font-size="11.2" text-anchor="middle">Lưu trữ &amp; kiểm duyệt phiên bản</text>
+
+  <rect x="312" y="268" width="248" height="88" rx="6" fill="#ffffff" stroke="#334155" stroke-width="1.3"/>
+  <text x="324" y="287" fill="#475569" font-size="9" font-weight="600">«thành phần»</text>
+  <text x="436" y="316" fill="#0f172a" font-size="13.5" font-weight="700" text-anchor="middle">Thư thông báo</text>
+  <text x="436" y="340" fill="#334155" font-size="11.2" text-anchor="middle">Gửi mã xác minh &amp; đặt lại mật khẩu</text>
+
+  <rect x="580" y="268" width="248" height="88" rx="6" fill="#ffffff" stroke="#334155" stroke-width="1.3"/>
+  <text x="592" y="287" fill="#475569" font-size="9" font-weight="600">«thành phần»</text>
+  <text x="704" y="316" fill="#0f172a" font-size="13.5" font-weight="700" text-anchor="middle">Tài khoản</text>
+  <text x="704" y="340" fill="#334155" font-size="11.2" text-anchor="middle">Định danh, hồ sơ &amp; quyền đồng ý</text>
+
+  <!-- Row 2 -->
+  <rect x="44" y="398" width="248" height="88" rx="6" fill="#ffffff" stroke="#334155" stroke-width="1.3"/>
+  <text x="56" y="417" fill="#475569" font-size="9" font-weight="600">«thành phần»</text>
+  <text x="168" y="446" fill="#0f172a" font-size="13.5" font-weight="700" text-anchor="middle">Lượt làm bài</text>
+  <text x="168" y="470" fill="#334155" font-size="11.2" text-anchor="middle">Bản chụp đề, lọc đáp án &amp; chấm</text>
+
+  <rect x="312" y="398" width="248" height="88" rx="6" fill="#ffffff" stroke="#334155" stroke-width="1.3"/>
+  <text x="324" y="417" fill="#475569" font-size="9" font-weight="600">«thành phần»</text>
+  <text x="436" y="446" fill="#0f172a" font-size="13.5" font-weight="700" text-anchor="middle">Bài viết</text>
+  <text x="436" y="470" fill="#334155" font-size="11.2" text-anchor="middle">Nộp bài luận &amp; hàng đợi chấm</text>
+
+  <rect x="580" y="398" width="248" height="88" rx="6" fill="#ffffff" stroke="#334155" stroke-width="1.3"/>
+  <text x="592" y="417" fill="#475569" font-size="9" font-weight="600">«thành phần»</text>
+  <text x="704" y="446" fill="#0f172a" font-size="13.5" font-weight="700" text-anchor="middle">Luyện nói</text>
+  <text x="704" y="470" fill="#334155" font-size="11.2" text-anchor="middle">Bản thu, phát âm &amp; bộ nhớ dài hạn</text>
+
+  <!-- Row 3 (4 services) -->
+  <rect x="44" y="514" width="184" height="96" rx="6" fill="#ffffff" stroke="#334155" stroke-width="1.3"/>
+  <text x="54" y="533" fill="#475569" font-size="9" font-weight="600">«thành phần»</text>
+  <text x="136" y="562" fill="#0f172a" font-size="13.2" font-weight="700" text-anchor="middle">Từ vựng</text>
+  <text x="136" y="586" fill="#334155" font-size="10.8" text-anchor="middle">Thẻ SM-2 &amp; lịch ôn</text>
+
+  <rect x="244" y="514" width="184" height="96" rx="6" fill="#ffffff" stroke="#334155" stroke-width="1.3"/>
+  <text x="254" y="533" fill="#475569" font-size="9" font-weight="600">«thành phần»</text>
+  <text x="336" y="562" fill="#0f172a" font-size="13.2" font-weight="700" text-anchor="middle">Từ điển</text>
+  <text x="336" y="586" fill="#334155" font-size="10.8" text-anchor="middle">Tra cứu mục từ điển</text>
+
+  <rect x="444" y="514" width="184" height="96" rx="6" fill="#ffffff" stroke="#334155" stroke-width="1.3"/>
+  <text x="454" y="533" fill="#475569" font-size="9" font-weight="600">«thành phần»</text>
+  <text x="536" y="562" fill="#0f172a" font-size="13.2" font-weight="700" text-anchor="middle">Khóa học</text>
+  <text x="536" y="586" fill="#334155" font-size="10.8" text-anchor="middle">Bài học &amp; tiến độ</text>
+
+  <rect x="644" y="514" width="184" height="96" rx="6" fill="#ffffff" stroke="#334155" stroke-width="1.3"/>
+  <text x="654" y="533" fill="#475569" font-size="9" font-weight="600">«thành phần»</text>
+  <text x="736" y="562" fill="#0f172a" font-size="13.2" font-weight="700" text-anchor="middle">Thành tích</text>
+  <text x="736" y="586" fill="#334155" font-size="10.5" text-anchor="middle">Điểm kinh nghiệm &amp; thông báo</text>
+
+  <!-- ==================== TIER 2B: AI & GENERATION ==================== -->
+  <!-- Phân hệ suy luận AI (FOCAL) -->
+  <rect x="1044" y="268" width="312" height="190" rx="7" fill="#eff6ff" stroke="#1e3a5f" stroke-width="1.9"/>
+  <text x="1058" y="288" fill="#1e3a5f" font-size="9.5" font-weight="700">«thành phần»</text>
+  <text x="1200" y="318" fill="#0f172a" font-size="14.5" font-weight="700" text-anchor="middle">Phân hệ suy luận AI</text>
+  <text x="1200" y="346" fill="#1e3a5f" font-size="11.5" font-weight="600" text-anchor="middle">Trợ lý thoại &amp; truy xuất học liệu RAG</text>
+  <text x="1200" y="370" fill="#334155" font-size="11.5" text-anchor="middle">Chẩn đoán phát âm Koel0–Conformer</text>
+  <text x="1200" y="394" fill="#334155" font-size="11.5" text-anchor="middle">Chấm bài Writing &amp; sửa lỗi Grammar</text>
+  <line x1="1064" y1="414" x2="1336" y2="414" stroke="#93c5fd" stroke-width="1.2"/>
+  <text x="1200" y="438" fill="#1e3a5f" font-size="11" font-weight="700" text-anchor="middle">Gọi đồng bộ từ dịch vụ · tách khỏi hàng đợi</text>
+
+  <!-- Phân hệ sinh đề đa tác nhân -->
+  <rect x="1044" y="478" width="312" height="132" rx="7" fill="#ffffff" stroke="#0f172a" stroke-width="1.5"/>
+  <text x="1058" y="498" fill="#475569" font-size="9.5" font-weight="600">«thành phần»</text>
+  <text x="1200" y="526" fill="#0f172a" font-size="14" font-weight="700" text-anchor="middle">Phân hệ sinh đề đa tác nhân</text>
+  <text x="1200" y="550" fill="#334155" font-size="11.2" text-anchor="middle">Soạn–rà soát &amp; bốn tiêu chí kiểm định</text>
+  <line x1="1064" y1="566" x2="1336" y2="566" stroke="#cbd5e1" stroke-width="1.1"/>
+  <text x="1200" y="590" fill="#0f172a" font-size="11" font-weight="700" text-anchor="middle">Cô lập: không ghi trực tiếp Ngân hàng đề</text>
+
+  <!-- ==================== TIER 3: INFRASTRUCTURE (2x4 GRID) ==================== -->
+  <!-- Row 1 -->
+  <rect x="44" y="744" width="314" height="106" rx="6" fill="#ffffff" stroke="#64748b" stroke-width="1.3"/>
+  <rect x="56" y="754" width="66" height="19" rx="3" fill="#f1f5f9" stroke="#475569" stroke-width="0.9"/>
+  <text x="89" y="767" fill="#1e293b" font-size="9.5" font-weight="700" text-anchor="middle">DỮ LIỆU</text>
+  <text x="201" y="798" fill="#0f172a" font-size="13.5" font-weight="700" text-anchor="middle">Cơ sở dữ liệu quan hệ</text>
+  <text x="201" y="824" fill="#334155" font-size="11.2" text-anchor="middle">9 miền dữ liệu tách quyền ghi độc lập</text>
+
+  <rect x="376" y="744" width="314" height="106" rx="6" fill="#ffffff" stroke="#64748b" stroke-width="1.3"/>
+  <rect x="388" y="754" width="66" height="19" rx="3" fill="#f1f5f9" stroke="#475569" stroke-width="0.9"/>
+  <text x="421" y="767" fill="#1e293b" font-size="9.5" font-weight="700" text-anchor="middle">SỰ KIỆN</text>
+  <text x="533" y="798" fill="#0f172a" font-size="13.5" font-weight="700" text-anchor="middle">Hàng đợi sự kiện</text>
+  <text x="533" y="824" fill="#334155" font-size="11.2" text-anchor="middle">Truyền thông điệp tin cậy giữa dịch vụ</text>
+
+  <rect x="708" y="744" width="314" height="106" rx="6" fill="#ffffff" stroke="#64748b" stroke-width="1.3"/>
+  <rect x="720" y="754" width="64" height="19" rx="3" fill="#f1f5f9" stroke="#475569" stroke-width="0.9"/>
+  <text x="752" y="767" fill="#1e293b" font-size="9.5" font-weight="700" text-anchor="middle">BỘ NHỚ</text>
+  <text x="865" y="798" fill="#0f172a" font-size="13.5" font-weight="700" text-anchor="middle">Bộ nhớ tạm phiên</text>
+  <text x="865" y="824" fill="#334155" font-size="11.2" text-anchor="middle">Bộ nhớ ngắn hạn, tóm tắt &amp; mã xác nhận</text>
+
+  <rect x="1040" y="744" width="316" height="106" rx="6" fill="#ffffff" stroke="#64748b" stroke-width="1.3"/>
+  <rect x="1052" y="754" width="44" height="19" rx="3" fill="#f1f5f9" stroke="#475569" stroke-width="0.9"/>
+  <text x="1074" y="767" fill="#1e293b" font-size="9.5" font-weight="700" text-anchor="middle">RAG</text>
+  <text x="1198" y="795" fill="#0f172a" font-size="13.5" font-weight="700" text-anchor="middle">Kho vectơ học liệu</text>
+  <text x="1198" y="818" fill="#334155" font-size="10.8" text-anchor="middle">Ngữ pháp, Writing, Reading, Listening</text>
+  <text x="1198" y="836" fill="#475569" font-size="10.4" text-anchor="middle">(tách riêng khỏi bộ nhớ nhập vai)</text>
+
+  <!-- Row 2 -->
+  <rect x="44" y="868" width="314" height="106" rx="6" fill="#ffffff" stroke="#64748b" stroke-width="1.3"/>
+  <rect x="56" y="878" width="66" height="19" rx="3" fill="#f1f5f9" stroke="#475569" stroke-width="0.9"/>
+  <text x="89" y="891" fill="#1e293b" font-size="9.5" font-weight="700" text-anchor="middle">LƯU TRỮ</text>
+  <text x="201" y="922" fill="#0f172a" font-size="13.5" font-weight="700" text-anchor="middle">Lưu trữ tệp âm thanh</text>
+  <text x="201" y="948" fill="#334155" font-size="11.2" text-anchor="middle">Quản lý bản thu luyện nói có thời hạn</text>
+
+  <rect x="376" y="868" width="314" height="106" rx="6" fill="#ffffff" stroke="#64748b" stroke-width="1.3"/>
+  <rect x="388" y="878" width="76" height="19" rx="3" fill="#f1f5f9" stroke="#475569" stroke-width="0.9"/>
+  <text x="426" y="891" fill="#1e293b" font-size="9.5" font-weight="700" text-anchor="middle">GIÁM SÁT</text>
+  <text x="533" y="922" fill="#0f172a" font-size="13.5" font-weight="700" text-anchor="middle">Giám sát vận hành</text>
+  <text x="533" y="948" fill="#334155" font-size="11.2" text-anchor="middle">Theo dõi độ trễ &amp; sự cố liên phân hệ</text>
+
+  <rect x="708" y="868" width="314" height="106" rx="6" fill="#ffffff" stroke="#64748b" stroke-width="1.3"/>
+  <rect x="720" y="878" width="60" height="19" rx="3" fill="#f1f5f9" stroke="#475569" stroke-width="0.9"/>
+  <text x="750" y="891" fill="#1e293b" font-size="9.5" font-weight="700" text-anchor="middle">NHÚNG</text>
+  <text x="865" y="922" fill="#0f172a" font-size="13.5" font-weight="700" text-anchor="middle">Bộ mã hóa ngữ nghĩa</text>
+  <text x="865" y="948" fill="#334155" font-size="11.2" text-anchor="middle">Chuyển đổi vectơ bằng mô hình BGE-M3</text>
+
+  <rect x="1040" y="868" width="316" height="106" rx="6" fill="#ffffff" stroke="#64748b" stroke-width="1.3"/>
+  <rect x="1052" y="878" width="44" height="19" rx="3" fill="#f1f5f9" stroke="#475569" stroke-width="0.9"/>
+  <text x="1074" y="891" fill="#1e293b" font-size="9.5" font-weight="700" text-anchor="middle">LLM</text>
+  <text x="1198" y="922" fill="#0f172a" font-size="13.5" font-weight="700" text-anchor="middle">Cổng LLM ngoài</text>
+  <text x="1198" y="948" fill="#334155" font-size="11.2" text-anchor="middle">Suy luận cho trợ lý, chấm viết &amp; sửa lỗi</text>
+
+  <!-- ==================== LEGEND STRIP ==================== -->
+  <line x1="28" y1="1020" x2="1372" y2="1020" stroke="#94a3b8" stroke-width="1.0"/>
+  <text x="28" y="1056" fill="#1e293b" font-size="11.5" font-weight="700" letter-spacing="0.06em">CHÚ GIẢI</text>
+
+  <line x1="122" y1="1052" x2="156" y2="1052" stroke="#334155" stroke-width="1.6" marker-end="url(#fig3_2_arrow)"/>
+  <text x="164" y="1056" fill="#1e293b" font-size="11.5">Gọi đồng bộ &amp; dữ liệu</text>
+
+  <line x1="336" y1="1052" x2="376" y2="1052" stroke="#1e3a5f" stroke-width="1.8"
+        marker-start="url(#fig3_2_arrow_accent_start)" marker-end="url(#fig3_2_arrow_accent)"/>
+  <text x="384" y="1056" fill="#1e293b" font-size="11.5">Cổng biên &amp; AI hai chiều</text>
+
+  <line x1="572" y1="1052" x2="606" y2="1052" stroke="#475569" stroke-width="1.5" stroke-dasharray="6,4" marker-end="url(#fig3_2_arrow_dashed)"/>
+  <text x="614" y="1056" fill="#1e293b" font-size="11.5">Sự kiện bất đồng bộ</text>
+
+  <rect x="772" y="1044" width="24" height="15" rx="3" fill="#eff6ff" stroke="#1e3a5f" stroke-width="1.8"/>
+  <text x="804" y="1056" fill="#1e293b" font-size="11.5">Thành phần trọng tâm</text>
+
+  <rect x="974" y="1044" width="24" height="15" rx="3" fill="#ffffff" stroke="#334155" stroke-width="1.3"/>
+  <text x="1006" y="1056" fill="#1e293b" font-size="11.5">Dịch vụ nghiệp vụ</text>
+
+  <rect x="1152" y="1044" width="24" height="15" rx="3" fill="#ffffff" stroke="#64748b" stroke-width="1.3"/>
+  <text x="1184" y="1056" fill="#1e293b" font-size="11.5">Hạ tầng dữ liệu &amp; AI</text>
+</svg>

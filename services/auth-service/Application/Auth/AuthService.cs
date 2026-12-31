@@ -622,7 +622,7 @@ public class AuthService(
             studyFocus = profile?.StudyFocus,
             dailyMinutes = profile?.DailyMinutes,
             onboardingCompleted = profile?.OnboardingCompleted ?? false,
-            consentAiMemory = profile?.ConsentAiMemory ?? true,
+            consentAiMemory = profile?.ConsentAiMemory ?? false,
             updatedAtUtc = profile?.UpdatedAtUtc,
             roles
         });
@@ -681,7 +681,7 @@ public class AuthService(
             {
                 UserId = user.Id,
                 DisplayName = user.DisplayName,
-                ConsentAiMemory = true
+                ConsentAiMemory = false
             };
             dbContext.UserProfiles.Add(profile);
         }
@@ -735,7 +735,7 @@ public class AuthService(
     {
         var profile = await dbContext.UserProfiles.AsNoTracking()
             .FirstOrDefaultAsync(x => x.UserId == userId, ct);
-        return profile?.ConsentAiMemory ?? true;
+        return profile?.ConsentAiMemory ?? false;
     }
 
     public async Task<IResult> GetAllUsersAsync(CancellationToken ct)

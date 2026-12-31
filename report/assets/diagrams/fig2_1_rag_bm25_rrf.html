@@ -1,0 +1,278 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Hình 2.1 · Kiến trúc truy xuất lai BGE-M3, BM25Okapi, hợp nhất RRF và cổng ngưỡng cosine</title>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    :root {
+      --color-paper:      #ffffff;
+      --color-paper-2:    #f8fafc;
+      --color-ink:        #0f172a;
+      --color-muted:      #475569;
+      --color-soft:       #64748b;
+      --color-accent:     #1e3a5f;
+      --color-accent-bg:  #eff6ff;
+      --font-sans:        'Inter', 'Noto Sans', system-ui, sans-serif;
+      --font-serif:       'Noto Serif', 'Liberation Serif', Georgia, serif;
+      --font-mono:        'Noto Sans Mono', 'Liberation Mono', ui-monospace, monospace;
+    }
+
+    body {
+      font-family: var(--font-sans);
+      background: var(--color-paper);
+      color: var(--color-ink);
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 2.5rem 2rem;
+    }
+
+    .frame { max-width: 1320px; width: 100%; }
+    .diagram-container { width: 100%; overflow-x: auto; }
+
+    .eyebrow {
+      font-family: var(--font-sans);
+      font-size: 0.68rem;
+      font-weight: 600;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      color: var(--color-soft);
+      margin-bottom: 0.4rem;
+    }
+
+    h1 {
+      font-family: var(--font-serif);
+      font-size: 1.5rem;
+      font-weight: 600;
+      letter-spacing: -0.01em;
+      line-height: 1.25;
+      color: var(--color-ink);
+      margin-bottom: 1.25rem;
+    }
+
+    svg { width: 100%; min-width: 1280px; display: block; }
+
+    @media print {
+      .diagram-container { overflow-x: visible; }
+      svg { min-width: 0; }
+    }
+  </style>
+</head>
+<body>
+  <div class="frame">
+    <p class="eyebrow">HÌNH 2.1 · TRUY XUẤT TRI THỨC &amp; XẾP HẠNG LẠI TÀI LIỆU (RAG)</p>
+    <h1>Kiến trúc truy xuất lai vectơ BGE-M3 kết hợp xếp hạng cục bộ BM25Okapi, hợp nhất RRF và cổng ngưỡng cosine</h1>
+
+    <div class="diagram-container">
+      <svg viewBox="0 0 1280 556" xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="fig2-1-rag-title fig2-1-rag-desc">
+        <title id="fig2-1-rag-title">Truy xuất lai BGE-M3, BM25Okapi, RRF và cổng ngưỡng cosine</title>
+        <desc id="fig2-1-rag-desc">Đường ống truy xuất lai hai tầng biểu diễn truy vấn bằng BGE-M3 trên Qdrant để tạo tập ứng viên C(q), bổ sung xếp hạng cục bộ BM25Okapi, hợp nhất thứ hạng RRF và phân nhánh theo ngưỡng tương đồng cosine để sinh phản hồi kèm trích dẫn hoặc từ chối khi thiếu căn cứ.</desc>
+        <defs>
+          <marker id="arrow" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto">
+            <polygon points="0 0, 8 3, 0 6" fill="#475569"/>
+          </marker>
+          <marker id="arrow-accent" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto">
+            <polygon points="0 0, 8 3, 0 6" fill="#1e3a5f"/>
+          </marker>
+          <marker id="arrow-dashed" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto">
+            <polygon points="0 0, 8 3, 0 6" fill="#64748b"/>
+          </marker>
+        </defs>
+
+        <!-- Pure white academic canvas -->
+        <rect width="100%" height="100%" fill="#ffffff"/>
+
+        <!-- ==================== ZONE (drawn first) ==================== -->
+        <rect x="304" y="40" width="632" height="420" rx="8"
+              fill="#f8fafc" stroke="#cbd5e1" stroke-width="1" stroke-dasharray="5,4"/>
+        <rect x="316" y="48" width="380" height="14" rx="2" fill="#f8fafc"/>
+        <text x="320" y="58" fill="#475569" font-size="8" font-weight="600"
+              font-family="'Inter', 'Noto Sans', sans-serif"
+              text-anchor="start" letter-spacing="0.05em">TRUY XUẤT LAI HAI TẦNG &amp; HỢP NHẤT THỨ HẠNG TRÊN C(q)</text>
+
+        <!-- ==================== CONNECTORS (drawn before labels & nodes) ==================== -->
+
+        <!-- 1. Truy vấn q (top) -> Truy xuất ngữ nghĩa BGE-M3 (left) -->
+        <path d="M 148,208 V 144 Q 148,136 156,136 H 324"
+              fill="none" stroke="#475569" stroke-width="1.2" marker-end="url(#arrow)"/>
+
+        <!-- 2. Truy vấn q (bottom) -> Xếp hạng cục bộ BM25Okapi (left, dashed) -->
+        <path d="M 148,312 V 376 Q 148,384 156,384 H 324"
+              fill="none" stroke="#64748b" stroke-width="1.1" stroke-dasharray="5,4" marker-end="url(#arrow-dashed)"/>
+
+        <!-- 3. BGE-M3 (bottom) -> BM25Okapi (top, straight vertical) -->
+        <line x1="476" y1="188" x2="476" y2="332"
+              stroke="#475569" stroke-width="1.2" marker-end="url(#arrow)"/>
+
+        <!-- 4. BGE-M3 (right) -> RRF (top) -->
+        <path d="M 628,136 H 780 Q 788,136 788,144 V 208"
+              fill="none" stroke="#475569" stroke-width="1.2" marker-end="url(#arrow)"/>
+
+        <!-- 5. BM25Okapi (right) -> RRF (bottom) -->
+        <path d="M 628,384 H 780 Q 788,384 788,376 V 312"
+              fill="none" stroke="#475569" stroke-width="1.2" marker-end="url(#arrow)"/>
+
+        <!-- 6. RRF (right upper fanned port) -> Đủ căn cứ sinh phản hồi (bottom, focal navy) -->
+        <path d="M 916,244 H 1096 Q 1104,244 1104,236 V 188"
+              fill="none" stroke="#1e3a5f" stroke-width="1.6" marker-end="url(#arrow-accent)"/>
+
+        <!-- 7. RRF (right lower fanned port) -> Ngoài phạm vi / OOS (top, dashed slate) -->
+        <path d="M 916,276 H 1096 Q 1104,276 1104,284 V 332"
+              fill="none" stroke="#64748b" stroke-width="1.1" stroke-dasharray="5,4" marker-end="url(#arrow-dashed)"/>
+
+        <!-- ==================== ARROW LABELS (opaque mask, 8px gap from stroke) ==================== -->
+
+        <!-- Label 1: NGỮ NGHĨA (8px above y=136) -->
+        <rect x="196" y="114" width="72" height="14" rx="2" fill="#ffffff"/>
+        <text x="232" y="124" fill="#475569" font-size="8" font-weight="600"
+              font-family="'Inter', 'Noto Sans', sans-serif"
+              text-anchor="middle" letter-spacing="0.06em">NGỮ NGHĨA</text>
+
+        <!-- Label 2: TỪ KHÓA ASCII (8px below y=384) -->
+        <rect x="184" y="392" width="96" height="14" rx="2" fill="#ffffff"/>
+        <text x="232" y="402" fill="#64748b" font-size="8" font-weight="600"
+              font-family="'Inter', 'Noto Sans', sans-serif"
+              text-anchor="middle" letter-spacing="0.05em">TỪ KHÓA ASCII</text>
+
+        <!-- Label 3: TẬP C(q) (8px right of vertical x=476) -->
+        <rect x="484" y="252" width="60" height="14" rx="2" fill="#f8fafc"/>
+        <text x="514" y="262" fill="#475569" font-size="8" font-weight="600"
+              font-family="'Inter', 'Noto Sans', sans-serif"
+              text-anchor="middle" letter-spacing="0.05em">TẬP C(q)</text>
+
+        <!-- Label 4: r_vec, s_cos (8px above y=136) -->
+        <rect x="668" y="114" width="72" height="14" rx="2" fill="#f8fafc"/>
+        <text x="704" y="124" fill="#475569" font-size="8.5" font-weight="600"
+              font-family="'Inter', 'Noto Sans', sans-serif"
+              text-anchor="middle">r<tspan dy="2" font-size="6.5">vec</tspan><tspan dx="1" dy="-2">, s</tspan><tspan dy="2" font-size="6.5">cos</tspan></text>
+
+        <!-- Label 5: r_BM25 (BM25 > 0) (8px below y=384) -->
+        <rect x="648" y="392" width="112" height="14" rx="2" fill="#f8fafc"/>
+        <text x="704" y="402" fill="#475569" font-size="8.5" font-weight="600"
+              font-family="'Inter', 'Noto Sans', sans-serif"
+              text-anchor="middle">r<tspan dy="2" font-size="6.5">BM25</tspan><tspan dx="3" dy="-2">(BM25 &gt; 0)</tspan></text>
+
+        <!-- Label 6: s_cos >= tau (8px above y=244, 34px below Col 4 Top) -->
+        <rect x="984" y="222" width="64" height="14" rx="2" fill="#ffffff"/>
+        <text x="1016" y="232" fill="#1e3a5f" font-size="8.5" font-weight="600"
+              font-family="'Inter', 'Noto Sans', sans-serif"
+              text-anchor="middle">s<tspan dy="2" font-size="6.5">cos</tspan><tspan dx="3" dy="-2">≥ τ</tspan></text>
+
+        <!-- Label 7: s_cos < tau (8px below y=276, 34px above Col 4 Bottom) -->
+        <rect x="984" y="284" width="64" height="14" rx="2" fill="#ffffff"/>
+        <text x="1016" y="294" fill="#64748b" font-size="8.5" font-weight="600"
+              font-family="'Inter', 'Noto Sans', sans-serif"
+              text-anchor="middle">s<tspan dy="2" font-size="6.5">cos</tspan><tspan dx="3" dy="-2">&lt; τ</tspan></text>
+
+        <!-- ==================== NODES (drawn last) ==================== -->
+
+        <!-- Col 1: Input Query -->
+        <rect x="40" y="208" width="216" height="104" rx="6" fill="#ffffff"/>
+        <rect x="40" y="208" width="216" height="104" rx="6" fill="#f8fafc" stroke="#1e3a5f" stroke-width="1.2"/>
+        <rect x="48" y="216" width="52" height="14" rx="2" fill="transparent" stroke="rgba(30,58,95,0.35)" stroke-width="0.8"/>
+        <text x="74" y="226" fill="#1e3a5f" font-size="7" font-weight="600"
+              font-family="'Inter', 'Noto Sans', sans-serif" text-anchor="middle" letter-spacing="0.06em">ĐẦU VÀO</text>
+        <text x="148" y="254" fill="#0f172a" font-size="12" font-weight="600"
+              font-family="'Inter', 'Noto Sans', sans-serif" text-anchor="middle">Truy vấn q</text>
+        <text x="148" y="276" fill="#475569" font-size="9.5"
+              font-family="'Inter', 'Noto Sans', sans-serif" text-anchor="middle">Hỗ trợ tiếng Việt và tiếng Anh</text>
+        <text x="148" y="294" fill="#475569" font-size="9.5"
+              font-family="'Inter', 'Noto Sans', sans-serif" text-anchor="middle">Đối chiếu chéo ngôn ngữ qua BGE-M3</text>
+
+        <!-- Col 2 Top: Semantic Retrieval (BGE-M3) -->
+        <rect x="324" y="84" width="304" height="104" rx="6" fill="#ffffff"/>
+        <rect x="324" y="84" width="304" height="104" rx="6" fill="#ffffff" stroke="#0f172a" stroke-width="1.1"/>
+        <rect x="332" y="92" width="48" height="14" rx="2" fill="transparent" stroke="rgba(15,23,42,0.35)" stroke-width="0.8"/>
+        <text x="356" y="102" fill="#0f172a" font-size="7" font-weight="600"
+              font-family="'Noto Sans Mono', monospace" text-anchor="middle" letter-spacing="0.05em">BGE-M3</text>
+        <text x="476" y="130" fill="#0f172a" font-size="12" font-weight="600"
+              font-family="'Inter', 'Noto Sans', sans-serif" text-anchor="middle">Truy xuất ngữ nghĩa (BGE-M3)</text>
+        <text x="476" y="152" fill="#475569" font-size="9.5"
+              font-family="'Inter', 'Noto Sans', sans-serif" text-anchor="middle">Biểu diễn vectơ đa ngôn ngữ → tìm kiếm trên Qdrant</text>
+        <text x="476" y="170" fill="#475569" font-size="9.5"
+              font-family="'Inter', 'Noto Sans', sans-serif" text-anchor="middle">Tạo tập ứng viên C(q), giữ thứ hạng r<tspan dy="2" font-size="7">vec</tspan><tspan dx="3" dy="-2">và s</tspan><tspan dy="2" font-size="7">cos</tspan></text>
+
+        <!-- Col 2 Bottom: Local Lexical Re-ranking (BM25Okapi) -->
+        <rect x="324" y="332" width="304" height="104" rx="6" fill="#ffffff"/>
+        <rect x="324" y="332" width="304" height="104" rx="6" fill="#ffffff" stroke="#475569" stroke-width="1"/>
+        <rect x="332" y="340" width="36" height="14" rx="2" fill="transparent" stroke="rgba(71,85,105,0.40)" stroke-width="0.8"/>
+        <text x="350" y="350" fill="#475569" font-size="7" font-weight="600"
+              font-family="'Noto Sans Mono', monospace" text-anchor="middle" letter-spacing="0.05em">BM25</text>
+        <text x="476" y="378" fill="#0f172a" font-size="12" font-weight="600"
+              font-family="'Inter', 'Noto Sans', sans-serif" text-anchor="middle">Xếp hạng cục bộ (BM25Okapi)</text>
+        <text x="476" y="400" fill="#475569" font-size="9.5"
+              font-family="'Inter', 'Noto Sans', sans-serif" text-anchor="middle">Tách từ không dấu (ASCII), tính điểm trên tập C(q)</text>
+        <text x="476" y="418" fill="#475569" font-size="9.5"
+              font-family="'Inter', 'Noto Sans', sans-serif" text-anchor="middle">Bổ sung r<tspan dy="2" font-size="7">BM25</tspan><tspan dx="3" dy="-2">(hiệu quả với thuật ngữ tiếng Anh)</tspan></text>
+
+        <!-- Col 3: Rank Fusion RRF (Focal Element 1) -->
+        <rect x="660" y="208" width="256" height="104" rx="6" fill="#ffffff"/>
+        <rect x="660" y="208" width="256" height="104" rx="6" fill="#eff6ff" stroke="#1e3a5f" stroke-width="1.5"/>
+        <rect x="668" y="216" width="32" height="14" rx="2" fill="transparent" stroke="rgba(30,58,95,0.45)" stroke-width="0.8"/>
+        <text x="684" y="226" fill="#1e3a5f" font-size="7" font-weight="600"
+              font-family="'Noto Sans Mono', monospace" text-anchor="middle" letter-spacing="0.06em">RRF</text>
+        <text x="788" y="254" fill="#0f172a" font-size="12" font-weight="600"
+              font-family="'Inter', 'Noto Sans', sans-serif" text-anchor="middle">Hợp nhất thứ hạng (RRF)</text>
+        <text x="788" y="276" fill="#1e3a5f" font-size="9.5"
+              font-family="'Inter', 'Noto Sans', sans-serif" text-anchor="middle">Kết hợp r<tspan dy="2" font-size="7">vec</tspan><tspan dx="3" dy="-2">và r</tspan><tspan dy="2" font-size="7">BM25</tspan><tspan dx="3" dy="-2">theo hằng số k</tspan><tspan dy="2" font-size="7">RRF</tspan></text>
+        <text x="788" y="294" fill="#475569" font-size="9.5"
+              font-family="'Inter', 'Noto Sans', sans-serif" text-anchor="middle">Giữ nguyên độ tương đồng cosine gốc s<tspan dy="2" font-size="7">cos</tspan></text>
+
+        <!-- Col 4 Top: Sufficient Evidence / Grounded Generation (Focal Element 2) -->
+        <rect x="968" y="84" width="272" height="104" rx="6" fill="#ffffff"/>
+        <rect x="968" y="84" width="272" height="104" rx="6" fill="#eff6ff" stroke="#1e3a5f" stroke-width="1.5"/>
+        <rect x="976" y="92" width="72" height="14" rx="2" fill="transparent" stroke="rgba(30,58,95,0.45)" stroke-width="0.8"/>
+        <text x="1012" y="102" fill="#1e3a5f" font-size="7" font-weight="600"
+              font-family="'Inter', 'Noto Sans', sans-serif" text-anchor="middle" letter-spacing="0.05em">ĐẠT NGƯỠNG</text>
+        <text x="1104" y="130" fill="#0f172a" font-size="12" font-weight="600"
+              font-family="'Inter', 'Noto Sans', sans-serif" text-anchor="middle">Đủ căn cứ sinh phản hồi</text>
+        <text x="1104" y="152" fill="#1e3a5f" font-size="9.5"
+              font-family="'Inter', 'Noto Sans', sans-serif" text-anchor="middle">Thỏa ngưỡng s<tspan dy="2" font-size="7">cos</tspan><tspan dx="3" dy="-2">≥ τ và bộ lọc nhóm tài liệu</tspan></text>
+        <text x="1104" y="170" fill="#475569" font-size="9.5"
+              font-family="'Inter', 'Noto Sans', sans-serif" text-anchor="middle">Sinh câu trả lời từ ngữ cảnh kèm trích dẫn</text>
+
+        <!-- Col 4 Bottom: Out-of-Scope / Insufficient Evidence (Dashed card) -->
+        <rect x="968" y="332" width="272" height="104" rx="6" fill="#ffffff"/>
+        <rect x="968" y="332" width="272" height="104" rx="6" fill="#f8fafc" stroke="#64748b" stroke-width="1" stroke-dasharray="5,4"/>
+        <rect x="976" y="340" width="32" height="14" rx="2" fill="transparent" stroke="rgba(100,116,139,0.45)" stroke-width="0.8"/>
+        <text x="992" y="350" fill="#64748b" font-size="7" font-weight="600"
+              font-family="'Noto Sans Mono', monospace" text-anchor="middle" letter-spacing="0.06em">OOS</text>
+        <text x="1104" y="378" fill="#0f172a" font-size="12" font-weight="600"
+              font-family="'Inter', 'Noto Sans', sans-serif" text-anchor="middle">Ngoài phạm vi / Thiếu căn cứ (OOS)</text>
+        <text x="1104" y="400" fill="#475569" font-size="9.5"
+              font-family="'Inter', 'Noto Sans', sans-serif" text-anchor="middle">Không đạt ngưỡng (s<tspan dy="2" font-size="7">cos</tspan><tspan dx="3" dy="-2">&lt; τ) hoặc C(q) rỗng</tspan></text>
+        <text x="1104" y="418" fill="#64748b" font-size="9"
+              font-family="'Inter', 'Noto Sans', sans-serif" text-anchor="middle">Từ chối khi thiếu căn cứ (tách biệt lỗi dịch vụ)</text>
+
+        <!-- ==================== LEGEND STRIP ==================== -->
+        <line x1="40" y1="492" x2="1240" y2="492" stroke="rgba(15,23,42,0.12)" stroke-width="0.8"/>
+        <text x="40" y="522" fill="#64748b" font-size="8" font-weight="600"
+              font-family="'Inter', 'Noto Sans', sans-serif" letter-spacing="0.12em">CHÚ GIẢI</text>
+
+        <line x1="136" y1="519" x2="172" y2="519" stroke="#475569" stroke-width="1.2" marker-end="url(#arrow)"/>
+        <text x="180" y="522" fill="#334155" font-size="9.5"
+              font-family="'Inter', 'Noto Sans', sans-serif">Luồng truy xuất &amp; hợp nhất</text>
+
+        <line x1="376" y1="519" x2="412" y2="519" stroke="#1e3a5f" stroke-width="1.6" marker-end="url(#arrow-accent)"/>
+        <text x="420" y="522" fill="#334155" font-size="9.5"
+              font-family="'Inter', 'Noto Sans', sans-serif">Nhánh đạt ngưỡng (s<tspan dy="2" font-size="7">cos</tspan><tspan dx="3" dy="-2">≥ τ)</tspan></text>
+
+        <line x1="624" y1="519" x2="660" y2="519" stroke="#64748b" stroke-width="1.1" stroke-dasharray="5,4" marker-end="url(#arrow-dashed)"/>
+        <text x="668" y="522" fill="#334155" font-size="9.5"
+              font-family="'Inter', 'Noto Sans', sans-serif">Tín hiệu ASCII / Nhánh OOS</text>
+
+        <rect x="864" y="513" width="20" height="12" rx="2" fill="#eff6ff" stroke="#1e3a5f" stroke-width="1.4"/>
+        <text x="892" y="522" fill="#334155" font-size="9.5"
+              font-family="'Inter', 'Noto Sans', sans-serif">Trọng tâm kiến trúc</text>
+
+        <rect x="1048" y="513" width="20" height="12" rx="2" fill="#f8fafc" stroke="#64748b" stroke-width="1" stroke-dasharray="3,2"/>
+        <text x="1076" y="522" fill="#334155" font-size="9.5"
+              font-family="'Inter', 'Noto Sans', sans-serif">Vùng truy xuất lai / Nhánh OOS</text>
+      </svg>
+    </div>
+  </div>
+</body>
+</html>

@@ -1,0 +1,371 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Hình 3.1 · Biểu đồ ca sử dụng UML phân tách tác nhân, kế thừa vai trò và quan hệ «bao gồm»/«mở rộng» trong Langfens</title>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    :root {
+      --color-paper:      #ffffff;
+      --color-paper-2:    #f8fafc;
+      --color-ink:        #0f172a;
+      --color-muted:      #475569;
+      --color-soft:       #64748b;
+      --color-accent:     #1e3a5f;
+      --color-accent-bg:  #eff6ff;
+      --font-sans:        'Inter', 'Noto Sans', system-ui, sans-serif;
+      --font-serif:       'Noto Serif', 'Liberation Serif', Georgia, serif;
+      --font-mono:        'Noto Sans Mono', 'Liberation Mono', ui-monospace, monospace;
+    }
+
+    body {
+      font-family: var(--font-sans);
+      background: var(--color-paper);
+      color: var(--color-ink);
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 2.5rem 2rem;
+    }
+
+    .frame { max-width: 1400px; width: 100%; }
+    .diagram-container { width: 100%; overflow-x: auto; }
+
+    .eyebrow {
+      font-family: var(--font-sans);
+      font-size: 0.68rem;
+      font-weight: 600;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      color: var(--color-soft);
+      margin-bottom: 0.4rem;
+    }
+
+    h1 {
+      font-family: var(--font-serif);
+      font-size: 1.5rem;
+      font-weight: 600;
+      letter-spacing: -0.01em;
+      line-height: 1.25;
+      color: var(--color-ink);
+      margin-bottom: 1.25rem;
+    }
+
+    svg { width: 100%; min-width: 1360px; display: block; }
+
+    @media print {
+      .diagram-container { overflow-x: visible; }
+      svg { min-width: 0; }
+    }
+  </style>
+</head>
+<body>
+  <div class="frame">
+    <p class="eyebrow">HÌNH 3.1 · PHÂN TÍCH YÊU CẦU &amp; MÔ HÌNH CA SỬ DỤNG UML</p>
+    <h1>Biểu đồ ca sử dụng UML phân tách tác nhân, kế thừa vai trò và quan hệ «bao gồm»/«mở rộng» trong Langfens</h1>
+
+    <div class="diagram-container">
+      <svg viewBox="0 0 1360 728" xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="fig3-1-usecase-title fig3-1-usecase-desc">
+        <title id="fig3-1-usecase-title">Biểu đồ ca sử dụng UML hệ thống Langfens</title>
+        <desc id="fig3-1-usecase-desc">Biểu đồ ca sử dụng UML của hệ thống Langfens phân tách ba tác nhân Người học, Người duyệt nội dung và Quản trị viên kế thừa vai trò từ Người duyệt nội dung, gồm mười ca chính và bốn ca bao gồm hoặc mở rộng. Trong UC-08a, rà soát điểm Grammar đi qua YARP với quyền attempt.review (cùng attempt.read:any).</desc>
+        <defs>
+          <!-- UML open V-arrowhead for «include» / «extend» dashed dependencies -->
+          <marker id="arrow-open" markerWidth="8.5" markerHeight="7" refX="7.5" refY="3.5" orient="auto">
+            <polyline points="1 1, 7.5 3.5, 1 6" fill="none" stroke="#475569" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round"/>
+          </marker>
+          <!-- UML hollow triangle for actor role generalization (ADMIN -> CONTENT_REVIEWER) -->
+          <marker id="arrow-generalize" markerWidth="13" markerHeight="12" refX="11" refY="6" orient="auto">
+            <polygon points="1 1, 11 6, 1 11" fill="#ffffff" stroke="#0f172a" stroke-width="1.3" stroke-linejoin="miter"/>
+          </marker>
+        </defs>
+
+        <!-- Pure white academic canvas -->
+        <rect width="100%" height="100%" fill="#ffffff"/>
+
+        <!-- ==================== SYSTEM BOUNDARY ZONE (drawn first) ==================== -->
+        <rect x="176" y="40" width="984" height="600" rx="8"
+              fill="#f8fafc" stroke="#cbd5e1" stroke-width="1.1"/>
+        <text x="668" y="68" fill="#1e3a5f" font-size="10" font-weight="600"
+              font-family="'Inter', 'Noto Sans', sans-serif"
+              text-anchor="middle" letter-spacing="0.08em"><tspan font-family="'Noto Sans Mono', monospace" font-weight="500" fill="#64748b">«hệ thống»</tspan> HỆ THỐNG LANGFENS</text>
+
+        <!-- ==================== CONNECTORS (drawn before labels & nodes) ==================== -->
+
+        <!-- 1. Left Actor (Người học · USER) orthogonal association bus to UC-01a .. UC-06 -->
+        <!-- Outer vertical spine with r=8 elbows into UC-01a (top) and UC-06 (bottom) -->
+        <path d="M 200,126 H 156 Q 148,126 148,134 V 574 Q 148,582 156,582 H 200"
+              fill="none" stroke="#475569" stroke-width="1.2"/>
+        <!-- Center horizontal trunk from USER directly across spine into UC-03 -->
+        <line x1="112" y1="354" x2="200" y2="354"
+              stroke="#475569" stroke-width="1.2"/>
+        <!-- Interior horizontal taps from spine to UC-01b, UC-02, UC-04, UC-05 -->
+        <line x1="148" y1="202" x2="200" y2="202" stroke="#475569" stroke-width="1.2"/>
+        <line x1="148" y1="278" x2="200" y2="278" stroke="#475569" stroke-width="1.2"/>
+        <line x1="148" y1="430" x2="200" y2="430" stroke="#475569" stroke-width="1.2"/>
+        <line x1="148" y1="506" x2="200" y2="506" stroke="#475569" stroke-width="1.2"/>
+        <!-- Clean bus junction dots -->
+        <circle cx="148" cy="202" r="2.2" fill="#475569"/>
+        <circle cx="148" cy="278" r="2.2" fill="#475569"/>
+        <circle cx="148" cy="354" r="2.2" fill="#475569"/>
+        <circle cx="148" cy="430" r="2.2" fill="#475569"/>
+        <circle cx="148" cy="506" r="2.2" fill="#475569"/>
+
+        <!-- 2. Internal UML «include» / «extend» dependencies (dashed + open arrowhead) -->
+        <!-- UC-02 includes Chiếu lọc đáp án chuẩn -->
+        <line x1="476" y1="278" x2="588" y2="278"
+              stroke="#475569" stroke-width="1.1" stroke-dasharray="5,4" marker-end="url(#arrow-open)"/>
+
+        <!-- UC-03 (upper port y=346) includes Kiểm tra quyền bộ nhớ & RAG -->
+        <line x1="476" y1="346" x2="588" y2="346"
+              stroke="#475569" stroke-width="1.1" stroke-dasharray="5,4" marker-end="url(#arrow-open)"/>
+
+        <!-- Ngắt lời & xác thực công cụ extends UC-03 (lower port y=362, 16px from upper port) -->
+        <path d="M 588,430 H 508 Q 500,430 500,422 V 370 Q 500,362 492,362 H 476"
+              fill="none" stroke="#475569" stroke-width="1.1" stroke-dasharray="5,4" marker-end="url(#arrow-open)"/>
+
+        <!-- Gắn cờ câu Grammar mở extends UC-05 -->
+        <line x1="588" y1="506" x2="476" y2="506"
+              stroke="#475569" stroke-width="1.1" stroke-dasharray="5,4" marker-end="url(#arrow-open)"/>
+
+        <!-- 3. Right Actor 1 (Người duyệt nội dung · CONTENT_REVIEWER) association fork to UC-07 & UC-08a -->
+        <path d="M 1136,202 H 1180 Q 1188,202 1188,210 V 270 Q 1188,278 1180,278 H 1136"
+              fill="none" stroke="#475569" stroke-width="1.2"/>
+        <line x1="1188" y1="240" x2="1244" y2="240"
+              stroke="#475569" stroke-width="1.2"/>
+        <circle cx="1188" cy="240" r="2.2" fill="#475569"/>
+
+        <!-- 4. Right Actor 2 (Quản trị viên · ADMIN) association to UC-08b -->
+        <line x1="1244" y1="506" x2="1136" y2="506"
+              stroke="#475569" stroke-width="1.2"/>
+
+        <!-- 5. Role Generalization: ADMIN inherits CONTENT_REVIEWER (hollow white triangle pointing up) -->
+        <line x1="1268" y1="456" x2="1268" y2="330"
+              stroke="#0f172a" stroke-width="1.3" marker-end="url(#arrow-generalize)"/>
+
+        <!-- ==================== ARROW LABELS (opaque mask, 8px gap from stroke) ==================== -->
+
+        <!-- «include» above UC-02 -> S1 (8px above y=278) -->
+        <rect x="500" y="256" width="64" height="14" rx="2" fill="#f8fafc"/>
+        <text x="532" y="266" fill="#475569" font-size="8.5" font-weight="500"
+              font-family="'Noto Sans Mono', monospace" text-anchor="middle">«bao gồm»</text>
+
+        <!-- «include» above UC-03 -> S2 (8px above y=346) -->
+        <rect x="500" y="324" width="64" height="14" rx="2" fill="#f8fafc"/>
+        <text x="532" y="334" fill="#475569" font-size="8.5" font-weight="500"
+              font-family="'Noto Sans Mono', monospace" text-anchor="middle">«bao gồm»</text>
+
+        <!-- «extend» above S3 -> UC-03 horizontal leg (8px above y=430, clear of vertical stem x=500) -->
+        <rect x="518" y="408" width="60" height="14" rx="2" fill="#f8fafc"/>
+        <text x="548" y="418" fill="#475569" font-size="8.5" font-weight="500"
+              font-family="'Noto Sans Mono', monospace" text-anchor="middle">«mở rộng»</text>
+
+        <!-- «extend» above S4 -> UC-05 (8px above y=506) -->
+        <rect x="502" y="484" width="60" height="14" rx="2" fill="#f8fafc"/>
+        <text x="532" y="494" fill="#475569" font-size="8.5" font-weight="500"
+              font-family="'Noto Sans Mono', monospace" text-anchor="middle">«mở rộng»</text>
+
+        <!-- Kế thừa vai trò beside ADMIN -> CONTENT_REVIEWER shaft (8px left of x=1268) -->
+        <rect x="1172" y="386" width="88" height="14" rx="2" fill="#ffffff"/>
+        <text x="1256" y="396" fill="#0f172a" font-size="8.5" font-weight="600"
+              font-family="'Inter', 'Noto Sans', sans-serif" text-anchor="end">Kế thừa vai trò</text>
+
+        <!-- ==================== USE CASE NODES — COLUMN 1: LEARNER (UC-01a .. UC-06) ==================== -->
+
+        <!-- UC-01a -->
+        <rect x="200" y="96" width="276" height="60" rx="18" fill="#ffffff" stroke="#0f172a" stroke-width="1.1"/>
+        <text x="338" y="112" fill="#64748b" font-size="8" font-weight="600"
+              font-family="'Noto Sans Mono', monospace" text-anchor="middle" letter-spacing="0.06em">UC-01a</text>
+        <text x="338" y="129" fill="#0f172a" font-size="11" font-weight="600"
+              font-family="'Inter', 'Noto Sans', sans-serif" text-anchor="middle">Đăng ký, đăng nhập &amp; hồ sơ</text>
+        <text x="338" y="144" fill="#475569" font-size="8.8"
+              font-family="'Inter', 'Noto Sans', sans-serif" text-anchor="middle">Xác thực OTP · Google · mục tiêu học</text>
+
+        <!-- UC-01b (Independent privacy-management Use Case) -->
+        <rect x="200" y="172" width="276" height="60" rx="18" fill="#ffffff" stroke="#0f172a" stroke-width="1.1"/>
+        <text x="338" y="188" fill="#64748b" font-size="8" font-weight="600"
+              font-family="'Noto Sans Mono', monospace" text-anchor="middle" letter-spacing="0.06em">UC-01b</text>
+        <text x="338" y="205" fill="#0f172a" font-size="11" font-weight="600"
+              font-family="'Inter', 'Noto Sans', sans-serif" text-anchor="middle">Quản lý quyền riêng tư bộ nhớ</text>
+        <text x="338" y="220" fill="#475569" font-size="8.8"
+              font-family="'Inter', 'Noto Sans', sans-serif" text-anchor="middle">Ca độc lập · bật/tắt lưu &amp; xóa M1–M3</text>
+
+        <!-- UC-02 -->
+        <rect x="200" y="248" width="276" height="60" rx="18" fill="#ffffff" stroke="#0f172a" stroke-width="1.1"/>
+        <text x="338" y="264" fill="#64748b" font-size="8" font-weight="600"
+              font-family="'Noto Sans Mono', monospace" text-anchor="middle" letter-spacing="0.06em">UC-02</text>
+        <text x="338" y="281" fill="#0f172a" font-size="11" font-weight="600"
+              font-family="'Inter', 'Noto Sans', sans-serif" text-anchor="middle">Đánh giá đầu vào &amp; làm bài</text>
+        <text x="338" y="296" fill="#475569" font-size="8.8"
+              font-family="'Inter', 'Noto Sans', sans-serif" text-anchor="middle">Bản chụp đề bất biến · lưu nháp &amp; chấm</text>
+
+        <!-- UC-03 -->
+        <rect x="200" y="324" width="276" height="60" rx="18" fill="#ffffff" stroke="#0f172a" stroke-width="1.1"/>
+        <text x="338" y="340" fill="#64748b" font-size="8" font-weight="600"
+              font-family="'Noto Sans Mono', monospace" text-anchor="middle" letter-spacing="0.06em">UC-03</text>
+        <text x="338" y="357" fill="#0f172a" font-size="11" font-weight="600"
+              font-family="'Inter', 'Noto Sans', sans-serif" text-anchor="middle">Trợ lý AI và hội thoại nhập vai</text>
+        <text x="338" y="372" fill="#475569" font-size="8.8"
+              font-family="'Inter', 'Noto Sans', sans-serif" text-anchor="middle">Văn bản · thoại thời gian thực · RAG</text>
+
+        <!-- UC-04 (FOCAL RESEARCH UC #1 — RQ1 Pronunciation Diagnostics) -->
+        <rect x="200" y="400" width="276" height="60" rx="18" fill="#ffffff"/>
+        <rect x="200" y="400" width="276" height="60" rx="18" fill="#eff6ff" stroke="#1e3a5f" stroke-width="1.5"/>
+        <text x="338" y="416" fill="#1e3a5f" font-size="8" font-weight="600"
+              font-family="'Noto Sans Mono', monospace" text-anchor="middle" letter-spacing="0.06em">UC-04 · RQ1</text>
+        <text x="338" y="433" fill="#0f172a" font-size="11" font-weight="600"
+              font-family="'Inter', 'Noto Sans', sans-serif" text-anchor="middle">Chẩn đoán phát âm cấp âm vị</text>
+        <text x="338" y="448" fill="#1e3a5f" font-size="8.8"
+              font-family="'Inter', 'Noto Sans', sans-serif" text-anchor="middle">Luyện đọc thành tiếng · lỗi S/O/I</text>
+
+        <!-- UC-05 -->
+        <rect x="200" y="476" width="276" height="60" rx="18" fill="#ffffff" stroke="#0f172a" stroke-width="1.1"/>
+        <text x="338" y="492" fill="#64748b" font-size="8" font-weight="600"
+              font-family="'Noto Sans Mono', monospace" text-anchor="middle" letter-spacing="0.06em">UC-05</text>
+        <text x="338" y="509" fill="#0f172a" font-size="11" font-weight="600"
+              font-family="'Inter', 'Noto Sans', sans-serif" text-anchor="middle">Chấm Writing &amp; sửa lỗi Grammar</text>
+        <text x="338" y="524" fill="#475569" font-size="8.8"
+              font-family="'Inter', 'Noto Sans', sans-serif" text-anchor="middle">Nộp bài viết bất đồng bộ · phản hồi RAG</text>
+
+        <!-- UC-06 -->
+        <rect x="200" y="552" width="276" height="60" rx="18" fill="#ffffff" stroke="#0f172a" stroke-width="1.1"/>
+        <text x="338" y="568" fill="#64748b" font-size="8" font-weight="600"
+              font-family="'Noto Sans Mono', monospace" text-anchor="middle" letter-spacing="0.06em">UC-06</text>
+        <text x="338" y="585" fill="#0f172a" font-size="11" font-weight="600"
+              font-family="'Inter', 'Noto Sans', sans-serif" text-anchor="middle">Ôn thẻ SM-2, từ điển &amp; tiến trình</text>
+        <text x="338" y="600" fill="#475569" font-size="8.8"
+              font-family="'Inter', 'Noto Sans', sans-serif" text-anchor="middle">Lặp lại ngắt quãng · khóa học · điểm XP</text>
+
+        <!-- ==================== USE CASE NODES — COLUMN 2: INCLUDED / EXTENDED ==================== -->
+
+        <!-- Included by UC-02 -->
+        <rect x="588" y="248" width="244" height="60" rx="18" fill="#ffffff" stroke="#64748b" stroke-width="1"/>
+        <text x="710" y="274" fill="#0f172a" font-size="10.5" font-weight="600"
+              font-family="'Inter', 'Noto Sans', sans-serif" text-anchor="middle">Chiếu lọc đáp án chuẩn</text>
+        <text x="710" y="291" fill="#475569" font-size="8.8"
+              font-family="'Inter', 'Noto Sans', sans-serif" text-anchor="middle">Ẩn đáp án trước khi giao bản chụp</text>
+
+        <!-- Included by UC-03 -->
+        <rect x="588" y="324" width="244" height="60" rx="18" fill="#ffffff" stroke="#64748b" stroke-width="1"/>
+        <text x="710" y="350" fill="#0f172a" font-size="10.5" font-weight="600"
+              font-family="'Inter', 'Noto Sans', sans-serif" text-anchor="middle">Kiểm tra quyền bộ nhớ &amp; RAG</text>
+        <text x="710" y="367" fill="#475569" font-size="8.8"
+              font-family="'Inter', 'Noto Sans', sans-serif" text-anchor="middle">Xác minh đồng ý M3 · lọc trích dẫn</text>
+
+        <!-- Extends UC-03 -->
+        <rect x="588" y="400" width="244" height="60" rx="18" fill="#ffffff" stroke="#64748b" stroke-width="1"/>
+        <text x="710" y="426" fill="#0f172a" font-size="10.5" font-weight="600"
+              font-family="'Inter', 'Noto Sans', sans-serif" text-anchor="middle">Ngắt lời &amp; xác thực công cụ</text>
+        <text x="710" y="443" fill="#475569" font-size="8.8"
+              font-family="'Inter', 'Noto Sans', sans-serif" text-anchor="middle">Xóa đệm thu · xác thực nguồn HMAC</text>
+
+        <!-- Extends UC-05 -->
+        <rect x="588" y="476" width="244" height="60" rx="18" fill="#ffffff" stroke="#64748b" stroke-width="1"/>
+        <text x="710" y="502" fill="#0f172a" font-size="10.5" font-weight="600"
+              font-family="'Inter', 'Noto Sans', sans-serif" text-anchor="middle">Gắn cờ câu Grammar mở</text>
+        <text x="710" y="519" fill="#475569" font-size="8.8"
+              font-family="'Inter', 'Noto Sans', sans-serif" text-anchor="middle">Chuyển rà soát thủ công khi cần</text>
+
+        <!-- ==================== USE CASE NODES — COLUMN 3: EDITORIAL & ADMIN (UC-07 .. UC-08b) ==================== -->
+
+        <!-- UC-07 (FOCAL RESEARCH UC #2 — RQ2 Multi-Agent Exam Generation, exact Row 2 grid alignment) -->
+        <rect x="860" y="172" width="276" height="60" rx="18" fill="#ffffff"/>
+        <rect x="860" y="172" width="276" height="60" rx="18" fill="#eff6ff" stroke="#1e3a5f" stroke-width="1.5"/>
+        <text x="998" y="188" fill="#1e3a5f" font-size="8" font-weight="600"
+              font-family="'Noto Sans Mono', monospace" text-anchor="middle" letter-spacing="0.06em">UC-07 · RQ2</text>
+        <text x="998" y="205" fill="#0f172a" font-size="11" font-weight="600"
+              font-family="'Inter', 'Noto Sans', sans-serif" text-anchor="middle">Sinh đề đa tác nhân &amp; kiểm định</text>
+        <text x="998" y="220" fill="#1e3a5f" font-size="8.8"
+              font-family="'Inter', 'Noto Sans', sans-serif" text-anchor="middle">Reading và Grammar · bốn cổng kỹ thuật</text>
+
+        <!-- UC-08a (exact Row 3 grid alignment, 16px peer gap below UC-07) -->
+        <rect x="860" y="248" width="276" height="72" rx="18" fill="#ffffff" stroke="#0f172a" stroke-width="1.1"/>
+        <text x="998" y="264" fill="#64748b" font-size="8" font-weight="600"
+              font-family="'Noto Sans Mono', monospace" text-anchor="middle" letter-spacing="0.06em">UC-08a</text>
+        <text x="998" y="281" fill="#0f172a" font-size="11" font-weight="600"
+              font-family="'Inter', 'Noto Sans', sans-serif" text-anchor="middle">Nhập nháp, duyệt đề và quản trị học liệu</text>
+        <text x="998" y="296" fill="#475569" font-size="8.6"
+              font-family="'Inter', 'Noto Sans', sans-serif" text-anchor="middle">Rà soát Grammar: YARP ·</text>
+        <text x="998" y="309" fill="#475569" font-size="8.5"
+              font-family="'Inter', 'Noto Sans', sans-serif" text-anchor="middle">attempt.read:any + attempt.review / ADMIN</text>
+
+        <!-- UC-08b (exact Row 6 grid alignment) -->
+        <rect x="860" y="476" width="276" height="60" rx="18" fill="#ffffff" stroke="#0f172a" stroke-width="1.1"/>
+        <text x="998" y="492" fill="#64748b" font-size="8" font-weight="600"
+              font-family="'Noto Sans Mono', monospace" text-anchor="middle" letter-spacing="0.06em">UC-08b</text>
+        <text x="998" y="509" fill="#0f172a" font-size="11" font-weight="600"
+              font-family="'Inter', 'Noto Sans', sans-serif" text-anchor="middle">Phát hành đề &amp; quản trị hệ thống</text>
+        <text x="998" y="524" fill="#475569" font-size="8.8"
+              font-family="'Inter', 'Noto Sans', sans-serif" text-anchor="middle">Riêng/lô SHA-256 · tài khoản &amp; phân vai</text>
+
+        <!-- ==================== UML ACTORS (stick figures outside system boundary) ==================== -->
+
+        <!-- Actor 1 (Left): Người học (USER) -->
+        <circle cx="88" cy="326" r="10" fill="#ffffff" stroke="#0f172a" stroke-width="1.5"/>
+        <line x1="88" y1="336" x2="88" y2="362" stroke="#0f172a" stroke-width="1.5" stroke-linecap="round"/>
+        <line x1="72" y1="346" x2="104" y2="346" stroke="#0f172a" stroke-width="1.5" stroke-linecap="round"/>
+        <line x1="88" y1="362" x2="76" y2="382" stroke="#0f172a" stroke-width="1.5" stroke-linecap="round"/>
+        <line x1="88" y1="362" x2="100" y2="382" stroke="#0f172a" stroke-width="1.5" stroke-linecap="round"/>
+        <text x="88" y="400" fill="#0f172a" font-size="10.5" font-weight="600"
+              font-family="'Inter', 'Noto Sans', sans-serif" text-anchor="middle">Người học</text>
+        <text x="88" y="414" fill="#64748b" font-size="8" font-weight="600"
+              font-family="'Noto Sans Mono', monospace" text-anchor="middle">Học tập</text>
+
+        <!-- Actor 2 (Top Right): Người duyệt nội dung (CONTENT_REVIEWER) -->
+        <circle cx="1268" cy="212" r="10" fill="#ffffff" stroke="#0f172a" stroke-width="1.5"/>
+        <line x1="1268" y1="222" x2="1268" y2="248" stroke="#0f172a" stroke-width="1.5" stroke-linecap="round"/>
+        <line x1="1252" y1="232" x2="1284" y2="232" stroke="#0f172a" stroke-width="1.5" stroke-linecap="round"/>
+        <line x1="1268" y1="248" x2="1256" y2="268" stroke="#0f172a" stroke-width="1.5" stroke-linecap="round"/>
+        <line x1="1268" y1="248" x2="1280" y2="268" stroke="#0f172a" stroke-width="1.5" stroke-linecap="round"/>
+        <text x="1268" y="286" fill="#0f172a" font-size="10.5" font-weight="600"
+              font-family="'Inter', 'Noto Sans', sans-serif" text-anchor="middle">Người duyệt</text>
+        <text x="1268" y="300" fill="#0f172a" font-size="10.5" font-weight="600"
+              font-family="'Inter', 'Noto Sans', sans-serif" text-anchor="middle">nội dung</text>
+        <text x="1268" y="314" fill="#64748b" font-size="8" font-weight="600"
+              font-family="'Noto Sans Mono', monospace" text-anchor="middle">Biên tập</text>
+
+        <!-- Actor 3 (Bottom Right): Quản trị viên (ADMIN) -->
+        <circle cx="1268" cy="478" r="10" fill="#ffffff" stroke="#0f172a" stroke-width="1.5"/>
+        <line x1="1268" y1="488" x2="1268" y2="514" stroke="#0f172a" stroke-width="1.5" stroke-linecap="round"/>
+        <line x1="1252" y1="498" x2="1284" y2="498" stroke="#0f172a" stroke-width="1.5" stroke-linecap="round"/>
+        <line x1="1268" y1="514" x2="1256" y2="534" stroke="#0f172a" stroke-width="1.5" stroke-linecap="round"/>
+        <line x1="1268" y1="514" x2="1280" y2="534" stroke="#0f172a" stroke-width="1.5" stroke-linecap="round"/>
+        <text x="1268" y="552" fill="#0f172a" font-size="10.5" font-weight="600"
+              font-family="'Inter', 'Noto Sans', sans-serif" text-anchor="middle">Quản trị viên</text>
+        <text x="1268" y="566" fill="#64748b" font-size="8" font-weight="600"
+              font-family="'Noto Sans Mono', monospace" text-anchor="middle">Quản trị</text>
+
+        <!-- ==================== LEGEND STRIP ==================== -->
+        <line x1="40" y1="668" x2="1320" y2="668" stroke="rgba(15,23,42,0.12)" stroke-width="0.8"/>
+        <text x="40" y="700" fill="#64748b" font-size="8" font-weight="600"
+              font-family="'Inter', 'Noto Sans', sans-serif" letter-spacing="0.12em">CHÚ GIẢI</text>
+
+        <line x1="140" y1="697" x2="172" y2="697" stroke="#475569" stroke-width="1.2"/>
+        <text x="180" y="700" fill="#475569" font-size="9.5"
+              font-family="'Inter', 'Noto Sans', sans-serif">Quan hệ liên kết</text>
+
+        <line x1="316" y1="697" x2="348" y2="697" stroke="#475569" stroke-width="1.1" stroke-dasharray="5,4" marker-end="url(#arrow-open)"/>
+        <text x="356" y="700" fill="#475569" font-size="9.5"
+              font-family="'Inter', 'Noto Sans', sans-serif">Quan hệ bao gồm / mở rộng</text>
+
+        <line x1="528" y1="697" x2="560" y2="697" stroke="#0f172a" stroke-width="1.3" marker-end="url(#arrow-generalize)"/>
+        <text x="568" y="700" fill="#475569" font-size="9.5"
+              font-family="'Inter', 'Noto Sans', sans-serif">Kế thừa vai trò</text>
+
+        <rect x="704" y="690" width="24" height="14" rx="7" fill="#ffffff" stroke="#0f172a" stroke-width="1.1"/>
+        <text x="736" y="700" fill="#475569" font-size="9.5"
+              font-family="'Inter', 'Noto Sans', sans-serif">Ca sử dụng chính</text>
+
+        <rect x="884" y="690" width="24" height="14" rx="7" fill="#eff6ff" stroke="#1e3a5f" stroke-width="1.5"/>
+        <text x="916" y="700" fill="#475569" font-size="9.5"
+              font-family="'Inter', 'Noto Sans', sans-serif">Trọng tâm nghiên cứu (RQ1, RQ2)</text>
+
+        <rect x="1152" y="690" width="24" height="14" rx="7" fill="#ffffff" stroke="#64748b" stroke-width="1"/>
+        <text x="1184" y="700" fill="#475569" font-size="9.5"
+              font-family="'Inter', 'Noto Sans', sans-serif">Ca bao gồm / mở rộng</text>
+      </svg>
+    </div>
+  </div>
+</body>
+</html>

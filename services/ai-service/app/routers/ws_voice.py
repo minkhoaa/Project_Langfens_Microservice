@@ -13,10 +13,12 @@ from fastapi import APIRouter, WebSocket, WebSocketDisconnect
 from app.config import settings
 from app.services.assistant_orchestrator import handle_assistant_turn
 from app.services.assistant_tts import (
+    _synthesize_single_chunk,
+    aggregate_tts_engine,
     chunk_pcm16,
     detect_speech_vad,
     pcm16_to_wav,
-    synthesize_speech,
+    split_text_for_tts,
 )
 from app.services.speech_eval_service import transcribe_audio
 
@@ -35,6 +37,11 @@ def _authorize_ws(websocket: WebSocket) -> str | None:
     user_id = (websocket.headers.get("x-authenticated-user-id") or "").strip()
     supplied_secret = websocket.headers.get("x-gateway-internal-secret") or ""
     expected_secret = os.getenv("GATEWAY_INTERNAL_AUTH_SECRET") or settings.gateway_internal_auth_secret
+
+    if require_auth and not (expected_secret or "").strip():
+        # A required but unavailable trust boundary is a configuration error,
+        # not permission to trust an unsigned user identity.
+        return None
 
     if user_id:
         if expected_secret and not hmac.compare_digest(expected_secret.encode(), supplied_secret.encode()):
@@ -100,7 +107,9 @@ async def voice_assistant_ws(websocket: WebSocket):
             try:
                 event = json.loads(raw_text)
             except json.JSONDecodeError:
-                await websocket.send_json({"type": "error", "code": "INVALID_JSON", "detail": "Expected JSON control frame."})
+                event = None
+            if not isinstance(event, dict):
+                await websocket.send_json({"type": "error", "code": "INVALID_JSON", "detail": "Expected a JSON object control frame."})
                 continue
 
             ev_type = str(event.get("type") or "").strip().lower()
@@ -190,17 +199,46 @@ async def voice_assistant_ws(websocket: WebSocket):
                 "pending_action": turn_out["pending_action"],
             })
 
-            # Stream 2: Synthesized PCM16 audio frames
-            pcm_out, tts_engine = await asyncio.to_thread(synthesize_speech, turn_out["reply"], sample_rate=16000)
+            # Stream 2: Sentence-chunked PCM16 audio frames in strict order (D03)
+            text_chunks = split_text_for_tts(turn_out["reply"])
+            chunk_engines: list[str] = []
+            started = False
+            gap_pcm = b"\x00\x00" * int(16000 * 0.09)
+            for idx, sentence_chunk in enumerate(text_chunks):
+                pcm_chunk, chunk_engine = await asyncio.to_thread(
+                    _synthesize_single_chunk, sentence_chunk, sample_rate=16000
+                )
+                chunk_engines.append(chunk_engine)
+                if not started:
+                    await websocket.send_json({
+                        "type": "audio_start",
+                        "sample_rate": 16000,
+                        "encoding": "pcm16",
+                        "engine": chunk_engine,
+                        "engine_scope": "first_chunk",
+                        "chunks": len(text_chunks),
+                    })
+                    started = True
+                if idx > 0 and pcm_chunk:
+                    pcm_chunk = gap_pcm + pcm_chunk
+                for frame in chunk_pcm16(pcm_chunk):
+                    await websocket.send_bytes(frame)
+            if not started:
+                await websocket.send_json({
+                    "type": "audio_start",
+                    "sample_rate": 16000,
+                    "encoding": "pcm16",
+                    "engine": "empty",
+                    "engine_scope": "first_chunk",
+                    "chunks": 0,
+                })
+            final_engine = aggregate_tts_engine(chunk_engines)
             await websocket.send_json({
-                "type": "audio_start",
-                "sample_rate": 16000,
-                "encoding": "pcm16",
-                "engine": tts_engine,
+                "type": "audio_end",
+                "engine": final_engine,
+                "engines": list(dict.fromkeys(chunk_engines)),
+                "degraded": final_engine == "pcm16_fallback",
             })
-            for frame in chunk_pcm16(pcm_out):
-                await websocket.send_bytes(frame)
-            await websocket.send_json({"type": "audio_end", "engine": tts_engine})
 
     except WebSocketDisconnect:
         logger.debug("ws_voice disconnected user=%s", user_id)

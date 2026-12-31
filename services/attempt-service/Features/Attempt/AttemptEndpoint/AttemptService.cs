@@ -31,10 +31,14 @@ public interface IAttemptService
     Task<IResult> GetResult(Guid attemptId, CancellationToken token);
     Task<IResult> GetAttemptList(int page, int pageSize, string? status, Guid? examId, CancellationToken token);
     Task<IResult> GetAllAttempts(int page, int pageSize, string? status, Guid? examId, CancellationToken token);
+    Task<IResult> GetActiveAttemptStatus(CancellationToken token);
     Task<IResult> GetLatestPlacement(CancellationToken token);
     Task<IResult> GetPlacementCompletionStatus(CancellationToken token);
     Task<IResult> GetPublicExamStats(CancellationToken token);
+    Task<IResult> ReviewAnswer(Guid attemptId, Guid questionId, ManualReviewDecisionRequest request, CancellationToken token);
 }
+
+public sealed record ManualReviewDecisionRequest(bool Approved, string? Note = null);
 
 public class AttemptService(
     AttemptDbContext context,
@@ -594,6 +598,7 @@ public class AttemptService(
                 var examCategory = proto?.Category ?? dto?.Category ?? "";
                 var isPlacement = string.Equals(examCategory, ExamCategory.PLACEMENT, StringComparison.OrdinalIgnoreCase);
                 decimal objectiveTotalPoints = 0m;
+                int grammarReviewFlaggedCount = 0;
 
                 foreach (var (qid, key) in compiled.Keys)
                 {
@@ -627,7 +632,31 @@ public class AttemptService(
                     var result = grader.Grade(ans, key);
                     ans.AwardedPoints = result.AwardedPoints;
                     ans.IsCorrect = result.IsCorrect;
-                    if (result.NeedsManualReview) manualCount++;
+                    if (result.NeedsManualReview)
+                    {
+                        var isGrammarItem = string.Equals(key.Skill ?? ansSkill, QuestionSkill.Grammar, StringComparison.OrdinalIgnoreCase);
+                        if (isGrammarItem)
+                        {
+                            // D04: Keep provisional conservative score (0m, false) and finalize the attempt as Graded
+                            // so learner attempts are NEVER left stuck in Submitted. Flag in RagFeedbackJson for
+                            // optional reviewer override via POST /api/admin/attempt/{attemptId}/answers/{questionId}/review.
+                            grammarReviewFlaggedCount++;
+                            ans.RagFeedbackJson = JsonDocument.Parse(JsonSerializer.Serialize(new
+                            {
+                                manualReview = new
+                                {
+                                    status = "pending_review",
+                                    skill = QuestionSkill.Grammar,
+                                    reason = result.Feedback ?? "Flagged for manual grammar review.",
+                                    flaggedAtUtc = DateTime.UtcNow,
+                                }
+                            }));
+                        }
+                        else
+                        {
+                            manualCount++;
+                        }
+                    }
                     awardedTotal += result.AwardedPoints;
                     if (result.IsCorrect ?? false) correctCount++;
 
@@ -835,7 +864,8 @@ public class AttemptService(
                     awardedTotal,
                     correctCount,
                     totalPoints = compiled.TotalPoints,
-                    needsManualReview = manualCount,
+                    needsManualReview = manualCount + grammarReviewFlaggedCount,
+                    grammarReviewFlaggedCount,
                     isExpired
                 })), Committed: true);
 
@@ -1030,11 +1060,16 @@ public class AttemptService(
                 .Sum(kv => kv.Value.QuestionPoints)
             : compiled.TotalPoints;
 
-        // Re-grade all answers in-memory so the result page reflects current
-        // grader logic without mutating stored DB rows.
+        // Re-grade objective answers in-memory so the result page reflects current
+        // grader logic, while strictly preserving any finalized manual review override.
         var regradeMap = new Dictionary<Guid, (bool? IsCorrect, decimal? AwardedPoints)>();
         foreach (var ans in existedAttempt.Answers)
         {
+            if (HasFinalizedManualReview(ans.RagFeedbackJson))
+            {
+                regradeMap[ans.QuestionId] = (ans.IsCorrect, ans.AwardedPoints);
+                continue;
+            }
             if (isPlacement && skillByQuestion.TryGetValue(ans.QuestionId, out var ansSkill)
                 && IsSubjectivePlacementSkill(ansSkill))
             {
@@ -1069,7 +1104,7 @@ public class AttemptService(
         decimal? ieltsBand = null;
 
 
-        PlacementResult? placementResult;
+        PlacementResult? placementResult = null;
         string? placementLevel = null;
         decimal? placementBand = null;
         int? listeningCorrect = null;
@@ -1256,7 +1291,9 @@ public class AttemptService(
                     writingBand,
                     speakingBand,
                     writingGrade,
-                    speakingGrade
+                    speakingGrade,
+                    placementResult is null ? null : PlacementWorkflow.PendingSkills(existedAttempt, placementResult),
+                    placementResult?.UpdatedAt
                     )
             )
         );
@@ -1409,52 +1446,39 @@ public class AttemptService(
         return Results.Ok(new ApiResultDto(true, successMessage, items));
     }
 
+    public async Task<IResult> GetActiveAttemptStatus(CancellationToken token)
+    {
+        var now = DateTime.UtcNow;
+        var currentUserId = user.UserId;
+        if (currentUserId == Guid.Empty)
+            return Results.Unauthorized();
+        // Preserve both STARTED and IN_PROGRESS states; expired test sessions are not active.
+        var hasActiveAttempt = await context.Attempts.AsNoTracking().AnyAsync(a =>
+            a.UserId == currentUserId &&
+            (a.Status == AttemptStatus.Started || a.Status == AttemptStatus.InProgress) &&
+            a.StartedAt.AddSeconds(a.DurationSec) > now, token);
+        return Results.Ok(new ApiResultDto(true, "Active attempt status", new { hasActiveAttempt }));
+    }
+
     public async Task<IResult> GetPlacementCompletionStatus(CancellationToken token)
     {
         var userId = user.UserId;
         var latestPlacement = await context.PlacementResults.AsNoTracking()
             .Where(x => x.UserId == userId)
-            .OrderByDescending(k => k.UpdatedAt)
-            .Select(k => new
-            {
-                k.Id,
-                k.UserId,
-                k.ExamId,
-                k.AttemptId,
-                k.Level,
-                k.Band,
-                k.CreatedAt,
-                k.UpdatedAt
-            }).FirstOrDefaultAsync(token);
+            .OrderByDescending(k => k.CreatedAt)
+            .FirstOrDefaultAsync(token);
 
         if (latestPlacement != null)
         {
             if (await placementWorkflow.TryApplyTimeoutFallbackAsync(latestPlacement.AttemptId, token))
             {
                 latestPlacement = await context.PlacementResults.AsNoTracking()
-                    .Where(x => x.Id == latestPlacement.Id)
-                    .Select(k => new
-                    {
-                        k.Id,
-                        k.UserId,
-                        k.ExamId,
-                        k.AttemptId,
-                        k.Level,
-                        k.Band,
-                        k.CreatedAt,
-                        k.UpdatedAt
-                    }).FirstOrDefaultAsync(token) ?? latestPlacement;
+                    .FirstOrDefaultAsync(x => x.Id == latestPlacement.Id, token) ?? latestPlacement;
             }
 
             var attempt = await context.Attempts.AsNoTracking()
-                .Where(a => a.Id == latestPlacement.AttemptId)
-                .Select(a => new
-                {
-                    a.Status,
-                    a.StartedAt,
-                    a.SubmittedAt,
-                    a.GradedAt
-                }).FirstOrDefaultAsync(token);
+                .Include(a => a.Answers)
+                .FirstOrDefaultAsync(a => a.Id == latestPlacement.AttemptId, token);
 
             var completed = attempt?.Status is AttemptStatus.Submitted or AttemptStatus.Graded || attempt == null;
             var response = new PlacementCompletionResponse(
@@ -1468,7 +1492,8 @@ public class AttemptService(
                 latestPlacement.Level,
                 latestPlacement.Band,
                 latestPlacement.CreatedAt,
-                latestPlacement.UpdatedAt);
+                latestPlacement.UpdatedAt,
+                PlacementWorkflow.PendingSkills(attempt, latestPlacement));
             var message = completed ? "Placement test completed" : "Placement test not completed";
             return Results.Ok(new ApiResultDto(true, message, response));
         }
@@ -1518,7 +1543,7 @@ public class AttemptService(
         var userId = user.UserId;
         var placementEntity = await context.PlacementResults.AsNoTracking()
             .Where(x => x.UserId == userId)
-            .OrderByDescending(k => k.UpdatedAt)
+            .OrderByDescending(k => k.CreatedAt)
             .FirstOrDefaultAsync(token);
 
         if (placementEntity != null && await placementWorkflow.TryApplyTimeoutFallbackAsync(placementEntity.AttemptId, token))
@@ -1556,6 +1581,8 @@ public class AttemptService(
             catch { /* ignore parse errors */ }
         }
         
+        var attempt = await context.Attempts.AsNoTracking().Include(a => a.Answers)
+            .FirstOrDefaultAsync(a => a.Id == placementEntity.AttemptId && a.UserId == userId, token);
         var placement = new PlacementResultResponse(
             placementEntity.Id,
             placementEntity.UserId,
@@ -1573,7 +1600,8 @@ public class AttemptService(
             placementEntity.CreatedAt,
             placementEntity.UpdatedAt,
             writingGrade,
-            speakingGrade
+            speakingGrade,
+            PlacementWorkflow.PendingSkills(attempt, placementEntity)
         );
         
         return Results.Ok(new ApiResultDto(true, "Latest placement evaluation", placement));
@@ -1595,6 +1623,142 @@ public class AttemptService(
         return Results.Ok(new ApiResultDto(true, "Success", stats));
     }
 
+
+    public async Task<IResult> ReviewAnswer(
+        Guid attemptId,
+        Guid questionId,
+        ManualReviewDecisionRequest request,
+        CancellationToken token)
+    {
+        // A serializable transaction makes a single pending-review transition and its
+        // score/projection updates atomic, even with concurrent editorial requests.
+        try
+        {
+            return await context.Database.CreateExecutionStrategy().ExecuteAsync(async () =>
+            {
+                try
+                {
+                    await using var transaction = context.Database.IsRelational()
+                        ? await context.Database.BeginTransactionAsync(System.Data.IsolationLevel.Serializable, token)
+                        : null;
+                    var attempt = await context.Attempts.Include(a => a.Answers)
+                        .FirstOrDefaultAsync(a => a.Id == attemptId, token);
+                    if (attempt is null)
+                        return Results.NotFound(new ApiResultDto(false, "Attempt not found", new { attemptId }));
+
+                    // D04 is strictly an optional Grammar near-miss correction. Never finish
+                    // an async Placement or alter an unrelated objective skill here.
+                    if (attempt.Status != AttemptStatus.Graded || attempt.PaperJson is null ||
+                        !string.Equals(TryGetExamCategory(attempt.PaperJson), ExamCategory.GRAMMAR, StringComparison.OrdinalIgnoreCase))
+                        return Results.Conflict(new ApiResultDto(false, "Only graded Grammar attempts can be manually reviewed.", null!));
+
+                    var answer = attempt.Answers.FirstOrDefault(a => a.QuestionId == questionId);
+                    if (answer is null)
+                        return Results.NotFound(new ApiResultDto(false, "Answer not found for question", new { attemptId, questionId }));
+
+                    if (answer.RagFeedbackJson is null ||
+                        System.Text.Json.Nodes.JsonNode.Parse(answer.RagFeedbackJson.RootElement.GetRawText()) is not System.Text.Json.Nodes.JsonObject feedback ||
+                        feedback["manualReview"] is not System.Text.Json.Nodes.JsonObject review ||
+                        review["status"] is not System.Text.Json.Nodes.JsonValue statusValue ||
+                        !statusValue.TryGetValue<string>(out var reviewStatus) || reviewStatus != "pending_review")
+                        return Results.Conflict(new ApiResultDto(false, "Answer does not have a pending manual review.", null!));
+
+                    var (proto, dto) = ParseSnapshot(attempt.PaperJson);
+                    var compiled = proto is not null ? answerKeyBuilder.FromProto(proto)
+                        : dto is not null ? answerKeyBuilder.FromDto(dto) : null;
+                    if (compiled is null || compiled.TotalPoints <= 0 ||
+                        !compiled.Keys.TryGetValue(questionId, out var qKey) ||
+                        !string.Equals(qKey.Skill, QuestionSkill.Grammar, StringComparison.OrdinalIgnoreCase) ||
+                        !string.Equals(qKey.QuestionType, QuestionType.ShortAnswer, StringComparison.OrdinalIgnoreCase))
+                        return Results.Conflict(new ApiResultDto(false, "Reviewed question is not an eligible Grammar short answer.", null!));
+
+                    var reviewerId = user.UserId;
+                    if (reviewerId == Guid.Empty)
+                        return Results.Unauthorized();
+
+                    answer.IsCorrect = request.Approved;
+                    answer.AwardedPoints = request.Approved ? qKey.QuestionPoints : 0m;
+                    var reviewedAt = DateTime.UtcNow;
+                    review["status"] = request.Approved ? "approved" : "rejected";
+                    review["reviewerUserId"] = reviewerId.ToString();
+                    review["note"] = request.Note;
+                    review["reviewedAtUtc"] = reviewedAt.ToString("O");
+                    answer.RagFeedbackJson = JsonDocument.Parse(feedback.ToJsonString());
+
+                    attempt.RawScore = attempt.Answers.Where(a => compiled.Keys.ContainsKey(a.QuestionId)).Sum(a => a.AwardedPoints ?? 0m);
+                    attempt.ScaledScore = Math.Round(attempt.RawScore.Value / compiled.TotalPoints * 100m, 2);
+                    // Keep the existing completion status/timestamp and single completion/XP event.
+                    attempt.UpdatedAt = reviewedAt;
+
+                    if (diagnosticProfileService != null)
+                        await diagnosticProfileService.CorrectReviewedGrammarAttemptAsync(attempt.Id, attempt.UserId,
+                            (double)attempt.RawScore.Value, (double)compiled.TotalPoints,
+                            attempt.SubmittedAt ?? attempt.StartedAt, reviewedAt, token);
+
+                    await context.SaveChangesAsync(token);
+                    if (transaction != null) await transaction.CommitAsync(token);
+
+                    return Results.Ok(new ApiResultDto(true, "Manual review decision recorded", new
+                    {
+                        attemptId = attempt.Id,
+                        questionId,
+                        approved = request.Approved,
+                        awardedPoints = answer.AwardedPoints,
+                        rawScore = attempt.RawScore,
+                        scaledScore = attempt.ScaledScore,
+                        status = attempt.Status,
+                    }));
+                }
+                catch
+                {
+                    context.ChangeTracker.Clear();
+                    throw;
+                }
+            });
+        }
+        catch (Exception ex) when (ex is DbUpdateConcurrencyException
+            || ex.GetBaseException() is Npgsql.PostgresException
+              { SqlState: Npgsql.PostgresErrorCodes.SerializationFailure or Npgsql.PostgresErrorCodes.DeadlockDetected })
+        {
+            context.ChangeTracker.Clear();
+            return Results.Conflict(new ApiResultDto(false, "The review changed concurrently. Reload before retrying.", null!));
+        }
+    }
+
+    private static bool HasFinalizedManualReview(JsonDocument? ragFeedback)
+    {
+        if (ragFeedback is null || ragFeedback.RootElement.ValueKind != JsonValueKind.Object)
+            return false;
+        if (!ragFeedback.RootElement.TryGetProperty("manualReview", out var mr) || mr.ValueKind != JsonValueKind.Object)
+            return false;
+        if (!mr.TryGetProperty("status", out var st) || st.ValueKind != JsonValueKind.String)
+            return false;
+        var val = st.GetString();
+        return string.Equals(val, "approved", StringComparison.OrdinalIgnoreCase)
+            || string.Equals(val, "rejected", StringComparison.OrdinalIgnoreCase);
+    }
+
+    private static (InternalDeliveryExam? Proto, InternalExamDto.InternalDeliveryExam? Dto) ParseSnapshot(JsonDocument paperJson)
+    {
+        try
+        {
+            var parser = new JsonParser(JsonParser.Settings.Default!.WithIgnoreUnknownFields(true)!);
+            return (parser.Parse<InternalDeliveryExam>(paperJson.RootElement.GetRawText()), null);
+        }
+        catch
+        {
+            try
+            {
+                var dto = paperJson.RootElement.Deserialize<InternalExamDto.InternalDeliveryExam>(
+                    new JsonSerializerOptions { PropertyNameCaseInsensitive = true });
+                return (null, dto);
+            }
+            catch
+            {
+                return (null, null);
+            }
+        }
+    }
 
     private static string? TryGetExamCategory(JsonDocument? paperJson)
     {

@@ -1,6 +1,6 @@
 ﻿<Project Sdk="Microsoft.NET.Sdk">
 
-  <Sdk Name="Aspire.AppHost.Sdk" Version="13.3.2" />
+  <Sdk Name="Aspire.AppHost.Sdk" Version="13.6.5" />
 
   <PropertyGroup>
     <OutputType>Exe</OutputType>
@@ -12,15 +12,16 @@
   </PropertyGroup>
 
   <ItemGroup>
-    <PackageReference Include="Aspire.Hosting" Version="13.3.2" />
-    <PackageReference Include="Aspire.Hosting.AppHost" Version="13.3.2" />
-    <PackageReference Include="Aspire.Hosting.PostgreSQL" Version="13.3.2" />
-    <PackageReference Include="Aspire.Npgsql" Version="13.3.2" />
-    <PackageReference Include="Aspire.Hosting.RabbitMQ" Version="13.3.2" />
-    <PackageReference Include="Aspire.Hosting.Redis" Version="13.3.2" />
-    <PackageReference Include="Aspire.Hosting.Docker" Version="13.3.2" />
+    <PackageReference Include="Aspire.Hosting" Version="13.6.5" />
+    <PackageReference Include="Aspire.Hosting.AppHost" Version="13.6.5" />
+    <PackageReference Include="Aspire.Hosting.PostgreSQL" Version="13.6.5" />
+    <PackageReference Include="Aspire.Npgsql" Version="13.6.5" />
+    <PackageReference Include="Aspire.Hosting.RabbitMQ" Version="13.6.5" />
+    <PackageReference Include="Aspire.Hosting.Redis" Version="13.6.5" />
+    <PackageReference Include="Aspire.Hosting.Docker" Version="13.6.5" />
     <PackageReference Include="Aspire.Hosting.NodeJs" Version="9.5.2" />
-    <PackageReference Include="CommunityToolkit.Aspire.MassTransit.RabbitMQ" Version="13.3.0" />
+    <PackageReference Include="CommunityToolkit.Aspire.MassTransit.RabbitMQ" Version="13.6.1" />
+    <PackageReference Include="YamlDotNet" Version="18.1.2" />
   </ItemGroup>
 
   <ItemGroup>

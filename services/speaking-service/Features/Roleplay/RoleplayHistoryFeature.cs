@@ -1,4 +1,7 @@
+using System.Globalization;
 using System.Security.Claims;
+using System.Security.Cryptography;
+using System.Text;
 using System.Text.Json;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
@@ -87,6 +90,9 @@ public static class RoleplayHistoryFeature
             db.Entry(row).Property(s => s.UpdatedAt).IsModified = true;
 
         var indexed = row.Turns.ToDictionary(t => t.TurnIndex);
+        var provenanceSecret = Environment.GetEnvironmentVariable("GATEWAY_INTERNAL_AUTH_SECRET");
+        var verifiedScoredTurns = 0;
+        var totalScoredTurns = 0;
         foreach (var item in input.Turns)
         {
             if (!indexed.TryGetValue(item.TurnIndex, out var turn))
@@ -104,7 +110,20 @@ public static class RoleplayHistoryFeature
             turn.LexicalScore = isUser ? item.LexicalScore : null;
             turn.FluencyScore = isUser ? item.FluencyScore : null;
             turn.OffTopic = isUser ? item.OffTopic : null;
+
+            if (isUser && (item.ContentScore.HasValue || item.GrammarScore.HasValue || item.LexicalScore.HasValue || item.FluencyScore.HasValue))
+            {
+                totalScoredTurns++;
+                if (VerifyTurnProvenance(provenanceSecret, userId, input.ExternalSessionId, item))
+                    verifiedScoredTurns++;
+            }
         }
+
+        var provenanceStatus = totalScoredTurns == 0
+            ? "no_scored_turns"
+            : (!string.IsNullOrWhiteSpace(provenanceSecret) && verifiedScoredTurns == totalScoredTurns
+                ? "ai_attested"
+                : "client_submitted_unverified");
 
         var userTurns = row.Turns.Where(t => t.Speaker == "user").ToArray();
         row.TurnCount = userTurns.Length;
@@ -112,9 +131,9 @@ public static class RoleplayHistoryFeature
         row.AvgGrammarScore = userTurns.Average(t => t.GrammarScore);
         row.AvgLexicalScore = userTurns.Average(t => t.LexicalScore);
         row.AvgFluencyScore = userTurns.Average(t => t.FluencyScore);
-        if (row.CompletedAt is not null) row.SummaryJson = JsonSerializer.Serialize(Report(row), Json);
+        row.SummaryJson = JsonSerializer.Serialize(Report(row, provenanceStatus, verifiedScoredTurns, totalScoredTurns), Json);
         await db.SaveChangesAsync(ct);
-        return Results.Ok(new { row.Id });
+        return Results.Ok(new { row.Id, ProvenanceStatus = provenanceStatus, MetricKind = "coaching_metrics_only" });
     }
 
     private static async Task<IResult> List(int? limit, ClaimsPrincipal user, SpeakingDbContext db, CancellationToken ct) =>
@@ -177,19 +196,59 @@ public static class RoleplayHistoryFeature
         Report = Report(s)
     });
 
-    private static object Report(RoleplaySession s) => new
+    private static object Report(
+        RoleplaySession s,
+        string? provenanceStatus = null,
+        int? verifiedScoredTurns = null,
+        int? totalScoredTurns = null)
     {
-        Status = s.CompletedAt is null ? "active" : "completed",
-        s.AvgContentScore, s.AvgGrammarScore, s.AvgLexicalScore, s.AvgFluencyScore,
-        UserTurnCount = s.TurnCount,
-        AgentTurnCount = s.Turns.Count(t => t.Speaker == "agent"),
-        OffTopicCount = s.Turns.Count(t => t.Speaker == "user" && t.OffTopic == true),
-        FocusAreas = s.Turns.Where(t => t.Speaker == "user").Select(ReadFeedback).OfType<Feedback>().SelectMany(f => f.Notes())
-            .Where(n => !string.IsNullOrWhiteSpace(n.Note)).GroupBy(n => (n.Criterion, Note: n.Note!.Trim()))
-            .Select(g => new { g.Key.Criterion, g.Key.Note, Count = g.Count() })
-            .OrderByDescending(g => g.Count).ThenBy(g => g.Criterion).ThenBy(g => g.Note).Take(5).ToArray(),
-        ScoreNote
-    };
+        var resolvedProvenance = provenanceStatus ?? ReadStoredProvenance(s.SummaryJson);
+        return new
+        {
+            Status = s.CompletedAt is null ? "active" : "completed",
+            s.AvgContentScore, s.AvgGrammarScore, s.AvgLexicalScore, s.AvgFluencyScore,
+            UserTurnCount = s.TurnCount,
+            AgentTurnCount = s.Turns.Count(t => t.Speaker == "agent"),
+            OffTopicCount = s.Turns.Count(t => t.Speaker == "user" && t.OffTopic == true),
+            FocusAreas = s.Turns.Where(t => t.Speaker == "user").Select(ReadFeedback).OfType<Feedback>().SelectMany(f => f.Notes())
+                .Where(n => !string.IsNullOrWhiteSpace(n.Note)).GroupBy(n => (n.Criterion, Note: n.Note!.Trim()))
+                .Select(g => new { g.Key.Criterion, g.Key.Note, Count = g.Count() })
+                .OrderByDescending(g => g.Count).ThenBy(g => g.Criterion).ThenBy(g => g.Note).Take(5).ToArray(),
+            MetricKind = "coaching_metrics_only",
+            CountsTowardOfficialIeltsBand = false,
+            AwardsXp = false,
+            ProvenanceStatus = resolvedProvenance,
+            VerifiedScoredTurns = verifiedScoredTurns,
+            TotalScoredTurns = totalScoredTurns,
+            ScoreNote
+        };
+    }
+
+    private static string ReadStoredProvenance(string? summaryJson)
+    {
+        if (string.IsNullOrWhiteSpace(summaryJson)) return "client_submitted_unverified";
+        try
+        {
+            using var doc = JsonDocument.Parse(summaryJson);
+            if (doc.RootElement.TryGetProperty("provenanceStatus", out var prop) && prop.ValueKind == JsonValueKind.String)
+                return prop.GetString() ?? "client_submitted_unverified";
+        }
+        catch (JsonException) { }
+        return "client_submitted_unverified";
+    }
+
+    public static bool VerifyTurnProvenance(string? secret, Guid userId, string externalSessionId, TurnInput item)
+    {
+        if (string.IsNullOrWhiteSpace(secret) || string.IsNullOrWhiteSpace(item.ScoreProvenanceSig))
+            return false;
+        static string Fmt(double? v) => v.HasValue ? v.Value.ToString("F4", CultureInfo.InvariantCulture) : "";
+        var canonical = $"{userId}|{externalSessionId}|{item.TurnIndex}|{Fmt(item.ContentScore)}|{Fmt(item.GrammarScore)}|{Fmt(item.LexicalScore)}|{Fmt(item.FluencyScore)}|{(item.OffTopic.HasValue ? (item.OffTopic.Value ? "1" : "0") : "")}";
+        using var hmac = new HMACSHA256(Encoding.UTF8.GetBytes(secret.Trim()));
+        var expectedHex = Convert.ToHexString(hmac.ComputeHash(Encoding.UTF8.GetBytes(canonical))).ToLowerInvariant();
+        var actualBytes = Encoding.UTF8.GetBytes(item.ScoreProvenanceSig.Trim().ToLowerInvariant());
+        var expectedBytes = Encoding.UTF8.GetBytes(expectedHex);
+        return actualBytes.Length == expectedBytes.Length && CryptographicOperations.FixedTimeEquals(actualBytes, expectedBytes);
+    }
 
     private static Feedback? ReadFeedback(RoleplayTurn t) => t.FeedbackJson is { } json
         ? JsonSerializer.Deserialize<Feedback>(json, Json) : null;
@@ -200,15 +259,16 @@ public static class RoleplayHistoryFeature
 
     private sealed record SyncInput(string ExternalSessionId, string ScenarioSlug, string ScenarioTitle,
         TurnInput[] Turns, Guid? ExpectedUserId, string? Mode = null, string? Summary = null);
-    private sealed record TurnInput(int TurnIndex, string Speaker, string Text, DateTimeOffset? CreatedAt,
-        Feedback? Feedback, double? ContentScore, double? GrammarScore, double? LexicalScore, double? FluencyScore, bool? OffTopic)
+    public sealed record TurnInput(int TurnIndex, string Speaker, string Text, DateTimeOffset? CreatedAt,
+        Feedback? Feedback, double? ContentScore, double? GrammarScore, double? LexicalScore, double? FluencyScore, bool? OffTopic,
+        string? ScoreProvenanceSig = null)
     {
         public bool IsValid() => TurnIndex is >= 1 and <= 1000 && Speaker is "user" or "agent" && ValidText(Text, 32_000) &&
             ValidScore(ContentScore) && ValidScore(GrammarScore) && ValidScore(LexicalScore) && ValidScore(FluencyScore) &&
             (Feedback is null || Feedback.Notes().All(n => n.Note is null || (n.Note.Length <= 4_000 && !n.Note.Contains('\0'))));
     }
 
-    private sealed record Feedback(string? Content, string? Grammar, string? Lexical, string? Fluency)
+    public sealed record Feedback(string? Content, string? Grammar, string? Lexical, string? Fluency)
     {
         public (string Criterion, string? Note)[] Notes() =>
             [("Content", Content), ("Grammar", Grammar), ("Lexical", Lexical), ("Fluency", Fluency)];

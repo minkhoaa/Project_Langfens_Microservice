@@ -28,8 +28,14 @@ public interface IWritingService
     Task<IResult> WritingSubmit(WritingSubmissionRequest request, CancellationToken token);
     Task<IResult> EnqueueAsyncGrade(WritingSubmissionRequest request, CancellationToken token);
     Task<IResult> GetGradingJob(Guid jobId, CancellationToken token);
+    Task<IResult> CancelGradingJob(Guid jobId, CancellationToken token);
     Task<IResult> GetRevisions(Guid submissionId, CancellationToken token);
-    Task<ExecutedWritingGrade> ExecuteGradingForUserAsync(Guid userId, WritingSubmissionRequest request, CancellationToken token);
+    Task<ExecutedWritingGrade> ExecuteGradingForUserAsync(
+        Guid userId,
+        WritingSubmissionRequest request,
+        CancellationToken token,
+        Guid? gradingJobId = null,
+        Guid? expectedJobVersion = null);
     Task<IResult> StartWritingExam(Guid examId, CancellationToken token);
     Task<IResult> GetExam(Guid examId, CancellationToken token);
     Task<IResult> GetExams(CancellationToken token);
@@ -116,20 +122,49 @@ public class WritingService : IWritingService
                 return Results.Forbid();
         }
 
+        if (request.RequestId.HasValue && request.RequestId.Value != Guid.Empty)
+        {
+            var existingJob = await _context.WritingGradingJobs.AsNoTracking()
+                .FirstOrDefaultAsync(x => x.UserId == userId && x.RequestId == request.RequestId.Value, token);
+            if (existingJob is not null)
+            {
+                var existingPollUrl = $"/api/writing/jobs/{existingJob.Id}";
+                return Results.Accepted(existingPollUrl, new ApiResultDto(true, "Accepted",
+                    new WritingGradingJobAcceptedDto(existingJob.Id, existingJob.Status, existingPollUrl, existingJob.CreatedAt)));
+            }
+        }
+
         var taskType = ResolveTaskType(exam.ExamType, request.TaskType);
         var job = new WritingGradingJob
         {
             UserId = userId,
+            RequestId = request.RequestId is { } rid && rid != Guid.Empty ? rid : null,
             ExamId = exam.Id,
             ParentSubmissionId = request.ParentSubmissionId,
             TaskType = taskType,
             Status = "PENDING",
             RequestJson = JsonSerializer.Serialize(request),
+            AttemptCount = 0,
+            MaxAttempts = 3,
+            Version = Guid.NewGuid(),
             CreatedAt = DateTime.UtcNow,
         };
         await _context.WritingGradingJobs.AddAsync(job, token);
-        await _context.SaveChangesAsync(token);
-        await _jobQueue.EnqueueAsync(job.Id, token);
+        try
+        {
+            await _context.SaveChangesAsync(token);
+        }
+        catch (DbUpdateException) when (job.RequestId.HasValue)
+        {
+            _context.ChangeTracker.Clear();
+            var existingJob = await _context.WritingGradingJobs.AsNoTracking()
+                .FirstOrDefaultAsync(x => x.UserId == userId && x.RequestId == job.RequestId.Value, token);
+            if (existingJob is null) throw;
+            var existingPollUrl = $"/api/writing/jobs/{existingJob.Id}";
+            return Results.Accepted(existingPollUrl, new ApiResultDto(true, "Accepted",
+                new WritingGradingJobAcceptedDto(existingJob.Id, existingJob.Status, existingPollUrl, existingJob.CreatedAt)));
+        }
+        _jobQueue.TrySignal(job.Id);
 
         var pollUrl = $"/api/writing/jobs/{job.Id}";
         return Results.Accepted(pollUrl, new ApiResultDto(true, "Accepted",
@@ -146,6 +181,85 @@ public class WritingService : IWritingService
         if (job.UserId != _user.UserId && !_user.User.IsInRole(Roles.Admin))
             return Results.Forbid();
 
+        return Results.Ok(new ApiResultDto(true, "Fetched grading job", MapJobStatusDto(job)));
+    }
+
+    public async Task<IResult> CancelGradingJob(Guid jobId, CancellationToken token)
+    {
+        var job = await _context.WritingGradingJobs
+            .FirstOrDefaultAsync(x => x.Id == jobId, token);
+        if (job is null)
+            return Results.NotFound(new ApiResultDto(false, "Grading job not found", new { jobId }));
+
+        if (job.UserId != _user.UserId && !_user.User.IsInRole(Roles.Admin))
+            return Results.Forbid();
+
+        if (job.Status == "CANCELLED")
+            return Results.Ok(new ApiResultDto(true, "Grading job already cancelled", MapJobStatusDto(job)));
+
+        if (job.Status != "PENDING")
+        {
+            return Results.Conflict(new ApiResultDto(
+                false,
+                $"Grading job is currently {job.Status} and can no longer be cancelled.",
+                MapJobStatusDto(job)));
+        }
+
+        var now = DateTime.UtcNow;
+        var nextVersion = Guid.NewGuid();
+        if (_context.Database.IsRelational())
+        {
+            var updated = await _context.WritingGradingJobs
+                .Where(x => x.Id == jobId && x.Status == "PENDING" && x.Version == job.Version)
+                .ExecuteUpdateAsync(setters => setters
+                    .SetProperty(x => x.Status, "CANCELLED")
+                    .SetProperty(x => x.CompletedAt, now)
+                    .SetProperty(x => x.LeaseUntilUtc, (DateTime?)null)
+                    .SetProperty(x => x.NextRetryAtUtc, (DateTime?)null)
+                    .SetProperty(x => x.ErrorMessage, "Cancelled by user.")
+                    .SetProperty(x => x.Version, nextVersion), token);
+            if (updated == 0)
+            {
+                var reloaded = await _context.WritingGradingJobs.AsNoTracking()
+                    .FirstOrDefaultAsync(x => x.Id == jobId, token);
+                return Results.Conflict(new ApiResultDto(
+                    false,
+                    $"Grading job is currently {reloaded?.Status ?? "PROCESSING"} and can no longer be cancelled.",
+                    reloaded is not null ? MapJobStatusDto(reloaded) : null!));
+            }
+            job.Status = "CANCELLED";
+            job.CompletedAt = now;
+            job.LeaseUntilUtc = null;
+            job.NextRetryAtUtc = null;
+            job.ErrorMessage = "Cancelled by user.";
+            job.Version = nextVersion;
+        }
+        else
+        {
+            job.Status = "CANCELLED";
+            job.CompletedAt = now;
+            job.LeaseUntilUtc = null;
+            job.NextRetryAtUtc = null;
+            job.ErrorMessage = "Cancelled by user.";
+            job.Version = nextVersion;
+            try
+            {
+                await _context.SaveChangesAsync(token);
+            }
+            catch (DbUpdateConcurrencyException)
+            {
+                return Results.Conflict(new ApiResultDto(
+                    false,
+                    "Grading job state changed concurrently and could not be cancelled.",
+                    MapJobStatusDto(job)));
+            }
+        }
+
+        return Results.Ok(new ApiResultDto(true, "Grading job cancelled", MapJobStatusDto(job)));
+    }
+
+    private static WritingGradingJobStatusDto MapJobStatusDto(WritingGradingJob job)
+    {
         WritingGradeResponse? result = null;
         if (!string.IsNullOrWhiteSpace(job.ResultJson))
         {
@@ -156,7 +270,7 @@ public class WritingService : IWritingService
             catch (JsonException) { /* keep null */ }
         }
 
-        var dto = new WritingGradingJobStatusDto(
+        return new WritingGradingJobStatusDto(
             JobId: job.Id,
             Status: job.Status,
             ExamId: job.ExamId,
@@ -167,9 +281,10 @@ public class WritingService : IWritingService
             CreatedAt: job.CreatedAt,
             StartedAt: job.StartedAt,
             CompletedAt: job.CompletedAt,
-            Result: result
+            Result: result,
+            AttemptCount: job.AttemptCount,
+            MaxAttempts: job.MaxAttempts
         );
-        return Results.Ok(new ApiResultDto(true, "Fetched grading job", dto));
     }
 
     public async Task<IResult> GetRevisions(Guid submissionId, CancellationToken token)
@@ -255,7 +370,11 @@ public class WritingService : IWritingService
     }
 
     public async Task<ExecutedWritingGrade> ExecuteGradingForUserAsync(
-        Guid userId, WritingSubmissionRequest request, CancellationToken token)
+        Guid userId,
+        WritingSubmissionRequest request,
+        CancellationToken token,
+        Guid? gradingJobId = null,
+        Guid? expectedJobVersion = null)
     {
         if (string.IsNullOrWhiteSpace(request.Answer))
             return new ExecutedWritingGrade(false, null, null, "Answer is required", 400);
@@ -268,6 +387,15 @@ public class WritingService : IWritingService
             .FirstOrDefaultAsync(token);
         if (exam is null)
             return new ExecutedWritingGrade(false, null, null, "Exam not found", 404);
+
+        // C04/C05 idempotency pre-check: if a submission linked to this durable job already exists,
+        // never invoke the AI grader a second time — return the existing result and finalize the job.
+        if (gradingJobId.HasValue)
+        {
+            var existingGrade = await TryLoadExistingJobGradeAsync(gradingJobId.Value, exam, token);
+            if (existingGrade is not null)
+                return existingGrade;
+        }
 
         WritingSubmission? parentSubmission = null;
         WritingEvaluation? parentEvaluation = null;
@@ -310,6 +438,7 @@ public class WritingService : IWritingService
         {
             UserId = userId,
             ExamId = request.ExamId,
+            GradingJobId = gradingJobId,
             TaskTextSnapshot = exam.TaskText,
             EssayRaw = request.Answer,
             EssayNormalized = request.Answer,
@@ -331,6 +460,7 @@ public class WritingService : IWritingService
         res.WordCount = submission.WordCount;
         res.TaskText = submission.TaskTextSnapshot;
         res.Task1ArithmeticCheck = arithmeticCheck;
+        res.EnvelopeContract = res.Envelope?.ToContract();
 
         var provenanceJson = JsonSerializer.Serialize(new
         {
@@ -352,7 +482,112 @@ public class WritingService : IWritingService
 
         _context.WritingEvaluations.Add(evaluation);
 
-        // Publish async comparison + learning activity telemetry via EF Core Outbox
+        var gradeResponse = BuildGradeResponse(submission, exam, evaluation, revisionDiff, arithmeticCheck);
+
+        // C04/C05 atomic persistence: for durable async jobs, commit WritingSubmission (unique GradingJobId),
+        // WritingEvaluation, Outbox events, AND WritingGradingJob SUCCEEDED transition in ONE atomic transaction.
+        // If the worker lost its lease/version or another worker already persisted a submission for this job,
+        // the entire transaction rolls back so duplicate submissions/evaluations/events can never be committed.
+        if (gradingJobId.HasValue && _context.Database.IsRelational())
+        {
+            await using var tx = await _context.Database.BeginTransactionAsync(token);
+            try
+            {
+                var nowUtc = DateTime.UtcNow;
+                var resultJson = JsonSerializer.Serialize(gradeResponse);
+                var nextVersion = Guid.NewGuid();
+                // Fence on Status=="PROCESSING" && Version FIRST so a superseded/cancelled worker rolls back
+                // before inserting WritingSubmission/WritingEvaluation or staging any Outbox events.
+                var updated = await _context.WritingGradingJobs
+                    .Where(j => j.Id == gradingJobId.Value
+                        && j.Status == "PROCESSING"
+                        && (!expectedJobVersion.HasValue || j.Version == expectedJobVersion.Value))
+                    .ExecuteUpdateAsync(setters => setters
+                        .SetProperty(j => j.Status, "SUCCEEDED")
+                        .SetProperty(j => j.SubmissionId, submission.Id)
+                        .SetProperty(j => j.ResultJson, resultJson)
+                        .SetProperty(j => j.ErrorMessage, (string?)null)
+                        .SetProperty(j => j.LeaseUntilUtc, (DateTime?)null)
+                        .SetProperty(j => j.NextRetryAtUtc, (DateTime?)null)
+                        .SetProperty(j => j.CompletedAt, nowUtc)
+                        .SetProperty(j => j.Version, nextVersion), token);
+
+                if (updated == 0)
+                {
+                    await tx.RollbackAsync(CancellationToken.None);
+                    _context.ChangeTracker.Clear();
+                    return new ExecutedWritingGrade(false, null, null, "Writing job claim was superseded or cancelled.", 409);
+                }
+
+                await PublishWritingEventsAsync(userId, request, exam, taskType, submission, evaluation, provenanceJson, token);
+                await _context.SaveChangesAsync(token);
+                await tx.CommitAsync(token);
+            }
+            catch (DbUpdateException ex) when (IsDuplicateGradingJobException(ex))
+            {
+                await tx.RollbackAsync(CancellationToken.None);
+                _context.ChangeTracker.Clear();
+                if (expectedJobVersion.HasValue)
+                    return new ExecutedWritingGrade(false, null, null, "Writing job claim was superseded by an existing submission.", 409);
+                var recovered = await TryLoadExistingJobGradeAsync(gradingJobId.Value, exam, token);
+                if (recovered is not null)
+                    return recovered;
+                throw;
+            }
+        }
+        else
+        {
+            if (gradingJobId.HasValue)
+            {
+                // Non-relational (InMemory test) single-SaveChanges atomic coupling.
+                var existingSub = await _context.WritingSubmissions.AsNoTracking()
+                    .FirstOrDefaultAsync(s => s.GradingJobId == gradingJobId.Value, token);
+                if (existingSub is not null)
+                {
+                    _context.ChangeTracker.Clear();
+                    var recovered = await TryLoadExistingJobGradeAsync(gradingJobId.Value, exam, token);
+                    if (recovered is not null)
+                        return recovered;
+                }
+
+                var job = await _context.WritingGradingJobs.FirstOrDefaultAsync(
+                    j => j.Id == gradingJobId.Value
+                        && j.Status == "PROCESSING"
+                        && (!expectedJobVersion.HasValue || j.Version == expectedJobVersion.Value), token);
+                if (job is null)
+                {
+                    _context.ChangeTracker.Clear();
+                    return new ExecutedWritingGrade(false, null, null, "Writing job claim was superseded or cancelled.", 409);
+                }
+
+                job.Status = "SUCCEEDED";
+                job.SubmissionId = submission.Id;
+                job.ResultJson = JsonSerializer.Serialize(gradeResponse);
+                job.ErrorMessage = null;
+                job.LeaseUntilUtc = null;
+                job.NextRetryAtUtc = null;
+                job.CompletedAt = DateTime.UtcNow;
+                job.Version = Guid.NewGuid();
+            }
+
+            await PublishWritingEventsAsync(userId, request, exam, taskType, submission, evaluation, provenanceJson, token);
+            await _context.SaveChangesAsync(token);
+        }
+
+        res.RawLlmJson = null;
+        return new ExecutedWritingGrade(true, res, gradeResponse, null, 200);
+    }
+
+    private async Task PublishWritingEventsAsync(
+        Guid userId,
+        WritingSubmissionRequest request,
+        WritingExam exam,
+        string taskType,
+        WritingSubmission submission,
+        WritingEvaluation evaluation,
+        string provenanceJson,
+        CancellationToken token)
+    {
         try
         {
             var compareRequest = new WritingGradeRequestMessage(
@@ -387,12 +622,34 @@ public class WritingService : IWritingService
                 "Failed to publish MassTransit events for submission {Id}",
                 submission.Id);
         }
+    }
 
-        await _context.SaveChangesAsync(token);
+    private static bool IsDuplicateGradingJobException(DbUpdateException ex)
+    {
+        var msg = (ex.InnerException?.Message ?? ex.Message);
+        return msg.Contains("IX_writing_submissions_GradingJobId", StringComparison.OrdinalIgnoreCase)
+            || msg.Contains("23505", StringComparison.OrdinalIgnoreCase);
+    }
 
-        res.RawLlmJson = null;
-        var gradeResponse = BuildGradeResponse(submission, exam, evaluation, revisionDiff, arithmeticCheck);
-        return new ExecutedWritingGrade(true, res, gradeResponse, null, 200);
+    private async Task<ExecutedWritingGrade?> TryLoadExistingJobGradeAsync(
+        Guid gradingJobId,
+        WritingExam exam,
+        CancellationToken token)
+    {
+        var existingSub = await _context.WritingSubmissions.AsNoTracking()
+            .FirstOrDefaultAsync(s => s.GradingJobId == gradingJobId, token);
+        if (existingSub is null)
+            return null;
+
+        var existingEval = await _context.WritingEvaluations.AsNoTracking()
+            .Where(e => e.SubmissionId == existingSub.Id)
+            .OrderByDescending(e => e.CreatedAt)
+            .FirstOrDefaultAsync(token);
+        if (existingEval is null)
+            return null;
+
+        var response = BuildGradeResponse(existingSub, exam, existingEval);
+        return new ExecutedWritingGrade(true, null, response, null, 200);
     }
 
     private static WritingGradeResponse BuildGradeResponse(

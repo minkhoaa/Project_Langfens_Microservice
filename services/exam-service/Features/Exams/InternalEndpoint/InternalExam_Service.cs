@@ -47,14 +47,11 @@ public class InternalExamService : IInternalExamService
             if (exam == null)
                 return Results.NotFound(new ApiResultDto(false, "Not found", null!));
 
-            if (string.Equals(exam.VisibilityScope, "PRIVATE_LEARNER", StringComparison.Ordinal) && !isAdmin)
+            if (!PrivateExamAccess.CanDeliver(exam, requesterUserId, isAdmin))
             {
-                if (!exam.OwnerUserId.HasValue || !requesterUserId.HasValue || exam.OwnerUserId.Value != requesterUserId.Value)
-                {
-                    return Results.Json(
-                        new ApiResultDto(false, "This private exam is restricted to its assigned learner.", null!),
-                        statusCode: StatusCodes.Status403Forbidden);
-                }
+                return Results.Json(
+                    new ApiResultDto(false, "This private exam is restricted to its assigned learner.", null!),
+                    statusCode: StatusCodes.Status403Forbidden);
             }
 
             var sections = exam.Sections.Where(s => s.ExamId == exam.Id).OrderBy(s => s.Idx)

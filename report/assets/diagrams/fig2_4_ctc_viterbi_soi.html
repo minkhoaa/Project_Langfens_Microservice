@@ -1,0 +1,363 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Hình 2.2 · Căn chỉnh cưỡng bức CTC–Viterbi và hai nhánh phân loại lỗi S/O và I</title>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    :root {
+      --color-paper:      #ffffff;
+      --color-paper-2:    #f8fafc;
+      --color-ink:        #0f172a;
+      --color-muted:      #475569;
+      --color-soft:       #64748b;
+      --color-accent:     #1e3a5f;
+      --color-accent-bg:  #eff6ff;
+      --font-sans:        'Inter', 'Noto Sans', system-ui, sans-serif;
+      --font-serif:       'Noto Serif', 'Liberation Serif', Georgia, serif;
+      --font-mono:        'Noto Sans Mono', 'Liberation Mono', ui-monospace, monospace;
+    }
+
+    body {
+      font-family: var(--font-sans);
+      background: var(--color-paper);
+      color: var(--color-ink);
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 2.5rem 2rem;
+    }
+
+    .frame { max-width: 1320px; width: 100%; }
+    .diagram-container { width: 100%; overflow-x: auto; }
+
+    .eyebrow {
+      font-family: var(--font-sans);
+      font-size: 0.68rem;
+      font-weight: 600;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      color: var(--color-soft);
+      margin-bottom: 0.4rem;
+    }
+
+    h1 {
+      font-family: var(--font-serif);
+      font-size: 1.5rem;
+      font-weight: 600;
+      letter-spacing: -0.01em;
+      line-height: 1.25;
+      color: var(--color-ink);
+      margin-bottom: 1.25rem;
+    }
+
+    svg { width: 100%; min-width: 1280px; display: block; }
+
+    @media print {
+      .diagram-container { overflow-x: visible; }
+      svg { min-width: 0; }
+    }
+  </style>
+</head>
+<body>
+  <div class="frame">
+    <p class="eyebrow">HÌNH 2.2 · PHÁT HIỆN VÀ PHÂN LOẠI LỖI ÂM VỊ THEO THAM CHIẾU (RQ1)</p>
+    <h1>Minh họa căn chỉnh cưỡng bức CTC–Viterbi và hai nhánh phân loại lỗi S/O trên âm đích và I trên khe chèn</h1>
+
+    <div class="diagram-container">
+      <svg width="1280" height="632" viewBox="0 0 1280 632" xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="fig2-4-ctc-viterbi-title fig2-4-ctc-viterbi-desc" id="fig2_4_ctc_viterbi_soi-root">
+        <title id="fig2-4-ctc-viterbi-title">Căn chỉnh CTC–Viterbi và hai nhánh phân loại lỗi S/O, I</title>
+        <desc id="fig2-4-ctc-viterbi-desc">Sơ đồ minh họa căn chỉnh cưỡng bức CTC–Viterbi cho từ booked với N = 4 âm đích xen kẽ N + 1 = 5 khe chèn (tổng 2N + 1 = 9 vị trí), tách thành nhánh âm đích phân loại đúng, thay âm và bỏ âm (C/S/O) theo ngưỡng τ_t và nhánh khe chèn đã hiệu chuẩn xác suất phân loại không chèn và chèn âm (N/I) theo ngưỡng τ_g, cùng bước gắn nhãn vùng bất định và xác định tập đủ điều kiện đánh giá.</desc>
+        <defs>
+      <style>#fig2_4_ctc_viterbi_soi-root { --color-paper:      #ffffff;
+      --color-paper-2:    #f8fafc;
+      --color-ink:        #0f172a;
+      --color-muted:      #475569;
+      --color-soft:       #64748b;
+      --color-accent:     #1e3a5f;
+      --color-accent-bg:  #eff6ff;
+      --font-sans:        'Inter', 'Noto Sans', system-ui, sans-serif;
+      --font-serif:       'Noto Serif', 'Liberation Serif', Georgia, serif;
+      --font-mono:        'Noto Sans Mono', 'Liberation Mono', ui-monospace, monospace; }
+      #fig2_4_ctc_viterbi_soi-root { font-family: var(--font-sans); color: var(--color-ink); }
+      #fig2_4_ctc_viterbi_soi-root .diagram-container { width: 100%; overflow-x: auto; }
+      @media print {
+#fig2_4_ctc_viterbi_soi-root .diagram-container { overflow-x: visible; }
+}</style>
+          <marker id="fig2_4_ctc_viterbi_soi-arrow" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto">
+            <polygon points="0 0, 8 3, 0 6" fill="#475569"/>
+          </marker>
+          <marker id="fig2_4_ctc_viterbi_soi-arrow-accent" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto">
+            <polygon points="0 0, 8 3, 0 6" fill="#1e3a5f"/>
+          </marker>
+        </defs>
+
+        <!-- Pure white academic canvas -->
+        <rect width="100%" height="100%" fill="#ffffff"/>
+
+        <!-- ==================== ZONES (drawn first) ==================== -->
+
+        <!-- Zone 1: CTC-Viterbi Forced Alignment -->
+        <rect x="40" y="40" width="1200" height="188" rx="8"
+              fill="#f8fafc" stroke="#cbd5e1" stroke-width="1" stroke-dasharray="5,4"/>
+        <rect x="300" y="48" width="680" height="16" rx="2" fill="#f8fafc"/>
+        <text x="640" y="59" fill="#475569" font-size="8" font-weight="600"
+              font-family="'Inter', 'Noto Sans', sans-serif"
+              text-anchor="middle" letter-spacing="0.06em">1. CĂN CHỈNH CƯỠNG BỨC CTC–VITERBI · VÍ DỤ "booked" → y = [/b/, /ʊ/, /k/, /t/] (N = 4; 2N + 1 = 9 VỊ TRÍ)</text>
+
+        <!-- Zone 2a: Target Classification Branch -->
+        <rect x="40" y="328" width="580" height="220" rx="8"
+              fill="#f8fafc" stroke="#cbd5e1" stroke-width="1" stroke-dasharray="5,4"/>
+        <rect x="220" y="336" width="220" height="16" rx="2" fill="#f8fafc"/>
+        <text x="330" y="347" fill="#475569" font-size="8" font-weight="600"
+              font-family="'Inter', 'Noto Sans', sans-serif"
+              text-anchor="middle" letter-spacing="0.06em">2a. PHÂN LOẠI N VỊ TRÍ ÂM ĐÍCH</text>
+
+        <!-- Zone 2b: Gap Classification Branch -->
+        <rect x="660" y="328" width="580" height="220" rx="8"
+              fill="#f8fafc" stroke="#cbd5e1" stroke-width="1" stroke-dasharray="5,4"/>
+        <rect x="844" y="336" width="212" height="16" rx="2" fill="#f8fafc"/>
+        <text x="950" y="347" fill="#475569" font-size="8" font-weight="600"
+              font-family="'Inter', 'Noto Sans', sans-serif"
+              text-anchor="middle" letter-spacing="0.06em">2b. PHÂN LOẠI N + 1 KHE CHÈN</text>
+
+        <!-- ==================== CONNECTORS (drawn before labels & nodes) ==================== -->
+
+        <!-- 1. CTC card (right) -> g_0 (left) -->
+        <line x1="332" y1="144" x2="376" y2="144"
+              stroke="#475569" stroke-width="1.2" marker-end="url(#fig2_4_ctc_viterbi_soi-arrow)"/>
+
+        <!-- 2. Target slot p_1 (/b/) (bottom) -> Target decision card 2a.1 (exact top center, clears Zone 2a eyebrow) [focal navy] -->
+        <path d="M 506,196 V 272 Q 506,280 498,280 H 204 Q 196,280 196,288 V 372"
+              fill="none" stroke="#1e3a5f" stroke-width="1.6" marker-end="url(#fig2_4_ctc_viterbi_soi-arrow-accent)"/>
+
+        <!-- 3. Gap slot g_3 (bottom) -> Gap decision card 2b.1 (exact top center, clears Zone 2b eyebrow) -->
+        <path d="M 986,196 V 272 Q 986,280 978,280 H 824 Q 816,280 816,288 V 372"
+              fill="none" stroke="#475569" stroke-width="1.2" marker-end="url(#fig2_4_ctc_viterbi_soi-arrow)"/>
+
+        <!-- 4. Target decision card 2a.1 (right) -> Target output card 2a.2 (left) -->
+        <line x1="328" y1="448" x2="364" y2="448"
+              stroke="#1e3a5f" stroke-width="1.6" marker-end="url(#fig2_4_ctc_viterbi_soi-arrow-accent)"/>
+
+        <!-- 5. Gap decision card 2b.1 (right) -> Gap output card 2b.2 (left) -->
+        <line x1="948" y1="448" x2="984" y2="448"
+              stroke="#475569" stroke-width="1.2" marker-end="url(#fig2_4_ctc_viterbi_soi-arrow)"/>
+
+        <!-- ==================== ARROW LABELS (opaque mask, 8px gap from stroke) ==================== -->
+
+        <!-- Label 2: ĐẶC TRƯNG N ÂM ĐÍCH (8px above y=280, centered on horizontal span x=196..506) -->
+        <rect x="284" y="256" width="136" height="16" rx="2" fill="#ffffff"/>
+        <text x="352" y="267" fill="#1e3a5f" font-size="8" font-weight="600"
+              font-family="'Inter', 'Noto Sans', sans-serif"
+              text-anchor="middle" letter-spacing="0.06em">ĐẶC TRƯNG N ÂM ĐÍCH</text>
+
+        <!-- Label 3: ĐẶC TRƯNG N + 1 KHE CHÈN (8px above y=280, 10px clear of vertical stem x=986) -->
+        <rect x="824" y="256" width="152" height="16" rx="2" fill="#ffffff"/>
+        <text x="900" y="267" fill="#475569" font-size="8" font-weight="600"
+              font-family="'Inter', 'Noto Sans', sans-serif"
+              text-anchor="middle" letter-spacing="0.05em">ĐẶC TRƯNG N + 1 KHE CHÈN</text>
+
+        <!-- ==================== NODES (drawn last) ==================== -->
+
+        <!-- Zone 1 Input Card: CTC posterior & Viterbi path -->
+        <rect x="68" y="84" width="264" height="120" rx="6" fill="#ffffff"/>
+        <rect x="68" y="84" width="264" height="120" rx="6" fill="#ffffff" stroke="#0f172a" stroke-width="1.2"/>
+        <rect x="76" y="92" width="36" height="14" rx="2" fill="none" stroke="#0f172a" stroke-width="0.8" stroke-opacity="0.35"/>
+        <text x="94" y="102" fill="#0f172a" font-size="7" font-weight="600"
+              font-family="'Noto Sans Mono', monospace" text-anchor="middle" letter-spacing="0.06em">CTC</text>
+        <text x="200" y="128" fill="#0f172a" font-size="11.5" font-weight="600"
+              font-family="'Inter', 'Noto Sans', sans-serif" text-anchor="middle">Phân phối CTC p<tspan dy="2" font-size="8">t</tspan><tspan dy="-2">(· | x)</tspan></text>
+        <text x="200" y="148" fill="#475569" font-size="9"
+              font-family="'Inter', 'Noto Sans', sans-serif" text-anchor="middle">T khung âm học trên tập Σ ∪ {<tspan font-size="9.6">∅</tspan>}</text>
+        <text x="200" y="166" fill="#475569" font-size="9"
+              font-family="'Inter', 'Noto Sans', sans-serif" text-anchor="middle">Điều kiện: A(y) ≠ <tspan font-size="9.6">∅</tspan>, p<tspan dy="2" font-size="7">t</tspan><tspan dy="-2">(π</tspan><tspan dy="2" font-size="7">t</tspan><tspan dx="3" dy="-2">| x) &gt; 0</tspan></text>
+        <text x="200" y="185" fill="#1e3a5f" font-size="9" font-weight="600"
+              font-family="'Inter', 'Noto Sans', sans-serif" text-anchor="middle">π* = arg max Σ log p<tspan dy="2" font-size="7">t</tspan><tspan dy="-2">(π</tspan><tspan dy="2" font-size="7">t</tspan><tspan dx="3" dy="-2">| x)</tspan></text>
+
+        <!-- Interleaved 2N + 1 = 9 alignment slots (y=92, h=104, cy=144) -->
+        <!-- Slot 0: g_0 (gap, dashed) -->
+        <rect x="376" y="92" width="68" height="104" rx="6" fill="#f8fafc" stroke="#64748b" stroke-width="1" stroke-dasharray="4,3"/>
+        <text x="410" y="112" fill="#64748b" font-size="7" font-weight="600"
+              font-family="'Inter', 'Noto Sans', sans-serif" text-anchor="middle" letter-spacing="0.08em">KHE</text>
+        <text x="410" y="148" fill="#0f172a" font-size="13" font-weight="600"
+              font-family="'Noto Sans Mono', monospace" text-anchor="middle">g<tspan dy="2.5" font-size="9">0</tspan></text>
+        <text x="410" y="176" fill="#475569" font-size="9.5"
+              font-family="'Noto Sans Mono', monospace" text-anchor="middle">(N)</text>
+
+        <!-- Slot 1: p_1 /b/ (target, solid white) -->
+        <rect x="464" y="92" width="84" height="104" rx="6" fill="#ffffff" stroke="#0f172a" stroke-width="1.2"/>
+        <text x="506" y="112" fill="#475569" font-size="7.5" font-weight="600"
+              font-family="'Noto Sans Mono', monospace" text-anchor="middle">p<tspan dy="2" font-size="6">1</tspan></text>
+        <text x="506" y="148" fill="#0f172a" font-size="14" font-weight="600"
+              font-family="'Inter', 'Noto Sans', sans-serif" text-anchor="middle">/b/</text>
+        <text x="506" y="176" fill="#475569" font-size="9.5"
+              font-family="'Noto Sans Mono', monospace" text-anchor="middle">(C)</text>
+
+        <!-- Slot 2: g_1 (gap, dashed) -->
+        <rect x="568" y="92" width="68" height="104" rx="6" fill="#f8fafc" stroke="#64748b" stroke-width="1" stroke-dasharray="4,3"/>
+        <text x="602" y="112" fill="#64748b" font-size="7" font-weight="600"
+              font-family="'Inter', 'Noto Sans', sans-serif" text-anchor="middle" letter-spacing="0.08em">KHE</text>
+        <text x="602" y="148" fill="#0f172a" font-size="13" font-weight="600"
+              font-family="'Noto Sans Mono', monospace" text-anchor="middle">g<tspan dy="2.5" font-size="9">1</tspan></text>
+        <text x="602" y="176" fill="#475569" font-size="9.5"
+              font-family="'Noto Sans Mono', monospace" text-anchor="middle">(N)</text>
+
+        <!-- Slot 3: p_2 /ʊ/ (target, solid white) -->
+        <rect x="656" y="92" width="84" height="104" rx="6" fill="#ffffff" stroke="#0f172a" stroke-width="1.2"/>
+        <text x="698" y="112" fill="#475569" font-size="7.5" font-weight="600"
+              font-family="'Noto Sans Mono', monospace" text-anchor="middle">p<tspan dy="2" font-size="6">2</tspan></text>
+        <text x="698" y="148" fill="#0f172a" font-size="14" font-weight="600"
+              font-family="'Inter', 'Noto Sans', sans-serif" text-anchor="middle">/ʊ/</text>
+        <text x="698" y="176" fill="#475569" font-size="9.5"
+              font-family="'Noto Sans Mono', monospace" text-anchor="middle">(C)</text>
+
+        <!-- Slot 4: g_2 (gap, dashed) -->
+        <rect x="760" y="92" width="68" height="104" rx="6" fill="#f8fafc" stroke="#64748b" stroke-width="1" stroke-dasharray="4,3"/>
+        <text x="794" y="112" fill="#64748b" font-size="7" font-weight="600"
+              font-family="'Inter', 'Noto Sans', sans-serif" text-anchor="middle" letter-spacing="0.08em">KHE</text>
+        <text x="794" y="148" fill="#0f172a" font-size="13" font-weight="600"
+              font-family="'Noto Sans Mono', monospace" text-anchor="middle">g<tspan dy="2.5" font-size="9">2</tspan></text>
+        <text x="794" y="176" fill="#475569" font-size="9.5"
+              font-family="'Noto Sans Mono', monospace" text-anchor="middle">(N)</text>
+
+        <!-- Slot 5: p_3 /k/ (target, solid white) -->
+        <rect x="848" y="92" width="84" height="104" rx="6" fill="#ffffff" stroke="#0f172a" stroke-width="1.2"/>
+        <text x="890" y="112" fill="#475569" font-size="7.5" font-weight="600"
+              font-family="'Noto Sans Mono', monospace" text-anchor="middle">p<tspan dy="2" font-size="6">3</tspan></text>
+        <text x="890" y="148" fill="#0f172a" font-size="14" font-weight="600"
+              font-family="'Inter', 'Noto Sans', sans-serif" text-anchor="middle">/k/</text>
+        <text x="890" y="176" fill="#475569" font-size="9.5"
+              font-family="'Noto Sans Mono', monospace" text-anchor="middle">(C)</text>
+
+        <!-- Slot 6: g_3 (FOCAL gap, dashed navy highlight) -->
+        <rect x="952" y="92" width="68" height="104" rx="6" fill="#eff6ff" stroke="#1e3a5f" stroke-width="1.5" stroke-dasharray="4,3"/>
+        <text x="986" y="112" fill="#1e3a5f" font-size="7" font-weight="600"
+              font-family="'Inter', 'Noto Sans', sans-serif" text-anchor="middle" letter-spacing="0.08em">KHE</text>
+        <text x="986" y="148" fill="#1e3a5f" font-size="13" font-weight="600"
+              font-family="'Noto Sans Mono', monospace" text-anchor="middle">g<tspan dy="2.5" font-size="9">3</tspan></text>
+        <text x="986" y="176" fill="#1e3a5f" font-size="9.5" font-weight="600"
+              font-family="'Noto Sans Mono', monospace" text-anchor="middle">(I?)</text>
+
+        <!-- Slot 7: p_4 /t/ (FOCAL target, solid navy highlight) -->
+        <rect x="1040" y="92" width="84" height="104" rx="6" fill="#eff6ff" stroke="#1e3a5f" stroke-width="1.8"/>
+        <text x="1082" y="112" fill="#1e3a5f" font-size="7.5" font-weight="600"
+              font-family="'Noto Sans Mono', monospace" text-anchor="middle">p<tspan dy="2" font-size="6">4</tspan></text>
+        <text x="1082" y="148" fill="#1e3a5f" font-size="14" font-weight="600"
+              font-family="'Inter', 'Noto Sans', sans-serif" text-anchor="middle">/t/</text>
+        <text x="1082" y="176" fill="#1e3a5f" font-size="9.5" font-weight="600"
+              font-family="'Noto Sans Mono', monospace" text-anchor="middle">(O!)</text>
+
+        <!-- Slot 8: g_4 (gap, dashed) -->
+        <rect x="1144" y="92" width="68" height="104" rx="6" fill="#f8fafc" stroke="#64748b" stroke-width="1" stroke-dasharray="4,3"/>
+        <text x="1178" y="112" fill="#64748b" font-size="7" font-weight="600"
+              font-family="'Inter', 'Noto Sans', sans-serif" text-anchor="middle" letter-spacing="0.08em">KHE</text>
+        <text x="1178" y="148" fill="#0f172a" font-size="13" font-weight="600"
+              font-family="'Noto Sans Mono', monospace" text-anchor="middle">g<tspan dy="2.5" font-size="9">4</tspan></text>
+        <text x="1178" y="176" fill="#475569" font-size="9.5"
+              font-family="'Noto Sans Mono', monospace" text-anchor="middle">(N)</text>
+
+        <!-- Zone 2a Left Card: Target Classification Decision -->
+        <rect x="64" y="372" width="264" height="152" rx="6" fill="#ffffff"/>
+        <rect x="64" y="372" width="264" height="152" rx="6" fill="#ffffff" stroke="#0f172a" stroke-width="1.2"/>
+        <rect x="76" y="380" width="68" height="14" rx="2" fill="none" stroke="#0f172a" stroke-width="0.8" stroke-opacity="0.35"/>
+        <text x="110" y="390" fill="#0f172a" font-size="7" font-weight="600"
+              font-family="'Inter', 'Noto Sans', sans-serif" text-anchor="middle" letter-spacing="0.05em">QUYẾT ĐỊNH</text>
+        <text x="80" y="416" fill="#0f172a" font-size="10.5" font-weight="600"
+              font-family="'Inter', 'Noto Sans', sans-serif">Tổng lỗi p<tspan dy="2" font-size="7.5">S</tspan><tspan dx="2.5" dy="-2">+ p</tspan><tspan dy="2" font-size="7.5">O</tspan><tspan dx="3" dy="-2">(ngưỡng τ</tspan><tspan dy="2" font-size="7.5">t</tspan><tspan dx="0.5" dy="-2">)</tspan></text>
+        <text x="80" y="438" fill="#475569" font-size="9.2"
+              font-family="'Inter', 'Noto Sans', sans-serif">• Nếu p<tspan dy="2" font-size="7">S</tspan><tspan dx="2.5" dy="-2">+ p</tspan><tspan dy="2" font-size="7">O</tspan><tspan dx="2.5" dy="-2">&lt; τ</tspan><tspan dy="2" font-size="7">t</tspan><tspan dx="3" dy="-2">→ Đúng (C)</tspan></text>
+        <text x="80" y="456" fill="#475569" font-size="9.2"
+              font-family="'Inter', 'Noto Sans', sans-serif">• Nếu p<tspan dy="2" font-size="7">S</tspan><tspan dx="2.5" dy="-2">+ p</tspan><tspan dy="2" font-size="7">O</tspan><tspan dx="2.5" dy="-2">≥ τ</tspan><tspan dy="2" font-size="7">t</tspan><tspan dx="1" dy="-2">:</tspan></text>
+        <text x="90" y="473" fill="#475569" font-size="9.2"
+              font-family="'Inter', 'Noto Sans', sans-serif">– Bỏ âm (O) khi p<tspan dy="2" font-size="7">O</tspan><tspan dx="2.5" dy="-2">≥ p</tspan><tspan dy="2" font-size="7">S</tspan></text>
+        <text x="90" y="490" fill="#475569" font-size="9.2"
+              font-family="'Inter', 'Noto Sans', sans-serif">– Thay âm (S) khi p<tspan dy="2" font-size="7">O</tspan><tspan dx="2.5" dy="-2">&lt; p</tspan><tspan dy="2" font-size="7">S</tspan></text>
+        <text x="80" y="510" fill="#64748b" font-size="8.4"
+              font-family="'Inter', 'Noto Sans', sans-serif">(không suy diễn trực tiếp từ nhãn rỗng <tspan font-size="9.2">∅</tspan>)</text>
+
+        <!-- Zone 2a Right Card: Target Output -->
+        <rect x="364" y="372" width="232" height="152" rx="6" fill="#ffffff"/>
+        <rect x="364" y="372" width="232" height="152" rx="6" fill="#ffffff" stroke="#0f172a" stroke-width="1.2"/>
+        <rect x="376" y="380" width="48" height="14" rx="2" fill="none" stroke="#0f172a" stroke-width="0.8" stroke-opacity="0.35"/>
+        <text x="400" y="390" fill="#0f172a" font-size="7" font-weight="600"
+              font-family="'Inter', 'Noto Sans', sans-serif" text-anchor="middle" letter-spacing="0.05em">ĐẦU RA</text>
+        <text x="380" y="416" fill="#0f172a" font-size="11" font-weight="600"
+              font-family="'Inter', 'Noto Sans', sans-serif">Đầu ra âm đích</text>
+        <text x="380" y="439" fill="#475569" font-size="9.2"
+              font-family="'Inter', 'Noto Sans', sans-serif">• Đúng (C) · Thay (S) · Bỏ (O)</text>
+        <text x="380" y="457" fill="#475569" font-size="9.2"
+              font-family="'Inter', 'Noto Sans', sans-serif">• Biến thể / ngoài từ điển:</text>
+        <text x="390" y="474" fill="#1e3a5f" font-size="9.2"
+              font-family="'Inter', 'Noto Sans', sans-serif">→ <tspan font-size="8.6" font-family="'Noto Sans Mono', monospace">uncertain / unassessed</tspan></text>
+        <text x="380" y="493" fill="#475569" font-size="9.2"
+              font-family="'Inter', 'Noto Sans', sans-serif">• Tập đủ điều kiện: E (|E| = M)</text>
+        <text x="380" y="510" fill="#64748b" font-size="8.4"
+              font-family="'Inter', 'Noto Sans', sans-serif">(mẫu số M trong wPER · CT 2.3)</text>
+
+        <!-- Zone 2b Left Card: Gap Calibration & Decision -->
+        <rect x="684" y="372" width="264" height="152" rx="6" fill="#ffffff"/>
+        <rect x="684" y="372" width="264" height="152" rx="6" fill="#ffffff" stroke="#475569" stroke-width="1"/>
+        <rect x="696" y="380" width="68" height="14" rx="2" fill="none" stroke="#475569" stroke-width="0.8" stroke-opacity="0.40"/>
+        <text x="730" y="390" fill="#475569" font-size="7" font-weight="600"
+              font-family="'Inter', 'Noto Sans', sans-serif" text-anchor="middle" letter-spacing="0.05em">HIỆU CHUẨN</text>
+        <text x="700" y="416" fill="#0f172a" font-size="10.5" font-weight="600"
+              font-family="'Inter', 'Noto Sans', sans-serif">Xác suất chèn p<tspan dy="2" font-size="7.5">I</tspan><tspan dx="3" dy="-2">(ngưỡng τ</tspan><tspan dy="2" font-size="7.5">g</tspan><tspan dx="0.5" dy="-2">)</tspan></text>
+        <text x="700" y="439" fill="#475569" font-size="9.2"
+              font-family="'Inter', 'Noto Sans', sans-serif">• Hiệu chuẩn xác suất đầu ra</text>
+        <text x="700" y="459" fill="#475569" font-size="9.2"
+              font-family="'Inter', 'Noto Sans', sans-serif">• Nếu p<tspan dy="2" font-size="7">I</tspan><tspan dx="2.5" dy="-2">≥ τ</tspan><tspan dy="2" font-size="7">g</tspan><tspan dx="3" dy="-2">→ Chèn âm (I)</tspan></text>
+        <text x="700" y="479" fill="#475569" font-size="9.2"
+              font-family="'Inter', 'Noto Sans', sans-serif">• Nếu p<tspan dy="2" font-size="7">I</tspan><tspan dx="2.5" dy="-2">&lt; τ</tspan><tspan dy="2" font-size="7">g</tspan><tspan dx="3" dy="-2">→ Không chèn (N)</tspan></text>
+        <text x="700" y="510" fill="#64748b" font-size="8.4"
+              font-family="'Inter', 'Noto Sans', sans-serif">(vị trí khe độc lập với nhãn rỗng <tspan font-size="9.2">∅</tspan>)</text>
+
+        <!-- Zone 2b Right Card: Gap Output -->
+        <rect x="984" y="372" width="232" height="152" rx="6" fill="#ffffff"/>
+        <rect x="984" y="372" width="232" height="152" rx="6" fill="#ffffff" stroke="#475569" stroke-width="1"/>
+        <rect x="996" y="380" width="48" height="14" rx="2" fill="none" stroke="#475569" stroke-width="0.8" stroke-opacity="0.40"/>
+        <text x="1020" y="390" fill="#475569" font-size="7" font-weight="600"
+              font-family="'Inter', 'Noto Sans', sans-serif" text-anchor="middle" letter-spacing="0.05em">ĐẦU RA</text>
+        <text x="1000" y="416" fill="#0f172a" font-size="11" font-weight="600"
+              font-family="'Inter', 'Noto Sans', sans-serif">Đầu ra khe chèn</text>
+        <text x="1000" y="439" fill="#475569" font-size="9.2"
+              font-family="'Inter', 'Noto Sans', sans-serif">• Không chèn (N) · Chèn (I)</text>
+        <text x="1000" y="457" fill="#475569" font-size="9.2"
+              font-family="'Inter', 'Noto Sans', sans-serif">• Khe kề âm vị bất định:</text>
+        <text x="1010" y="474" fill="#475569" font-size="9.2"
+              font-family="'Inter', 'Noto Sans', sans-serif">→ <tspan font-size="8.6" font-family="'Noto Sans Mono', monospace">uncertain / unassessed</tspan></text>
+        <text x="1000" y="493" fill="#475569" font-size="9.2"
+              font-family="'Inter', 'Noto Sans', sans-serif">• Tập khe đủ điều kiện: G<tspan dy="2" font-size="7">eval</tspan></text>
+        <text x="1000" y="510" fill="#64748b" font-size="8.4"
+              font-family="'Inter', 'Noto Sans', sans-serif">(dùng đếm cảnh báo chèn · CT 2.3)</text>
+
+        <!-- ==================== LEGEND STRIP ==================== -->
+        <line x1="40" y1="576" x2="1240" y2="576" stroke="#0f172a" stroke-width="0.8" stroke-opacity="0.12"/>
+        <text x="40" y="608" fill="#64748b" font-size="8" font-weight="600"
+              font-family="'Inter', 'Noto Sans', sans-serif" letter-spacing="0.12em">CHÚ GIẢI</text>
+
+        <rect x="136" y="597" width="18" height="14" rx="2" fill="#ffffff" stroke="#0f172a" stroke-width="1.2"/>
+        <text x="162" y="608" fill="#334155" font-size="9.5"
+              font-family="'Inter', 'Noto Sans', sans-serif">Âm đích p<tspan dy="2" font-size="7">k</tspan><tspan dx="3" dy="-2">(viền liền)</tspan></text>
+
+        <rect x="320" y="597" width="18" height="14" rx="2" fill="#f8fafc" stroke="#64748b" stroke-width="1" stroke-dasharray="3,2"/>
+        <text x="346" y="608" fill="#334155" font-size="9.5"
+              font-family="'Inter', 'Noto Sans', sans-serif">Khe chèn g<tspan dy="2" font-size="7">k</tspan><tspan dx="3" dy="-2">(viền đứt)</tspan></text>
+
+        <rect x="504" y="597" width="18" height="14" rx="2" fill="#eff6ff" stroke="#1e3a5f" stroke-width="1.5"/>
+        <text x="530" y="608" fill="#334155" font-size="9.5"
+              font-family="'Inter', 'Noto Sans', sans-serif">Vị trí minh họa lỗi (O! / I?)</text>
+
+        <line x1="720" y1="604" x2="756" y2="604" stroke="#1e3a5f" stroke-width="1.6" marker-end="url(#fig2_4_ctc_viterbi_soi-arrow-accent)"/>
+        <text x="764" y="608" fill="#334155" font-size="9.5"
+              font-family="'Inter', 'Noto Sans', sans-serif">Nhánh âm đích (C / S / O)</text>
+
+        <line x1="956" y1="604" x2="992" y2="604" stroke="#475569" stroke-width="1.2" marker-end="url(#fig2_4_ctc_viterbi_soi-arrow)"/>
+        <text x="1000" y="608" fill="#334155" font-size="9.5"
+              font-family="'Inter', 'Noto Sans', sans-serif">Nhánh khe chèn (N / I) &amp; luồng căn chỉnh</text>
+      </svg>
+    </div>
+  </div>
+</body>
+</html>

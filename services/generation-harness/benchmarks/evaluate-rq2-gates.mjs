@@ -4,7 +4,7 @@ import { readFileSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { Compile } from 'typebox/compile';
-import { evaluateExamArtifact, getCanonicalContext } from '../.generation/reading/evaluator.ts';
+import { evaluateExamArtifact, evaluateRq2ReadingArtifact, getCanonicalContext, RQ2_READING_EVALUATOR } from '../.generation/reading/evaluator.ts';
 import { validateExam } from '../.generation/reading/hierarchy.ts';
 import { createReport } from '../.generation/reading/support.ts';
 import { evaluateGrammarArtifact } from '../.generation/grammar/evaluator.ts';
@@ -19,21 +19,24 @@ const finishedStatuses = new Set(['SUCCESS', 'INVALID_JSON', 'MISSING_ARTIFACT']
 const passed = () => ({ status: 'PASS' });
 const failed = (codes) => ({ status: 'FAIL', codes: [...new Set(codes)] });
 
-function checkContract(domain, artifact) {
+function checkContract(domain, artifact, strictReading) {
   if (domain === 'grammar') {
     return [...grammarSchema.Errors(artifact)].map(error => 'SCHEMA:' + (error.instancePath || '/'));
   }
   const context = getCanonicalContext();
   const report = createReport(context);
-  const { questionCount } = validateExam(context, report, artifact);
+  const { questionCount, sectionCount } = validateExam(context, report, artifact, '/exam', strictReading ? true : undefined);
   const errors = report.finish().diagnostics
     .filter(diagnostic => diagnostic.status === 'FAIL' || diagnostic.status === 'ERROR')
     .map(diagnostic => diagnostic.code);
   if (questionCount !== 13) errors.push('QUESTION_COUNT_MISMATCH');
+  if (strictReading && sectionCount !== 1) errors.push('RQ2_SECTION_COUNT');
   return errors;
 }
 
-export function evaluateArtifactGates(domain, status, text) {
+export function evaluateArtifactGates(domain, status, text, { profile = 'rq2-v2' } = {}) {
+  if (!['rq2-v2', 'legacy-v1'].includes(profile)) throw new Error('Unknown gate profile: ' + profile);
+  const strictReading = profile === 'rq2-v2';
   if (domain !== 'reading' && domain !== 'grammar') throw new Error('Unknown RQ2 domain: ' + domain);
   const gates = Object.fromEntries(gateNames.map(name => [name, { status: 'SKIPPED' }]));
   if (!finishedStatuses.has(status)) {
@@ -53,13 +56,15 @@ export function evaluateArtifactGates(domain, status, text) {
     return gates;
   }
   gates.json = passed();
-  const errors = checkContract(domain, artifact);
+  const errors = checkContract(domain, artifact, strictReading);
   if (errors.length) {
     gates.contract = failed(errors);
     return gates;
   }
   gates.contract = passed();
-  const evaluation = domain === 'reading' ? evaluateExamArtifact(artifact) : evaluateGrammarArtifact(artifact);
+  const evaluation = domain === 'reading'
+    ? (strictReading ? evaluateRq2ReadingArtifact(artifact) : evaluateExamArtifact(artifact))
+    : evaluateGrammarArtifact(artifact);
   gates.rules = evaluation.verdict === 'PASS'
     ? passed() : failed(evaluation.flaws.map(flaw => flaw.code));
   return gates;
@@ -140,9 +145,13 @@ function comparePairs(jobs) {
   }));
 }
 
-export function evaluateRunGates(runDir) {
+export function evaluateRunGates(runDir, { profile } = {}) {
   const manifest = JSON.parse(readFileSync(join(runDir, 'manifest.json'), 'utf8'));
   const config = JSON.parse(readFileSync(join(runDir, 'experiment-config.json'), 'utf8'));
+  // A historical run must replay with its recorded evaluator; an explicit
+  // profile can re-audit immutable receipts under the new methodology.
+  const selectedProfile = profile ?? (config.evaluators?.reading === RQ2_READING_EVALUATOR ? 'rq2-v2' : 'legacy-v1');
+  if (!['rq2-v2', 'legacy-v1'].includes(selectedProfile)) throw new Error('Unknown gate profile: ' + selectedProfile);
   const contractHashes = {
     'reading-schema': getCanonicalContext().hash,
     'grammar-schema': createHash('sha256').update(grammarSchemaBytes).digest('hex'),
@@ -157,7 +166,7 @@ export function evaluateRunGates(runDir) {
   const jobs = manifest.jobs.map(({ jobId, requestId, domain, arm, status }) => {
     if (!/^[a-z0-9-]+$/i.test(jobId)) throw new Error('Invalid job ID: ' + jobId);
     const text = finishedStatuses.has(status) ? readArtifact(runDir, jobId) : null;
-    const gates = evaluateArtifactGates(domain, status, text);
+    const gates = evaluateArtifactGates(domain, status, text, { profile: selectedProfile });
     const selfReview = arm === 'B' ? readSelfReview(runDir, jobId, status) : undefined;
     return { jobId, requestId, domain, arm, status, gates, selfReview };
   });
@@ -169,7 +178,8 @@ export function evaluateRunGates(runDir) {
     return [domain, { byArm, pairs: comparePairs(group), selfReview: summarizeSelfReview(group) }];
   }));
   return {
-    evaluator: 'langfens-rq2-gates/v1',
+    evaluator: selectedProfile === 'rq2-v2' ? 'langfens-rq2-gates/v2' : 'langfens-rq2-gates/v1',
+    profile: selectedProfile,
     runId: manifest.runId,
     executionMode: config.executionMode,
     repairInvalidJson: config.repairInvalidJson ?? false,
@@ -184,8 +194,9 @@ export function evaluateRunGates(runDir) {
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
   const dir = process.argv.find(arg => arg.startsWith('--dir='))?.slice(6);
   const out = process.argv.find(arg => arg.startsWith('--out='))?.slice(6);
-  if (!dir) throw new Error('Usage: node benchmarks/evaluate-rq2-gates.mjs --dir=<runDir> [--out=<file>]');
-  const report = JSON.stringify(evaluateRunGates(resolve(dir)), null, 2);
+  const profile = process.argv.find(arg => arg.startsWith('--profile='))?.slice(10);
+  if (!dir) throw new Error('Usage: node benchmarks/evaluate-rq2-gates.mjs --dir=<runDir> [--profile=rq2-v2|legacy-v1] [--out=<file>]');
+  const report = JSON.stringify(evaluateRunGates(resolve(dir), { profile }), null, 2);
   if (out) writeFileSync(out, report + '\n', { flag: 'wx' });
   else console.log(report);
 }

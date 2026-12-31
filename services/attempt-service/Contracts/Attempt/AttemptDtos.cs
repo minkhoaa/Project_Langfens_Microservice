@@ -98,7 +98,9 @@ public record AttemptResultResponse(
     decimal? WritingBand = null,
     decimal? SpeakingBand = null,
     WritingGradeDto? WritingGrade = null,
-    SpeakingGradeDto? SpeakingGrade = null
+    SpeakingGradeDto? SpeakingGrade = null,
+    string[]? PlacementPendingSkills = null,
+    DateTime? PlacementResultUpdatedAt = null
 );
 public record AttemptListItem(
     Guid AttemptId,
@@ -130,7 +132,8 @@ public record PlacementCompletionResponse(
     string? Level,
     decimal? Band,
     DateTime? CreatedAt,
-    DateTime? UpdatedAt);
+    DateTime? UpdatedAt,
+    string[]? PendingSkills = null);
 public record PlacementResultResponse(
     Guid Id,
     Guid UserId,
@@ -148,7 +151,8 @@ public record PlacementResultResponse(
     DateTime CreatedAt,
     DateTime UpdatedAt,
     WritingGradeDto? WritingGrade = null,
-    SpeakingGradeDto? SpeakingGrade = null);
+    SpeakingGradeDto? SpeakingGrade = null,
+    string[]? PendingSkills = null);
 
 public record CriterionScoreDto(double Band, string Comment);
 

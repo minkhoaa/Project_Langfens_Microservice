@@ -90,6 +90,8 @@ class Settings(BaseSettings):
 
     # --- Hybrid RAG & Reranker (1D) ---
     essay_excerpt_limit: int = 2500
+    writing_prompt_token_budget: int = 7600
+    writing_grade_max_tokens: int = 2200
     enable_bm25_hybrid: bool = True
     reranker_model_path: str = ""
 

@@ -17,6 +17,7 @@ public class SpeakingDbContext(DbContextOptions<SpeakingDbContext> context) : Db
             option.HasIndex(a => new { a.UserId, a.RequestId }).IsUnique();
             option.HasIndex(a => a.ExpiresAt);
             option.HasIndex(a => new { a.Status, a.Deadline });
+            option.HasIndex(a => new { a.Status, a.LeaseExpiresAt });
             option.Property(a => a.Version).IsConcurrencyToken();
             option.Property(a => a.Mode).HasMaxLength(20);
             option.Property(a => a.Accent).HasMaxLength(8);
@@ -38,6 +39,8 @@ public class SpeakingDbContext(DbContextOptions<SpeakingDbContext> context) : Db
             option.Property(s => s.Status).HasMaxLength(20);
             option.Property(s => s.FluencyMetricsJson).HasColumnType("jsonb");
             option.Property(s => s.TopIssuesJson).HasColumnType("jsonb");
+            option.Property(s => s.VersionsJson).HasColumnType("jsonb");
+            option.Property(s => s.ReportSchemaVersion).HasMaxLength(64);
         });
 
         app.Entity<SpeakingGradingJob>(option =>

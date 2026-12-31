@@ -102,7 +102,7 @@ async def test_memory_retrieval_uses_new_strategy_error_words(monkeypatch):
     # Track the query text used
     captured_query = {}
     
-    async def mock_search(user_id, query_text, scenario_slug, limit):
+    async def mock_search(user_id, query_text, scenario_slug, limit, **kwargs):
         captured_query["text"] = query_text
         return []
         

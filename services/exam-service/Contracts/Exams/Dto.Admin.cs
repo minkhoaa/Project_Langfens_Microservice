@@ -83,6 +83,8 @@ public class DtoAdmin
         string? KcTag = null,
         string? EvidenceJson = null);
 
+    public record ApproveExamRevisionRequest(string ExpectedRevisionSha256);
+
     public record BatchApproveMicroBankRequest(
         List<Guid> ExamIds,
         string? VisibilityScope = "PRE_APPROVED_MICRO_BANK",

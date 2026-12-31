@@ -242,3 +242,8 @@ whisper_wer_results.json
 **/.ruff_cache/
 **/*.lscache
 models/qwen25-lora/checkpoint-*/
+
+# Compiled thesis deliverables (stored locally for Google Drive delivery, not pushed to GitHub)
+report/output/
+report/archive/*.docx
+report/archive/*.pdf

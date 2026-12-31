@@ -156,7 +156,7 @@ class GatewayAuthMiddleware(BaseHTTPMiddleware):
         if user_id:
             request.state.user_id = user_id
 
-        if path == "/api/health":
+        if path in ("/api/health", "/api/ready", "/api/healthz"):
             return await call_next(request)
 
         if not _auth_enforced():
@@ -285,18 +285,35 @@ class GatewayAuthMiddleware(BaseHTTPMiddleware):
 
 class RequestLoggingMiddleware(BaseHTTPMiddleware):
     async def dispatch(self, request: Request, call_next):
-        request_id = str(uuid.uuid4())[:8]
+        incoming_corr = (request.headers.get("X-Correlation-Id") or "").strip()[:128]
+        traceparent = (request.headers.get("traceparent") or "").strip()
+        trace_id = ""
+        if traceparent:
+            parts = traceparent.split("-")
+            if len(parts) >= 2 and len(parts[1]) == 32:
+                trace_id = parts[1]
+        correlation_id = incoming_corr or trace_id or uuid.uuid4().hex[:16]
+        if not trace_id:
+            trace_id = correlation_id
+        request_id = correlation_id[:16]
+        request.state.correlation_id = correlation_id
+        request.state.trace_id = trace_id
+
         start = time.time()
         response = await call_next(request)
         duration_ms = (time.time() - start) * 1000
         logger.info(
-            "request_id=%s method=%s path=%s status=%s duration_ms=%.1f",
+            "correlation_id=%s trace_id=%s request_id=%s method=%s path=%s status=%s duration_ms=%.1f",
+            correlation_id,
+            trace_id,
             request_id,
             request.method,
             request.url.path,
             response.status_code,
             duration_ms,
         )
+        response.headers["X-Correlation-Id"] = correlation_id
+        response.headers["X-Trace-Id"] = trace_id
         response.headers["X-Request-ID"] = request_id
         return response
 

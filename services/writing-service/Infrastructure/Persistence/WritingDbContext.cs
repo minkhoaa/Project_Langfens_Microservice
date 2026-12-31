@@ -25,6 +25,9 @@ public class WritingDbContext(DbContextOptions<WritingDbContext> context) : DbCo
                 .OnDelete(DeleteBehavior.SetNull);
             option.HasIndex(o => o.ParentSubmissionId);
             option.HasIndex(o => o.UserId);
+            option.HasIndex(o => o.GradingJobId)
+                .IsUnique()
+                .HasFilter("\"GradingJobId\" IS NOT NULL");
         });
         app.Entity<WritingEvaluation>(option =>
         {
@@ -36,8 +39,13 @@ public class WritingDbContext(DbContextOptions<WritingDbContext> context) : DbCo
         {
             option.ToTable("writing_grading_jobs");
             option.HasKey(o => o.Id);
+            option.Property(o => o.Version).IsConcurrencyToken();
             option.HasIndex(o => o.UserId);
             option.HasIndex(o => o.Status);
+            option.HasIndex(o => new { o.Status, o.LeaseUntilUtc, o.NextRetryAtUtc });
+            option.HasIndex(o => new { o.UserId, o.RequestId })
+                .IsUnique()
+                .HasFilter("\"RequestId\" IS NOT NULL");
         });
 
         app.AddInboxStateEntity();

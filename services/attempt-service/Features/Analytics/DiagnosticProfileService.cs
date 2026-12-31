@@ -26,9 +26,11 @@ public interface IDiagnosticProfileService
         CancellationToken token);
 
     Task RecordVocabularyActivatedAsync(VocabularyActivatedEvent msg, CancellationToken token);
+    Task CorrectReviewedGrammarAttemptAsync(Guid attemptId, Guid userId, double score, double maxScore,
+        DateTime occurredAtUtc, DateTime reviewedAtUtc, CancellationToken token);
 }
 
-public sealed class DiagnosticProfileService(
+public sealed partial class DiagnosticProfileService(
     AttemptDbContext db,
     ILogger<DiagnosticProfileService>? logger = null) : IDiagnosticProfileService
 {
@@ -102,6 +104,17 @@ public sealed class DiagnosticProfileService(
 
         var weight = EvidenceSource.EvidenceWeight(normalizedEvidence);
         var normalizedScore = NormalizeScore(normalizedSkill, score, maxScore);
+        if (AcousticDiagnosticEvidence.IsAcoustic(normalizedSkill, normalizedEvidence)
+            && (!AcousticDiagnosticEvidence.HasQualifiedCoverage(provenanceJson) ||
+                normalizedScore is null || !double.IsFinite(normalizedScore.Value)))
+        {
+            // During rolling upgrades legacy producers may still send unqualified numeric scores.
+            // Keep activity/history but never treat those values as scored observations.
+            weight = 0.0;
+            normalizedScore = null;
+            score = null;
+            maxScore = null;
+        }
         var utcTime = occurredAtUtc.Kind == DateTimeKind.Utc
             ? occurredAtUtc
             : DateTime.SpecifyKind(occurredAtUtc, DateTimeKind.Utc);
@@ -175,6 +188,67 @@ public sealed class DiagnosticProfileService(
         await db.SaveChangesAsync(token);
     }
 
+    // Replace the provisional observation instead of counting manual review as another
+    // learning activity. Rebuild only this learner's Grammar projection and affected KC
+    // from the stored evidence in ingestion order, using the same projection formulas.
+    // Caller owns the transaction with the answer/attempt state.
+    public async Task CorrectReviewedGrammarAttemptAsync(Guid attemptId, Guid userId, double score, double maxScore,
+        DateTime occurredAtUtc, DateTime reviewedAtUtc, CancellationToken token)
+    {
+        var activity = await db.LearnerActivities.FirstOrDefaultAsync(a => a.EventId == attemptId, token);
+        var provenance = JsonSerializer.Serialize(new
+        {
+            scorer = "attempt-service.objective-grader+manual-review",
+            reviewedAtUtc
+        });
+        if (activity is null)
+        {
+            await RecordActivityAsync(attemptId, userId, QuestionSkill.Grammar, "EXAM_ATTEMPT",
+                attemptId, score, maxScore, EvidenceSource.ObjectiveGrader, "exam.grammar",
+                provenance, occurredAtUtc, token);
+            return;
+        }
+        if (activity.UserId != userId || activity.SourceId != attemptId
+            || activity.Skill != QuestionSkill.Grammar || activity.ActivityType != "EXAM_ATTEMPT"
+            || activity.EvidenceSource != EvidenceSource.ObjectiveGrader)
+            throw new InvalidOperationException("Manual review activity does not match the Grammar attempt.");
+
+        activity.Score = score;
+        activity.MaxScore = maxScore;
+        activity.NormalizedScore = NormalizeScore(activity.Skill, score, maxScore);
+        activity.ProvenanceJson = provenance;
+
+        string Kc(LearnerActivity a) => string.IsNullOrWhiteSpace(a.KcTag)
+            ? $"skill.{a.Skill.ToLowerInvariant()}" : a.KcTag.Trim();
+
+        var affectedKc = Kc(activity);
+        var observations = await db.LearnerActivities.Where(a => a.UserId == userId && a.Skill == QuestionSkill.Grammar)
+            .OrderBy(a => a.CreatedAtUtc).ThenBy(a => a.Id).ToListAsync(token);
+
+        var oldProfile = await db.LearnerDiagnosticProfiles
+            .SingleOrDefaultAsync(a => a.UserId == userId && a.KcTag == affectedKc, token);
+        var oldSnapshot = await db.LearnerSkillSnapshots
+            .SingleOrDefaultAsync(a => a.UserId == userId && a.Skill == QuestionSkill.Grammar, token);
+        if (oldProfile is not null) db.LearnerDiagnosticProfiles.Remove(oldProfile);
+        if (oldSnapshot is not null) db.LearnerSkillSnapshots.Remove(oldSnapshot);
+        await db.SaveChangesAsync(token);
+
+        foreach (var obs in observations)
+        {
+            if (obs.EvidenceWeight <= 0 || obs.NormalizedScore is not double normalized
+                || !double.IsFinite(normalized) || LangfensTaxonomy.IsCoachingRoleplay(obs.KcTag))
+                continue;
+            var alpha = Math.Clamp(BaseEwmaAlpha * obs.EvidenceWeight, 0.01, 1.0);
+            if (Kc(obs) == affectedKc)
+                await UpsertDiagnosticProfileAsync(userId, obs.Skill, affectedKc, normalized,
+                    obs.EvidenceWeight, alpha, obs.EvidenceSource, obs.ProvenanceJson, obs.OccurredAtUtc, token);
+
+            await UpsertSkillSnapshotAsync(userId, obs.Skill, normalized, obs.Score, obs.MaxScore,
+                obs.EvidenceWeight, alpha, obs.EvidenceSource, obs.ProvenanceJson, obs.OccurredAtUtc, token);
+            await db.SaveChangesAsync(token);
+        }
+    }
+
     private async Task UpsertDiagnosticProfileAsync(
         Guid userId,
         string skill,
@@ -211,6 +285,19 @@ public sealed class DiagnosticProfileService(
         }
         else
         {
+            // Legacy acoustic aggregates lack coverage provenance; never blend them into
+            // the first coverage-qualified observation. The original activity history remains.
+            if (AcousticDiagnosticEvidence.IsAcoustic(skill, evidenceSource) && !HasQualifiedAcousticProfile(profile))
+            {
+                profile.EwmaMastery = observation;
+                profile.TotalWeight = 0;
+                profile.SampleCount = 0;
+                profile.IsWeak = false;
+                profile.ConsecutiveMasterySessions = 0;
+                profile.LastMasterySessionAtUtc = null;
+                profile.WeaknessEnteredAtUtc = null;
+                profile.WeaknessExitedAtUtc = null;
+            }
             profile.Skill = skill;
             profile.EwmaMastery = (1.0 - alpha) * profile.EwmaMastery + alpha * observation;
             profile.TotalWeight += weight;
@@ -300,6 +387,13 @@ public sealed class DiagnosticProfileService(
         }
         else
         {
+            if (AcousticDiagnosticEvidence.IsAcoustic(skill, evidenceSource) && !HasQualifiedAcousticSnapshot(snapshot))
+            {
+                snapshot.EwmaMastery = observation;
+                snapshot.ActivityCount = 0;
+                snapshot.WeightedSampleCount = 0;
+                snapshot.EstimatedBand = null;
+            }
             snapshot.EwmaMastery = (1.0 - alpha) * snapshot.EwmaMastery + alpha * observation;
             if (observedBand.HasValue)
             {
@@ -315,6 +409,19 @@ public sealed class DiagnosticProfileService(
             snapshot.UpdatedAtUtc = DateTime.UtcNow;
         }
     }
+
+
+    internal static bool HasQualifiedAcousticProfile(LearnerDiagnosticProfile profile) =>
+        !AcousticDiagnosticEvidence.IsAcoustic(profile.Skill, profile.LastEvidenceSource)
+        || AcousticDiagnosticEvidence.HasQualifiedCoverage(profile.LastProvenanceJson);
+
+    internal static bool HasQualifiedAcousticSnapshot(LearnerSkillSnapshot snapshot) =>
+        !AcousticDiagnosticEvidence.IsAcoustic(snapshot.Skill, null)
+        || snapshot.ScorerProvenance == AcousticDiagnosticEvidence.ProvenanceLabel;
+
+    internal static bool HasQualifiedAcousticActivity(LearnerActivity activity) =>
+        !AcousticDiagnosticEvidence.IsAcoustic(activity.Skill, activity.EvidenceSource)
+        || AcousticDiagnosticEvidence.HasQualifiedCoverage(activity.ProvenanceJson);
 
     internal static double? NormalizeScore(string skill, double? score, double? maxScore)
     {

@@ -1,0 +1,736 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Hình A.2 · Lược đồ dữ liệu mức logic năm miền cốt lõi</title>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    :root {
+      --color-paper:      #ffffff;
+      --color-paper-2:    #f8fafc;
+      --color-ink:        #0f172a;
+      --color-muted:      #475569;
+      --color-soft:       #64748b;
+      --color-accent:     #1e3a5f;
+      --color-accent-bg:  #eff6ff;
+      --font-sans:        'Inter', 'Noto Sans', system-ui, sans-serif;
+      --font-serif:       'Noto Serif', 'Liberation Serif', Georgia, serif;
+      --font-mono:        'Noto Sans Mono', 'Liberation Mono', ui-monospace, monospace;
+    }
+
+    body {
+      font-family: var(--font-sans);
+      background: var(--color-paper);
+      color: var(--color-ink);
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 2rem;
+    }
+
+    .frame { max-width: 1640px; width: 100%; }
+    .diagram-container { width: 100%; overflow-x: auto; }
+
+    .eyebrow {
+      font-family: var(--font-sans);
+      font-size: 0.68rem;
+      font-weight: 600;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      color: var(--color-soft);
+      margin-bottom: 0.4rem;
+    }
+
+    h1 {
+      font-family: var(--font-serif);
+      font-size: 1.45rem;
+      font-weight: 600;
+      letter-spacing: -0.01em;
+      line-height: 1.25;
+      color: var(--color-ink);
+      margin-bottom: 1.25rem;
+    }
+
+    svg { width: 100%; min-width: 1600px; display: block; }
+
+    @media print {
+      .diagram-container { overflow-x: visible; }
+      svg { min-width: 0; }
+    }
+  </style>
+</head>
+<body>
+  <div class="frame">
+    <p class="eyebrow">HÌNH A.2 · LƯỢC ĐỒ DỮ LIỆU MỨC LOGIC (5 MIỀN CỐT LÕI)</p>
+    <h1>Lược đồ dữ liệu mức logic năm miền cốt lõi kèm cấu trúc JSON và cơ chế thuê bao – phục hồi</h1>
+
+    <div class="diagram-container">
+      <svg viewBox="0 0 1600 1004" xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="fig3_4_uml_er_domain-title fig3_4_uml_er_domain-desc">
+        <title id="fig3_4_uml_er_domain-title">Lược đồ dữ liệu mức logic năm miền cốt lõi Langfens</title>
+        <desc id="fig3_4_uml_er_domain-desc">Lược đồ dữ liệu mức logic thể hiện năm cơ sở dữ liệu tách quyền sở hữu gồm Tài khoản, Ngân hàng đề, Lượt làm bài, Kỹ năng Nói và Kỹ năng Viết với 11 thực thể chính, khóa chính, khóa ngoại nội miền (gồm tự tham chiếu đặt rỗng khi xóa), ràng buộc duy nhất ghép, tham chiếu logic xuyên miền, thuộc tính cấu trúc JSON và siêu dữ liệu thuê bao – phục hồi.</desc>
+        <defs>
+          <marker id="arrow" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto">
+            <polygon points="0 0, 8 3, 0 6" fill="#475569"/>
+          </marker>
+          <marker id="arrow-accent" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto">
+            <polygon points="0 0, 8 3, 0 6" fill="#1e3a5f"/>
+          </marker>
+          <marker id="arrow-dashed" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto">
+            <polygon points="0 0, 8 3, 0 6" fill="#64748b"/>
+          </marker>
+        </defs>
+
+        <!-- Pure white academic canvas -->
+        <rect width="100%" height="100%" fill="#ffffff"/>
+
+        <!-- ==================== 5 ISOLATED DB SCHEMA GROUPS (drawn first) ==================== -->
+
+        <!-- Group 1: auth-db -->
+        <rect x="40" y="36" width="388" height="460" rx="8"
+              fill="#f8fafc" stroke="#cbd5e1" stroke-width="1" stroke-dasharray="4,4"/>
+        <text x="56" y="56" fill="#0f172a" font-size="9" font-weight="700"
+              font-family="'Inter', 'Noto Sans', system-ui, sans-serif">Tài khoản</text>
+        <text x="118" y="56" fill="#64748b" font-size="8.5" font-weight="500"
+              font-family="'Inter', 'Noto Sans', sans-serif">· Định danh &amp; quyền riêng tư</text>
+
+        <!-- Group 2: exam-db -->
+        <rect x="524" y="36" width="420" height="460" rx="8"
+              fill="#f8fafc" stroke="#cbd5e1" stroke-width="1" stroke-dasharray="4,4"/>
+        <text x="540" y="56" fill="#0f172a" font-size="9" font-weight="700"
+              font-family="'Inter', 'Noto Sans', system-ui, sans-serif">Ngân hàng đề</text>
+        <text x="626" y="56" fill="#64748b" font-size="8.5" font-weight="500"
+              font-family="'Inter', 'Noto Sans', sans-serif">· Ngân hàng đề &amp; kiểm duyệt</text>
+
+        <!-- Group 3: attempt-db -->
+        <rect x="1040" y="36" width="520" height="460" rx="8"
+              fill="#f8fafc" stroke="#cbd5e1" stroke-width="1" stroke-dasharray="4,4"/>
+        <text x="1056" y="56" fill="#0f172a" font-size="9" font-weight="700"
+              font-family="'Inter', 'Noto Sans', system-ui, sans-serif">Lượt làm bài</text>
+        <text x="1142" y="56" fill="#64748b" font-size="8.5" font-weight="500"
+              font-family="'Inter', 'Noto Sans', sans-serif">· Lượt làm &amp; bản chụp bất biến</text>
+
+        <!-- Group 4: speaking-db -->
+        <rect x="40" y="564" width="636" height="344" rx="8"
+              fill="#f8fafc" stroke="#cbd5e1" stroke-width="1" stroke-dasharray="4,4"/>
+        <text x="56" y="584" fill="#0f172a" font-size="9" font-weight="700"
+              font-family="'Inter', 'Noto Sans', system-ui, sans-serif">Kỹ năng Nói</text>
+        <text x="136" y="584" fill="#64748b" font-size="8.5" font-weight="500"
+              font-family="'Inter', 'Noto Sans', sans-serif">· Phát âm, thuê bao &amp; bộ nhớ</text>
+
+        <!-- Group 5: writing-db -->
+        <rect x="700" y="564" width="860" height="344" rx="8"
+              fill="#f8fafc" stroke="#cbd5e1" stroke-width="1" stroke-dasharray="4,4"/>
+        <text x="716" y="584" fill="#0f172a" font-size="9" font-weight="700"
+              font-family="'Inter', 'Noto Sans', system-ui, sans-serif">Kỹ năng Viết</text>
+        <text x="794" y="584" fill="#64748b" font-size="8.5" font-weight="500"
+              font-family="'Inter', 'Noto Sans', sans-serif">· Tác vụ chấm Writing, bài nộp &amp; đánh giá</text>
+
+        <!-- ==================== CONNECTORS (column-to-column, drawn before boxes) ==================== -->
+
+        <!-- Intra-DB FK 1: user_profiles.UserId (y=348) -> users.Id (y=120) -->
+        <path d="M 384,348 H 404 Q 412,348 412,340 V 128 Q 412,120 404,120 H 384"
+              fill="none" stroke="#1e3a5f" stroke-width="1.3" marker-end="url(#arrow-accent)"/>
+
+        <!-- Intra-DB Ref 2: editorial_audit_logs.ExamId (y=372) -> exams.Id (y=120) -->
+        <path d="M 900,372 H 920 Q 928,372 928,364 V 128 Q 928,120 920,120 H 900"
+              fill="none" stroke="#475569" stroke-width="1.2" marker-end="url(#arrow)"/>
+
+        <!-- Intra-DB FK 3: attempt_answer.AttemptId (y=372) -> attempts.Id (y=112) -->
+        <path d="M 1516,372 H 1536 Q 1544,372 1544,364 V 120 Q 1544,112 1536,112 H 1516"
+              fill="none" stroke="#1e3a5f" stroke-width="1.3" marker-end="url(#arrow-accent)"/>
+
+        <!-- Intra-DB Ref 4: pronunciation_diagnostic_summaries.AnalysisId (y=668) -> pronunciation_analyses.Id (y=644) -->
+        <path d="M 392,668 H 360 Q 352,668 352,660 V 652 Q 352,644 344,644 H 316"
+              fill="none" stroke="#475569" stroke-width="1.2" marker-end="url(#arrow)"/>
+
+        <!-- Intra-DB Ref 5: writing_submissions.GradingJobId (y=668) -> writing_grading_jobs.Id (y=644) -->
+        <path d="M 1016,668 H 988 Q 980,668 980,660 V 652 Q 980,644 972,644 H 948"
+              fill="none" stroke="#475569" stroke-width="1.2" marker-end="url(#arrow)"/>
+
+        <!-- Intra-DB Self-FK 6: writing_submissions.ParentSubmissionId (y=716) -> writing_submissions.Id (y=652) -->
+        <path d="M 1240,716 H 1260 Q 1268,716 1268,708 V 660 Q 1268,652 1260,652 H 1240"
+              fill="none" stroke="#1e3a5f" stroke-width="1.3" marker-end="url(#arrow-accent)"/>
+
+        <!-- Intra-DB FK 7: writing_evaluation.SubmissionId (y=668) -> writing_submissions.Id (y=636) -->
+        <path d="M 1328,668 H 1304 Q 1296,668 1296,660 V 644 Q 1296,636 1288,636 H 1240"
+              fill="none" stroke="#1e3a5f" stroke-width="1.3" marker-end="url(#arrow-accent)"/>
+
+        <!-- Cross-DB Logical Ref A: exams.OwnerUserId (y=184) -> users.Id (y=104) -->
+        <path d="M 548,184 H 484 Q 476,184 476,176 V 112 Q 476,104 468,104 H 384"
+              fill="none" stroke="#64748b" stroke-width="1.1" stroke-dasharray="5,4" marker-end="url(#arrow-dashed)"/>
+
+        <!-- Cross-DB Logical Ref B: attempts.ExamId (y=160) -> exams.Id (y=104) -->
+        <path d="M 1064,160 H 1000 Q 992,160 992,152 V 112 Q 992,104 984,104 H 900"
+              fill="none" stroke="#64748b" stroke-width="1.1" stroke-dasharray="5,4" marker-end="url(#arrow-dashed)"/>
+
+        <!-- Cross-DB Logical Ref C: speaking-db -> auth-db (UserId logical) -->
+        <line x1="184" y1="564" x2="184" y2="496"
+              stroke="#64748b" stroke-width="1.1" stroke-dasharray="5,4" marker-end="url(#arrow-dashed)"/>
+
+        <!-- Cross-DB Logical Ref D: writing-db -> auth-db (UserId logical) -->
+        <path d="M 836,564 V 536 Q 836,528 828,528 H 244 Q 236,528 236,520 V 496"
+              fill="none" stroke="#64748b" stroke-width="1.1" stroke-dasharray="5,4" marker-end="url(#arrow-dashed)"/>
+
+        <!-- ==================== CONNECTOR LABELS (opaque masks, 6–10px off strokes) ==================== -->
+
+        <rect x="292" y="280" width="112" height="14" rx="2" fill="#f8fafc"/>
+        <text x="400" y="290" fill="#1e3a5f" font-size="7.6" font-weight="600"
+              font-family="'Inter', 'Noto Sans', system-ui, sans-serif" text-anchor="end">1:1 · XÓA THEO</text>
+
+        <rect x="828" y="304" width="92" height="14" rx="2" fill="#f8fafc"/>
+        <text x="916" y="314" fill="#475569" font-size="7.6" font-weight="600"
+              font-family="'Inter', 'Noto Sans', system-ui, sans-serif" text-anchor="end">1:N · CM</text>
+
+        <rect x="1424" y="304" width="112" height="14" rx="2" fill="#f8fafc"/>
+        <text x="1532" y="314" fill="#1e3a5f" font-size="7.6" font-weight="600"
+              font-family="'Inter', 'Noto Sans', system-ui, sans-serif" text-anchor="end">1:N · XÓA THEO</text>
+
+        <rect x="320" y="676" width="68" height="22" rx="2" fill="#f8fafc"/>
+        <text x="354" y="685" fill="#475569" font-size="7.2" font-weight="600"
+              font-family="'Inter', 'Noto Sans', system-ui, sans-serif" text-anchor="middle">1 : 0..1</text>
+        <text x="354" y="695" fill="#64748b" font-size="6.8" font-weight="500"
+              font-family="'Inter', 'Noto Sans', system-ui, sans-serif" text-anchor="middle">(duy nhất)</text>
+
+        <rect x="952" y="676" width="60" height="22" rx="2" fill="#f8fafc"/>
+        <text x="982" y="685" fill="#475569" font-size="7.2" font-weight="600"
+              font-family="'Inter', 'Noto Sans', system-ui, sans-serif" text-anchor="middle">1 : 0..1</text>
+        <text x="982" y="695" fill="#64748b" font-size="6.8" font-weight="500"
+              font-family="'Inter', 'Noto Sans', system-ui, sans-serif" text-anchor="middle">(duy nhất)</text>
+
+        <rect x="1280" y="676" width="44" height="14" rx="2" fill="#f8fafc"/>
+        <text x="1302" y="686" fill="#1e3a5f" font-size="7.4" font-weight="600"
+              font-family="'Inter', 'Noto Sans', system-ui, sans-serif" text-anchor="middle">1:N · FK</text>
+
+        <rect x="1244" y="728" width="80" height="24" rx="2" fill="#f8fafc"/>
+        <text x="1284" y="738" fill="#1e3a5f" font-size="6.8" font-weight="600"
+              font-family="'Inter', 'Noto Sans', system-ui, sans-serif" text-anchor="middle">tự tham chiếu</text>
+        <text x="1284" y="748" fill="#1e3a5f" font-size="6.6" font-weight="500"
+              font-family="'Inter', 'Noto Sans', system-ui, sans-serif" text-anchor="middle">đặt rỗng khi xóa</text>
+
+        <rect x="440" y="192" width="76" height="14" rx="2" fill="#ffffff"/>
+        <text x="478" y="202" fill="#64748b" font-size="7.6" font-weight="600"
+              font-family="'Inter', 'Noto Sans', system-ui, sans-serif" text-anchor="middle">Chủ sở hữu</text>
+
+        <rect x="956" y="168" width="76" height="14" rx="2" fill="#ffffff"/>
+        <text x="994" y="178" fill="#64748b" font-size="7.6" font-weight="600"
+              font-family="'Inter', 'Noto Sans', system-ui, sans-serif" text-anchor="middle">Mã đề (gRPC)</text>
+
+        <rect x="84" y="522" width="92" height="14" rx="2" fill="#ffffff"/>
+        <text x="172" y="532" fill="#64748b" font-size="7.6" font-weight="600"
+              font-family="'Inter', 'Noto Sans', system-ui, sans-serif" text-anchor="end">Người học (logic)</text>
+
+        <rect x="488" y="506" width="96" height="14" rx="2" fill="#ffffff"/>
+        <text x="536" y="516" fill="#64748b" font-size="7.6" font-weight="600"
+              font-family="'Inter', 'Noto Sans', system-ui, sans-serif" text-anchor="middle">Người học (logic)</text>
+
+        <!-- ==================== ROW 1 TABLES ==================== -->
+
+        <!-- Table 1.1: auth-db.users (x=64, y=72, w=320, h=196: header 28 + 7 rows*24) -->
+        <rect x="64" y="72" width="320" height="196" rx="6" fill="#ffffff" stroke="#0f172a" stroke-width="1"/>
+        <path d="M 64,100 V 78 Q 64,72 70,72 H 378 Q 384,72 384,78 V 100 Z" fill="#f8fafc"/>
+        <line x1="64" y1="100" x2="384" y2="100" stroke="#cbd5e1" stroke-width="0.9"/>
+        <text x="76" y="90" fill="#0f172a" font-size="11" font-weight="600" font-family="'Inter', 'Noto Sans', system-ui, sans-serif">Người dùng</text>
+        <rect x="336" y="80" width="36" height="12" rx="2" fill="none" stroke="rgba(15,23,42,0.35)" stroke-width="0.8"/>
+        <text x="354" y="89" fill="#475569" font-size="7" font-weight="600" font-family="'Inter', 'Noto Sans', system-ui, sans-serif" text-anchor="middle">BẢNG</text>
+
+        <rect x="65" y="100" width="318" height="24" fill="rgba(15,23,42,0.02)"/>
+        <text x="76" y="116" fill="#0f172a" font-size="8.7" font-weight="600" font-family="'Inter', 'Noto Sans', system-ui, sans-serif">Mã định danh</text>
+        <rect x="240" y="106" width="22" height="12" rx="2" fill="none" stroke="#0f172a" stroke-width="0.8"/>
+        <text x="251" y="115" fill="#0f172a" font-size="7" font-weight="600" font-family="'Inter', 'Noto Sans', system-ui, sans-serif" text-anchor="middle">PK</text>
+        <text x="372" y="116" fill="#475569" font-size="7.9" font-family="'Inter', 'Noto Sans', system-ui, sans-serif" text-anchor="end">Văn bản</text>
+
+        <text x="76" y="140" fill="#475569" font-size="8.7" font-family="'Inter', 'Noto Sans', system-ui, sans-serif">Tên đăng nhập</text>
+        <text x="372" y="140" fill="#475569" font-size="7.9" font-family="'Inter', 'Noto Sans', system-ui, sans-serif" text-anchor="end">Chuỗi?</text>
+
+        <rect x="65" y="148" width="318" height="24" fill="rgba(15,23,42,0.02)"/>
+        <text x="76" y="164" fill="#475569" font-size="8.7" font-family="'Inter', 'Noto Sans', system-ui, sans-serif">Tên đăng nhập chuẩn</text>
+        <rect x="240" y="154" width="22" height="12" rx="2" fill="none" stroke="#64748b" stroke-width="0.8"/>
+        <text x="251" y="163" fill="#475569" font-size="7" font-weight="600" font-family="'Inter', 'Noto Sans', system-ui, sans-serif" text-anchor="middle">UQ</text>
+        <text x="372" y="164" fill="#475569" font-size="7.9" font-family="'Inter', 'Noto Sans', system-ui, sans-serif" text-anchor="end">Chuỗi?</text>
+
+        <text x="76" y="188" fill="#475569" font-size="8.7" font-family="'Inter', 'Noto Sans', system-ui, sans-serif">Thư điện tử</text>
+        <text x="372" y="188" fill="#475569" font-size="7.9" font-family="'Inter', 'Noto Sans', system-ui, sans-serif" text-anchor="end">Chuỗi?</text>
+
+        <rect x="65" y="196" width="318" height="24" fill="rgba(15,23,42,0.02)"/>
+        <text x="76" y="212" fill="#475569" font-size="8.7" font-family="'Inter', 'Noto Sans', system-ui, sans-serif">Thư điện tử chuẩn</text>
+        <rect x="240" y="202" width="24" height="12" rx="2" fill="none" stroke="#64748b" stroke-width="0.8"/>
+        <text x="252" y="211" fill="#475569" font-size="7" font-weight="600" font-family="'Inter', 'Noto Sans', system-ui, sans-serif" text-anchor="middle">CM</text>
+        <text x="372" y="212" fill="#475569" font-size="7.9" font-family="'Inter', 'Noto Sans', system-ui, sans-serif" text-anchor="end">Chuỗi?</text>
+
+        <text x="76" y="236" fill="#475569" font-size="8.7" font-family="'Inter', 'Noto Sans', system-ui, sans-serif">Đã xác thực thư</text>
+        <text x="372" y="236" fill="#475569" font-size="7.9" font-family="'Inter', 'Noto Sans', system-ui, sans-serif" text-anchor="end">Logic</text>
+
+        <rect x="65" y="244" width="318" height="23" fill="rgba(15,23,42,0.02)"/>
+        <line x1="64" y1="244" x2="384" y2="244" stroke="rgba(15,23,42,0.12)" stroke-width="0.8"/>
+        <text x="76" y="260" fill="#64748b" font-size="7.5" font-family="'Inter', 'Noto Sans', sans-serif">+ Vai trò, phân quyền, phiên &amp; nhật ký bảo mật</text>
+
+        <!-- Table 1.2: auth-db.user_profiles (x=64, y=308, w=320, h=172: header 28 + 6 rows*24) -->
+        <rect x="64" y="308" width="320" height="172" rx="6" fill="#ffffff" stroke="#0f172a" stroke-width="1"/>
+        <path d="M 64,336 V 314 Q 64,308 70,308 H 378 Q 384,308 384,314 V 336 Z" fill="#f8fafc"/>
+        <line x1="64" y1="336" x2="384" y2="336" stroke="#cbd5e1" stroke-width="0.9"/>
+        <text x="76" y="326" fill="#0f172a" font-size="11" font-weight="600" font-family="'Inter', 'Noto Sans', system-ui, sans-serif">Hồ sơ người dùng</text>
+        <rect x="336" y="316" width="36" height="12" rx="2" fill="none" stroke="rgba(15,23,42,0.35)" stroke-width="0.8"/>
+        <text x="354" y="325" fill="#475569" font-size="7" font-weight="600" font-family="'Inter', 'Noto Sans', system-ui, sans-serif" text-anchor="middle">BẢNG</text>
+
+        <rect x="65" y="336" width="318" height="24" fill="rgba(15,23,42,0.02)"/>
+        <text x="76" y="352" fill="#0f172a" font-size="8.7" font-weight="600" font-family="'Inter', 'Noto Sans', system-ui, sans-serif">Mã người dùng</text>
+        <rect x="216" y="342" width="22" height="12" rx="2" fill="none" stroke="#0f172a" stroke-width="0.8"/>
+        <text x="227" y="351" fill="#0f172a" font-size="7" font-weight="600" font-family="'Inter', 'Noto Sans', system-ui, sans-serif" text-anchor="middle">PK</text>
+        <rect x="242" y="342" width="22" height="12" rx="2" fill="none" stroke="#1e3a5f" stroke-width="0.8"/>
+        <text x="253" y="351" fill="#1e3a5f" font-size="7" font-weight="600" font-family="'Inter', 'Noto Sans', system-ui, sans-serif" text-anchor="middle">FK</text>
+        <text x="372" y="352" fill="#475569" font-size="7.9" font-family="'Inter', 'Noto Sans', system-ui, sans-serif" text-anchor="end">Văn bản</text>
+
+        <text x="76" y="376" fill="#1e3a5f" font-size="8.7" font-weight="600" font-family="'Inter', 'Noto Sans', system-ui, sans-serif">Đồng ý bộ nhớ AI</text>
+        <text x="372" y="376" fill="#1e3a5f" font-size="7.9" font-weight="600" font-family="'Inter', 'Noto Sans', system-ui, sans-serif" text-anchor="end">Logic (chọn vào)</text>
+
+        <rect x="65" y="384" width="318" height="24" fill="rgba(15,23,42,0.02)"/>
+        <text x="76" y="400" fill="#475569" font-size="8.7" font-family="'Inter', 'Noto Sans', system-ui, sans-serif">Mục tiêu điểm</text>
+        <text x="372" y="400" fill="#475569" font-size="7.9" font-family="'Inter', 'Noto Sans', system-ui, sans-serif" text-anchor="end">Số thực?</text>
+
+        <text x="76" y="424" fill="#475569" font-size="8.7" font-family="'Inter', 'Noto Sans', system-ui, sans-serif">Trình độ hiện tại</text>
+        <text x="372" y="424" fill="#475569" font-size="7.9" font-family="'Inter', 'Noto Sans', system-ui, sans-serif" text-anchor="end">Chuỗi?</text>
+
+        <rect x="65" y="432" width="318" height="24" fill="rgba(15,23,42,0.02)"/>
+        <text x="76" y="448" fill="#475569" font-size="8.7" font-family="'Inter', 'Noto Sans', system-ui, sans-serif">Trọng tâm học</text>
+        <text x="372" y="448" fill="#475569" font-size="7.9" font-family="'Inter', 'Noto Sans', system-ui, sans-serif" text-anchor="end">Chuỗi?</text>
+
+        <text x="76" y="472" fill="#475569" font-size="8.7" font-family="'Inter', 'Noto Sans', system-ui, sans-serif">Hoàn tất khởi tạo</text>
+        <text x="372" y="472" fill="#475569" font-size="7.9" font-family="'Inter', 'Noto Sans', system-ui, sans-serif" text-anchor="end">Logic</text>
+
+        <!-- Table 2.1 (FOCAL #1): exam-db.exams (x=548, y=72, w=352, h=220: header 28 + 7 rows*24 + index 24) -->
+        <rect x="548" y="72" width="352" height="220" rx="6" fill="#ffffff" stroke="#1e3a5f" stroke-width="1.4"/>
+        <path d="M 548,100 V 78 Q 548,72 554,72 H 894 Q 900,72 900,78 V 100 Z" fill="#eff6ff"/>
+        <line x1="548" y1="100" x2="900" y2="100" stroke="#1e3a5f" stroke-width="0.9"/>
+        <text x="560" y="90" fill="#0f172a" font-size="11" font-weight="700" font-family="'Inter', 'Noto Sans', system-ui, sans-serif">Đề thi</text>
+        <rect x="852" y="80" width="36" height="12" rx="2" fill="none" stroke="rgba(30,58,95,0.45)" stroke-width="0.8"/>
+        <text x="870" y="89" fill="#1e3a5f" font-size="7" font-weight="600" font-family="'Inter', 'Noto Sans', system-ui, sans-serif" text-anchor="middle">BẢNG</text>
+
+        <rect x="549" y="100" width="350" height="24" fill="rgba(15,23,42,0.02)"/>
+        <text x="560" y="116" fill="#0f172a" font-size="8.7" font-weight="600" font-family="'Inter', 'Noto Sans', system-ui, sans-serif">Mã định danh</text>
+        <rect x="760" y="106" width="22" height="12" rx="2" fill="none" stroke="#0f172a" stroke-width="0.8"/>
+        <text x="771" y="115" fill="#0f172a" font-size="7" font-weight="600" font-family="'Inter', 'Noto Sans', system-ui, sans-serif" text-anchor="middle">PK</text>
+        <text x="888" y="116" fill="#475569" font-size="7.9" font-family="'Inter', 'Noto Sans', system-ui, sans-serif" text-anchor="end">Định danh</text>
+
+        <text x="560" y="140" fill="#475569" font-size="8.7" font-family="'Inter', 'Noto Sans', system-ui, sans-serif">Trạng thái</text>
+        <text x="888" y="140" fill="#475569" font-size="7.9" font-family="'Inter', 'Noto Sans', system-ui, sans-serif" text-anchor="end">Văn bản</text>
+
+        <rect x="549" y="148" width="350" height="24" fill="rgba(15,23,42,0.02)"/>
+        <text x="560" y="164" fill="#475569" font-size="8.7" font-family="'Inter', 'Noto Sans', system-ui, sans-serif">Phạm vi hiển thị</text>
+        <text x="888" y="164" fill="#475569" font-size="7.9" font-family="'Inter', 'Noto Sans', system-ui, sans-serif" text-anchor="end">Chuỗi</text>
+
+        <text x="560" y="188" fill="#475569" font-size="8.7" font-family="'Inter', 'Noto Sans', system-ui, sans-serif">Mã chủ sở hữu</text>
+        <rect x="760" y="178" width="24" height="12" rx="2" fill="none" stroke="#64748b" stroke-width="0.8" stroke-dasharray="2,2"/>
+        <text x="772" y="187" fill="#64748b" font-size="7" font-family="'Inter', 'Noto Sans', system-ui, sans-serif" text-anchor="middle">LK</text>
+        <text x="888" y="188" fill="#475569" font-size="7.9" font-family="'Inter', 'Noto Sans', system-ui, sans-serif" text-anchor="end">Định danh?</text>
+
+        <rect x="549" y="196" width="350" height="24" fill="rgba(15,23,42,0.02)"/>
+        <text x="560" y="212" fill="#0f172a" font-size="8.7" font-weight="600" font-family="'Inter', 'Noto Sans', system-ui, sans-serif">Mã băm gói đề</text>
+        <rect x="760" y="202" width="26" height="12" rx="2" fill="none" stroke="#64748b" stroke-width="0.8"/>
+        <text x="773" y="211" fill="#475569" font-size="7" font-weight="600" font-family="'Inter', 'Noto Sans', system-ui, sans-serif" text-anchor="middle">UQ*</text>
+        <text x="888" y="212" fill="#475569" font-size="7.9" font-family="'Inter', 'Noto Sans', system-ui, sans-serif" text-anchor="end">Chuỗi?</text>
+
+        <text x="560" y="236" fill="#1e3a5f" font-size="8.7" font-weight="600" font-family="'Inter', 'Noto Sans', system-ui, sans-serif">Mã băm phê duyệt</text>
+        <text x="888" y="236" fill="#1e3a5f" font-size="7.9" font-weight="600" font-family="'Inter', 'Noto Sans', system-ui, sans-serif" text-anchor="end">Chuỗi?</text>
+
+        <rect x="549" y="244" width="350" height="24" fill="rgba(15,23,42,0.02)"/>
+        <text x="560" y="260" fill="#1e3a5f" font-size="8.7" font-weight="600" font-family="'Inter', 'Noto Sans', system-ui, sans-serif">Thiết kế bài ôn bù</text>
+        <text x="888" y="260" fill="#1e3a5f" font-size="7.9" font-weight="600" font-family="'Inter', 'Noto Sans', system-ui, sans-serif" text-anchor="end">JSON?</text>
+
+        <line x1="548" y1="268" x2="900" y2="268" stroke="rgba(15,23,42,0.12)" stroke-width="0.8"/>
+        <text x="560" y="283" fill="#64748b" font-size="7.6" font-family="'Inter', 'Noto Sans', system-ui, sans-serif">UQ* (mã băm gói đề khi có) · UQ (bí danh)</text>
+
+        <!-- Table 2.2: exam-db.editorial_audit_logs (x=548, y=332, w=352, h=148: header 28 + 5 rows*24) -->
+        <rect x="548" y="332" width="352" height="148" rx="6" fill="#ffffff" stroke="#0f172a" stroke-width="1"/>
+        <path d="M 548,360 V 338 Q 548,332 554,332 H 894 Q 900,332 900,338 V 360 Z" fill="#f8fafc"/>
+        <line x1="548" y1="360" x2="900" y2="360" stroke="#cbd5e1" stroke-width="0.9"/>
+        <text x="560" y="350" fill="#0f172a" font-size="11" font-weight="600" font-family="'Inter', 'Noto Sans', system-ui, sans-serif">Nhật ký kiểm duyệt</text>
+        <rect x="852" y="340" width="36" height="12" rx="2" fill="none" stroke="rgba(15,23,42,0.35)" stroke-width="0.8"/>
+        <text x="870" y="349" fill="#475569" font-size="7" font-weight="600" font-family="'Inter', 'Noto Sans', system-ui, sans-serif" text-anchor="middle">BẢNG</text>
+
+        <rect x="549" y="360" width="350" height="24" fill="rgba(15,23,42,0.02)"/>
+        <text x="560" y="376" fill="#0f172a" font-size="8.7" font-weight="600" font-family="'Inter', 'Noto Sans', system-ui, sans-serif">Mã đề thi</text>
+        <rect x="760" y="366" width="24" height="12" rx="2" fill="none" stroke="#64748b" stroke-width="0.8"/>
+        <text x="772" y="375" fill="#475569" font-size="7" font-weight="600" font-family="'Inter', 'Noto Sans', system-ui, sans-serif" text-anchor="middle">CM</text>
+        <text x="888" y="376" fill="#475569" font-size="7.9" font-family="'Inter', 'Noto Sans', system-ui, sans-serif" text-anchor="end">Định danh?</text>
+
+        <text x="560" y="400" fill="#475569" font-size="8.7" font-family="'Inter', 'Noto Sans', system-ui, sans-serif">Hành động</text>
+        <text x="888" y="400" fill="#475569" font-size="7.9" font-family="'Inter', 'Noto Sans', system-ui, sans-serif" text-anchor="end">Chuỗi</text>
+
+        <rect x="549" y="408" width="350" height="24" fill="rgba(15,23,42,0.02)"/>
+        <text x="560" y="424" fill="#0f172a" font-size="8.7" font-weight="600" font-family="'Inter', 'Noto Sans', system-ui, sans-serif">Mã băm phiên bản</text>
+        <text x="888" y="424" fill="#475569" font-size="7.9" font-family="'Inter', 'Noto Sans', system-ui, sans-serif" text-anchor="end">Chuỗi?</text>
+
+        <text x="560" y="448" fill="#1e3a5f" font-size="8.7" font-weight="600" font-family="'Inter', 'Noto Sans', system-ui, sans-serif">Chi tiết thay đổi</text>
+        <text x="888" y="448" fill="#1e3a5f" font-size="7.9" font-weight="600" font-family="'Inter', 'Noto Sans', system-ui, sans-serif" text-anchor="end">JSON?</text>
+
+        <rect x="549" y="456" width="350" height="23" fill="rgba(15,23,42,0.02)"/>
+        <line x1="548" y1="456" x2="900" y2="456" stroke="rgba(15,23,42,0.12)" stroke-width="0.8"/>
+        <text x="560" y="472" fill="#64748b" font-size="7.5" font-family="'Inter', 'Noto Sans', sans-serif">+ Mã bản ghi (PK), Người thao tác (LK), Ngày tạo</text>
+
+        <!-- Table 3.1 (FOCAL #2): attempt-db.attempts (x=1064, y=72, w=452, h=220: header 28 + 7 rows*24 + index 24) -->
+        <rect x="1064" y="72" width="452" height="220" rx="6" fill="#ffffff" stroke="#1e3a5f" stroke-width="1.4"/>
+        <path d="M 1064,100 V 78 Q 1064,72 1070,72 H 1510 Q 1516,72 1516,78 V 100 Z" fill="#eff6ff"/>
+        <line x1="1064" y1="100" x2="1516" y2="100" stroke="#1e3a5f" stroke-width="0.9"/>
+        <text x="1076" y="90" fill="#0f172a" font-size="11" font-weight="700" font-family="'Inter', 'Noto Sans', system-ui, sans-serif">Lượt làm bài</text>
+        <rect x="1468" y="80" width="36" height="12" rx="2" fill="none" stroke="rgba(30,58,95,0.45)" stroke-width="0.8"/>
+        <text x="1486" y="89" fill="#1e3a5f" font-size="7" font-weight="600" font-family="'Inter', 'Noto Sans', system-ui, sans-serif" text-anchor="middle">BẢNG</text>
+
+        <rect x="1065" y="100" width="450" height="24" fill="rgba(15,23,42,0.02)"/>
+        <text x="1076" y="116" fill="#0f172a" font-size="8.7" font-weight="600" font-family="'Inter', 'Noto Sans', system-ui, sans-serif">Mã định danh</text>
+        <rect x="1340" y="106" width="22" height="12" rx="2" fill="none" stroke="#0f172a" stroke-width="0.8"/>
+        <text x="1351" y="115" fill="#0f172a" font-size="7" font-weight="600" font-family="'Inter', 'Noto Sans', system-ui, sans-serif" text-anchor="middle">PK</text>
+        <text x="1504" y="116" fill="#475569" font-size="7.9" font-family="'Inter', 'Noto Sans', system-ui, sans-serif" text-anchor="end">Định danh</text>
+
+        <text x="1076" y="140" fill="#475569" font-size="8.7" font-family="'Inter', 'Noto Sans', system-ui, sans-serif">Mã người dùng</text>
+        <rect x="1340" y="130" width="24" height="12" rx="2" fill="none" stroke="#64748b" stroke-width="0.8" stroke-dasharray="2,2"/>
+        <text x="1352" y="139" fill="#64748b" font-size="7" font-family="'Inter', 'Noto Sans', system-ui, sans-serif" text-anchor="middle">LK</text>
+        <text x="1504" y="140" fill="#475569" font-size="7.9" font-family="'Inter', 'Noto Sans', system-ui, sans-serif" text-anchor="end">Định danh</text>
+
+        <rect x="1065" y="148" width="450" height="24" fill="rgba(15,23,42,0.02)"/>
+        <text x="1076" y="164" fill="#475569" font-size="8.7" font-family="'Inter', 'Noto Sans', system-ui, sans-serif">Mã đề thi</text>
+        <rect x="1340" y="154" width="24" height="12" rx="2" fill="none" stroke="#64748b" stroke-width="0.8" stroke-dasharray="2,2"/>
+        <text x="1352" y="163" fill="#64748b" font-size="7" font-family="'Inter', 'Noto Sans', system-ui, sans-serif" text-anchor="middle">LK</text>
+        <text x="1504" y="164" fill="#475569" font-size="7.9" font-family="'Inter', 'Noto Sans', system-ui, sans-serif" text-anchor="end">Định danh</text>
+
+        <text x="1076" y="188" fill="#1e3a5f" font-size="8.7" font-weight="600" font-family="'Inter', 'Noto Sans', system-ui, sans-serif">Bản chụp đề</text>
+        <text x="1504" y="188" fill="#1e3a5f" font-size="7.9" font-weight="600" font-family="'Inter', 'Noto Sans', system-ui, sans-serif" text-anchor="end">JSON (bất biến)</text>
+
+        <rect x="1065" y="196" width="450" height="24" fill="rgba(15,23,42,0.02)"/>
+        <text x="1076" y="212" fill="#475569" font-size="8.7" font-family="'Inter', 'Noto Sans', system-ui, sans-serif">Trạng thái</text>
+        <text x="1504" y="212" fill="#475569" font-size="7.9" font-family="'Inter', 'Noto Sans', system-ui, sans-serif" text-anchor="end">Chuỗi</text>
+
+        <text x="1076" y="236" fill="#475569" font-size="8.7" font-family="'Inter', 'Noto Sans', system-ui, sans-serif">Điểm thô / Quy đổi</text>
+        <text x="1504" y="236" fill="#475569" font-size="7.9" font-family="'Inter', 'Noto Sans', system-ui, sans-serif" text-anchor="end">Thập phân?</text>
+
+        <rect x="1065" y="244" width="450" height="24" fill="rgba(15,23,42,0.02)"/>
+        <text x="1076" y="260" fill="#475569" font-size="8.7" font-family="'Inter', 'Noto Sans', system-ui, sans-serif">Thời điểm nộp</text>
+        <text x="1504" y="260" fill="#475569" font-size="7.9" font-family="'Inter', 'Noto Sans', system-ui, sans-serif" text-anchor="end">Thời điểm?</text>
+
+        <line x1="1064" y1="268" x2="1516" y2="268" stroke="rgba(15,23,42,0.12)" stroke-width="0.8"/>
+        <text x="1076" y="283" fill="#64748b" font-size="7.6" font-family="'Inter', 'Noto Sans', system-ui, sans-serif">CM (Mã đề, Trạng thái) · CM (Người học, Trạng thái)</text>
+
+        <!-- Table 3.2: attempt-db.attempt_answer (x=1064, y=332, w=452, h=148: header 28 + 5 rows*24) -->
+        <rect x="1064" y="332" width="452" height="148" rx="6" fill="#ffffff" stroke="#0f172a" stroke-width="1"/>
+        <path d="M 1064,360 V 338 Q 1064,332 1070,332 H 1510 Q 1516,332 1516,338 V 360 Z" fill="#f8fafc"/>
+        <line x1="1064" y1="360" x2="1516" y2="360" stroke="#cbd5e1" stroke-width="0.9"/>
+        <text x="1076" y="350" fill="#0f172a" font-size="11" font-weight="600" font-family="'Inter', 'Noto Sans', system-ui, sans-serif">Câu trả lời lượt làm</text>
+        <rect x="1468" y="340" width="36" height="12" rx="2" fill="none" stroke="rgba(15,23,42,0.35)" stroke-width="0.8"/>
+        <text x="1486" y="349" fill="#475569" font-size="7" font-weight="600" font-family="'Inter', 'Noto Sans', system-ui, sans-serif" text-anchor="middle">BẢNG</text>
+
+        <rect x="1065" y="360" width="450" height="24" fill="rgba(15,23,42,0.02)"/>
+        <text x="1076" y="376" fill="#0f172a" font-size="8.7" font-weight="600" font-family="'Inter', 'Noto Sans', system-ui, sans-serif">Mã lượt làm</text>
+        <rect x="1340" y="366" width="22" height="12" rx="2" fill="none" stroke="#1e3a5f" stroke-width="0.8"/>
+        <text x="1351" y="375" fill="#1e3a5f" font-size="7" font-weight="600" font-family="'Inter', 'Noto Sans', system-ui, sans-serif" text-anchor="middle">FK</text>
+        <text x="1504" y="376" fill="#475569" font-size="7.9" font-family="'Inter', 'Noto Sans', system-ui, sans-serif" text-anchor="end">Định danh</text>
+
+        <text x="1076" y="400" fill="#475569" font-size="8.7" font-family="'Inter', 'Noto Sans', system-ui, sans-serif">Mã câu hỏi</text>
+        <rect x="1340" y="390" width="24" height="12" rx="2" fill="none" stroke="#64748b" stroke-width="0.8" stroke-dasharray="2,2"/>
+        <text x="1352" y="399" fill="#64748b" font-size="7" font-family="'Inter', 'Noto Sans', system-ui, sans-serif" text-anchor="middle">LK</text>
+        <text x="1504" y="400" fill="#475569" font-size="7.9" font-family="'Inter', 'Noto Sans', system-ui, sans-serif" text-anchor="end">Định danh</text>
+
+        <rect x="1065" y="408" width="450" height="24" fill="rgba(15,23,42,0.02)"/>
+        <text x="1076" y="424" fill="#475569" font-size="8.7" font-family="'Inter', 'Noto Sans', system-ui, sans-serif">Lựa chọn / Văn bản trả lời</text>
+        <text x="1504" y="424" fill="#475569" font-size="7.9" font-family="'Inter', 'Noto Sans', system-ui, sans-serif" text-anchor="end">Danh sách / VB</text>
+
+        <text x="1076" y="448" fill="#1e3a5f" font-size="8.7" font-weight="600" font-family="'Inter', 'Noto Sans', system-ui, sans-serif">Phản hồi RAG</text>
+        <text x="1504" y="448" fill="#1e3a5f" font-size="7.9" font-weight="600" font-family="'Inter', 'Noto Sans', system-ui, sans-serif" text-anchor="end">JSON?</text>
+
+        <rect x="1065" y="456" width="450" height="23" fill="rgba(15,23,42,0.02)"/>
+        <line x1="1064" y1="456" x2="1516" y2="456" stroke="rgba(15,23,42,0.12)" stroke-width="0.8"/>
+        <text x="1076" y="472" fill="#64748b" font-size="7.5" font-family="'Inter', 'Noto Sans', sans-serif">+ Mã dòng (PK), Điểm đạt, Đúng/Sai · UQ (Lượt, Câu)</text>
+
+        <!-- ==================== ROW 2 TABLES ==================== -->
+
+        <!-- Table 4.1: speaking-db.pronunciation_analyses (x=60, y=604, w=256, h=268) -->
+        <rect x="60" y="604" width="256" height="268" rx="6" fill="#ffffff" stroke="#0f172a" stroke-width="1"/>
+        <path d="M 60,632 V 610 Q 60,604 66,604 H 310 Q 316,604 316,610 V 632 Z" fill="#f8fafc"/>
+        <line x1="60" y1="632" x2="316" y2="632" stroke="#cbd5e1" stroke-width="0.9"/>
+        <text x="72" y="622" fill="#0f172a" font-size="10.2" font-weight="600" font-family="'Inter', 'Noto Sans', system-ui, sans-serif">Phân tích phát âm</text>
+
+        <rect x="61" y="632" width="254" height="24" fill="rgba(15,23,42,0.02)"/>
+        <text x="72" y="648" fill="#0f172a" font-size="7.6" font-weight="600" font-family="'Inter', 'Noto Sans', system-ui, sans-serif">Mã định danh</text>
+        <rect x="196" y="638" width="22" height="12" rx="2" fill="none" stroke="#0f172a" stroke-width="0.8"/>
+        <text x="207" y="647" fill="#0f172a" font-size="7" font-weight="600" font-family="'Inter', 'Noto Sans', system-ui, sans-serif" text-anchor="middle">PK</text>
+        <text x="304" y="648" fill="#475569" font-size="7.6" font-family="'Inter', 'Noto Sans', system-ui, sans-serif" text-anchor="end">Định danh</text>
+
+        <text x="72" y="672" fill="#475569" font-size="7.6" font-family="'Inter', 'Noto Sans', system-ui, sans-serif">Mã người dùng</text>
+        <rect x="168" y="662" width="24" height="12" rx="2" fill="none" stroke="#64748b" stroke-width="0.8" stroke-dasharray="2,2"/>
+        <text x="180" y="671" fill="#64748b" font-size="7" font-family="'Inter', 'Noto Sans', system-ui, sans-serif" text-anchor="middle">LK</text>
+        <rect x="196" y="662" width="22" height="12" rx="2" fill="none" stroke="#64748b" stroke-width="0.8"/>
+        <text x="207" y="671" fill="#475569" font-size="7" font-weight="600" font-family="'Inter', 'Noto Sans', system-ui, sans-serif" text-anchor="middle">UQ</text>
+        <text x="304" y="672" fill="#475569" font-size="7.6" font-family="'Inter', 'Noto Sans', system-ui, sans-serif" text-anchor="end">Định danh</text>
+
+        <rect x="61" y="680" width="254" height="24" fill="rgba(15,23,42,0.02)"/>
+        <text x="72" y="696" fill="#475569" font-size="7.6" font-family="'Inter', 'Noto Sans', system-ui, sans-serif">Mã yêu cầu</text>
+        <rect x="196" y="686" width="22" height="12" rx="2" fill="none" stroke="#64748b" stroke-width="0.8"/>
+        <text x="207" y="695" fill="#475569" font-size="7" font-weight="600" font-family="'Inter', 'Noto Sans', system-ui, sans-serif" text-anchor="middle">UQ</text>
+        <text x="304" y="696" fill="#475569" font-size="7.6" font-family="'Inter', 'Noto Sans', system-ui, sans-serif" text-anchor="end">Định danh</text>
+
+        <text x="72" y="720" fill="#475569" font-size="7.6" font-family="'Inter', 'Noto Sans', system-ui, sans-serif">Trạng thái</text>
+        <text x="304" y="720" fill="#475569" font-size="7.6" font-family="'Inter', 'Noto Sans', system-ui, sans-serif" text-anchor="end">Chuỗi</text>
+
+        <rect x="61" y="728" width="254" height="24" fill="rgba(15,23,42,0.02)"/>
+        <text x="72" y="744" fill="#0f172a" font-size="7.6" font-weight="600" font-family="'Inter', 'Noto Sans', system-ui, sans-serif">Phiên bản khóa</text>
+        <rect x="188" y="734" width="32" height="12" rx="2" fill="none" stroke="#1e3a5f" stroke-width="0.8"/>
+        <text x="204" y="743" fill="#1e3a5f" font-size="7" font-weight="600" font-family="'Inter', 'Noto Sans', system-ui, sans-serif" text-anchor="middle">KHÓA</text>
+        <text x="304" y="744" fill="#475569" font-size="7.6" font-family="'Inter', 'Noto Sans', system-ui, sans-serif" text-anchor="end">Định danh</text>
+
+        <text x="72" y="768" fill="#0f172a" font-size="7.6" font-weight="600" font-family="'Inter', 'Noto Sans', system-ui, sans-serif">Hạn thuê bao</text>
+        <text x="304" y="768" fill="#475569" font-size="7.6" font-family="'Inter', 'Noto Sans', system-ui, sans-serif" text-anchor="end">Thời điểm?</text>
+
+        <rect x="61" y="776" width="254" height="24" fill="rgba(15,23,42,0.02)"/>
+        <text x="72" y="792" fill="#475569" font-size="7.6" font-family="'Inter', 'Noto Sans', system-ui, sans-serif">Số lần thu hồi</text>
+        <text x="304" y="792" fill="#475569" font-size="7.6" font-family="'Inter', 'Noto Sans', system-ui, sans-serif" text-anchor="end">Số nguyên</text>
+
+        <text x="72" y="816" fill="#475569" font-size="7.6" font-family="'Inter', 'Noto Sans', system-ui, sans-serif">Mã băm âm thanh</text>
+        <text x="304" y="816" fill="#475569" font-size="7.6" font-family="'Inter', 'Noto Sans', system-ui, sans-serif" text-anchor="end">Chuỗi</text>
+
+        <rect x="61" y="824" width="254" height="24" fill="rgba(15,23,42,0.02)"/>
+        <text x="72" y="840" fill="#475569" font-size="7.6" font-family="'Inter', 'Noto Sans', system-ui, sans-serif">Kết quả thô</text>
+        <text x="304" y="840" fill="#475569" font-size="7.6" font-family="'Inter', 'Noto Sans', system-ui, sans-serif" text-anchor="end">Văn bản?</text>
+
+        <line x1="60" y1="848" x2="316" y2="848" stroke="rgba(15,23,42,0.12)" stroke-width="0.8"/>
+        <text x="72" y="863" fill="#64748b" font-size="7.6" font-family="'Inter', 'Noto Sans', system-ui, sans-serif">UQ (Người học, Yêu cầu)</text>
+
+        <!-- Table 4.2: speaking-db.pronunciation_diagnostic_summaries (x=392, y=604, w=268, h=268) -->
+        <rect x="392" y="604" width="268" height="268" rx="6" fill="#ffffff" stroke="#0f172a" stroke-width="1"/>
+        <path d="M 392,632 V 610 Q 392,604 398,604 H 654 Q 660,604 660,610 V 632 Z" fill="#f8fafc"/>
+        <line x1="392" y1="632" x2="660" y2="632" stroke="#cbd5e1" stroke-width="0.9"/>
+        <text x="404" y="622" fill="#0f172a" font-size="9.4" font-weight="600" font-family="'Inter', 'Noto Sans', system-ui, sans-serif">Tóm tắt chẩn đoán phát âm</text>
+
+        <rect x="393" y="632" width="266" height="24" fill="rgba(15,23,42,0.02)"/>
+        <text x="404" y="648" fill="#0f172a" font-size="7.6" font-weight="600" font-family="'Inter', 'Noto Sans', system-ui, sans-serif">Mã định danh</text>
+        <rect x="544" y="638" width="22" height="12" rx="2" fill="none" stroke="#0f172a" stroke-width="0.8"/>
+        <text x="555" y="647" fill="#0f172a" font-size="7" font-weight="600" font-family="'Inter', 'Noto Sans', system-ui, sans-serif" text-anchor="middle">PK</text>
+        <text x="648" y="648" fill="#475569" font-size="7.6" font-family="'Inter', 'Noto Sans', system-ui, sans-serif" text-anchor="end">Định danh</text>
+
+        <text x="404" y="672" fill="#0f172a" font-size="7.6" font-weight="600" font-family="'Inter', 'Noto Sans', system-ui, sans-serif">Mã phân tích</text>
+        <rect x="544" y="662" width="22" height="12" rx="2" fill="none" stroke="#64748b" stroke-width="0.8"/>
+        <text x="555" y="671" fill="#475569" font-size="7" font-weight="600" font-family="'Inter', 'Noto Sans', system-ui, sans-serif" text-anchor="middle">UQ</text>
+        <text x="648" y="672" fill="#475569" font-size="7.6" font-family="'Inter', 'Noto Sans', system-ui, sans-serif" text-anchor="end">Định danh</text>
+
+        <rect x="393" y="680" width="266" height="24" fill="rgba(15,23,42,0.02)"/>
+        <text x="404" y="696" fill="#475569" font-size="7.6" font-family="'Inter', 'Noto Sans', system-ui, sans-serif">Số âm vị phân tích</text>
+        <text x="648" y="696" fill="#475569" font-size="7.6" font-family="'Inter', 'Noto Sans', system-ui, sans-serif" text-anchor="end">Số nguyên</text>
+
+        <text x="404" y="720" fill="#475569" font-size="7.6" font-family="'Inter', 'Noto Sans', system-ui, sans-serif">Tỷ lệ lỗi trọng số</text>
+        <text x="648" y="720" fill="#475569" font-size="7.6" font-family="'Inter', 'Noto Sans', system-ui, sans-serif" text-anchor="end">Số thực?</text>
+
+        <rect x="393" y="728" width="266" height="24" fill="rgba(15,23,42,0.02)"/>
+        <text x="404" y="744" fill="#1e3a5f" font-size="7.6" font-weight="600" font-family="'Inter', 'Noto Sans', system-ui, sans-serif">Lỗi nổi bật</text>
+        <text x="648" y="744" fill="#1e3a5f" font-size="7.6" font-weight="600" font-family="'Inter', 'Noto Sans', system-ui, sans-serif" text-anchor="end">JSON</text>
+
+        <text x="404" y="768" fill="#1e3a5f" font-size="7.6" font-weight="600" font-family="'Inter', 'Noto Sans', system-ui, sans-serif">Chỉ số lưu loát</text>
+        <text x="648" y="768" fill="#1e3a5f" font-size="7.6" font-weight="600" font-family="'Inter', 'Noto Sans', system-ui, sans-serif" text-anchor="end">JSON?</text>
+
+        <rect x="393" y="776" width="266" height="24" fill="rgba(15,23,42,0.02)"/>
+        <text x="404" y="792" fill="#1e3a5f" font-size="7.6" font-weight="600" font-family="'Inter', 'Noto Sans', system-ui, sans-serif">Phiên bản mô hình</text>
+        <text x="648" y="792" fill="#1e3a5f" font-size="7.6" font-weight="600" font-family="'Inter', 'Noto Sans', system-ui, sans-serif" text-anchor="end">JSON?</text>
+
+        <text x="404" y="816" fill="#475569" font-size="7.6" font-family="'Inter', 'Noto Sans', system-ui, sans-serif">Phiên bản báo cáo</text>
+        <text x="648" y="816" fill="#475569" font-size="7.6" font-family="'Inter', 'Noto Sans', system-ui, sans-serif" text-anchor="end">Chuỗi?</text>
+
+        <rect x="393" y="824" width="266" height="24" fill="rgba(15,23,42,0.02)"/>
+        <text x="404" y="840" fill="#64748b" font-size="7.5" font-family="'Inter', 'Noto Sans', sans-serif">+ Bộ nhớ người học, nhập vai</text>
+
+        <line x1="392" y1="848" x2="660" y2="848" stroke="rgba(15,23,42,0.12)" stroke-width="0.8"/>
+        <text x="404" y="863" fill="#64748b" font-size="7.6" font-family="'Inter', 'Noto Sans', system-ui, sans-serif">UQ (Phân tích) · CM (Người học, Ngày tạo)</text>
+
+        <!-- Table 5.1: writing-db.writing_grading_jobs (x=720, y=604, w=228, h=280) -->
+        <rect x="720" y="604" width="228" height="280" rx="6" fill="#ffffff" stroke="#0f172a" stroke-width="1"/>
+        <path d="M 720,632 V 610 Q 720,604 726,604 H 942 Q 948,604 948,610 V 632 Z" fill="#f8fafc"/>
+        <line x1="720" y1="632" x2="948" y2="632" stroke="#cbd5e1" stroke-width="0.9"/>
+        <text x="732" y="622" fill="#0f172a" font-size="10.2" font-weight="600" font-family="'Inter', 'Noto Sans', system-ui, sans-serif">Tác vụ chấm viết</text>
+
+        <rect x="721" y="632" width="226" height="24" fill="rgba(15,23,42,0.02)"/>
+        <text x="732" y="648" fill="#0f172a" font-size="7.6" font-weight="600" font-family="'Inter', 'Noto Sans', system-ui, sans-serif">Mã định danh</text>
+        <rect x="844" y="638" width="22" height="12" rx="2" fill="none" stroke="#0f172a" stroke-width="0.8"/>
+        <text x="855" y="647" fill="#0f172a" font-size="7" font-weight="600" font-family="'Inter', 'Noto Sans', system-ui, sans-serif" text-anchor="middle">PK</text>
+        <text x="936" y="648" fill="#475569" font-size="7.5" font-family="'Inter', 'Noto Sans', system-ui, sans-serif" text-anchor="end">Định danh</text>
+
+        <text x="732" y="672" fill="#475569" font-size="7.6" font-family="'Inter', 'Noto Sans', system-ui, sans-serif">Mã người dùng</text>
+        <rect x="812" y="662" width="24" height="12" rx="2" fill="none" stroke="#64748b" stroke-width="0.8" stroke-dasharray="2,2"/>
+        <text x="824" y="671" fill="#64748b" font-size="7" font-family="'Inter', 'Noto Sans', system-ui, sans-serif" text-anchor="middle">LK</text>
+        <rect x="840" y="662" width="26" height="12" rx="2" fill="none" stroke="#64748b" stroke-width="0.8"/>
+        <text x="853" y="671" fill="#475569" font-size="7" font-weight="600" font-family="'Inter', 'Noto Sans', system-ui, sans-serif" text-anchor="middle">UQ*</text>
+        <text x="936" y="672" fill="#475569" font-size="7.5" font-family="'Inter', 'Noto Sans', system-ui, sans-serif" text-anchor="end">Định danh</text>
+
+        <rect x="721" y="680" width="226" height="24" fill="rgba(15,23,42,0.02)"/>
+        <text x="732" y="696" fill="#475569" font-size="7.6" font-family="'Inter', 'Noto Sans', system-ui, sans-serif">Mã yêu cầu</text>
+        <rect x="840" y="686" width="26" height="12" rx="2" fill="none" stroke="#64748b" stroke-width="0.8"/>
+        <text x="853" y="695" fill="#475569" font-size="7" font-weight="600" font-family="'Inter', 'Noto Sans', system-ui, sans-serif" text-anchor="middle">UQ*</text>
+        <text x="936" y="696" fill="#475569" font-size="7.5" font-family="'Inter', 'Noto Sans', system-ui, sans-serif" text-anchor="end">Định danh?</text>
+
+        <text x="732" y="720" fill="#475569" font-size="7.6" font-family="'Inter', 'Noto Sans', system-ui, sans-serif">Trạng thái</text>
+        <text x="936" y="720" fill="#475569" font-size="7.5" font-family="'Inter', 'Noto Sans', system-ui, sans-serif" text-anchor="end">Văn bản</text>
+
+        <rect x="721" y="728" width="226" height="24" fill="rgba(15,23,42,0.02)"/>
+        <text x="732" y="744" fill="#0f172a" font-size="7.6" font-weight="600" font-family="'Inter', 'Noto Sans', system-ui, sans-serif">Phiên bản khóa</text>
+        <rect x="836" y="734" width="30" height="12" rx="2" fill="none" stroke="#1e3a5f" stroke-width="0.8"/>
+        <text x="851" y="743" fill="#1e3a5f" font-size="7" font-weight="600" font-family="'Inter', 'Noto Sans', system-ui, sans-serif" text-anchor="middle">KHÓA</text>
+        <text x="936" y="744" fill="#475569" font-size="7.5" font-family="'Inter', 'Noto Sans', system-ui, sans-serif" text-anchor="end">Định danh</text>
+
+        <text x="732" y="768" fill="#0f172a" font-size="7.6" font-weight="600" font-family="'Inter', 'Noto Sans', system-ui, sans-serif">Hạn thuê bao</text>
+        <text x="936" y="768" fill="#475569" font-size="7.5" font-family="'Inter', 'Noto Sans', system-ui, sans-serif" text-anchor="end">Thời điểm?</text>
+
+        <rect x="721" y="776" width="226" height="24" fill="rgba(15,23,42,0.02)"/>
+        <text x="732" y="792" fill="#475569" font-size="7.6" font-family="'Inter', 'Noto Sans', system-ui, sans-serif">Lần thử tiếp theo</text>
+        <text x="936" y="792" fill="#475569" font-size="7.5" font-family="'Inter', 'Noto Sans', system-ui, sans-serif" text-anchor="end">Thời điểm?</text>
+
+        <text x="732" y="816" fill="#475569" font-size="7.6" font-family="'Inter', 'Noto Sans', system-ui, sans-serif">Số lần thử</text>
+        <text x="936" y="816" fill="#475569" font-size="7.5" font-family="'Inter', 'Noto Sans', system-ui, sans-serif" text-anchor="end">Số nguyên</text>
+
+        <rect x="721" y="824" width="226" height="24" fill="rgba(15,23,42,0.02)"/>
+        <text x="732" y="840" fill="#475569" font-size="7.6" font-family="'Inter', 'Noto Sans', system-ui, sans-serif">Kết quả thô</text>
+        <text x="936" y="840" fill="#475569" font-size="7.5" font-family="'Inter', 'Noto Sans', system-ui, sans-serif" text-anchor="end">Văn bản?</text>
+
+        <line x1="720" y1="848" x2="948" y2="848" stroke="rgba(15,23,42,0.12)" stroke-width="0.8"/>
+        <text x="732" y="862" fill="#64748b" font-size="7.3" font-family="'Inter', 'Noto Sans', system-ui, sans-serif">UQ* (Người học, Yêu cầu)</text>
+        <text x="732" y="874" fill="#64748b" font-size="7.3" font-family="'Inter', 'Noto Sans', system-ui, sans-serif">khi có mã yêu cầu</text>
+
+        <!-- Table 5.2: writing-db.writing_submissions (x=1016, y=604, w=224, h=244) -->
+        <rect x="1016" y="604" width="224" height="244" rx="6" fill="#ffffff" stroke="#0f172a" stroke-width="1"/>
+        <path d="M 1016,632 V 610 Q 1016,604 1022,604 H 1234 Q 1240,604 1240,610 V 632 Z" fill="#f8fafc"/>
+        <line x1="1016" y1="632" x2="1240" y2="632" stroke="#cbd5e1" stroke-width="0.9"/>
+        <text x="1028" y="622" fill="#0f172a" font-size="10.2" font-weight="600" font-family="'Inter', 'Noto Sans', system-ui, sans-serif">Bài nộp viết</text>
+
+        <rect x="1017" y="632" width="222" height="24" fill="rgba(15,23,42,0.02)"/>
+        <text x="1028" y="648" fill="#0f172a" font-size="7.6" font-weight="600" font-family="'Inter', 'Noto Sans', system-ui, sans-serif">Mã định danh</text>
+        <rect x="1152" y="638" width="22" height="12" rx="2" fill="none" stroke="#0f172a" stroke-width="0.8"/>
+        <text x="1163" y="647" fill="#0f172a" font-size="7" font-weight="600" font-family="'Inter', 'Noto Sans', system-ui, sans-serif" text-anchor="middle">PK</text>
+        <text x="1228" y="648" fill="#475569" font-size="7.5" font-family="'Inter', 'Noto Sans', system-ui, sans-serif" text-anchor="end">Định danh</text>
+
+        <text x="1028" y="672" fill="#0f172a" font-size="7.6" font-weight="600" font-family="'Inter', 'Noto Sans', system-ui, sans-serif">Mã tác vụ chấm</text>
+        <rect x="1148" y="662" width="26" height="12" rx="2" fill="none" stroke="#64748b" stroke-width="0.8"/>
+        <text x="1161" y="671" fill="#475569" font-size="7" font-weight="600" font-family="'Inter', 'Noto Sans', system-ui, sans-serif" text-anchor="middle">UQ*</text>
+        <text x="1228" y="672" fill="#475569" font-size="7.5" font-family="'Inter', 'Noto Sans', system-ui, sans-serif" text-anchor="end">Định danh?</text>
+
+        <rect x="1017" y="680" width="222" height="24" fill="rgba(15,23,42,0.02)"/>
+        <text x="1028" y="696" fill="#475569" font-size="7.6" font-family="'Inter', 'Noto Sans', system-ui, sans-serif">Mã người dùng</text>
+        <rect x="1150" y="686" width="24" height="12" rx="2" fill="none" stroke="#64748b" stroke-width="0.8" stroke-dasharray="2,2"/>
+        <text x="1162" y="695" fill="#64748b" font-size="7" font-family="'Inter', 'Noto Sans', system-ui, sans-serif" text-anchor="middle">LK</text>
+        <text x="1228" y="696" fill="#475569" font-size="7.5" font-family="'Inter', 'Noto Sans', system-ui, sans-serif" text-anchor="end">Định danh?</text>
+
+        <text x="1028" y="720" fill="#475569" font-size="7.6" font-family="'Inter', 'Noto Sans', system-ui, sans-serif">Mã bài nộp gốc</text>
+        <rect x="1152" y="710" width="22" height="12" rx="2" fill="none" stroke="#1e3a5f" stroke-width="0.8"/>
+        <text x="1163" y="719" fill="#1e3a5f" font-size="7" font-weight="600" font-family="'Inter', 'Noto Sans', system-ui, sans-serif" text-anchor="middle">FK</text>
+        <text x="1228" y="720" fill="#475569" font-size="7.5" font-family="'Inter', 'Noto Sans', system-ui, sans-serif" text-anchor="end">Định danh?</text>
+
+        <rect x="1017" y="728" width="222" height="24" fill="rgba(15,23,42,0.02)"/>
+        <text x="1028" y="744" fill="#475569" font-size="7.6" font-family="'Inter', 'Noto Sans', system-ui, sans-serif">Bài viết gốc</text>
+        <text x="1228" y="744" fill="#475569" font-size="7.5" font-family="'Inter', 'Noto Sans', system-ui, sans-serif" text-anchor="end">Văn bản</text>
+
+        <text x="1028" y="768" fill="#475569" font-size="7.6" font-family="'Inter', 'Noto Sans', system-ui, sans-serif">Bài viết chuẩn hóa</text>
+        <text x="1228" y="768" fill="#475569" font-size="7.5" font-family="'Inter', 'Noto Sans', system-ui, sans-serif" text-anchor="end">Văn bản</text>
+
+        <rect x="1017" y="776" width="222" height="24" fill="rgba(15,23,42,0.02)"/>
+        <text x="1028" y="792" fill="#475569" font-size="7.6" font-family="'Inter', 'Noto Sans', system-ui, sans-serif">Khác biệt chỉnh sửa</text>
+        <text x="1228" y="792" fill="#475569" font-size="7.5" font-family="'Inter', 'Noto Sans', system-ui, sans-serif" text-anchor="end">Văn bản?</text>
+
+        <text x="1028" y="816" fill="#475569" font-size="7.6" font-family="'Inter', 'Noto Sans', system-ui, sans-serif">Số từ</text>
+        <text x="1228" y="816" fill="#475569" font-size="7.5" font-family="'Inter', 'Noto Sans', system-ui, sans-serif" text-anchor="end">Số nguyên</text>
+
+        <line x1="1016" y1="824" x2="1240" y2="824" stroke="rgba(15,23,42,0.12)" stroke-width="0.8"/>
+        <text x="1028" y="839" fill="#64748b" font-size="7.1" font-family="'Inter', 'Noto Sans', system-ui, sans-serif">UQ* (Mã tác vụ chấm) khi có giá trị</text>
+
+        <!-- Table 5.3: writing-db.writing_evaluation (x=1328, y=604, w=216, h=220) -->
+        <rect x="1328" y="604" width="216" height="220" rx="6" fill="#ffffff" stroke="#0f172a" stroke-width="1"/>
+        <path d="M 1328,632 V 610 Q 1328,604 1334,604 H 1538 Q 1544,604 1544,610 V 632 Z" fill="#f8fafc"/>
+        <line x1="1328" y1="632" x2="1544" y2="632" stroke="#cbd5e1" stroke-width="0.9"/>
+        <text x="1340" y="622" fill="#0f172a" font-size="10.2" font-weight="600" font-family="'Inter', 'Noto Sans', system-ui, sans-serif">Đánh giá bài viết</text>
+
+        <rect x="1329" y="632" width="214" height="24" fill="rgba(15,23,42,0.02)"/>
+        <text x="1340" y="648" fill="#0f172a" font-size="7.6" font-weight="600" font-family="'Inter', 'Noto Sans', system-ui, sans-serif">Mã định danh</text>
+        <rect x="1464" y="638" width="22" height="12" rx="2" fill="none" stroke="#0f172a" stroke-width="0.8"/>
+        <text x="1475" y="647" fill="#0f172a" font-size="7" font-weight="600" font-family="'Inter', 'Noto Sans', system-ui, sans-serif" text-anchor="middle">PK</text>
+        <text x="1532" y="648" fill="#475569" font-size="7.5" font-family="'Inter', 'Noto Sans', system-ui, sans-serif" text-anchor="end">Định danh</text>
+
+        <text x="1340" y="672" fill="#0f172a" font-size="7.6" font-weight="600" font-family="'Inter', 'Noto Sans', system-ui, sans-serif">Mã bài nộp</text>
+        <rect x="1464" y="662" width="22" height="12" rx="2" fill="none" stroke="#1e3a5f" stroke-width="0.8"/>
+        <text x="1475" y="671" fill="#1e3a5f" font-size="7" font-weight="600" font-family="'Inter', 'Noto Sans', system-ui, sans-serif" text-anchor="middle">FK</text>
+        <text x="1532" y="672" fill="#475569" font-size="7.5" font-family="'Inter', 'Noto Sans', system-ui, sans-serif" text-anchor="end">Định danh</text>
+
+        <rect x="1329" y="680" width="214" height="24" fill="rgba(15,23,42,0.02)"/>
+        <text x="1340" y="696" fill="#475569" font-size="7.6" font-family="'Inter', 'Noto Sans', system-ui, sans-serif">Điểm tổng thể</text>
+        <text x="1532" y="696" fill="#475569" font-size="7.5" font-family="'Inter', 'Noto Sans', system-ui, sans-serif" text-anchor="end">Số thực</text>
+
+        <text x="1340" y="720" fill="#475569" font-size="7.6" font-family="'Inter', 'Noto Sans', system-ui, sans-serif">Điểm đáp ứng đề</text>
+        <text x="1532" y="720" fill="#475569" font-size="7.5" font-family="'Inter', 'Noto Sans', system-ui, sans-serif" text-anchor="end">Số thực</text>
+
+        <rect x="1329" y="728" width="214" height="24" fill="rgba(15,23,42,0.02)"/>
+        <text x="1340" y="744" fill="#475569" font-size="7.6" font-family="'Inter', 'Noto Sans', system-ui, sans-serif">Phiên bản lược đồ</text>
+        <text x="1532" y="744" fill="#475569" font-size="7.5" font-family="'Inter', 'Noto Sans', system-ui, sans-serif" text-anchor="end">Văn bản</text>
+
+        <text x="1340" y="768" fill="#475569" font-size="7.6" font-family="'Inter', 'Noto Sans', system-ui, sans-serif">Phản hồi RAG</text>
+        <text x="1532" y="768" fill="#475569" font-size="7.5" font-family="'Inter', 'Noto Sans', system-ui, sans-serif" text-anchor="end">Văn bản?</text>
+
+        <rect x="1329" y="776" width="214" height="24" fill="rgba(15,23,42,0.02)"/>
+        <text x="1340" y="792" fill="#475569" font-size="7.6" font-family="'Inter', 'Noto Sans', system-ui, sans-serif">Lỗi ngữ pháp</text>
+        <text x="1532" y="792" fill="#475569" font-size="7.5" font-family="'Inter', 'Noto Sans', system-ui, sans-serif" text-anchor="end">Văn bản</text>
+
+        <text x="1340" y="816" fill="#475569" font-size="7.6" font-family="'Inter', 'Noto Sans', system-ui, sans-serif">Nguồn gốc chấm</text>
+        <text x="1532" y="816" fill="#475569" font-size="7.5" font-family="'Inter', 'Noto Sans', system-ui, sans-serif" text-anchor="end">Văn bản?</text>
+
+        <!-- ==================== LEGEND STRIP (2 compact rows) ==================== -->
+        <line x1="40" y1="928" x2="1560" y2="928" stroke="rgba(15,23,42,0.12)" stroke-width="0.8"/>
+
+        <!-- Row 1: Connectors & focal box -->
+        <text x="40" y="952" fill="#64748b" font-size="8" font-weight="600"
+              font-family="'Inter', 'Noto Sans', sans-serif" letter-spacing="0.12em">CHÚ GIẢI</text>
+
+        <line x1="136" y1="949" x2="172" y2="949" stroke="#1e3a5f" stroke-width="1.3" marker-end="url(#arrow-accent)"/>
+        <text x="180" y="952" fill="#475569" font-size="7.6"
+              font-family="'Inter', 'Noto Sans', sans-serif">Khóa ngoại nội miền (xóa theo / đặt rỗng)</text>
+
+        <line x1="444" y1="949" x2="480" y2="949" stroke="#475569" stroke-width="1.2" marker-end="url(#arrow)"/>
+        <text x="488" y="952" fill="#475569" font-size="7.6"
+              font-family="'Inter', 'Noto Sans', sans-serif">Liên kết chỉ mục / duy nhất nội miền</text>
+
+        <line x1="728" y1="949" x2="764" y2="949" stroke="#64748b" stroke-width="1.1" stroke-dasharray="5,4" marker-end="url(#arrow-dashed)"/>
+        <text x="772" y="952" fill="#475569" font-size="7.6"
+              font-family="'Inter', 'Noto Sans', sans-serif">Tham chiếu logic xuyên CSDL (không FK)</text>
+
+        <rect x="1064" y="942" width="24" height="14" rx="3" fill="#eff6ff" stroke="#1e3a5f" stroke-width="1.4"/>
+        <text x="1096" y="952" fill="#475569" font-size="7.6"
+              font-family="'Inter', 'Noto Sans', sans-serif">Thực thể trọng tâm (SHA-256 &amp; bản chụp)</text>
+
+        <text x="1352" y="952" fill="#64748b" font-size="7.9"
+              font-family="'Inter', 'Noto Sans', sans-serif">* chỉ mục duy nhất có điều kiện</text>
+
+        <!-- Row 2: Constraint chips -->
+        <text x="40" y="982" fill="#64748b" font-size="8" font-weight="600"
+              font-family="'Inter', 'Noto Sans', sans-serif" letter-spacing="0.12em">KÝ HIỆU</text>
+
+        <rect x="136" y="973" width="22" height="12" rx="2" fill="none" stroke="#0f172a" stroke-width="0.8"/>
+        <text x="147" y="982" fill="#0f172a" font-size="7" font-weight="600" font-family="'Inter', 'Noto Sans', system-ui, sans-serif" text-anchor="middle">PK</text>
+        <text x="166" y="982" fill="#475569" font-size="9" font-family="'Inter', 'Noto Sans', sans-serif">Khóa chính</text>
+
+        <rect x="260" y="973" width="22" height="12" rx="2" fill="none" stroke="#1e3a5f" stroke-width="0.8"/>
+        <text x="271" y="982" fill="#1e3a5f" font-size="7" font-weight="600" font-family="'Inter', 'Noto Sans', system-ui, sans-serif" text-anchor="middle">FK</text>
+        <text x="290" y="982" fill="#475569" font-size="9" font-family="'Inter', 'Noto Sans', sans-serif">Khóa ngoại</text>
+
+        <rect x="388" y="973" width="22" height="12" rx="2" fill="none" stroke="#64748b" stroke-width="0.8"/>
+        <text x="399" y="982" fill="#475569" font-size="7" font-weight="600" font-family="'Inter', 'Noto Sans', system-ui, sans-serif" text-anchor="middle">UQ</text>
+        <text x="418" y="982" fill="#475569" font-size="9" font-family="'Inter', 'Noto Sans', sans-serif">Duy nhất (UQ* có điều kiện)</text>
+
+        <rect x="616" y="973" width="24" height="12" rx="2" fill="none" stroke="#64748b" stroke-width="0.8"/>
+        <text x="628" y="982" fill="#475569" font-size="7" font-weight="600" font-family="'Inter', 'Noto Sans', system-ui, sans-serif" text-anchor="middle">CM</text>
+        <text x="648" y="982" fill="#475569" font-size="9" font-family="'Inter', 'Noto Sans', sans-serif">Chỉ mục</text>
+
+        <rect x="760" y="973" width="24" height="12" rx="2" fill="none" stroke="#64748b" stroke-width="0.8" stroke-dasharray="2,2"/>
+        <text x="772" y="982" fill="#64748b" font-size="7" font-family="'Inter', 'Noto Sans', system-ui, sans-serif" text-anchor="middle">LK</text>
+        <text x="792" y="982" fill="#475569" font-size="9" font-family="'Inter', 'Noto Sans', sans-serif">Tham chiếu logic</text>
+
+        <rect x="920" y="973" width="32" height="12" rx="2" fill="none" stroke="#1e3a5f" stroke-width="0.8"/>
+        <text x="936" y="982" fill="#1e3a5f" font-size="7" font-weight="600" font-family="'Inter', 'Noto Sans', system-ui, sans-serif" text-anchor="middle">KHÓA</text>
+        <text x="960" y="982" fill="#475569" font-size="9" font-family="'Inter', 'Noto Sans', sans-serif">Khóa lạc quan &amp; thuê bao – phục hồi</text>
+
+        <text x="1164" y="982" fill="#0f172a" font-size="8.7" font-weight="700" font-family="'Inter', 'Noto Sans', system-ui, sans-serif">?</text>
+        <text x="1180" y="982" fill="#475569" font-size="9" font-family="'Inter', 'Noto Sans', sans-serif">Thuộc tính tùy chọn</text>
+      </svg>
+    </div>
+  </div>
+</body>
+</html>

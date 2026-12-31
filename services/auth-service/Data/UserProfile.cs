@@ -11,7 +11,7 @@ public class UserProfile
     public string? StudyFocus { get; set; }
     public int? DailyMinutes { get; set; }
     public bool OnboardingCompleted { get; set; }
-    public bool ConsentAiMemory { get; set; } = true;
+    public bool ConsentAiMemory { get; set; } = false;
     public DateTime UpdatedAtUtc { get; set; } = DateTime.UtcNow;
 
     public User? User { get; set; }

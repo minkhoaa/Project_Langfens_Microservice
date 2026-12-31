@@ -571,3 +571,32 @@ export default api => {
   assert.match(await stream(failed.id), /"status":"failed"/);
   assert.equal((await fetch(`${url}/jobs/${failed.id}/result`, { headers: admin })).status, 404);
 });
+
+test("B03/B04: /ready verifies mode dependencies (200/503) and echoes X-Correlation-Id + traceparent", async t => {
+  const { url } = await demoServer(t, { mockMode: true });
+  const corr = "corr-gen-harness-b03-001";
+  const traceId = "4bf92f3577b34da6a3ce929d0e0e4736";
+  const res = await fetch(`${url}/ready`, {
+    headers: {
+      "X-Correlation-Id": corr,
+      traceparent: `00-${traceId}-00f067aa0ba902b7-01`,
+    },
+  });
+  assert.equal(res.status, 200);
+  assert.equal(res.headers.get("x-correlation-id"), corr);
+  assert.ok(res.headers.get("x-trace-id"));
+  const body = await res.json();
+  assert.equal(body.ready, true);
+  assert.equal(body.mode, "mock");
+
+  // Evidence mode with unavailable evidence directory must return HTTP 503 on /ready
+  const { url: brokenUrl } = await demoServer(t, {
+    mockMode: false,
+    getEvidence: () => { throw new Error("missing manifest"); },
+  });
+  const badRes = await fetch(`${brokenUrl}/ready`);
+  assert.equal(badRes.status, 503);
+  const badBody = await badRes.json();
+  assert.equal(badBody.ready, false);
+  assert.equal(badBody.status, "not_ready");
+});

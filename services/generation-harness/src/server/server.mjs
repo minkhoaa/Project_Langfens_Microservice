@@ -1,6 +1,6 @@
 import http from "node:http";
 import { createHmac, createPublicKey, createVerify, timingSafeEqual } from "node:crypto";
-import { context, SpanStatusCode, trace } from "@opentelemetry/api";
+import { context, propagation, SpanStatusCode, trace } from "@opentelemetry/api";
 import { domainProfiles, GenerationAdapter } from "./adapter.mjs";
 import { readMidtermEvidence } from "../../benchmarks/midterm-evidence.mjs";
 
@@ -263,13 +263,24 @@ export function createServer(adapterOptions = {}) {
       pathname = "/";
     }
 
+    // B03: Extract parent W3C traceparent context & correlation ID across gateway/services.
+    const parentCtx = propagation.extract(context.active(), req.headers);
     const span = tracer.startSpan(`${req.method ?? "GET"} ${pathname}`, {
       attributes: {
         "http.request.method": req.method ?? "GET",
         "url.path": pathname,
         "generation.mode": mode,
       },
-    });
+    }, parentCtx);
+    const rawTraceId = span.spanContext().traceId;
+    const tpParts = String(req.headers.traceparent || "").trim().split("-");
+    const headerTraceId = tpParts.length >= 2 && /^[0-9a-f]{32}$/i.test(tpParts[1]) ? tpParts[1].toLowerCase() : "";
+    const spanTraceId = (rawTraceId && !/^0+$/.test(rawTraceId)) ? rawTraceId : (headerTraceId || rawTraceId);
+    const incomingCorr = String(req.headers["x-correlation-id"] || "").trim().slice(0, 128);
+    const correlationId = incomingCorr || spanTraceId;
+    span.setAttribute("correlation.id", correlationId);
+    res.setHeader("X-Correlation-Id", correlationId);
+    res.setHeader("X-Trace-Id", spanTraceId);
     let spanEnded = false;
     const endSpan = () => {
       if (!spanEnded) {
@@ -284,12 +295,42 @@ export function createServer(adapterOptions = {}) {
     });
     res.once("close", endSpan);
 
-    Promise.resolve(context.with(trace.setSpan(context.active(), span), async () => {
+    Promise.resolve(context.with(trace.setSpan(parentCtx, span), async () => {
 
-    // Health check
+    // Health check (liveness)
     if (pathname === "/health" || pathname === "/api/generation/health") {
       res.writeHead(200, { "Content-Type": "application/json" });
       res.end(JSON.stringify({ status: "ok", timestamp: new Date().toISOString() }));
+      return;
+    }
+
+    // B04: Readiness check (verifies mode dependencies, returning HTTP 503 if not ready)
+    if (pathname === "/ready" || pathname === "/api/generation/ready") {
+      let ready = true;
+      let detail = "ok";
+      if (mode === "evidence") {
+        try {
+          const ev = getEvidence();
+          if (!ev || typeof ev !== "object") {
+            ready = false;
+            detail = "Evidence manifest returned empty";
+          }
+        } catch (err) {
+          ready = false;
+          detail = err?.message || "Evidence directory unavailable";
+        }
+      } else if (mode === "native") {
+        ready = Boolean(profile && profile.provider && profile.model);
+        detail = ready ? `${profile.provider}/${profile.model}` : "Native profile incomplete";
+      }
+      res.writeHead(ready ? 200 : 503, { "Content-Type": "application/json" });
+      res.end(JSON.stringify({
+        status: ready ? "ready" : "not_ready",
+        ready,
+        mode,
+        detail,
+        timestamp: new Date().toISOString(),
+      }));
       return;
     }
 

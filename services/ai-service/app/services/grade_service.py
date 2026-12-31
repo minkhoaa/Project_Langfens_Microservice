@@ -7,6 +7,7 @@ from fastapi import HTTPException
 
 from app.config import settings
 from app.core import get_guardrails
+from app.prompts.writing_grade import IELTS_MIN_WORDS, minimum_words
 from app.schemas import CriterionItem, WritingGradeRequest, WritingGradeResponse
 from app.services import llm_service
 from app.services.pronunciation_band import round_half_band
@@ -138,6 +139,18 @@ def _grammar_error_density(essay: str) -> float:
         hits += len(re.findall(pat, essay, flags=re.IGNORECASE | re.MULTILINE))
     return min(10.0, (hits / words) * 100.0)
 
+
+def _ielts_word_count(req: WritingGradeRequest, minimum: int) -> int:
+    """Keep IELTS penalty tiers proportional for shorter prompts."""
+    return req.word_count * IELTS_MIN_WORDS[req.task_type] // minimum
+
+
+def _writing_token_budget() -> int:
+    from app.prompts.writing_grade_criterion import MAX_WRITING_TOKENS
+
+    return min(MAX_WRITING_TOKENS, int(settings.writing_prompt_token_budget))
+
+
 async def _estimate_band_with_llm(req: "WritingGradeRequest") -> tuple[float, dict]:
     """LLM-derived band estimate using a large model (gpt-oss-120b).
 
@@ -149,6 +162,7 @@ async def _estimate_band_with_llm(req: "WritingGradeRequest") -> tuple[float, di
     rate limit, malformed response). Returns (band_estimate, debug_info).
     """
     from app.prompts.band_estimate import build_band_estimate_prompt
+    from app.prompts.writing_grade_criterion import SYSTEM_RESERVE_TOKENS, estimate_prompt_tokens
 
     prompt = build_band_estimate_prompt(req.task, req.answer)
     debug: dict = {
@@ -164,6 +178,7 @@ async def _estimate_band_with_llm(req: "WritingGradeRequest") -> tuple[float, di
             # Reasoning models consume internal thinking tokens before emitting
             # JSON; 128 tokens triggers Groq HTTP 400 json_validate_failed.
             max_tokens=1024,
+            completion_ceiling=_writing_token_budget() - estimate_prompt_tokens(prompt) - SYSTEM_RESERVE_TOKENS,
             temperature=0.1,
         )
         if not isinstance(result, dict):
@@ -172,6 +187,8 @@ async def _estimate_band_with_llm(req: "WritingGradeRequest") -> tuple[float, di
         if raw is None:
             raise ValueError("estimator returned no 'band' key")
         raw = float(raw)
+        if not math.isfinite(raw) or not 0 <= raw <= 9:
+            raise ValueError("estimator returned an invalid band")
         # Snap to 0.5 grid
         snapped = max(0.0, min(9.0, round_half_band(raw)))
         debug["raw_band"] = raw
@@ -186,6 +203,8 @@ async def _estimate_band_with_llm(req: "WritingGradeRequest") -> tuple[float, di
         # communication of message" — these cannot be Band 3+ regardless
         # of how clean the (very short) text is.
         wc = req.word_count or 0
+        scaled_wc = _ielts_word_count(req, minimum_words(req.task_type, req.min_word_count))
+        wc_estimate = _estimate_band_from_word_count(scaled_wc, req.task_type)
         length_floor = _length_floor(wc)
         if length_floor > 0.0:
             # Short essay: the length floor dominates. The word-count
@@ -195,12 +214,11 @@ async def _estimate_band_with_llm(req: "WritingGradeRequest") -> tuple[float, di
             # (penalty cannot push the score below the length floor).
             estimate = length_floor
         else:
-            wc_estimate = _estimate_band_from_word_count(wc, req.task_type)
             density = _grammar_error_density(req.answer or "")
             penalty = min(2.0, max(0.0, density * 0.7))
             estimate = max(length_floor, wc_estimate - penalty)
         debug["estimator"] = "fallback:word_count+regex"
-        debug["wc_estimate"] = _estimate_band_from_word_count(wc, req.task_type)
+        debug["wc_estimate"] = wc_estimate
         debug["length_floor"] = length_floor
         debug["grammar_density_per_100w"] = round(_grammar_error_density(req.answer or ""), 2)
         debug["final_estimate"] = round(estimate, 1)
@@ -216,6 +234,37 @@ async def grade_writing(req: WritingGradeRequest) -> WritingGradeResponse:
     Step 4: Parse into WritingGradeResponse with both flat fields and envelope.
     """
     t0 = time.time()
+    from app.prompts.band_estimate import build_band_estimate_prompt
+    from app.prompts.writing_grade_criterion import (
+        SYSTEM_RESERVE_TOKENS, build_budgeted_grade_prompt, estimate_prompt_tokens,
+    )
+    from app.services.groq_service import LLMPayloadTooLargeError
+
+    if not req.word_count:
+        req = req.model_copy(update={"word_count": len(req.answer.split())})
+    completion_tokens = int(settings.writing_grade_max_tokens)
+    token_budget = _writing_token_budget()
+    # Reject impossible input before the paid band-estimation call. Preserve the
+    # complete task/essay/chart and all K1 criterion anchors. K1 selects integer
+    # bands 4..9, so the maximum no-evidence prompt bounds every estimator result.
+    minimum_prompt_fits = all(
+        build_budgeted_grade_prompt(
+            task=req.task, essay=req.answer, word_count=req.word_count,
+            rag_by_criterion={}, task_type=req.task_type, min_word_count=req.min_word_count,
+            chart_description=req.chart_description, band_estimate=band,
+            token_budget=token_budget, completion_tokens=completion_tokens,
+        )[1]["within_budget"]
+        for band in range(4, 10)
+    )
+    estimator_tokens = (
+        estimate_prompt_tokens(build_band_estimate_prompt(req.task, req.answer)) + 1024 + SYSTEM_RESERVE_TOKENS
+    )
+    if not minimum_prompt_fits or estimator_tokens > token_budget:
+        raise HTTPException(
+            status_code=413,
+            detail="Essay and prompt exceed the configured LLM token budget before retrieval or grading.",
+        )
+
     # Step 0: LLM-derived band estimate using a large model (gpt-oss-120b).
     # The estimator sees ONLY the essay text — no RAG, no rubric, no
     # references — so it cannot anchor to high-band exemplars. Its output
@@ -237,28 +286,114 @@ async def grade_writing(req: WritingGradeRequest) -> WritingGradeResponse:
     t_search = time.time()
     logger.info("grade: per-criterion search took %.1fms", (t_search - t0) * 1000)
 
-    # Step 2: Build the prompt from the full retrieved essays (preserving
-    # metadata["band_overall"] and full >=2500 char excerpts) while using
-    # `evidence_by_criterion` / `evidence` for envelope IDs & validation.
-    evidence_by_criterion, evidence = per_criterion_rag.build_writing_evidence(rag_by_criterion)
-    from app.prompts.writing_grade_criterion import build_grade_prompt_criterion
-    prompt = build_grade_prompt_criterion(
+    # Step 2: Build the prompt with prompt-level dedup + token-budget preflight (B05)
+    # so context + completion fits within Groq's token budget while preserving all 4 criteria.
+    def _filter_rag_to_prompt(rag: dict, included_by_crit: dict[str, list[str]]) -> dict:
+        """Keep ONLY documents that actually entered the budgeted prompt sent to the LLM (B05/D01)."""
+        filtered: dict[str, list] = {}
+        for crit in ("ta", "cc", "lr", "gr"):
+            allowed = set(included_by_crit.get(crit, []))
+            filtered[crit] = [
+                item for item in (rag.get(crit) or [])
+                if (getattr(item, "parent_id", None) or getattr(item, "id", None) or (item.get("id") if isinstance(item, dict) else None)) in allowed
+            ]
+        allowed_rules = set(included_by_crit.get("grammar_rules", []))
+        filtered["grammar_rules"] = [
+            item for item in (rag.get("grammar_rules") or [])
+            if (getattr(item, "id", None) or (item.get("id") if isinstance(item, dict) else None)) in allowed_rules
+        ]
+        return filtered
+
+    def safe_meta(meta: dict) -> dict:
+        return {k: v for k, v in meta.items() if k != "rendered_excerpts"}
+
+    prompt, budget_meta = build_budgeted_grade_prompt(
         task=req.task,
         essay=req.answer,
         word_count=req.word_count,
+        min_word_count=req.min_word_count,
         rag_by_criterion=rag_by_criterion,
         task_type=req.task_type,
         chart_description=req.chart_description,
         band_estimate=band_estimate,
+        token_budget=token_budget,
+        completion_tokens=completion_tokens,
+    )
+    logger.info("grade: prompt budget preflight=%s", safe_meta(budget_meta))
+
+    if not budget_meta.get("within_budget", True):
+        logger.error(
+            "grade: prompt exceeds token budget even after maximum evidence trimming (%s > %s)",
+            budget_meta.get("estimated_total_tokens"),
+            budget_meta.get("token_budget"),
+        )
+        raise HTTPException(
+            status_code=413,
+            detail="Essay and prompt exceed the configured LLM token budget even after trimming all reference evidence.",
+        )
+
+    active_rag = _filter_rag_to_prompt(rag_by_criterion, budget_meta.get("included_ids_by_criterion") or {})
+    evidence_by_criterion, evidence = per_criterion_rag.build_writing_evidence(
+        active_rag, prompt_excerpts=budget_meta.get("rendered_excerpts", {}),
     )
 
-    # Step 3: Call LLM
+    # Step 3: Call LLM with single emergency-trimmed fallback on HTTP 413 (B06)
     try:
         result = await llm_service.generate(
             prompt_template="{prompt}",
             variables={"prompt": prompt},
             expect_json=True,
+            max_tokens=completion_tokens,
+            completion_ceiling=budget_meta["completion_ceiling"],
+            route="/api/v1/writing/grade",
         )
+    except LLMPayloadTooLargeError as exc:
+        logger.warning("LLM 413 payload too large (%s); retrying once with emergency evidence trim", exc)
+        emergency_completion = min(completion_tokens, 1600)
+        prompt, budget_meta = build_budgeted_grade_prompt(
+            task=req.task,
+            essay=req.answer,
+            word_count=req.word_count,
+            min_word_count=req.min_word_count,
+            rag_by_criterion=rag_by_criterion,
+            task_type=req.task_type,
+            chart_description=req.chart_description,
+            band_estimate=band_estimate,
+            token_budget=token_budget,
+            completion_tokens=emergency_completion,
+            emergency_trim=True,
+        )
+        if not budget_meta.get("within_budget", True):
+            logger.error("grade: emergency-trimmed prompt still exceeds token budget (%s)", safe_meta(budget_meta))
+            raise HTTPException(
+                status_code=413,
+                detail="Essay and prompt exceed upstream LLM token limit even after emergency evidence trimming.",
+            ) from exc
+
+        # Re-sync evidence catalog & per-criterion candidates with the emergency-trimmed prompt (D01).
+        active_rag = _filter_rag_to_prompt(rag_by_criterion, budget_meta.get("included_ids_by_criterion") or {})
+        evidence_by_criterion, evidence = per_criterion_rag.build_writing_evidence(
+            active_rag, prompt_excerpts=budget_meta.get("rendered_excerpts", {}),
+        )
+
+        try:
+            result = await llm_service.generate(
+                prompt_template="{prompt}",
+                variables={"prompt": prompt},
+                expect_json=True,
+                max_tokens=emergency_completion,
+                completion_ceiling=budget_meta["completion_ceiling"],
+                route="/api/v1/writing/grade",
+            )
+        except LLMPayloadTooLargeError as retry_exc:
+            logger.error("LLM 413 persisted after emergency trim: %s", retry_exc)
+            raise HTTPException(
+                status_code=413,
+                detail="Essay and prompt exceed upstream LLM token limit even after evidence trimming.",
+            ) from retry_exc
+        except Exception as retry_exc:
+            logger.warning("LLM emergency-trimmed retry failed: %s", retry_exc)
+            result = {}
     except Exception as exc:
         logger.warning("LLM call failed: %s", exc)
         result = {}
@@ -275,80 +410,72 @@ async def grade_writing(req: WritingGradeRequest) -> WritingGradeResponse:
     except Exception:
         logger.debug("cost guardrail recording failed", exc_info=True)
 
-    # Step 4: Parse response into WritingGradeResponse
-    if not isinstance(result, dict) or not any(isinstance(result.get(k), dict) for k in ("ta", "cc", "lr", "gr")):
-        raise HTTPException(status_code=503, detail="LLM grading temporarily unavailable, please retry")
+    # Step 4: Reject incomplete or malformed provider rubrics before any score is
+    # published. Zero is a valid explicit band, not a fallback for missing data.
+    invalid_rubric = "LLM grading returned an incomplete or invalid rubric, please retry"
+    if not isinstance(result, dict):
+        raise HTTPException(status_code=503, detail=invalid_rubric)
 
-    ob = float(result.get("ob", 0.0)) or 0.0
-    ta_data = result.get("ta", {})
-    cc_data = result.get("cc", {})
-    lr_data = result.get("lr", {})
-    gr_data = result.get("gr", {})
-    suggestions = result.get("s", [])
+    validated: dict[str, dict] = {}
+    for key in ("ta", "cc", "lr", "gr"):
+        criterion = result.get(key)
+        if not isinstance(criterion, dict):
+            raise HTTPException(status_code=503, detail=invalid_rubric)
+        raw = criterion.get("b")
+        if (
+            isinstance(raw, bool) or not isinstance(raw, (float, int))
+            or not 0 <= raw <= 9 or not math.isfinite(raw)
+        ):
+            raise HTTPException(status_code=503, detail=invalid_rubric)
+        comment = criterion.get("c", "")
+        if not isinstance(comment, str):
+            raise HTTPException(status_code=503, detail=invalid_rubric)
+        validated[key] = {**criterion, "b": float(raw), "c": comment}
+
+    ta_data, cc_data, lr_data, gr_data = (validated[key] for key in ("ta", "cc", "lr", "gr"))
+    # Overall band is computed from the validated criteria, never read from
+    # provider output (which may omit it or disagree with the criterion bands).
+    suggestions = [
+        item for item in result.get("s", []) if isinstance(item, str)
+    ] if isinstance(result.get("s"), list) else []
     improved_para = result.get("p", "")
 
-    # Clamp each per-criterion band to the estimator ceiling (+1.0), then
-    # recompute `ob` as the mean of the clamped criteria so overall and
-    # per-criterion bands always agree.
+    # Preserve the legitimate estimator ceiling for valid provider bands.
     ceil = min(9.0, band_estimate + 1.0)
-    def _clamp_band(raw) -> float:
-        try:
-            v = float(raw)
-        except (TypeError, ValueError):
-            return 0.0
-        if not math.isfinite(v):
-            return 0.0
-        clamped = max(0.0, min(v, ceil))
-        return round_half_band(clamped)
-
-    ta_b = _clamp_band(ta_data.get("b", 0.0) if isinstance(ta_data, dict) else 0.0)
-    cc_b = _clamp_band(cc_data.get("b", 0.0) if isinstance(cc_data, dict) else 0.0)
-    lr_b = _clamp_band(lr_data.get("b", 0.0) if isinstance(lr_data, dict) else 0.0)
-    gr_b = _clamp_band(gr_data.get("b", 0.0) if isinstance(gr_data, dict) else 0.0)
-
-    # Fail closed if the model returned 0.0/0.0/0.0/0.0 across all criteria.
+    ta_b, cc_b, lr_b, gr_b = (
+        round_half_band(min(data["b"], ceil))
+        for data in (ta_data, cc_data, lr_data, gr_data)
+    )
     if ta_b == 0.0 and cc_b == 0.0 and lr_b == 0.0 and gr_b == 0.0:
         raise HTTPException(status_code=503, detail="LLM grading returned invalid zero bands, please retry")
 
-    clamped_any = any(
-        float(d.get("b", 0.0) or 0.0) > ceil
-        for d in (ta_data, cc_data, lr_data, gr_data)
-        if isinstance(d, dict)
-    )
-    if clamped_any:
-        logger.info(
-            "grade: per-criterion bands clamped to ceil=%.1f (estimator=%s, raw ob=%.1f)",
-            ceil, estimate_debug, ob,
-        )
+    if any(data["b"] > ceil for data in (ta_data, cc_data, lr_data, gr_data)):
+        logger.info("grade: per-criterion bands clamped to ceil=%.1f (estimator=%s)", ceil, estimate_debug)
 
-    # Enforce IELTS minimum word-count caps (Task 1 < 150 words, Task 2 < 250 words)
-    # so under-length responses cannot receive inflated Task Achievement / Overall bands.
-    effective_wc = req.word_count if req.word_count > 0 else len((req.answer or "").split())
+    minimum = minimum_words(req.task_type, req.min_word_count)
     ob_cap = 9.0
-    if req.task_type == "TASK_1" and effective_wc < 150:
-        if effective_wc < 50:
-            ta_cap, ob_cap = 3.0, 4.0
-        elif effective_wc < 100:
-            ta_cap, ob_cap = 4.5, 5.5
-        else:
-            ta_cap, ob_cap = 5.5, 6.5
-        if ta_b > ta_cap:
-            ta_b = ta_cap
-            if isinstance(ta_data, dict):
-                note = f" [Word count penalty: {effective_wc}/150 words minimum for Task 1.]"
-                ta_data["c"] = (str(ta_data.get("c", "")).strip() + note).strip()
-    elif req.task_type == "TASK_2" and effective_wc < 250:
-        if effective_wc < 100:
+    if req.word_count < minimum:
+        scaled_wc = _ielts_word_count(req, minimum)
+        if req.task_type == "TASK_1":
+            if scaled_wc < 50:
+                ta_cap, ob_cap = 3.0, 4.0
+            elif scaled_wc < 100:
+                ta_cap, ob_cap = 4.5, 5.5
+            else:
+                ta_cap, ob_cap = 5.5, 6.5
+        elif scaled_wc < 100:
             ta_cap, ob_cap = 4.0, 5.0
-        elif effective_wc < 180:
+        elif scaled_wc < 180:
             ta_cap, ob_cap = 5.0, 6.0
         else:
             ta_cap, ob_cap = 6.0, 7.0
-        if ta_b > ta_cap:
-            ta_b = ta_cap
-            if isinstance(ta_data, dict):
-                note = f" [Word count penalty: {effective_wc}/250 words minimum for Task 2.]"
-                ta_data["c"] = (str(ta_data.get("c", "")).strip() + note).strip()
+
+        custom_minimum = minimum < IELTS_MIN_WORDS[req.task_type]
+        if ta_b > ta_cap or custom_minimum:
+            ta_b = min(ta_b, ta_cap)
+            label = "" if custom_minimum else " for " + req.task_type.replace("_", " ").title()
+            note = f"[Word count penalty: {req.word_count}/{minimum} words minimum{label}.]"
+            ta_data["c"] = f"{ta_data['c'].strip()} {note}".strip()
 
     # Recompute ob from the clamped criteria using IELTS half-up rounding (.25 -> .5, .75 -> next whole).
     ob = min(ob_cap, round_half_band((ta_b + cc_b + lr_b + gr_b) / 4.0))
@@ -401,22 +528,25 @@ async def grade_writing(req: WritingGradeRequest) -> WritingGradeResponse:
     evidence_by_id = {ev.id: ev for ev in evidence if ev.id and ev.text.strip()}
 
     def _crit(key: str, name: str, data: dict) -> CriterionScore:
-        if not isinstance(data, dict):
-            data = {}
-        allowed = dict.fromkeys(item.id for item in evidence_by_criterion[key])
+        allowed = {item.id for item in evidence_by_criterion[key]}
         if key == "gr":
-            allowed.update(dict.fromkeys(item.id for item in evidence_by_criterion["grammar_rules"]))
-        comment = str(data.get("c", "")).strip()
-        raw_ids = data.get("evidence_ids")
-        valid_ids = dict.fromkeys(
-            evidence_id for item in raw_ids
-            if isinstance(item, (str, int))
-            and (evidence_id := str(item)) in allowed
-            and evidence_id in evidence_by_id
-            and per_criterion_rag.check_citation_entailment(
-                comment, evidence_by_id[evidence_id].text
-            )[0]
-        ) if isinstance(raw_ids, list) else {}
+            allowed.update(item.id for item in evidence_by_criterion["grammar_rules"])
+        comment = data["c"].strip()
+        # Verify the returned comment and the original claim: a penalty note cannot ground a citation.
+        claims = {comment, result[key].get("c", "").strip()}
+        raw_ids = data.get("evidence_ids", data.get("evidenceIds"))
+        valid_ids: dict[str, None] = {}
+        for item in raw_ids if isinstance(raw_ids, list) else []:
+            if isinstance(item, bool) or not isinstance(item, (str, int)):
+                continue
+            evidence_id = str(item).strip()
+            if evidence_id.startswith("[") and evidence_id.endswith("]"):
+                evidence_id = evidence_id[1:-1].strip()
+            if evidence_id not in allowed or evidence_id not in evidence_by_id:
+                continue
+            excerpt = evidence_by_id[evidence_id].text
+            if all(per_criterion_rag.check_citation_entailment(claim, excerpt)[0] for claim in claims):
+                valid_ids[evidence_id] = None
         return CriterionScore(
             name=name,
             band=float(data.get("b", 0.0)) or 0.0,
@@ -467,11 +597,13 @@ async def grade_writing(req: WritingGradeRequest) -> WritingGradeResponse:
         grammar_rules=[
             {
                 "id": str(getattr(r, "id", i)),
-                "text": (getattr(r, "text", "") or "")[:400].strip(),
+                "text": evidence_by_id[str(getattr(r, "id", i))].text,
                 "category": _derive_grammar_category(r),
             }
-            for i, r in enumerate(rag_by_criterion.get("grammar_rules") or [])
-            if (getattr(r, "text", "") or "").strip()
+            for i, r in enumerate(active_rag.get("grammar_rules") or [])
+            if str(getattr(r, "id", i)) in {
+                ev.id for ev in evidence_by_criterion["grammar_rules"]
+            }
         ],
         grammar_errors=grammar_errors,
     )

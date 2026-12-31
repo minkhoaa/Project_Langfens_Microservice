@@ -1,0 +1,370 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Hình 2.2 · Điều phối đa tác nhân chuyên trách, kiểm định tất định bốn tầng và vòng sửa phân nhánh</title>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    :root {
+      --color-paper:      #ffffff;
+      --color-paper-2:    #f8fafc;
+      --color-ink:        #0f172a;
+      --color-muted:      #475569;
+      --color-soft:       #64748b;
+      --color-accent:     #1e3a5f;
+      --color-accent-bg:  #eff6ff;
+      --font-sans:        'Inter', 'Noto Sans', system-ui, sans-serif;
+      --font-serif:       'Noto Serif', 'Liberation Serif', Georgia, serif;
+      --font-mono:        'Noto Sans Mono', 'Liberation Mono', ui-monospace, monospace;
+    }
+
+    body {
+      font-family: var(--font-sans);
+      background: var(--color-paper);
+      color: var(--color-ink);
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 2.5rem 2rem;
+    }
+
+    .frame { max-width: 1320px; width: 100%; }
+    .diagram-container { width: 100%; overflow-x: auto; }
+
+    .eyebrow {
+      font-family: var(--font-sans);
+      font-size: 0.68rem;
+      font-weight: 600;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      color: var(--color-soft);
+      margin-bottom: 0.4rem;
+    }
+
+    h1 {
+      font-family: var(--font-serif);
+      font-size: 1.5rem;
+      font-weight: 600;
+      letter-spacing: -0.01em;
+      line-height: 1.25;
+      color: var(--color-ink);
+      margin-bottom: 1.25rem;
+    }
+
+    svg { width: 100%; min-width: 1280px; display: block; }
+
+    @media print {
+      .diagram-container { overflow-x: visible; }
+      svg { min-width: 0; }
+    }
+  </style>
+</head>
+<body>
+  <div class="frame">
+    <p class="eyebrow">HÌNH 2.2 · ĐIỀU PHỐI ĐA TÁC NHÂN &amp; KIỂM ĐỊNH ĐỀ LUYỆN TẬP (RQ2)</p>
+    <h1>Mô hình điều phối đa tác nhân chuyên trách kết hợp chuỗi kiểm định tất định bốn tầng và vòng sửa phân nhánh (RFC 6902)</h1>
+
+    <div class="diagram-container">
+      <svg viewBox="0 0 1280 676" xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="fig2-2-multiagent-title fig2-2-multiagent-desc">
+        <title id="fig2-2-multiagent-title">Điều phối đa tác nhân và kiểm định tất định bốn tầng</title>
+        <desc id="fig2-2-multiagent-desc">Mô hình điều phối ba tác nhân chuyên trách tham khảo AutoGen nối tiếp chuỗi kiểm định tất định bốn tầng, phân nhánh giữa thử lại hoặc viết lại toàn phần khi lỗi thực thi hay cú pháp JSON ở tầng 1–2 và vòng sửa hữu hạn bằng JSON Patch (RFC 6902) hoặc chỉnh sửa trực tiếp khi vi phạm hợp đồng dữ liệu hay quy tắc miền ở tầng 3–4, trước khi lưu bản nháp hợp lệ ExamRevision gắn mã băm SHA-256.</desc>
+        <defs>
+          <marker id="arrow" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto">
+            <polygon points="0 0, 8 3, 0 6" fill="#475569"/>
+          </marker>
+          <marker id="arrow-accent" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto">
+            <polygon points="0 0, 8 3, 0 6" fill="#1e3a5f"/>
+          </marker>
+          <marker id="arrow-dashed" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto">
+            <polygon points="0 0, 8 3, 0 6" fill="#64748b"/>
+          </marker>
+        </defs>
+
+        <!-- Pure white academic canvas -->
+        <rect width="100%" height="100%" fill="#ffffff"/>
+
+        <!-- ==================== ZONES (drawn first) ==================== -->
+
+        <!-- Zone 1: Multi-agent orchestration -->
+        <rect x="256" y="40" width="696" height="140" rx="8"
+              fill="#f8fafc" stroke="#cbd5e1" stroke-width="1" stroke-dasharray="5,4"/>
+        <rect x="412" y="48" width="384" height="14" rx="2" fill="#f8fafc"/>
+        <text x="604" y="58" fill="#475569" font-size="8" font-weight="600"
+              font-family="'Inter', 'Noto Sans', sans-serif"
+              text-anchor="middle" letter-spacing="0.06em">ĐIỀU PHỐI ĐA TÁC NHÂN CHUYÊN TRÁCH (THAM KHẢO AUTOGEN)</text>
+
+        <!-- Zone 2: Deterministic 4-layer gate chain -->
+        <rect x="256" y="248" width="696" height="144" rx="8"
+              fill="#f8fafc" stroke="#cbd5e1" stroke-width="1" stroke-dasharray="5,4"/>
+        <rect x="396" y="256" width="416" height="14" rx="2" fill="#f8fafc"/>
+        <text x="604" y="266" fill="#475569" font-size="8" font-weight="600"
+              font-family="'Inter', 'Noto Sans', sans-serif"
+              text-anchor="middle" letter-spacing="0.05em">CHUỖI KIỂM ĐỊNH TẤT ĐỊNH 4 TẦNG (PASS / FAIL / SKIPPED / UNVERIFIED)</text>
+
+        <!-- ==================== CONNECTORS (drawn before labels & nodes) ==================== -->
+
+        <!-- 1. Input -> Tác nhân soạn ngữ liệu (upper-left fanned port y=108) -->
+        <line x1="216" y1="108" x2="272" y2="108"
+              stroke="#475569" stroke-width="1.2" marker-end="url(#arrow)"/>
+
+        <!-- 2. Tác nhân soạn ngữ liệu -> Tác nhân soạn câu hỏi -->
+        <line x1="472" y1="120" x2="504" y2="120"
+              stroke="#475569" stroke-width="1.2" marker-end="url(#arrow)"/>
+
+        <!-- 3. Tác nhân soạn câu hỏi -> Tác nhân rà soát -->
+        <line x1="704" y1="120" x2="736" y2="120"
+              stroke="#475569" stroke-width="1.2" marker-end="url(#arrow)"/>
+
+        <!-- 4. Tác nhân rà soát (bottom) -> Tầng 1 (top, clears Zone 2 eyebrow x=396) -->
+        <path d="M 836,160 V 212 Q 836,220 828,220 H 352 Q 344,220 344,228 V 292"
+              fill="none" stroke="#475569" stroke-width="1.2" marker-end="url(#arrow)"/>
+
+        <!-- 5. Tầng 1 -> Tầng 2 -->
+        <line x1="416" y1="332" x2="440" y2="332"
+              stroke="#475569" stroke-width="1.2" marker-end="url(#arrow)"/>
+
+        <!-- 6. Tầng 2 -> Tầng 3 -->
+        <line x1="584" y1="332" x2="624" y2="332"
+              stroke="#475569" stroke-width="1.2" marker-end="url(#arrow)"/>
+
+        <!-- 7. Tầng 3 -> Tầng 4 -->
+        <line x1="768" y1="332" x2="792" y2="332"
+              stroke="#475569" stroke-width="1.2" marker-end="url(#arrow)"/>
+
+        <!-- 8. Tầng 4 -> Bản nháp hợp lệ (focal navy) -->
+        <line x1="936" y1="332" x2="1036" y2="332"
+              stroke="#1e3a5f" stroke-width="1.6" marker-end="url(#arrow-accent)"/>
+
+        <!-- 9. Tầng 1–2 FAIL collector -> Lỗi thực thi hoặc cú pháp (dashed slate) -->
+        <path d="M 344,372 V 408 Q 344,416 352,416 H 428"
+              fill="none" stroke="#64748b" stroke-width="1.1" stroke-dasharray="5,4"/>
+        <path d="M 512,372 V 408 Q 512,416 504,416 H 428"
+              fill="none" stroke="#64748b" stroke-width="1.1" stroke-dasharray="5,4"/>
+        <circle cx="428" cy="416" r="3" fill="#64748b"/>
+        <line x1="428" y1="416" x2="428" y2="468"
+              stroke="#64748b" stroke-width="1.1" stroke-dasharray="5,4" marker-end="url(#arrow-dashed)"/>
+
+        <!-- 10. Tầng 3–4 FAIL collector -> Vòng sửa hữu hạn (solid muted) -->
+        <path d="M 696,372 V 408 Q 696,416 704,416 H 780"
+              fill="none" stroke="#475569" stroke-width="1.2"/>
+        <path d="M 864,372 V 408 Q 864,416 856,416 H 780"
+              fill="none" stroke="#475569" stroke-width="1.2"/>
+        <circle cx="780" cy="416" r="3" fill="#475569"/>
+        <line x1="780" y1="416" x2="780" y2="468"
+              stroke="#475569" stroke-width="1.2" marker-end="url(#arrow)"/>
+
+        <!-- 11. Left retry return loop: Lỗi thực thi hoặc cú pháp -> Tác nhân soạn ngữ liệu (lower-left port y=136) -->
+        <path d="M 272,524 H 244 Q 236,524 236,516 V 144 Q 236,136 244,136 H 272"
+              fill="none" stroke="#64748b" stroke-width="1.1" stroke-dasharray="5,4" marker-end="url(#arrow-dashed)"/>
+
+        <!-- 12. Right repair return loop: Vòng sửa hữu hạn -> Tác nhân rà soát -->
+        <path d="M 936,524 H 1232 Q 1240,524 1240,516 V 128 Q 1240,120 1232,120 H 936"
+              fill="none" stroke="#64748b" stroke-width="1.1" stroke-dasharray="5,4" marker-end="url(#arrow-dashed)"/>
+
+        <!-- ==================== ARROW LABELS (opaque white mask, 8px gap from stroke) ==================== -->
+
+        <!-- Label 4: BẢN NHÁP ỨNG VIÊN (8px above y=220) -->
+        <rect x="544" y="198" width="120" height="14" rx="2" fill="#ffffff"/>
+        <text x="604" y="208" fill="#475569" font-size="8" font-weight="600"
+              font-family="'Inter', 'Noto Sans', sans-serif"
+              text-anchor="middle" letter-spacing="0.06em">BẢN NHÁP ỨNG VIÊN</text>
+
+        <!-- Label 8: ĐẠT 4 TẦNG (8px above y=332, clear of Zone 2 border & Output node) -->
+        <rect x="960" y="310" width="68" height="14" rx="2" fill="#ffffff"/>
+        <text x="994" y="320" fill="#1e3a5f" font-size="8" font-weight="600"
+              font-family="'Inter', 'Noto Sans', sans-serif"
+              text-anchor="middle" letter-spacing="0.05em">ĐẠT 4 TẦNG</text>
+
+        <!-- Label 9: TẦNG 1–2 FAIL (8px right of vertical stem x=428) -->
+        <rect x="436" y="434" width="84" height="14" rx="2" fill="#ffffff"/>
+        <text x="440" y="444" fill="#64748b" font-size="8" font-weight="600"
+              font-family="'Inter', 'Noto Sans', sans-serif"
+              text-anchor="start" letter-spacing="0.05em">TẦNG 1–2 FAIL</text>
+
+        <!-- Label 10: TẦNG 3–4 FAIL (8px right of vertical stem x=780) -->
+        <rect x="788" y="434" width="84" height="14" rx="2" fill="#ffffff"/>
+        <text x="792" y="444" fill="#475569" font-size="8" font-weight="600"
+              font-family="'Inter', 'Noto Sans', sans-serif"
+              text-anchor="start" letter-spacing="0.05em">TẦNG 3–4 FAIL</text>
+
+        <!-- Label 11: CÒN NGÂN SÁCH THỬ LẠI (8px left of vertical rail x=236) -->
+        <rect x="96" y="324" width="132" height="14" rx="2" fill="#ffffff"/>
+        <text x="224" y="334" fill="#64748b" font-size="8" font-weight="600"
+              font-family="'Inter', 'Noto Sans', sans-serif"
+              text-anchor="end" letter-spacing="0.05em">CÒN NGÂN SÁCH THỬ LẠI</text>
+
+        <!-- Label 12: CÒN NGÂN SÁCH SỬA (8px above horizontal rail y=120) -->
+        <rect x="1028" y="98" width="136" height="14" rx="2" fill="#ffffff"/>
+        <text x="1096" y="108" fill="#64748b" font-size="8" font-weight="600"
+              font-family="'Inter', 'Noto Sans', sans-serif"
+              text-anchor="middle" letter-spacing="0.05em">CÒN NGÂN SÁCH SỬA</text>
+
+        <!-- ==================== NODES (drawn last) ==================== -->
+
+        <!-- Input Node: Yêu cầu sinh đề -->
+        <rect x="40" y="56" width="176" height="104" rx="6" fill="#ffffff"/>
+        <rect x="40" y="56" width="176" height="104" rx="6" fill="#f8fafc" stroke="#1e3a5f" stroke-width="1.2"/>
+        <rect x="48" y="64" width="52" height="14" rx="2" fill="transparent" stroke="rgba(30,58,95,0.35)" stroke-width="0.8"/>
+        <text x="74" y="74" fill="#1e3a5f" font-size="7" font-weight="600"
+              font-family="'Inter', 'Noto Sans', sans-serif" text-anchor="middle" letter-spacing="0.06em">ĐẦU VÀO</text>
+        <text x="128" y="102" fill="#0f172a" font-size="12" font-weight="600"
+              font-family="'Inter', 'Noto Sans', sans-serif" text-anchor="middle">Yêu cầu sinh đề</text>
+        <text x="128" y="124" fill="#475569" font-size="9.5"
+              font-family="'Inter', 'Noto Sans', sans-serif" text-anchor="middle">Dạng bài · Trình độ · Số câu</text>
+        <text x="128" y="142" fill="#475569" font-size="9.5"
+              font-family="'Inter', 'Noto Sans', sans-serif" text-anchor="middle">Lược đồ JSON · Ngân sách sửa</text>
+
+        <!-- Agent 1: Tác nhân soạn ngữ liệu -->
+        <rect x="272" y="80" width="200" height="80" rx="6" fill="#ffffff"/>
+        <rect x="272" y="80" width="200" height="80" rx="6" fill="#ffffff" stroke="#0f172a" stroke-width="1"/>
+        <text x="372" y="114" fill="#0f172a" font-size="11.5" font-weight="600"
+              font-family="'Inter', 'Noto Sans', sans-serif" text-anchor="middle">Tác nhân soạn ngữ liệu</text>
+        <text x="372" y="136" fill="#475569" font-size="9.5"
+              font-family="'Inter', 'Noto Sans', sans-serif" text-anchor="middle">Xây dựng đoạn đọc / văn bản nguồn</text>
+
+        <!-- Agent 2: Tác nhân soạn câu hỏi -->
+        <rect x="504" y="80" width="200" height="80" rx="6" fill="#ffffff"/>
+        <rect x="504" y="80" width="200" height="80" rx="6" fill="#ffffff" stroke="#0f172a" stroke-width="1"/>
+        <text x="604" y="114" fill="#0f172a" font-size="11.5" font-weight="600"
+              font-family="'Inter', 'Noto Sans', sans-serif" text-anchor="middle">Tác nhân soạn câu hỏi</text>
+        <text x="604" y="136" fill="#475569" font-size="9.5"
+              font-family="'Inter', 'Noto Sans', sans-serif" text-anchor="middle">Sinh câu hỏi và đáp án chuẩn JSON</text>
+
+        <!-- Agent 3: Tác nhân rà soát -->
+        <rect x="736" y="80" width="200" height="80" rx="6" fill="#ffffff"/>
+        <rect x="736" y="80" width="200" height="80" rx="6" fill="#ffffff" stroke="#0f172a" stroke-width="1"/>
+        <text x="836" y="114" fill="#0f172a" font-size="11.5" font-weight="600"
+              font-family="'Inter', 'Noto Sans', sans-serif" text-anchor="middle">Tác nhân rà soát</text>
+        <text x="836" y="136" fill="#475569" font-size="9.5"
+              font-family="'Inter', 'Noto Sans', sans-serif" text-anchor="middle">Đối chiếu dẫn chứng và dạng bài</text>
+
+        <!-- Gate L1: Thực thi hoàn tất -->
+        <rect x="272" y="292" width="144" height="80" rx="6" fill="#ffffff"/>
+        <rect x="272" y="292" width="144" height="80" rx="6" fill="#ffffff" stroke="#64748b" stroke-width="1"/>
+        <rect x="280" y="300" width="24" height="14" rx="2" fill="transparent" stroke="rgba(100,116,139,0.45)" stroke-width="0.8"/>
+        <text x="292" y="310" fill="#64748b" font-size="7" font-weight="600"
+              font-family="'Noto Sans Mono', monospace" text-anchor="middle" letter-spacing="0.04em">L1</text>
+        <text x="344" y="330" fill="#0f172a" font-size="11.5" font-weight="600"
+              font-family="'Inter', 'Noto Sans', sans-serif" text-anchor="middle">Tầng 1</text>
+        <text x="344" y="347" fill="#475569" font-size="9.5"
+              font-family="'Inter', 'Noto Sans', sans-serif" text-anchor="middle">Thực thi</text>
+        <text x="344" y="362" fill="#475569" font-size="9.5"
+              font-family="'Inter', 'Noto Sans', sans-serif" text-anchor="middle">hoàn tất</text>
+
+        <!-- Gate L2: Cú pháp JSON hợp lệ -->
+        <rect x="440" y="292" width="144" height="80" rx="6" fill="#ffffff"/>
+        <rect x="440" y="292" width="144" height="80" rx="6" fill="#ffffff" stroke="#64748b" stroke-width="1"/>
+        <rect x="448" y="300" width="24" height="14" rx="2" fill="transparent" stroke="rgba(100,116,139,0.45)" stroke-width="0.8"/>
+        <text x="460" y="310" fill="#64748b" font-size="7" font-weight="600"
+              font-family="'Noto Sans Mono', monospace" text-anchor="middle" letter-spacing="0.04em">L2</text>
+        <text x="512" y="330" fill="#0f172a" font-size="11.5" font-weight="600"
+              font-family="'Inter', 'Noto Sans', sans-serif" text-anchor="middle">Tầng 2</text>
+        <text x="512" y="347" fill="#475569" font-size="9.5"
+              font-family="'Inter', 'Noto Sans', sans-serif" text-anchor="middle">Cú pháp</text>
+        <text x="512" y="362" fill="#475569" font-size="9.5"
+              font-family="'Inter', 'Noto Sans', sans-serif" text-anchor="middle">JSON hợp lệ</text>
+
+        <!-- Gate L3: Hợp đồng dữ liệu -->
+        <rect x="624" y="292" width="144" height="80" rx="6" fill="#ffffff"/>
+        <rect x="624" y="292" width="144" height="80" rx="6" fill="#ffffff" stroke="#0f172a" stroke-width="1"/>
+        <rect x="632" y="300" width="24" height="14" rx="2" fill="transparent" stroke="rgba(15,23,42,0.35)" stroke-width="0.8"/>
+        <text x="644" y="310" fill="#0f172a" font-size="7" font-weight="600"
+              font-family="'Noto Sans Mono', monospace" text-anchor="middle" letter-spacing="0.04em">L3</text>
+        <text x="696" y="330" fill="#0f172a" font-size="11.5" font-weight="600"
+              font-family="'Inter', 'Noto Sans', sans-serif" text-anchor="middle">Tầng 3</text>
+        <text x="696" y="347" fill="#475569" font-size="9.5"
+              font-family="'Inter', 'Noto Sans', sans-serif" text-anchor="middle">Hợp đồng dữ liệu</text>
+        <text x="696" y="362" fill="#475569" font-size="9"
+              font-family="'Inter', 'Noto Sans', sans-serif" text-anchor="middle">JSON Schema (2020-12)</text>
+
+        <!-- Gate L4: Quy tắc miền và bằng chứng -->
+        <rect x="792" y="292" width="144" height="80" rx="6" fill="#ffffff"/>
+        <rect x="792" y="292" width="144" height="80" rx="6" fill="#ffffff" stroke="#0f172a" stroke-width="1"/>
+        <rect x="800" y="300" width="24" height="14" rx="2" fill="transparent" stroke="rgba(15,23,42,0.35)" stroke-width="0.8"/>
+        <text x="812" y="310" fill="#0f172a" font-size="7" font-weight="600"
+              font-family="'Noto Sans Mono', monospace" text-anchor="middle" letter-spacing="0.04em">L4</text>
+        <text x="864" y="330" fill="#0f172a" font-size="11.5" font-weight="600"
+              font-family="'Inter', 'Noto Sans', sans-serif" text-anchor="middle">Tầng 4</text>
+        <text x="864" y="347" fill="#475569" font-size="9.5"
+              font-family="'Inter', 'Noto Sans', sans-serif" text-anchor="middle">Quy tắc miền</text>
+        <text x="864" y="362" fill="#475569" font-size="9.5"
+              font-family="'Inter', 'Noto Sans', sans-serif" text-anchor="middle">và bằng chứng</text>
+
+        <!-- Focal Output Node: Bản nháp hợp lệ -->
+        <rect x="1036" y="264" width="184" height="136" rx="6" fill="#ffffff"/>
+        <rect x="1036" y="264" width="184" height="136" rx="6" fill="#eff6ff" stroke="#1e3a5f" stroke-width="1.5"/>
+        <rect x="1044" y="272" width="36" height="14" rx="2" fill="transparent" stroke="rgba(30,58,95,0.45)" stroke-width="0.8"/>
+        <text x="1062" y="282" fill="#1e3a5f" font-size="7" font-weight="600"
+              font-family="'Noto Sans Mono', monospace" text-anchor="middle" letter-spacing="0.05em">PASS</text>
+        <text x="1128" y="312" fill="#0f172a" font-size="12" font-weight="600"
+              font-family="'Inter', 'Noto Sans', sans-serif" text-anchor="middle">Bản nháp hợp lệ</text>
+        <text x="1128" y="332" fill="#1e3a5f" font-size="9.5" font-weight="600"
+              font-family="'Inter', 'Noto Sans', sans-serif" text-anchor="middle">Đạt đủ 4 tầng kiểm định</text>
+        <text x="1128" y="350" fill="#475569" font-size="9.5"
+              font-family="'Inter', 'Noto Sans', sans-serif" text-anchor="middle">Lưu phiên bản ExamRevision</text>
+        <text x="1128" y="368" fill="#475569" font-size="9.5"
+              font-family="'Inter', 'Noto Sans', sans-serif" text-anchor="middle">Khóa toàn vẹn SHA-256</text>
+        <text x="1128" y="386" fill="#475569" font-size="9.5"
+              font-family="'Inter', 'Noto Sans', sans-serif" text-anchor="middle">Chờ biên tập viên phê duyệt</text>
+
+        <!-- Bottom Left Branch: Lỗi thực thi hoặc cú pháp (dashed slate) -->
+        <rect x="272" y="468" width="312" height="112" rx="6" fill="#ffffff"/>
+        <rect x="272" y="468" width="312" height="112" rx="6" fill="#f8fafc" stroke="#64748b" stroke-width="1" stroke-dasharray="5,4"/>
+        <rect x="280" y="476" width="60" height="14" rx="2" fill="transparent" stroke="rgba(100,116,139,0.45)" stroke-width="0.8"/>
+        <text x="310" y="486" fill="#64748b" font-size="7" font-weight="600"
+              font-family="'Noto Sans Mono', monospace" text-anchor="middle" letter-spacing="0.04em">L1–L2 FAIL</text>
+        <text x="428" y="512" fill="#0f172a" font-size="11.5" font-weight="600"
+              font-family="'Inter', 'Noto Sans', sans-serif" text-anchor="middle">Lỗi thực thi hoặc cú pháp</text>
+        <text x="428" y="532" fill="#475569" font-size="9.5"
+              font-family="'Inter', 'Noto Sans', sans-serif" text-anchor="middle">Không áp dụng vá cục bộ (RFC 6902)</text>
+        <text x="428" y="549" fill="#475569" font-size="9.5"
+              font-family="'Inter', 'Noto Sans', sans-serif" text-anchor="middle">Thử lại hoặc viết lại toàn phần</text>
+        <text x="428" y="566" fill="#64748b" font-size="9.5"
+              font-family="'Inter', 'Noto Sans', sans-serif" text-anchor="middle">Hết ngân sách → dừng (Tầng 3–4: SKIPPED)</text>
+
+        <!-- Bottom Right Branch: Vòng sửa hữu hạn (crisp ink border) -->
+        <rect x="624" y="468" width="312" height="112" rx="6" fill="#ffffff"/>
+        <rect x="624" y="468" width="312" height="112" rx="6" fill="#ffffff" stroke="#0f172a" stroke-width="1.2"/>
+        <rect x="632" y="476" width="60" height="14" rx="2" fill="transparent" stroke="rgba(15,23,42,0.35)" stroke-width="0.8"/>
+        <text x="662" y="486" fill="#0f172a" font-size="7" font-weight="600"
+              font-family="'Noto Sans Mono', monospace" text-anchor="middle" letter-spacing="0.04em">L3–L4 FAIL</text>
+        <text x="780" y="512" fill="#0f172a" font-size="11.5" font-weight="600"
+              font-family="'Inter', 'Noto Sans', sans-serif" text-anchor="middle">Vòng sửa hữu hạn (JSON hợp lệ)</text>
+        <text x="780" y="532" fill="#475569" font-size="9.5"
+              font-family="'Inter', 'Noto Sans', sans-serif" text-anchor="middle">Vá cục bộ (RFC 6902) hoặc chỉnh sửa trực tiếp</text>
+        <text x="780" y="549" fill="#475569" font-size="9.5"
+              font-family="'Inter', 'Noto Sans', sans-serif" text-anchor="middle">Kiểm định lại đủ 4 tầng sau mỗi vòng sửa</text>
+        <text x="780" y="566" fill="#64748b" font-size="9.5"
+              font-family="'Inter', 'Noto Sans', sans-serif" text-anchor="middle">Hết ngân sách → dừng không phát hành</text>
+
+        <!-- ==================== LEGEND STRIP ==================== -->
+        <line x1="40" y1="616" x2="1240" y2="616" stroke="rgba(15,23,42,0.12)" stroke-width="0.8"/>
+        <text x="40" y="646" fill="#64748b" font-size="8" font-weight="600"
+              font-family="'Inter', 'Noto Sans', sans-serif" letter-spacing="0.12em">CHÚ GIẢI</text>
+
+        <line x1="152" y1="643" x2="188" y2="643" stroke="#475569" stroke-width="1.2" marker-end="url(#arrow)"/>
+        <text x="196" y="646" fill="#334155" font-size="9.5"
+              font-family="'Inter', 'Noto Sans', sans-serif">Luồng điều phối &amp; kiểm định</text>
+
+        <line x1="408" y1="643" x2="444" y2="643" stroke="#1e3a5f" stroke-width="1.6" marker-end="url(#arrow-accent)"/>
+        <text x="452" y="646" fill="#334155" font-size="9.5"
+              font-family="'Inter', 'Noto Sans', sans-serif">Đạt đủ 4 tầng (PASS)</text>
+
+        <line x1="628" y1="643" x2="664" y2="643" stroke="#64748b" stroke-width="1.1" stroke-dasharray="5,4" marker-end="url(#arrow-dashed)"/>
+        <text x="672" y="646" fill="#334155" font-size="9.5"
+              font-family="'Inter', 'Noto Sans', sans-serif">Nhánh lỗi &amp; vòng thử lại, sửa</text>
+
+        <rect x="884" y="637" width="20" height="12" rx="2" fill="#eff6ff" stroke="#1e3a5f" stroke-width="1.4"/>
+        <text x="912" y="646" fill="#334155" font-size="9.5"
+              font-family="'Inter', 'Noto Sans', sans-serif">Bản nháp hợp lệ</text>
+
+        <rect x="1068" y="637" width="20" height="12" rx="2" fill="#f8fafc" stroke="#64748b" stroke-width="1" stroke-dasharray="3,2"/>
+        <text x="1096" y="646" fill="#334155" font-size="9.5"
+              font-family="'Inter', 'Noto Sans', sans-serif">Phân vùng &amp; nhánh lỗi L1–L2</text>
+      </svg>
+    </div>
+  </div>
+</body>
+</html>

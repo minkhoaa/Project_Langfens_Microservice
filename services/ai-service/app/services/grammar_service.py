@@ -419,7 +419,8 @@ async def explain_single(request: GrammarExplainRequest) -> GrammarExplainRespon
 
     t_llm = time.time()
     logger.info("grammar: llm took %.1fms, total %.1fms", (t_llm - t_search) * 1000, (t_llm - t0) * 1000)
-    return _parse_grammar_response(result, citations, evidence_status, inferred_category=inferred_category)
+    parsed = _parse_grammar_response(result, citations, evidence_status, inferred_category=inferred_category)
+    return _validate_grammar_explanation(request, parsed)
 
 
 async def _explain_one(
@@ -514,6 +515,7 @@ async def _explain_chunk(
                 parsed = _parse_grammar_response(
                     raw_item, citations, evidence_status, inferred_category=inferred_category,
                 )
+                parsed = _validate_grammar_explanation(req, parsed)
                 resolved[pos] = GrammarBatchItemResult(
                     edit_id=edit_id, error_text=req.error_text, status="ok", result=parsed
                 )
@@ -581,11 +583,15 @@ async def explain_batch(
     )
 
 
-def _find_edit(essay: str, quote: str, context: str, used: set[int]) -> int | None:
-    """Prefer verbatim context; do not guess when only an ambiguous quote matches."""
+def _quote_pattern(quote: str) -> re.Pattern[str]:
     beginning = r"(?<!\w)" if quote[0].isalnum() else ""
     ending = r"(?!\w)" if quote[-1].isalnum() else ""
-    pattern = re.compile(beginning + re.escape(quote) + ending)
+    return re.compile(beginning + re.escape(quote) + ending)
+
+
+def _find_edit(essay: str, quote: str, context: str, used: set[int]) -> int | None:
+    """Prefer verbatim context; do not guess when only an ambiguous quote matches."""
+    pattern = _quote_pattern(quote)
     context_start = essay.find(context) if quote in context else -1
     if context_start >= 0:
         while context_start >= 0:
@@ -603,12 +609,76 @@ def _find_edit(essay: str, quote: str, context: str, used: set[int]) -> int | No
     return start if next(matches, None) is None else None
 
 
+# Some repeated words are grammatical (e.g. "had had", "that that", "very
+# very"). This guard intentionally catches newly introduced content-word
+# duplication across a replacement boundary, not every possible grammar error.
+_REPEAT_COMPATIBLE_WORDS = frozenset({
+    "a", "an", "the", "had", "has", "have", "that", "this", "which", "what",
+    "who", "whom", "where", "when", "there", "is", "was", "are", "were", "be",
+    "been", "being", "do", "does", "did", "can", "will", "may", "might",
+    "could", "would", "should", "must", "very", "really", "so", "too", "quite",
+    "more", "much", "well", "no", "yes", "to", "in", "on", "for", "of",
+})
+_EDIT_WORD = r"[^\W\d_]+(?:['’\-][^\W\d_]+)*"
+
+
+def _introduces_boundary_duplicate(source: str, start: int, end: int, replacement: str) -> bool:
+    """Reject copying a neighbouring word into a verbatim replacement span."""
+    if not (0 <= start < end <= len(source)):
+        return False
+
+    left, original, right = source[:start], source[start:end], source[end:]
+
+    def word(pattern: str, text: str) -> str | None:
+        match = re.search(pattern, text)
+        return match.group(1).casefold() if match else None
+
+    start_word = r"(" + _EDIT_WORD + r")(?!\w)"
+    end_word = r"(?<!\w)(" + _EDIT_WORD + r")"
+    left_word = word(end_word + r"\s+\Z", left)
+    right_word = word(r"^\s+" + start_word, right)
+    original_first = word(r"^" + start_word, original)
+    original_last = word(end_word + r"\Z", original)
+    replacement_first = word(r"^" + start_word, replacement)
+    replacement_last = word(end_word + r"\Z", replacement)
+
+    return any(
+        adjacent is not None and adjacent not in _REPEAT_COMPATIBLE_WORDS
+        and adjacent == proposed and adjacent != previous
+        for adjacent, proposed, previous in (
+            (left_word, replacement_first, original_first),
+            (right_word, replacement_last, original_last),
+        )
+    )
+
+
+def _has_invalid_edit_boundary(source: str, quote: str, replacement: str, start: int | None = None) -> bool:
+    if not quote:
+        return False
+    # If the quote is ambiguous the client may use a fallback occurrence.
+    # Check every possible span in that case without assigning an unsafe offset.
+    starts = (start,) if start is not None else (match.start() for match in _quote_pattern(quote).finditer(source))
+    return any(
+        _introduces_boundary_duplicate(source, pos, pos + len(quote), replacement)
+        for pos in starts
+    )
+
+
+def _validate_grammar_explanation(request: GrammarExplainRequest, result: GrammarExplainResponse) -> GrammarExplainResponse:
+    # Explanation responses may drive the same UI replacement as detection.
+    # Validate the corrected span against the provided context as well.
+    if _has_invalid_edit_boundary(request.context, request.error_text, result.correct_form):
+        raise HTTPException(status_code=502, detail="Grammar explanation contains an invalid replacement; please retry.")
+    return result
+
+
 def _build_error_items(essay: str, raw_errors: object, max_errors: int) -> list[GrammarErrorItem]:
     if not isinstance(raw_errors, list):
         raise HTTPException(status_code=502, detail=DETECT_PARSE_ERROR)
     items: list[GrammarErrorItem] = []
     used_spans: dict[str, set[int]] = {}
     seen_contexts: set[tuple[str, str]] = set()
+    rejected_boundary_count = 0
     for item in raw_errors:
         if not isinstance(item, dict):
             continue
@@ -619,6 +689,10 @@ def _build_error_items(essay: str, raw_errors: object, max_errors: int) -> list[
         used = used_spans.setdefault(error_text, set())
         start = _find_edit(essay, error_text, context, used)
         if start is None and (error_text, context) in seen_contexts:
+            continue
+        if _has_invalid_edit_boundary(essay, error_text, correct_form, start):
+            logger.warning("Discarded grammar edit introducing a repeated boundary word")
+            rejected_boundary_count += 1
             continue
         if start is not None:
             used.add(start)
@@ -636,7 +710,11 @@ def _build_error_items(essay: str, raw_errors: object, max_errors: int) -> list[
         if len(items) >= max_errors:
             break
     if raw_errors and not items:
-        raise HTTPException(status_code=502, detail=DETECT_PARSE_ERROR)
+        detail = (
+            "Grammar analysis contains invalid replacements; please retry."
+            if rejected_boundary_count else DETECT_PARSE_ERROR
+        )
+        raise HTTPException(status_code=502, detail=detail)
     return items
 
 

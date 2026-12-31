@@ -1670,4 +1670,265 @@ public sealed class OutboxScopingRegressionTests
             await host.StopAsync();
         }
     }
+
+    [DisposablePostgresFact]
+    public async Task Postgres_PronunciationSubmit_AtomicallyStagesRowAndOutbox_AndRecoversExpiredLease()
+    {
+        var cs = RequireDisposablePostgresConnectionString();
+        var recorder = new EventRecorder();
+        var userId = Guid.NewGuid();
+        var requestId = Guid.NewGuid();
+
+        var audioStore = new Mock<IPronunciationAudioStore>();
+        audioStore.Setup(s => s.SaveAsync(It.IsAny<Guid>(), It.IsAny<IFormFile>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new StoredPronunciationAudio(new string('b', 64), new string('a', 64)));
+        audioStore.Setup(s => s.Open(It.IsAny<Guid>())).Returns(() => new MemoryStream([1, 2, 3]));
+        var transcriber = new Mock<IPronunciationTranscriber>();
+        transcriber.Setup(t => t.TranscribeAsync(It.IsAny<Stream>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new PronunciationTranscript("base.en", new string('a', 64), [new("test", 0, 1, 0.95f)]));
+        var worker = new Mock<IPronunciationWorkerClient>();
+        worker.SetupGet(w => w.IsConfigured).Returns(true);
+        worker.Setup(w => w.AnalyzeAsync(It.IsAny<Stream>(), It.IsAny<string>(), It.IsAny<string>(), It.IsAny<string>(),
+                It.IsAny<PronunciationTranscript>(), It.IsAny<string>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(BuildValidPronunciationReport(subs: 1));
+
+        // Disable delivery service so we can assert both PronunciationAnalysis AND OutboxMessage
+        // were staged atomically inside the exact same PostgreSQL commit!
+        using var host = await StartPostgresSpeakingHostWithOptionsAsync(
+            cs, recorder, audioStore.Object, transcriber.Object, worker.Object,
+            new Mock<ISpeakingGrader>().Object, new Mock<ISpeakingObjectStorage>().Object,
+            new Mock<IAudioDownloader>().Object, new Mock<IAiMemoryClient>().Object,
+            queryDelay: TimeSpan.FromMinutes(10));
+        try
+        {
+            Guid analysisId;
+            await using (var submitScope = host.Services.CreateAsyncScope())
+            {
+                var svc = submitScope.ServiceProvider.GetRequiredService<PronunciationService>();
+                var audio = new FormFile(new MemoryStream([1, 2, 3]), 0, 3, "audio", "clip.webm");
+                var res = await svc.SubmitAsync(userId, requestId, audio, "read_aloud", "Hello world.", "us", CancellationToken.None);
+                Assert.Equal(202, Assert.IsAssignableFrom<IStatusCodeHttpResult>(res).StatusCode);
+
+                var db = submitScope.ServiceProvider.GetRequiredService<SpeakingDbContext>();
+                var row = await db.PronunciationAnalyses.AsNoTracking().SingleAsync(a => a.UserId == userId && a.RequestId == requestId);
+                analysisId = row.Id;
+            }
+
+            // Verify atomic Outbox dispatch completed end-to-end on real PostgreSQL 16 (C01)
+            var delivered = await recorder.WaitForLearningActivityAsync(
+                e => e.UserId == userId && e.SourceId == analysisId, TimeSpan.FromSeconds(5));
+            Assert.NotNull(delivered);
+
+            // Simulate a separate crashed worker row left in status="processing" with expired lease,
+            // and verify RecoverStaleProcessingAsync atomically requeues it + stages Outbox message (C02).
+            var crashedId = Guid.NewGuid();
+            await using (var recScope = host.Services.CreateAsyncScope())
+            {
+                var db = recScope.ServiceProvider.GetRequiredService<SpeakingDbContext>();
+                var bus = recScope.ServiceProvider.GetRequiredService<IPublishEndpoint>();
+                db.PronunciationAnalyses.Add(new PronunciationAnalysis
+                {
+                    Id = crashedId,
+                    UserId = userId,
+                    RequestId = Guid.NewGuid(),
+                    Mode = "read_aloud",
+                    Accent = "us",
+                    Reference = "Recovery test.",
+                    Status = "processing",
+                    AudioSha256 = new string('c', 64),
+                    OriginalSha256 = new string('d', 64),
+                    CreatedAt = Now.AddMinutes(-4),
+                    Deadline = Now.AddMinutes(10),
+                    ExpiresAt = Now.AddHours(24),
+                    LeaseExpiresAt = Now.AddMinutes(-1),
+                    RecoveryCount = 0,
+                });
+                await db.SaveChangesAsync();
+
+                var recovered = await PronunciationConsumer.RecoverStaleProcessingAsync(db, bus, Now, CancellationToken.None);
+                Assert.Equal(1, recovered);
+
+                var after = await db.PronunciationAnalyses.AsNoTracking().SingleAsync(a => a.Id == crashedId);
+                Assert.True(after.RecoveryCount >= 1);
+                Assert.True(after.Status is "queued" or "processing" or "completed");
+            }
+        }
+        finally
+        {
+            await host.StopAsync();
+        }
+    }
+
+    [DisposablePostgresFact]
+    public async Task Postgres_PronunciationMigration_BackfillsLegacyProcessingRow_AndHeartbeatProtectsLongRunningWorker()
+    {
+        var baseCs = RequireDisposablePostgresConnectionString();
+        var dbName = "speaking_mig_" + Guid.NewGuid().ToString("N")[..12];
+        await using (var adminConn = new NpgsqlConnection(baseCs))
+        {
+            await adminConn.OpenAsync();
+            await using var createCmd = new NpgsqlCommand($"CREATE DATABASE \"{dbName}\";", adminConn);
+            await createCmd.ExecuteNonQueryAsync();
+        }
+        var cs = new NpgsqlConnectionStringBuilder(baseCs) { Database = dbName }.ConnectionString;
+        try
+        {
+        var userId = Guid.NewGuid();
+        var legacyRowId = Guid.NewGuid();
+
+        // Part A: Apply migrations up to the migration BEFORE AddPronunciationRecoveryLease,
+        // insert a pre-migration "processing" row (before LeaseExpiresAt existed), then apply latest migration.
+        await using (var preDb = CreatePostgresDb(cs))
+        {
+            var migrator = Microsoft.EntityFrameworkCore.Infrastructure.AccessorExtensions
+                .GetService<Microsoft.EntityFrameworkCore.Migrations.IMigrator>(preDb.Database);
+            var migrations = preDb.Database.GetMigrations().ToList();
+            var idx = migrations.IndexOf("20261224150000_AddPronunciationRecoveryLease");
+            Assert.True(idx > 0, "Expected prior migration before AddPronunciationRecoveryLease");
+            var previousMigration = migrations[idx - 1];
+            await migrator.MigrateAsync(previousMigration);
+
+            await using var conn = new NpgsqlConnection(cs);
+            await conn.OpenAsync();
+            await using var insertCmd = new NpgsqlCommand(
+                """
+                INSERT INTO pronunciation_analyses
+                    ("Id","UserId","RequestId","Mode","Accent","Reference","AudioSha256","OriginalSha256","Status","Version","CreatedAt","Deadline","ExpiresAt")
+                VALUES
+                    (@id,@uid,@req,'read_aloud','us','Legacy processing row',@sha,@osha,'processing',@ver,@created,@deadline,@expires);
+                """, conn);
+            var created = DateTimeOffset.UtcNow.AddMinutes(-5);
+            insertCmd.Parameters.AddWithValue("id", legacyRowId);
+            insertCmd.Parameters.AddWithValue("uid", userId);
+            insertCmd.Parameters.AddWithValue("req", Guid.NewGuid());
+            insertCmd.Parameters.AddWithValue("sha", new string('e', 64));
+            insertCmd.Parameters.AddWithValue("osha", new string('f', 64));
+            insertCmd.Parameters.AddWithValue("ver", Guid.NewGuid());
+            insertCmd.Parameters.AddWithValue("created", created);
+            insertCmd.Parameters.AddWithValue("deadline", created.AddMinutes(10));
+            insertCmd.Parameters.AddWithValue("expires", created.AddHours(24));
+            await insertCmd.ExecuteNonQueryAsync();
+        }
+
+        // Apply AddPronunciationRecoveryLease -> SQL backfill MUST populate LeaseExpiresAt for legacy processing row!
+        await using (var postDb = CreatePostgresDb(cs))
+        {
+            await postDb.Database.MigrateAsync();
+            var legacy = await postDb.PronunciationAnalyses.AsNoTracking().SingleAsync(a => a.Id == legacyRowId);
+            Assert.Equal("processing", legacy.Status);
+            Assert.NotNull(legacy.LeaseExpiresAt);
+            Assert.True(legacy.LeaseExpiresAt <= DateTimeOffset.UtcNow);
+
+            var busMock = new Mock<IPublishEndpoint>();
+            var recovered = await PronunciationConsumer.RecoverStaleProcessingAsync(
+                postDb, busMock.Object, DateTimeOffset.UtcNow, CancellationToken.None);
+            Assert.Equal(1, recovered);
+            var afterRecovery = await postDb.PronunciationAnalyses.AsNoTracking().SingleAsync(a => a.Id == legacyRowId);
+            Assert.Equal("queued", afterRecovery.Status);
+            Assert.Equal(1, afterRecovery.RecoveryCount);
+        }
+
+        // Part B: Real PostgreSQL 16 lease heartbeat protects a healthy long-running analysis (> 2.5x base lease).
+        var longId = Guid.NewGuid();
+        var services = new ServiceCollection();
+        services.AddDbContext<SpeakingDbContext>(o => o.UseNpgsql(cs));
+        await using var sp = services.BuildServiceProvider();
+
+        var startUtc = DateTimeOffset.UtcNow;
+        await using (var seedScope = sp.CreateAsyncScope())
+        {
+            var db = seedScope.ServiceProvider.GetRequiredService<SpeakingDbContext>();
+            db.PronunciationAnalyses.Add(new PronunciationAnalysis
+            {
+                Id = longId,
+                UserId = userId,
+                RequestId = Guid.NewGuid(),
+                Mode = "read_aloud",
+                Accent = "us",
+                Reference = "Heartbeat long run.",
+                AudioSha256 = new string('1', 64),
+                OriginalSha256 = new string('2', 64),
+                Status = "queued",
+                CreatedAt = startUtc,
+                Deadline = startUtc.AddMinutes(10),
+                ExpiresAt = startUtc.AddHours(24),
+            });
+            await db.SaveChangesAsync();
+        }
+
+        var initialLeaseTcs = new TaskCompletionSource<DateTimeOffset>(TaskCreationOptions.RunContinuationsAsynchronously);
+        var audioStore = new Mock<IPronunciationAudioStore>();
+        audioStore.Setup(s => s.Open(It.IsAny<Guid>())).Returns(() => new MemoryStream([1, 2, 3]));
+        var transcriber = new Mock<IPronunciationTranscriber>();
+        transcriber.Setup(t => t.TranscribeAsync(It.IsAny<Stream>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new PronunciationTranscript("base.en", new string('1', 64), [new("hello", 0, 1, 0.95f)]));
+        var worker = new Mock<IPronunciationWorkerClient>();
+        worker.SetupGet(w => w.IsConfigured).Returns(true);
+        worker.Setup(w => w.AnalyzeAsync(It.IsAny<Stream>(), It.IsAny<string>(), It.IsAny<string>(), It.IsAny<string>(),
+                It.IsAny<PronunciationTranscript>(), It.IsAny<string>(), It.IsAny<CancellationToken>()))
+            .Returns<Stream, string, string, string, PronunciationTranscript, string, CancellationToken>(async (_, _, _, _, _, _, ct) =>
+            {
+                await using var checkScope = sp.CreateAsyncScope();
+                var cur = await checkScope.ServiceProvider.GetRequiredService<SpeakingDbContext>()
+                    .PronunciationAnalyses.AsNoTracking().SingleAsync(a => a.Id == longId, ct);
+                initialLeaseTcs.TrySetResult(cur.LeaseExpiresAt!.Value);
+                await Task.Delay(550, ct); // > 2.5x 200ms lease!
+                return BuildValidPronunciationReport(subs: 0);
+            });
+
+        var bus = new Mock<IPublishEndpoint>();
+        await using var execScope = sp.CreateAsyncScope();
+        var consumer = new PronunciationConsumer(
+            execScope.ServiceProvider.GetRequiredService<SpeakingDbContext>(),
+            audioStore.Object,
+            transcriber.Object,
+            worker.Object,
+            TimeProvider.System,
+            bus.Object,
+            NullLogger<PronunciationConsumer>.Instance,
+            sp.GetRequiredService<IServiceScopeFactory>(),
+            new PronunciationLeaseOptions(TimeSpan.FromMilliseconds(200), TimeSpan.FromMilliseconds(55)));
+
+        var msgCtx = new Mock<ConsumeContext<PronunciationRequested>>();
+        msgCtx.SetupGet(c => c.Message).Returns(new PronunciationRequested(longId));
+        msgCtx.SetupGet(c => c.CancellationToken).Returns(CancellationToken.None);
+
+        var runTask = consumer.Consume(msgCtx.Object);
+        var initialLease = await initialLeaseTcs.Task;
+
+        // Wait past initial 200ms lease while worker is still running -> PostgreSQL LeaseExpiresAt must advance!
+        await Task.Delay(320);
+        await using (var midScope = sp.CreateAsyncScope())
+        {
+            var midDb = midScope.ServiceProvider.GetRequiredService<SpeakingDbContext>();
+            var mid = await midDb.PronunciationAnalyses.AsNoTracking().SingleAsync(a => a.Id == longId);
+            Assert.Equal("processing", mid.Status);
+            Assert.True(mid.LeaseExpiresAt > initialLease, $"Expected renewed PG lease > {initialLease:O}, got {mid.LeaseExpiresAt:O}");
+            var stolen = await PronunciationConsumer.RecoverStaleProcessingAsync(midDb, bus.Object, DateTimeOffset.UtcNow, CancellationToken.None);
+            Assert.Equal(0, stolen);
+        }
+
+        await runTask;
+        await using (var endScope = sp.CreateAsyncScope())
+        {
+            var endDb = endScope.ServiceProvider.GetRequiredService<SpeakingDbContext>();
+            var done = await endDb.PronunciationAnalyses.AsNoTracking().SingleAsync(a => a.Id == longId);
+            Assert.Equal("completed", done.Status);
+            Assert.Equal(0, done.RecoveryCount);
+            Assert.Single(await endDb.PronunciationDiagnosticSummaries.AsNoTracking().Where(s => s.AnalysisId == longId).ToListAsync());
+        }
+        }
+        finally
+        {
+            NpgsqlConnection.ClearAllPools();
+            await using var adminConn = new NpgsqlConnection(baseCs);
+            await adminConn.OpenAsync();
+            await using var killCmd = new NpgsqlCommand(
+                "SELECT pg_terminate_backend(pid) FROM pg_stat_activity WHERE datname = @db AND pid <> pg_backend_pid();", adminConn);
+            killCmd.Parameters.AddWithValue("db", dbName);
+            await killCmd.ExecuteNonQueryAsync();
+            await using var dropCmd = new NpgsqlCommand($"DROP DATABASE IF EXISTS \"{dbName}\";", adminConn);
+            await dropCmd.ExecuteNonQueryAsync();
+        }
+    }
 }

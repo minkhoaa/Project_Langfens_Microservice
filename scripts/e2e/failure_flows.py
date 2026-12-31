@@ -64,7 +64,7 @@ async def ollama_down(gateway: str) -> int:
 
 def main() -> None:
     p = argparse.ArgumentParser()
-    p.add_argument("scenario", choices=["ai-down", "ollama-down"])
+    p.add_argument("scenario", nargs="?", default="ai-down", choices=["ai-down", "ollama-down"])
     p.add_argument("--gateway", default="http://localhost:5000")
     args = p.parse_args()
     fn = ai_down if args.scenario == "ai-down" else ollama_down

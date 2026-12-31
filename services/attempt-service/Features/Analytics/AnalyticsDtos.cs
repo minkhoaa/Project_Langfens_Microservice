@@ -27,9 +27,11 @@ public record ScoreTrendDto(List<ScoreTrendPointDto> Data);
 public record QuestionTypeAccuracyDto(
     string Type,
     double Accuracy,
-    int TotalQuestions,
-    int CorrectAnswers,
-    string? Skill = null
+    int? TotalQuestions,
+    int? CorrectAnswers,
+    string? Skill = null,
+    string MeasurementKind = "objective_accuracy",
+    int? SampleCount = null
 );
 
 public record StrengthsWeaknessesDto(

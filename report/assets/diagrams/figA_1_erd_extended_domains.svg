@@ -1,0 +1,474 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg width="1240" height="1196" viewBox="0 0 1240 1196" xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="fig-a4-erd-extended-title fig-a4-erd-extended-desc" id="figA_1_erd_extended_domains-root">
+  <title id="fig-a4-erd-extended-title">Mô hình thực thể–liên kết mở rộng cho bốn miền còn lại và hai phân vùng mở rộng</title>
+  <desc id="fig-a4-erd-extended-desc">Sơ đồ thực thể–liên kết khái niệm hoàn thiện chín miền dữ liệu nghiệp vụ của hệ thống Langfens gồm Từ vựng, Từ điển, Khóa học, Thành tích và hai phân vùng mở rộng Đánh giá đầu vào và Luyện nhập vai.</desc>
+  <defs>
+    <style>
+      #figA_1_erd_extended_domains-root {
+        font-family: 'Noto Sans', 'Liberation Sans', 'DejaVu Sans', sans-serif;
+        color: #0f172a;
+      }
+      .zone-t  { font-size: 12.2px; font-weight: 700; letter-spacing: 0.04em; fill: #1e293b; }
+      .zone-s  { font-size: 11.4px; font-weight: 400; fill: #475569; }
+      .pill-ev { font-size: 9.8px; font-weight: 700; letter-spacing: 0.03em; fill: #1e3a5f; text-anchor: middle; }
+      .pill-no { font-size: 9.8px; font-weight: 700; letter-spacing: 0.03em; fill: #475569; text-anchor: middle; }
+      .ent-t   { font-size: 13.8px; font-weight: 700; fill: #0f172a; }
+      .ent-tf  { font-size: 13.8px; font-weight: 700; fill: #1e3a5f; }
+      .ent-sm  { font-size: 13px; font-weight: 700; fill: #0f172a; }
+      .attr    { font-size: 11.8px; font-weight: 400; fill: #334155; }
+      .attr-sm { font-size: 11.2px; font-weight: 400; fill: #334155; }
+      .attr-f  { font-size: 11.8px; font-weight: 600; fill: #1e3a5f; }
+      .badge-t  { font-size: 9px; font-weight: 700; fill: #1e293b; text-anchor: middle; }
+      .badge-tf { font-size: 9px; font-weight: 700; fill: #1e3a5f; text-anchor: middle; }
+      .rel     { font-size: 11px; font-weight: 700; fill: #334155; text-anchor: middle; }
+      .rel-a   { font-size: 11px; font-weight: 700; fill: #1e3a5f; text-anchor: middle; }
+      .note-t  { font-size: 12.2px; font-weight: 700; fill: #0f172a; }
+      .note-b  { font-size: 11.8px; font-weight: 400; fill: #334155; }
+      .leg-h   { font-size: 12px; font-weight: 700; letter-spacing: 0.05em; fill: #1e293b; }
+      .leg     { font-size: 11.8px; font-weight: 400; fill: #334155; }
+    </style>
+    <marker id="figA_1_arrow" markerWidth="8.5" markerHeight="6.5" refX="7.5" refY="3.25" orient="auto">
+      <polygon points="0 0, 8.5 3.25, 0 6.5" fill="#334155"/>
+    </marker>
+    <marker id="figA_1_arrow_accent" markerWidth="8.5" markerHeight="6.5" refX="7.5" refY="3.25" orient="auto">
+      <polygon points="0 0, 8.5 3.25, 0 6.5" fill="#1e3a5f"/>
+    </marker>
+    <marker id="figA_1_arrow_dashed" markerWidth="8.5" markerHeight="6.5" refX="7.5" refY="3.25" orient="auto">
+      <polygon points="0 0, 8.5 3.25, 0 6.5" fill="#475569"/>
+    </marker>
+  </defs>
+
+  <rect x="0" y="0" width="1240" height="1196" fill="#ffffff"/>
+
+  <!-- ==================== ROW 1: TỪ VỰNG & TỪ ĐIỂN ==================== -->
+  <!-- Zone 6: Từ vựng -->
+  <rect x="16" y="16" width="592" height="336" rx="8" fill="#f8fafc" stroke="#64748b" stroke-width="1.3"/>
+  <text x="30" y="38" class="zone-t">6. MIỀN TỪ VỰNG</text>
+  <text x="30" y="54" class="zone-s">Bộ thẻ &amp; ôn tập SM-2</text>
+  <rect x="466" y="25" width="128" height="21" rx="3" fill="#e2ecf7" stroke="#1e3a5f" stroke-width="0.9"/>
+  <text x="530" y="39" class="pill-ev">PHÁT SỰ KIỆN MIỀN</text>
+
+  <!-- Zone 7: Từ điển -->
+  <rect x="632" y="16" width="592" height="336" rx="8" fill="#f8fafc" stroke="#64748b" stroke-width="1.3"/>
+  <text x="646" y="38" class="zone-t">7. MIỀN TỪ ĐIỂN</text>
+  <text x="646" y="54" class="zone-s">Tra cứu mục từ dùng chung</text>
+  <rect x="1074" y="25" width="136" height="21" rx="3" fill="#ffffff" stroke="#64748b" stroke-width="0.9"/>
+  <text x="1142" y="39" class="pill-no">KHÔNG PHÁT SỰ KIỆN</text>
+
+  <!-- ==================== ROW 2: KHÓA HỌC & THÀNH TÍCH ==================== -->
+  <!-- Zone 8: Khóa học -->
+  <rect x="16" y="370" width="592" height="334" rx="8" fill="#f8fafc" stroke="#64748b" stroke-width="1.3"/>
+  <text x="30" y="392" class="zone-t">8. MIỀN KHÓA HỌC</text>
+  <text x="30" y="408" class="zone-s">Khóa học, bài học &amp; tiến độ</text>
+  <rect x="466" y="379" width="128" height="21" rx="3" fill="#e2ecf7" stroke="#1e3a5f" stroke-width="0.9"/>
+  <text x="530" y="393" class="pill-ev">PHÁT SỰ KIỆN MIỀN</text>
+
+  <!-- Zone 9: Thành tích -->
+  <rect x="632" y="370" width="592" height="334" rx="8" fill="#f8fafc" stroke="#64748b" stroke-width="1.3"/>
+  <text x="646" y="392" class="zone-t">9. MIỀN THÀNH TÍCH</text>
+  <text x="646" y="408" class="zone-s">Điểm XP, huy hiệu &amp; thông báo</text>
+  <rect x="1082" y="379" width="128" height="21" rx="3" fill="#e2ecf7" stroke="#1e3a5f" stroke-width="0.9"/>
+  <text x="1146" y="393" class="pill-ev">NHẬN SỰ KIỆN MIỀN</text>
+
+  <!-- ==================== ROW 3: EXTENDED PARTITIONS ==================== -->
+  <!-- Zone 10: Lượt làm bài (mở rộng) -->
+  <rect x="16" y="722" width="592" height="352" rx="8" fill="#f8fafc" stroke="#64748b" stroke-width="1.3"/>
+  <text x="30" y="744" class="zone-t">MIỀN LƯỢT LÀM BÀI (MỞ RỘNG)</text>
+  <text x="30" y="760" class="zone-s">Đánh giá đầu vào &amp; mục tiêu học</text>
+  <rect x="466" y="731" width="128" height="21" rx="3" fill="#e2ecf7" stroke="#1e3a5f" stroke-width="0.9"/>
+  <text x="530" y="745" class="pill-ev">PHÁT SỰ KIỆN MIỀN</text>
+
+  <!-- Zone 11: Kỹ năng Nói (mở rộng) -->
+  <rect x="632" y="722" width="592" height="352" rx="8" fill="#f8fafc" stroke="#64748b" stroke-width="1.3"/>
+  <text x="646" y="744" class="zone-t">MIỀN KỸ NĂNG NÓI (MỞ RỘNG)</text>
+  <text x="646" y="760" class="zone-s">Kịch bản &amp; phiên luyện nhập vai</text>
+  <rect x="1082" y="731" width="128" height="21" rx="3" fill="#e2ecf7" stroke="#1e3a5f" stroke-width="0.9"/>
+  <text x="1146" y="745" class="pill-ev">PHÁT SỰ KIỆN MIỀN</text>
+
+  <!-- ==================== ZONE 6 ENTITIES (TỪ VỰNG) ==================== -->
+  <!-- Bộ thẻ từ vựng -->
+  <rect x="28" y="68" width="170" height="114" rx="6" fill="#ffffff" stroke="#334155" stroke-width="1.3"/>
+  <text x="38" y="88" class="ent-sm">Bộ thẻ từ vựng</text>
+  <line x1="38" y1="96" x2="188" y2="96" stroke="#cbd5e1" stroke-width="1.0"/>
+  <rect x="38" y="106" width="24" height="15" rx="3" fill="#eff6ff" stroke="#1e3a5f" stroke-width="0.85"/>
+  <text x="50" y="117" class="badge-tf">PK</text>
+  <text x="68" y="117.5" class="attr-sm">Mã bộ thẻ</text>
+  <rect x="38" y="129" width="24" height="15" rx="3" fill="#f1f5f9" stroke="#64748b" stroke-width="0.85"/>
+  <text x="50" y="140" class="badge-t">LK</text>
+  <text x="68" y="140.5" class="attr-sm">Chủ sở hữu</text>
+  <text x="38" y="164" class="attr-sm">Tiêu đề, trạng thái</text>
+
+  <!-- Thẻ ghi nhớ -->
+  <rect x="228" y="68" width="168" height="114" rx="6" fill="#ffffff" stroke="#334155" stroke-width="1.3"/>
+  <text x="238" y="88" class="ent-sm">Thẻ ghi nhớ</text>
+  <line x1="238" y1="96" x2="386" y2="96" stroke="#cbd5e1" stroke-width="1.0"/>
+  <rect x="238" y="106" width="24" height="15" rx="3" fill="#eff6ff" stroke="#1e3a5f" stroke-width="0.85"/>
+  <text x="250" y="117" class="badge-tf">PK</text>
+  <text x="268" y="117.5" class="attr-sm">Mã thẻ · FK Bộ thẻ</text>
+  <text x="238" y="140.5" class="attr-sm">Mặt trước, mặt sau</text>
+  <text x="238" y="164" class="attr-sm">Thứ tự, ghi chú</text>
+
+  <!-- Trạng thái SM-2 -->
+  <rect x="426" y="68" width="170" height="114" rx="6" fill="#ffffff" stroke="#334155" stroke-width="1.3"/>
+  <text x="436" y="88" class="ent-sm">Trạng thái SM-2</text>
+  <line x1="436" y1="96" x2="586" y2="96" stroke="#cbd5e1" stroke-width="1.0"/>
+  <rect x="436" y="106" width="24" height="15" rx="3" fill="#eff6ff" stroke="#1e3a5f" stroke-width="0.85"/>
+  <text x="448" y="117" class="badge-tf">PK</text>
+  <text x="466" y="117.5" class="attr-sm">FK Thẻ · LK Học viên</text>
+  <text x="436" y="140.5" class="attr-sm">Hệ số dễ, số lần lặp</text>
+  <text x="436" y="164" class="attr-sm">Khoảng cách &amp; hạn ôn</text>
+
+  <!-- Đăng ký bộ thẻ -->
+  <rect x="28" y="226" width="268" height="110" rx="6" fill="#ffffff" stroke="#334155" stroke-width="1.3"/>
+  <text x="40" y="247" class="ent-t">Đăng ký bộ thẻ</text>
+  <line x1="40" y1="255" x2="284" y2="255" stroke="#cbd5e1" stroke-width="1.0"/>
+  <rect x="40" y="264" width="24" height="15" rx="3" fill="#eff6ff" stroke="#1e3a5f" stroke-width="0.85"/>
+  <text x="52" y="275" class="badge-tf">PK</text>
+  <text x="70" y="275.5" class="attr">FK Bộ thẻ · LK Người học</text>
+  <rect x="40" y="287" width="24" height="15" rx="3" fill="#f1f5f9" stroke="#64748b" stroke-width="0.85"/>
+  <text x="52" y="298" class="badge-t">UQ</text>
+  <text x="70" y="298.5" class="attr">(Người học, Bộ thẻ)</text>
+  <text x="40" y="321" class="attr">Thời điểm đăng ký, trạng thái</text>
+
+  <!-- Nhật ký ôn thẻ -->
+  <rect x="320" y="226" width="276" height="110" rx="6" fill="#ffffff" stroke="#334155" stroke-width="1.3"/>
+  <text x="332" y="247" class="ent-t">Nhật ký ôn thẻ</text>
+  <line x1="332" y1="255" x2="584" y2="255" stroke="#cbd5e1" stroke-width="1.0"/>
+  <rect x="332" y="264" width="24" height="15" rx="3" fill="#eff6ff" stroke="#1e3a5f" stroke-width="0.85"/>
+  <text x="344" y="275" class="badge-tf">PK</text>
+  <text x="362" y="275.5" class="attr">FK Thẻ · LK Người học</text>
+  <text x="332" y="298.5" class="attr">Mức đánh giá ghi nhớ (0–5)</text>
+  <text x="332" y="321" class="attr">Khoảng cách mới, thời điểm ôn</text>
+
+  <!-- Connectors in Zone 6 -->
+  <line x1="198" y1="125" x2="226" y2="125" stroke="#334155" stroke-width="1.4" marker-end="url(#figA_1_arrow)"/>
+  <text x="212" y="114" class="rel">1:N</text>
+
+  <line x1="396" y1="125" x2="424" y2="125" stroke="#334155" stroke-width="1.4" marker-end="url(#figA_1_arrow)"/>
+  <text x="410" y="114" class="rel">1:N</text>
+
+  <line x1="113" y1="182" x2="113" y2="224" stroke="#334155" stroke-width="1.4" marker-end="url(#figA_1_arrow)"/>
+  <rect x="120" y="194" width="30" height="16" rx="2" fill="#f8fafc"/>
+  <text x="135" y="206" class="rel">1:N</text>
+
+  <path d="M 312,182 V 196 Q 312,204 320,204 H 440 Q 448,204 448,212 V 224"
+        fill="none" stroke="#334155" stroke-width="1.4" marker-end="url(#figA_1_arrow)"/>
+  <rect x="362" y="195" width="34" height="16" rx="2" fill="#f8fafc"/>
+  <text x="379" y="207" class="rel">1:N</text>
+
+  <!-- ==================== ZONE 7 ENTITIES (TỪ ĐIỂN) ==================== -->
+  <!-- Mục từ điển -->
+  <rect x="646" y="68" width="272" height="148" rx="6" fill="#ffffff" stroke="#334155" stroke-width="1.3"/>
+  <text x="658" y="89" class="ent-t">Mục từ điển</text>
+  <line x1="658" y1="97" x2="906" y2="97" stroke="#cbd5e1" stroke-width="1.0"/>
+  <rect x="658" y="106" width="24" height="15" rx="3" fill="#eff6ff" stroke="#1e3a5f" stroke-width="0.85"/>
+  <text x="670" y="117" class="badge-tf">PK</text>
+  <text x="688" y="117.5" class="attr">Mã mục từ</text>
+  <text x="658" y="140" class="attr">Từ khóa chuẩn hóa (tìm gần đúng)</text>
+  <text x="658" y="162" class="attr">Phiên âm, từ loại, giải nghĩa</text>
+  <text x="658" y="184" class="attr">Ví dụ ngữ cảnh &amp; siêu dữ liệu</text>
+  <text x="658" y="206" class="attr">Trạng thái xuất bản</text>
+
+  <!-- Tác vụ nhập từ điển -->
+  <rect x="938" y="68" width="272" height="148" rx="6" fill="#ffffff" stroke="#334155" stroke-width="1.3"/>
+  <text x="950" y="89" class="ent-t">Tác vụ nhập từ điển</text>
+  <line x1="950" y1="97" x2="1198" y2="97" stroke="#cbd5e1" stroke-width="1.0"/>
+  <rect x="950" y="106" width="24" height="15" rx="3" fill="#eff6ff" stroke="#1e3a5f" stroke-width="0.85"/>
+  <text x="962" y="117" class="badge-tf">PK</text>
+  <text x="980" y="117.5" class="attr">Mã tác vụ nhập</text>
+  <rect x="950" y="129" width="24" height="15" rx="3" fill="#f1f5f9" stroke="#64748b" stroke-width="0.85"/>
+  <text x="962" y="140" class="badge-t">LK</text>
+  <text x="980" y="140.5" class="attr">Người tạo tác vụ</text>
+  <text x="950" y="162" class="attr">Trạng thái tiến trình nhập</text>
+  <text x="950" y="184" class="attr">Số mục đã xử lý / lỗi</text>
+  <text x="950" y="206" class="attr">Thời điểm bắt đầu &amp; hoàn tất</text>
+
+  <!-- Scope note box -->
+  <rect x="646" y="236" width="564" height="100" rx="6" fill="#ffffff" stroke="#64748b" stroke-width="1.2" stroke-dasharray="5,3"/>
+  <text x="662" y="262" class="note-t">Phạm vi nghiệp vụ miền Từ điển</text>
+  <text x="662" y="288" class="note-b">• Hỗ trợ tra cứu từ điển mở tự do và gợi ý từ khóa gần đúng theo từ chuẩn hóa.</text>
+  <text x="662" y="313" class="note-b">• Miền độc lập duy nhất (1/6) không phát hoặc nhận sự kiện miền.</text>
+
+  <!-- ==================== ZONE 8 ENTITIES (KHÓA HỌC) ==================== -->
+  <!-- Khóa học -->
+  <rect x="28" y="422" width="260" height="114" rx="6" fill="#ffffff" stroke="#334155" stroke-width="1.3"/>
+  <text x="40" y="443" class="ent-t">Khóa học</text>
+  <line x1="40" y1="451" x2="276" y2="451" stroke="#cbd5e1" stroke-width="1.0"/>
+  <rect x="40" y="460" width="24" height="15" rx="3" fill="#eff6ff" stroke="#1e3a5f" stroke-width="0.85"/>
+  <text x="52" y="471" class="badge-tf">PK</text>
+  <text x="70" y="471.5" class="attr">Mã khóa · UQ Đường dẫn</text>
+  <text x="40" y="494" class="attr">Tiêu đề, mô tả, cấp độ</text>
+  <text x="40" y="517" class="attr">Trạng thái phát hành</text>
+
+  <!-- Bài học -->
+  <rect x="336" y="422" width="260" height="114" rx="6" fill="#ffffff" stroke="#334155" stroke-width="1.3"/>
+  <text x="348" y="443" class="ent-t">Bài học</text>
+  <line x1="348" y1="451" x2="584" y2="451" stroke="#cbd5e1" stroke-width="1.0"/>
+  <rect x="348" y="460" width="24" height="15" rx="3" fill="#eff6ff" stroke="#1e3a5f" stroke-width="0.85"/>
+  <text x="360" y="471" class="badge-tf">PK</text>
+  <text x="378" y="471.5" class="attr">Mã bài học · FK Khóa học</text>
+  <rect x="348" y="483" width="24" height="15" rx="3" fill="#f1f5f9" stroke="#64748b" stroke-width="0.85"/>
+  <text x="360" y="494" class="badge-t">LK</text>
+  <text x="378" y="494.5" class="attr">Mã đề kiểm tra (tùy chọn)</text>
+  <text x="348" y="517" class="attr">Tiêu đề, thứ tự, nội dung</text>
+
+  <!-- Ghi danh khóa học -->
+  <rect x="28" y="580" width="260" height="110" rx="6" fill="#ffffff" stroke="#334155" stroke-width="1.3"/>
+  <text x="40" y="601" class="ent-t">Ghi danh khóa học</text>
+  <line x1="40" y1="609" x2="276" y2="609" stroke="#cbd5e1" stroke-width="1.0"/>
+  <rect x="40" y="618" width="24" height="15" rx="3" fill="#eff6ff" stroke="#1e3a5f" stroke-width="0.85"/>
+  <text x="52" y="629" class="badge-tf">PK</text>
+  <text x="70" y="629.5" class="attr">FK Khóa học · LK Học viên</text>
+  <rect x="40" y="641" width="24" height="15" rx="3" fill="#f1f5f9" stroke="#64748b" stroke-width="0.85"/>
+  <text x="52" y="652" class="badge-t">UQ</text>
+  <text x="70" y="652.5" class="attr">(Người học, Khóa học)</text>
+  <text x="40" y="675" class="attr">Trạng thái, thời điểm ghi danh</text>
+
+  <!-- Hoàn thành bài học -->
+  <rect x="336" y="580" width="260" height="110" rx="6" fill="#ffffff" stroke="#334155" stroke-width="1.3"/>
+  <text x="348" y="601" class="ent-t">Hoàn thành bài học</text>
+  <line x1="348" y1="609" x2="584" y2="609" stroke="#cbd5e1" stroke-width="1.0"/>
+  <rect x="348" y="618" width="24" height="15" rx="3" fill="#eff6ff" stroke="#1e3a5f" stroke-width="0.85"/>
+  <text x="360" y="629" class="badge-tf">PK</text>
+  <text x="378" y="629.5" class="attr">FK Bài học · LK Học viên</text>
+  <rect x="348" y="641" width="24" height="15" rx="3" fill="#f1f5f9" stroke="#64748b" stroke-width="0.85"/>
+  <text x="360" y="652" class="badge-t">UQ</text>
+  <text x="378" y="652.5" class="attr">(Người học, Bài học)</text>
+  <text x="348" y="675" class="attr">Thời điểm hoàn tất bài học</text>
+
+  <!-- Connectors in Zone 8 -->
+  <line x1="288" y1="479" x2="334" y2="479" stroke="#334155" stroke-width="1.4" marker-end="url(#figA_1_arrow)"/>
+  <rect x="296" y="458" width="32" height="16" rx="2" fill="#f8fafc"/>
+  <text x="312" y="470" class="rel">1:N</text>
+
+  <line x1="158" y1="536" x2="158" y2="578" stroke="#334155" stroke-width="1.4" marker-end="url(#figA_1_arrow)"/>
+  <rect x="166" y="549" width="32" height="16" rx="2" fill="#f8fafc"/>
+  <text x="182" y="561" class="rel">1:N</text>
+
+  <line x1="466" y1="536" x2="466" y2="578" stroke="#334155" stroke-width="1.4" marker-end="url(#figA_1_arrow)"/>
+  <rect x="474" y="549" width="32" height="16" rx="2" fill="#f8fafc"/>
+  <text x="490" y="561" class="rel">1:N</text>
+
+  <!-- ==================== ZONE 9 ENTITIES (THÀNH TÍCH) ==================== -->
+  <!-- Thành tích -->
+  <rect x="646" y="422" width="166" height="114" rx="6" fill="#ffffff" stroke="#334155" stroke-width="1.3"/>
+  <text x="656" y="442" class="ent-sm">Thành tích</text>
+  <line x1="656" y1="450" x2="802" y2="450" stroke="#cbd5e1" stroke-width="1.0"/>
+  <rect x="656" y="460" width="24" height="15" rx="3" fill="#eff6ff" stroke="#1e3a5f" stroke-width="0.85"/>
+  <text x="668" y="471" class="badge-tf">PK</text>
+  <text x="686" y="471.5" class="attr-sm">UQ Mã huy hiệu</text>
+  <text x="656" y="494" class="attr-sm">Tiêu đề, hạng, điểm XP</text>
+  <text x="656" y="517" class="attr-sm">Điều kiện mở khóa</text>
+
+  <!-- Thành tích học viên -->
+  <rect x="844" y="422" width="174" height="114" rx="6" fill="#ffffff" stroke="#334155" stroke-width="1.3"/>
+  <text x="854" y="442" class="ent-sm">Thành tích học viên</text>
+  <line x1="854" y1="450" x2="1008" y2="450" stroke="#cbd5e1" stroke-width="1.0"/>
+  <rect x="854" y="460" width="24" height="15" rx="3" fill="#eff6ff" stroke="#1e3a5f" stroke-width="0.85"/>
+  <text x="866" y="471" class="badge-tf">PK</text>
+  <text x="884" y="471.5" class="attr-sm">FK Thành tích</text>
+  <rect x="854" y="483" width="24" height="15" rx="3" fill="#f1f5f9" stroke="#64748b" stroke-width="0.85"/>
+  <text x="866" y="494" class="badge-t">LK</text>
+  <text x="884" y="494.5" class="attr-sm">Người học (UQ)</text>
+  <text x="854" y="517" class="attr-sm">Thời điểm đạt được</text>
+
+  <!-- Thống kê học viên -->
+  <rect x="1036" y="422" width="174" height="114" rx="6" fill="#ffffff" stroke="#334155" stroke-width="1.3"/>
+  <text x="1046" y="442" class="ent-sm">Thống kê học viên</text>
+  <line x1="1046" y1="450" x2="1200" y2="450" stroke="#cbd5e1" stroke-width="1.0"/>
+  <rect x="1046" y="460" width="24" height="15" rx="3" fill="#eff6ff" stroke="#1e3a5f" stroke-width="0.85"/>
+  <text x="1058" y="471" class="badge-tf">PK</text>
+  <text x="1076" y="471.5" class="attr-sm">LK Người học</text>
+  <text x="1046" y="494" class="attr-sm">Tổng điểm XP, cấp độ</text>
+  <text x="1046" y="517" class="attr-sm">Chuỗi ngày học liên tiếp</text>
+
+  <!-- Connector Thành tích -> Thành tích học viên -->
+  <line x1="812" y1="479" x2="842" y2="479" stroke="#334155" stroke-width="1.4" marker-end="url(#figA_1_arrow)"/>
+  <text x="827" y="468" class="rel">1:N</text>
+
+  <!-- Subtle domain note between rows -->
+  <text x="928" y="562" fill="#475569" font-size="11.2" font-style="italic" text-anchor="middle">Các thực thể đều gắn LK Người học và cập nhật qua sự kiện bất đồng bộ</text>
+
+  <!-- Giao dịch điểm XP -->
+  <rect x="646" y="580" width="204" height="110" rx="6" fill="#ffffff" stroke="#334155" stroke-width="1.3"/>
+  <text x="656" y="600" class="ent-sm">Giao dịch điểm XP</text>
+  <line x1="656" y1="608" x2="840" y2="608" stroke="#cbd5e1" stroke-width="1.0"/>
+  <rect x="656" y="618" width="24" height="15" rx="3" fill="#eff6ff" stroke="#1e3a5f" stroke-width="0.85"/>
+  <text x="668" y="629" class="badge-tf">PK</text>
+  <text x="686" y="629.5" class="attr-sm">LK Người học</text>
+  <rect x="656" y="641" width="24" height="15" rx="3" fill="#f1f5f9" stroke="#64748b" stroke-width="0.85"/>
+  <text x="668" y="652" class="badge-t">UQ</text>
+  <text x="686" y="652.5" class="attr-sm">(Nguồn, Mã nguồn)</text>
+  <text x="656" y="675" class="attr-sm">Chống cộng trùng điểm XP</text>
+
+  <!-- Thông báo -->
+  <rect x="866" y="580" width="164" height="110" rx="6" fill="#ffffff" stroke="#334155" stroke-width="1.3"/>
+  <text x="876" y="600" class="ent-sm">Thông báo</text>
+  <line x1="876" y1="608" x2="1020" y2="608" stroke="#cbd5e1" stroke-width="1.0"/>
+  <rect x="876" y="618" width="24" height="15" rx="3" fill="#eff6ff" stroke="#1e3a5f" stroke-width="0.85"/>
+  <text x="888" y="629" class="badge-tf">PK</text>
+  <text x="906" y="629.5" class="attr-sm">LK Người học</text>
+  <text x="876" y="652.5" class="attr-sm">Tiêu đề, nội dung</text>
+  <text x="876" y="675" class="attr-sm">Trạng thái đã đọc</text>
+
+  <!-- Cài đặt thông báo -->
+  <rect x="1046" y="580" width="164" height="110" rx="6" fill="#ffffff" stroke="#334155" stroke-width="1.3"/>
+  <text x="1056" y="600" class="ent-sm">Cài đặt thông báo</text>
+  <line x1="1056" y1="608" x2="1200" y2="608" stroke="#cbd5e1" stroke-width="1.0"/>
+  <rect x="1056" y="618" width="24" height="15" rx="3" fill="#eff6ff" stroke="#1e3a5f" stroke-width="0.85"/>
+  <text x="1068" y="629" class="badge-tf">PK</text>
+  <text x="1086" y="629.5" class="attr-sm">LK Người học</text>
+  <text x="1056" y="652.5" class="attr-sm">Bật/tắt nhắc lịch</text>
+  <text x="1056" y="675" class="attr-sm">Mốc mục tiêu &amp; thi</text>
+
+  <!-- ==================== ZONE 10 ENTITIES (LƯỢT LÀM BÀI MỞ RỘNG) ==================== -->
+  <!-- Lượt làm bài (XEM A.1) -->
+  <rect x="28" y="774" width="260" height="116" rx="6" fill="#ffffff" stroke="#334155" stroke-width="1.3"/>
+  <text x="40" y="795" class="ent-t">Lượt làm bài</text>
+  <rect x="216" y="781" width="60" height="17" rx="3" fill="#e2ecf7" stroke="#1e3a5f" stroke-width="0.9"/>
+  <text x="246" y="793" class="badge-tf">XEM A.1</text>
+  <line x1="40" y1="803" x2="276" y2="803" stroke="#cbd5e1" stroke-width="1.0"/>
+  <rect x="40" y="812" width="24" height="15" rx="3" fill="#eff6ff" stroke="#1e3a5f" stroke-width="0.85"/>
+  <text x="52" y="823" class="badge-tf">PK</text>
+  <text x="70" y="823.5" class="attr">Mã lượt · LK Học viên &amp; Đề</text>
+  <text x="40" y="846.5" class="attr">Bản chụp đề (bản cố định)</text>
+  <text x="40" y="869.5" class="attr">Câu trả lời lượt làm (xem A.1)</text>
+
+  <!-- Kết quả đầu vào (FOCAL 1) -->
+  <rect x="336" y="774" width="260" height="116" rx="7" fill="#eff6ff" stroke="#1e3a5f" stroke-width="1.9"/>
+  <text x="348" y="795" class="ent-tf">Kết quả đầu vào</text>
+  <line x1="348" y1="803" x2="584" y2="803" stroke="#93c5fd" stroke-width="1.2"/>
+  <rect x="348" y="812" width="24" height="15" rx="3" fill="#dbeafe" stroke="#1e3a5f" stroke-width="0.85"/>
+  <text x="360" y="823" class="badge-tf">PK</text>
+  <text x="378" y="823.5" class="attr">FK Lượt làm (1:1)</text>
+  <text x="348" y="846.5" class="attr">Điểm các kỹ năng &amp; trình độ</text>
+  <rect x="348" y="859" width="40" height="15" rx="3" fill="#dbeafe" stroke="#1e3a5f" stroke-width="0.85"/>
+  <text x="368" y="870" class="badge-tf">KHÓA</text>
+  <text x="394" y="870.5" class="attr-f">Kiểm soát đồng thời</text>
+
+  <!-- Connector Lượt làm bài -> Kết quả đầu vào -->
+  <line x1="288" y1="832" x2="334" y2="832" stroke="#1e3a5f" stroke-width="1.6" marker-end="url(#figA_1_arrow_accent)"/>
+  <rect x="296" y="811" width="32" height="16" rx="2" fill="#f8fafc"/>
+  <text x="312" y="823" class="rel-a">1:1</text>
+
+  <!-- Mục tiêu học tập -->
+  <rect x="28" y="930" width="260" height="114" rx="6" fill="#ffffff" stroke="#334155" stroke-width="1.3"/>
+  <text x="40" y="951" class="ent-t">Mục tiêu học tập</text>
+  <line x1="40" y1="959" x2="276" y2="959" stroke="#cbd5e1" stroke-width="1.0"/>
+  <rect x="40" y="969" width="24" height="15" rx="3" fill="#eff6ff" stroke="#1e3a5f" stroke-width="0.85"/>
+  <text x="52" y="980" class="badge-tf">PK</text>
+  <text x="70" y="980.5" class="attr">LK Người học</text>
+  <text x="40" y="1004" class="attr">Mục tiêu điểm số &amp; kỹ năng</text>
+  <text x="40" y="1027" class="attr">Ngày dự thi, trạng thái bật</text>
+
+  <!-- Thực thể phụ trợ lượt làm (5) -->
+  <rect x="336" y="914" width="260" height="146" rx="6" fill="#ffffff" stroke="#64748b" stroke-width="1.2" stroke-dasharray="5,3"/>
+  <text x="348" y="936" class="note-t">Thực thể phụ trợ lượt làm (5)</text>
+  <line x1="348" y1="944" x2="584" y2="944" stroke="#e2e8f0" stroke-width="1.0"/>
+  <text x="348" y="964" class="attr">• Hoạt động học tập gần đây</text>
+  <text x="348" y="985" class="attr">• Hồ sơ chẩn đoán năng lực</text>
+  <text x="348" y="1006" class="attr">• Ảnh chụp năng lực theo kỹ năng</text>
+  <text x="348" y="1027" class="attr">• Ghi chú học tập cá nhân</text>
+  <text x="348" y="1048" class="attr">• Danh sách câu hỏi đánh dấu</text>
+
+  <!-- ==================== ZONE 11 ENTITIES (KỸ NĂNG NÓI MỞ RỘNG) ==================== -->
+  <!-- Kịch bản nhập vai -->
+  <rect x="646" y="774" width="260" height="116" rx="6" fill="#ffffff" stroke="#334155" stroke-width="1.3"/>
+  <text x="658" y="795" class="ent-t">Kịch bản nhập vai</text>
+  <line x1="658" y1="803" x2="894" y2="803" stroke="#cbd5e1" stroke-width="1.0"/>
+  <rect x="658" y="812" width="24" height="15" rx="3" fill="#eff6ff" stroke="#1e3a5f" stroke-width="0.85"/>
+  <text x="670" y="823" class="badge-tf">PK</text>
+  <text x="688" y="823.5" class="attr">Mã kịch bản · UQ Mã đề</text>
+  <text x="658" y="846.5" class="attr">Chủ đề, ngữ pháp, từ vựng</text>
+  <text x="658" y="869.5" class="attr">Bậc mục tiêu &amp; gợi ý thoại</text>
+
+  <!-- Phiên nhập vai (FOCAL 2) -->
+  <rect x="950" y="774" width="260" height="116" rx="7" fill="#eff6ff" stroke="#1e3a5f" stroke-width="1.9"/>
+  <text x="962" y="795" class="ent-tf">Phiên nhập vai</text>
+  <line x1="962" y1="803" x2="1198" y2="803" stroke="#93c5fd" stroke-width="1.2"/>
+  <rect x="962" y="812" width="24" height="15" rx="3" fill="#dbeafe" stroke="#1e3a5f" stroke-width="0.85"/>
+  <text x="974" y="823" class="badge-tf">PK</text>
+  <text x="992" y="823.5" class="attr">UQ (Học viên, Phiên ngoài)</text>
+  <rect x="962" y="836" width="24" height="15" rx="3" fill="#ffffff" stroke="#1e3a5f" stroke-width="0.85"/>
+  <text x="974" y="847" class="badge-tf">LK</text>
+  <text x="992" y="847.5" class="attr">Kịch bản · Tóm tắt phản hồi</text>
+  <rect x="962" y="859" width="40" height="15" rx="3" fill="#dbeafe" stroke="#1e3a5f" stroke-width="0.85"/>
+  <text x="982" y="870" class="badge-tf">KHÓA</text>
+  <text x="1008" y="870.5" class="attr-f">Đồng thời · Không cộng XP</text>
+
+  <!-- Connector Kịch bản nhập vai -> Phiên nhập vai -->
+  <line x1="906" y1="832" x2="948" y2="832" stroke="#475569" stroke-width="1.4" stroke-dasharray="5,3" marker-end="url(#figA_1_arrow_dashed)"/>
+  <rect x="914" y="811" width="28" height="16" rx="2" fill="#f8fafc"/>
+  <text x="928" y="823" class="rel">LK</text>
+
+  <!-- Thực thể khác của miền Nói (7) -->
+  <rect x="646" y="914" width="260" height="146" rx="6" fill="#ffffff" stroke="#64748b" stroke-width="1.2" stroke-dasharray="5,3"/>
+  <text x="658" y="936" class="note-t">Thực thể khác của miền Nói (7)</text>
+  <line x1="658" y1="944" x2="894" y2="944" stroke="#e2e8f0" stroke-width="1.0"/>
+  <text x="658" y="964" class="attr">• Phân tích phát âm (xem A.1)</text>
+  <text x="658" y="985" class="attr">• Tóm tắt chẩn đoán (xem A.1)</text>
+  <text x="658" y="1006" class="attr">• Sự kiện bộ nhớ người học</text>
+  <text x="658" y="1027" class="attr">• Đề nói &amp; Bài nộp bài nói</text>
+  <text x="658" y="1048" class="attr">• Đánh giá nói &amp; Tác vụ chấm</text>
+
+  <!-- Lượt hội thoại -->
+  <rect x="950" y="934" width="260" height="114" rx="6" fill="#ffffff" stroke="#334155" stroke-width="1.3"/>
+  <text x="962" y="955" class="ent-t">Lượt hội thoại</text>
+  <line x1="962" y1="963" x2="1198" y2="963" stroke="#cbd5e1" stroke-width="1.0"/>
+  <rect x="962" y="973" width="24" height="15" rx="3" fill="#eff6ff" stroke="#1e3a5f" stroke-width="0.85"/>
+  <text x="974" y="984" class="badge-tf">PK</text>
+  <text x="992" y="984.5" class="attr">FK Phiên nhập vai (1:N)</text>
+  <text x="962" y="1008" class="attr">Thứ tự lượt, nội dung thoại</text>
+  <text x="962" y="1031" class="attr">Phản hồi chi tiết &amp; điểm lượt</text>
+
+  <!-- Connector Phiên nhập vai -> Lượt hội thoại -->
+  <line x1="1080" y1="890" x2="1080" y2="932" stroke="#1e3a5f" stroke-width="1.6" marker-end="url(#figA_1_arrow_accent)"/>
+  <rect x="1089" y="903" width="32" height="16" rx="2" fill="#f8fafc"/>
+  <text x="1105" y="915" class="rel-a">1:N</text>
+
+  <!-- ==================== LEGEND STRIP (open hairline rule style matching Fig 3.1/3.2/2.3) ==================== -->
+  <line x1="16" y1="1094" x2="1224" y2="1094" stroke="#94a3b8" stroke-width="1.0"/>
+
+  <!-- Legend Row 1 -->
+  <text x="16" y="1122" class="leg-h">CHÚ GIẢI</text>
+
+  <rect x="100" y="1109" width="24" height="16" rx="3" fill="#eff6ff" stroke="#1e3a5f" stroke-width="0.9"/>
+  <text x="112" y="1120.5" class="badge-tf">PK</text>
+  <text x="131" y="1122" class="leg">Khóa chính</text>
+
+  <rect x="218" y="1109" width="24" height="16" rx="3" fill="#f1f5f9" stroke="#64748b" stroke-width="0.9"/>
+  <text x="230" y="1120.5" class="badge-t">FK</text>
+  <text x="249" y="1122" class="leg">Khóa ngoại nội miền</text>
+
+  <rect x="386" y="1109" width="24" height="16" rx="3" fill="#f1f5f9" stroke="#64748b" stroke-width="0.9"/>
+  <text x="398" y="1120.5" class="badge-t">UQ</text>
+  <text x="417" y="1122" class="leg">Ràng buộc duy nhất</text>
+
+  <rect x="556" y="1109" width="24" height="16" rx="3" fill="#f1f5f9" stroke="#64748b" stroke-width="0.9"/>
+  <text x="568" y="1120.5" class="badge-t">LK</text>
+  <text x="587" y="1122" class="leg">Tham chiếu logic xuyên miền</text>
+
+  <rect x="780" y="1109" width="42" height="16" rx="3" fill="#eff6ff" stroke="#1e3a5f" stroke-width="0.9"/>
+  <text x="801" y="1120.5" class="badge-tf">KHÓA</text>
+  <text x="829" y="1122" class="leg">Kiểm soát đồng thời lạc quan</text>
+
+  <rect x="1028" y="1109" width="56" height="16" rx="3" fill="#e2ecf7" stroke="#1e3a5f" stroke-width="0.9"/>
+  <text x="1056" y="1120.5" class="badge-tf">XEM A.1</text>
+  <text x="1091" y="1122" class="leg">Thực thể ở Hình A.1</text>
+
+  <!-- Legend Row 2 -->
+  <line x1="100" y1="1149" x2="136" y2="1149" stroke="#334155" stroke-width="1.5" marker-end="url(#figA_1_arrow)"/>
+  <text x="144" y="1153" class="leg">Quan hệ nội miền (khóa ngoại FK)</text>
+
+  <line x1="396" y1="1149" x2="432" y2="1149" stroke="#475569" stroke-width="1.4" stroke-dasharray="5,3" marker-end="url(#figA_1_arrow_dashed)"/>
+  <text x="440" y="1153" class="leg">Tham chiếu logic xuyên miền (LK)</text>
+
+  <rect x="682" y="1141" width="22" height="15" rx="3" fill="#eff6ff" stroke="#1e3a5f" stroke-width="1.8"/>
+  <text x="712" y="1153" class="leg">Thực thể trọng tâm kiểm soát đồng thời</text>
+
+  <rect x="984" y="1141" width="22" height="15" rx="3" fill="#ffffff" stroke="#64748b" stroke-width="1.2" stroke-dasharray="4,2"/>
+  <text x="1014" y="1153" class="leg">Nhóm phụ trợ / phạm vi nghiệp vụ</text>
+
+  <!-- Legend Row 3 -->
+  <text x="620" y="1182" class="leg" font-weight="600" text-anchor="middle" style="fill:#1e3a5f">Quy ước sự kiện: 5/6 miền có phát/nhận sự kiện miền; Từ điển độc lập (1/6).</text>
+</svg>

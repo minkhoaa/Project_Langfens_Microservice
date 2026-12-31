@@ -12,21 +12,44 @@ using speaking_service.Infrastructure.Persistence;
 
 namespace speaking_service.Features.Pronunciation;
 
+public sealed record PronunciationLeaseOptions(TimeSpan LeaseDuration, TimeSpan RenewalInterval);
+
 public sealed class PronunciationConsumer(SpeakingDbContext db, IPronunciationAudioStore audioStore,
     IPronunciationTranscriber transcriber, IPronunciationWorkerClient worker, TimeProvider clock,
     IPublishEndpoint bus, ILogger<PronunciationConsumer> logger,
-    IServiceScopeFactory? scopeFactory = null) : IConsumer<PronunciationRequested>
+    IServiceScopeFactory? scopeFactory = null,
+    PronunciationLeaseOptions? leaseOptions = null) : IConsumer<PronunciationRequested>
 {
+    public static readonly TimeSpan ProcessingLeaseDuration = TimeSpan.FromMinutes(3);
+    public static readonly TimeSpan DefaultLeaseRenewalInterval = TimeSpan.FromMinutes(1);
+    public const int MaxRecoveryAttempts = 2;
+
     public async Task Consume(ConsumeContext<PronunciationRequested> context)
     {
         var ct = context.CancellationToken;
+        var claimNow = clock.GetUtcNow();
+        var effectiveLease = leaseOptions?.LeaseDuration ?? ProcessingLeaseDuration;
+        var effectiveRenew = leaseOptions?.RenewalInterval ?? DefaultLeaseRenewalInterval;
         var row = await db.PronunciationAnalyses.SingleOrDefaultAsync(a => a.Id == context.Message.AnalysisId, ct);
-        if (row is null || row.Status != "queued" || row.ExpiresAt <= clock.GetUtcNow()) return;
-        if (row.Deadline <= clock.GetUtcNow())
-        { await PronunciationService.ExpireOverdueAsync(db, clock.GetUtcNow(), ct); return; }
+        if (row is null || row.ExpiresAt <= claimNow) return;
+        if (row.Deadline <= claimNow)
+        { await PronunciationService.ExpireOverdueAsync(db, claimNow, ct); return; }
+
+        var isReclaimingStale = row.Status == "processing"
+            && (!row.LeaseExpiresAt.HasValue || row.LeaseExpiresAt.Value <= claimNow)
+            && row.RecoveryCount < MaxRecoveryAttempts;
+
+        // Active in-flight tasks (Status == "processing" with unexpired lease) and terminal tasks
+        // are skipped so duplicate deliveries never double-process an active or finished job.
+        if (row.Status != "queued" && !isReclaimingStale)
+            return;
 
         var processingVersion = Guid.NewGuid();
         row.Status = "processing";
+        if (isReclaimingStale)
+            row.RecoveryCount += 1;
+        var leaseEnd = claimNow + effectiveLease;
+        row.LeaseExpiresAt = leaseEnd < row.Deadline ? leaseEnd : row.Deadline;
         row.Version = processingVersion;
         try { await db.SaveChangesAsync(ct); }
         catch (DbUpdateConcurrencyException) { return; }
@@ -34,6 +57,9 @@ public sealed class PronunciationConsumer(SpeakingDbContext db, IPronunciationAu
         using var deadline = CancellationTokenSource.CreateLinkedTokenSource(ct);
         var remaining = row.Deadline - clock.GetUtcNow();
         deadline.CancelAfter(remaining > TimeSpan.Zero ? remaining : TimeSpan.Zero);
+        using var heartbeatCts = CancellationTokenSource.CreateLinkedTokenSource(deadline.Token);
+        var heartbeatTask = RenewLeaseLoopAsync(
+            row.Id, processingVersion, row.Deadline, effectiveLease, effectiveRenew, heartbeatCts.Token);
         string? resultJson = null, error = null;
         var status = "failed";
         JsonElement result = default;
@@ -50,13 +76,22 @@ public sealed class PronunciationConsumer(SpeakingDbContext db, IPronunciationAu
             hasResult = true;
             if (status == "failed") error = "No segment could be analyzed reliably. See the coverage and reasons below.";
         }
-        catch (OperationCanceledException) when (ct.IsCancellationRequested) { throw; }
+        catch (OperationCanceledException) when (ct.IsCancellationRequested)
+        {
+            await StopHeartbeatAsync(heartbeatCts, heartbeatTask);
+            await ReleaseLeaseOnShutdownAsync(row.Id, processingVersion);
+            throw;
+        }
         catch (Exception exc)
         {
             logger.LogWarning("Pronunciation analysis {AnalysisId} failed ({ErrorType})", row.Id, exc.GetType().Name);
             error = exc is InvalidDataException or SpeakingPipelineException { StatusCode: 422 }
                 ? "The recording or speech alignment could not be analyzed reliably. Please check the audio and reading text."
                 : "Pronunciation analysis is unavailable or timed out. No successful score was fabricated; please try later.";
+        }
+        finally
+        {
+            await StopHeartbeatAsync(heartbeatCts, heartbeatTask);
         }
 
         await db.Entry(row).ReloadAsync(ct);
@@ -72,19 +107,35 @@ public sealed class PronunciationConsumer(SpeakingDbContext db, IPronunciationAu
         if (hasResult && status is "completed" or "partial")
         {
             summary = BuildDiagnosticSummary(row.UserId, row.Id, null, row.Mode, row.Accent, status, result, now);
+            var coverageVerified = HasFullAcousticCoverage(status, result, summary);
+            // Keep completed/partial practice visible to history, XP and coaching. Only a
+            // verified full-coverage report may update a numeric acoustic diagnostic.
+            var score = coverageVerified && summary.WeightedErrorRate.HasValue
+                ? (double?)Math.Round(Math.Clamp(1.0 - summary.WeightedErrorRate.Value, 0.0, 1.0), 4)
+                : null;
+            var provenance = JsonSerializer.Serialize(new
+            {
+                scorer = AcousticDiagnosticEvidence.FullCoveragePolicy,
+                status,
+                phones_total = summary.PhonesTotal,
+                phones_analyzed = summary.PhonesAnalyzed,
+                coverage_verified = coverageVerified,
+                weighted_error_rate = summary.WeightedErrorRate,
+                schema_version = summary.ReportSchemaVersion,
+                versions = summary.VersionsJson is null ? (JsonElement?)null : JsonSerializer.Deserialize<JsonElement>(summary.VersionsJson),
+                fluency_metrics = summary.FluencyMetricsJson is null ? (JsonElement?)null : JsonSerializer.Deserialize<JsonElement>(summary.FluencyMetricsJson),
+            });
             learningEvent = new LearningActivityCompletedEvent(
                 Guid.NewGuid(),
                 row.UserId,
                 "PRONUNCIATION",
                 row.Mode == "read_aloud" ? "READ_ALOUD" : "FREE_SPEECH_PRONUNCIATION",
                 row.Id,
-                summary.WeightedErrorRate.HasValue
-                    ? Math.Round(Math.Clamp(1.0 - summary.WeightedErrorRate.Value, 0.0, 1.0), 4)
-                    : null,
-                1.0,
+                score,
+                score.HasValue ? 1.0 : null,
                 EvidenceSource.Ens3Acoustic,
                 LangfensTaxonomy.PhonologyPrefix + row.Mode,
-                summary.FluencyMetricsJson,
+                provenance,
                 now.UtcDateTime);
         }
 
@@ -120,6 +171,7 @@ public sealed class PronunciationConsumer(SpeakingDbContext db, IPronunciationAu
                             .SetProperty(a => a.Status, status)
                             .SetProperty(a => a.ResultJson, resultJson)
                             .SetProperty(a => a.Error, error)
+                            .SetProperty(a => a.LeaseExpiresAt, (DateTimeOffset?)null)
                             .SetProperty(a => a.Version, finalVersion), ct);
 
                     if (updated == 0)
@@ -165,6 +217,7 @@ public sealed class PronunciationConsumer(SpeakingDbContext db, IPronunciationAu
         row.Status = status;
         row.ResultJson = resultJson;
         row.Error = error;
+        row.LeaseExpiresAt = null;
         row.Version = Guid.NewGuid();
 
         var shouldPublish = false;
@@ -184,6 +237,223 @@ public sealed class PronunciationConsumer(SpeakingDbContext db, IPronunciationAu
 
         if (shouldPublish && learningEvent is not null)
             await bus.Publish(learningEvent, ct);
+    }
+
+    private static async Task StopHeartbeatAsync(CancellationTokenSource cts, Task heartbeatTask)
+    {
+        if (!cts.IsCancellationRequested)
+        {
+            try { await cts.CancelAsync(); } catch { /* ignore */ }
+        }
+        try { await heartbeatTask; }
+        catch (OperationCanceledException) { /* expected */ }
+    }
+
+    /// <summary>
+    /// Periodically extends <c>LeaseExpiresAt</c> while inference is healthy and running (up to the 9-10 min
+    /// HTTP/deadline window), strictly fenced by the claim token (<c>processingVersion</c>) so a stale or
+    /// cancelled worker can never extend another worker's lease.
+    /// </summary>
+    private async Task RenewLeaseLoopAsync(
+        Guid analysisId,
+        Guid processingVersion,
+        DateTimeOffset rowDeadline,
+        TimeSpan leaseDuration,
+        TimeSpan renewalInterval,
+        CancellationToken ct)
+    {
+        if (renewalInterval <= TimeSpan.Zero || leaseDuration <= TimeSpan.Zero)
+            return;
+
+        // Relational DB needs a fresh scope so lease updates never contend with the consumer's DbContext.
+        if (scopeFactory is null)
+            return;
+
+        while (!ct.IsCancellationRequested)
+        {
+            try
+            {
+                await Task.Delay(renewalInterval, ct);
+            }
+            catch (OperationCanceledException)
+            {
+                break;
+            }
+
+            try
+            {
+                var now = clock.GetUtcNow();
+                if (now >= rowDeadline)
+                    break;
+                var extended = now + leaseDuration;
+                var nextLease = extended < rowDeadline ? extended : rowDeadline;
+
+                await using var renewScope = scopeFactory.CreateAsyncScope();
+                var renewDb = renewScope.ServiceProvider.GetRequiredService<SpeakingDbContext>();
+                if (renewDb.Database.IsRelational())
+                {
+                    var updated = await renewDb.PronunciationAnalyses
+                        .Where(a => a.Id == analysisId
+                            && a.Status == "processing"
+                            && a.Version == processingVersion
+                            && a.Deadline > now
+                            && a.ExpiresAt > now)
+                        .ExecuteUpdateAsync(setters => setters
+                            .SetProperty(a => a.LeaseExpiresAt, nextLease), ct);
+                    if (updated == 0)
+                        break; // Claim token lost, cancelled, or completed.
+                }
+                else
+                {
+                    var current = await renewDb.PronunciationAnalyses.SingleOrDefaultAsync(
+                        a => a.Id == analysisId && a.Status == "processing" && a.Version == processingVersion, ct);
+                    if (current is null || current.Deadline <= now || current.ExpiresAt <= now)
+                        break;
+                    current.LeaseExpiresAt = nextLease;
+                    await renewDb.SaveChangesAsync(ct);
+                }
+            }
+            catch (OperationCanceledException)
+            {
+                break;
+            }
+            catch (Exception ex)
+            {
+                logger.LogWarning(ex, "Lease renewal tick failed for pronunciation analysis {AnalysisId}", analysisId);
+            }
+        }
+    }
+
+    private async Task ReleaseLeaseOnShutdownAsync(Guid analysisId, Guid processingVersion)
+    {
+        try
+        {
+            var now = clock.GetUtcNow();
+            if (db.Database.IsRelational())
+            {
+                await db.PronunciationAnalyses
+                    .Where(a => a.Id == analysisId
+                        && a.Status == "processing"
+                        && a.Version == processingVersion
+                        && a.Deadline > now
+                        && a.ExpiresAt > now)
+                    .ExecuteUpdateAsync(setters => setters
+                        .SetProperty(a => a.Status, "queued")
+                        .SetProperty(a => a.LeaseExpiresAt, (DateTimeOffset?)null)
+                        .SetProperty(a => a.Version, Guid.NewGuid()), CancellationToken.None);
+            }
+            else
+            {
+                var current = await db.PronunciationAnalyses.SingleOrDefaultAsync(
+                    a => a.Id == analysisId && a.Status == "processing" && a.Version == processingVersion,
+                    CancellationToken.None);
+                if (current is not null && current.Deadline > now && current.ExpiresAt > now)
+                {
+                    current.Status = "queued";
+                    current.LeaseExpiresAt = null;
+                    current.Version = Guid.NewGuid();
+                    await db.SaveChangesAsync(CancellationToken.None);
+                }
+            }
+        }
+        catch (Exception ex)
+        {
+            logger.LogWarning(ex, "Could not release processing lease for pronunciation analysis {AnalysisId} during shutdown", analysisId);
+        }
+    }
+
+    public static async Task<int> RecoverStaleProcessingAsync(
+        SpeakingDbContext db, IPublishEndpoint bus, DateTimeOffset now, CancellationToken ct)
+    {
+        var stale = await db.PronunciationAnalyses
+            .Where(a => a.Status == "processing"
+                && (a.LeaseExpiresAt == null || a.LeaseExpiresAt <= now)
+                && a.Deadline > now
+                && a.ExpiresAt > now)
+            .Take(50)
+            .ToListAsync(ct);
+
+        if (stale.Count == 0)
+            return 0;
+
+        var recovered = 0;
+        foreach (var row in stale)
+        {
+            row.LeaseExpiresAt = null;
+            row.Version = Guid.NewGuid();
+            if (row.RecoveryCount < MaxRecoveryAttempts)
+            {
+                row.Status = "queued";
+                row.RecoveryCount += 1;
+                await bus.Publish(new PronunciationRequested(row.Id), ct);
+                recovered++;
+            }
+            else
+            {
+                row.Status = "failed";
+                row.Error = "Analysis exceeded maximum recovery attempts after worker interruptions. Please submit again.";
+            }
+        }
+
+        try
+        {
+            await db.SaveChangesAsync(ct);
+            return recovered;
+        }
+        catch (DbUpdateConcurrencyException)
+        {
+            db.ChangeTracker.Clear();
+            return 0;
+        }
+    }
+
+
+    private static bool HasFullAcousticCoverage(string status, JsonElement report, PronunciationDiagnosticSummary summary)
+    {
+        if (status != "completed" || summary.PhonesTotal <= 0 || summary.PhonesAnalyzed != summary.PhonesTotal)
+            return false;
+        if (!report.TryGetProperty("words", out var words) || words.ValueKind != JsonValueKind.Array ||
+            !report.TryGetProperty("gaps", out var gaps) || gaps.ValueKind != JsonValueKind.Array)
+            return false;
+
+        var count = 0;
+        foreach (var word in words.EnumerateArray())
+        {
+            if (!StringIs(word, "status", "analyzed") || !word.TryGetProperty("phones", out var phones)
+                || phones.ValueKind != JsonValueKind.Array) return false;
+            foreach (var phone in phones.EnumerateArray())
+            {
+                if (!StringIs(phone, "status", "analyzed") ||
+                    !(StringIs(phone, "call", "C") || StringIs(phone, "call", "S") || StringIs(phone, "call", "O")))
+                    return false;
+                count++;
+            }
+        }
+
+        if (count != summary.PhonesTotal || gaps.EnumerateArray().Any(g =>
+            !StringIs(g, "status", "analyzed") || !(StringIs(g, "call", "N") || StringIs(g, "call", "I"))))
+            return false;
+        if (report.TryGetProperty("untranscribed_regions", out var unknown) &&
+            (unknown.ValueKind != JsonValueKind.Array || unknown.GetArrayLength() != 0))
+            return false;
+        return true;
+    }
+
+    private static bool StringIs(JsonElement node, string propertyName, string expected) =>
+        node.ValueKind == JsonValueKind.Object && node.TryGetProperty(propertyName, out var value)
+        && value.ValueKind == JsonValueKind.String && value.GetString() == expected;
+
+    private static string? RetainVersions(JsonElement report)
+    {
+        if (!report.TryGetProperty("versions", out var versions) || versions.ValueKind != JsonValueKind.Object)
+            return null;
+        string[] allowed = ["model", "model_sha256", "policy", "lexicon", "asr", "asr_sha256", "timing"];
+        var metadata = new Dictionary<string, string>();
+        foreach (var field in allowed)
+            if (versions.TryGetProperty(field, out var value) && value.ValueKind == JsonValueKind.String
+                && !string.IsNullOrWhiteSpace(value.GetString()))
+                metadata[field] = value.GetString()!;
+        return metadata.Count == 0 ? null : JsonSerializer.Serialize(metadata);
     }
 
     public static PronunciationDiagnosticSummary BuildDiagnosticSummary(
@@ -276,6 +546,9 @@ public sealed class PronunciationConsumer(SpeakingDbContext db, IPronunciationAu
             FilledPauseDensity = filledDensity,
             FluencyMetricsJson = fluencyJson,
             TopIssuesJson = JsonSerializer.Serialize(topIssues),
+            ReportSchemaVersion = report.TryGetProperty("schema_version", out var schema) && schema.ValueKind == JsonValueKind.String
+                && schema.GetString() is { Length: > 0 and <= 64 } version ? version : null,
+            VersionsJson = RetainVersions(report),
             CreatedAt = now,
         };
     }
@@ -319,6 +592,9 @@ public sealed class PronunciationRetention(IServiceScopeFactory scopes, TimeProv
                 await objStorage.PruneExpiredAsync(now, stoppingToken);
 
                 var db = scope.ServiceProvider.GetRequiredService<SpeakingDbContext>();
+                var bus = scope.ServiceProvider.GetService<IPublishEndpoint>();
+                if (bus is not null)
+                    await PronunciationConsumer.RecoverStaleProcessingAsync(db, bus, now, stoppingToken);
                 await PronunciationService.ExpireOverdueAsync(db, now, stoppingToken);
 
                 // Prune expired 24h WAV files & temporary analysis rows while preserving long-term PronunciationDiagnosticSummaries.

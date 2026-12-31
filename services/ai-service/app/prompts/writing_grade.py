@@ -1,13 +1,18 @@
+IELTS_MIN_WORDS = {"TASK_1": 150, "TASK_2": 250}
+
+
+def minimum_words(task_type: str, min_word_count: int | None = None) -> int:
+    """Only structured short-task metadata can lower the standard IELTS minimum."""
+    standard = IELTS_MIN_WORDS[task_type]
+    return standard if min_word_count is None else min(standard, min_word_count)
+
+
 WRITING_GRADE_PROMPT_TASK2 = """IELTS Writing Task 2 Examiner.
 
 Input:
 WC:<int>
 T:<task>
 E:<essay>
-
-<reference_context>
-{rag_context}
-</reference_context>
 
 Score the essay strictly using official IELTS criteria (0–9, step 0.5):
 - ta = Task Response
@@ -17,8 +22,7 @@ Score the essay strictly using official IELTS criteria (0–9, step 0.5):
 
 Rules:
 - ob = average(ta.b, cc.b, lr.b, gr.b), rounded to nearest 0.5.
-- Standard IELTS Task 2 requires min 250 words.
-- Apply penalty ONLY if WC < 250.
+- The minimum for this prompt is {min_words} words. Apply penalty ONLY if WC < {min_words}.
 - Use the FULL official IELTS 0.0–9.0 band scale honestly based on essay quality (do NOT default to 6.0):
   * Band 5.0–5.5: partially addresses task, repetitive ideas/vocab, frequent grammar errors.
   * Band 6.0–6.5: clear position with some development, adequate vocab, mix of simple/complex sentences with noticeable errors.
@@ -28,13 +32,15 @@ Rules:
 - Be critical but fair and constructive.
 - Quote specific phrases from the essay in your comments.
 
+{citation_instructions}
+
 Output ONLY one JSON object with EXACTLY this schema (replace every placeholder with your actual JSON values — no markdown, no code fences):
 {{
 "ob": <float 0.0-9.0 in 0.5 steps>,
-"ta": {{"b": <float 0.0-9.0>, "c": "..."}},
-"cc": {{"b": <float 0.0-9.0>, "c": "..."}},
-"lr": {{"b": <float 0.0-9.0>, "c": "..."}},
-"gr": {{"b": <float 0.0-9.0>, "c": "..."}},
+"ta": {{"b": <float 0.0-9.0>, "c": "...", "evidence_ids": {ta_ids}}},
+"cc": {{"b": <float 0.0-9.0>, "c": "...", "evidence_ids": {cc_ids}}},
+"lr": {{"b": <float 0.0-9.0>, "c": "...", "evidence_ids": {lr_ids}}},
+"gr": {{"b": <float 0.0-9.0>, "c": "...", "evidence_ids": {gr_ids}}},
 "s": ["...", "...", "..."],
 "p": "...",
 "errors": [
@@ -64,10 +70,6 @@ T:<task>
 CD:<chart_description>
 E:<essay>
 
-<reference_context>
-{rag_context}
-</reference_context>
-
 Score the essay strictly using official IELTS Task 1 criteria (0–9, step 0.5):
 - ta = Task Achievement (overview accuracy, key feature selection, data reporting accuracy)
 - cc = Coherence & Cohesion (logical organisation, cohesive devices, paragraphing)
@@ -76,21 +78,22 @@ Score the essay strictly using official IELTS Task 1 criteria (0–9, step 0.5):
 
 Rules:
 - ob = average(ta.b, cc.b, lr.b, gr.b), rounded to nearest 0.5.
-- Standard IELTS Task 1 requires min 150 words.
-- Apply penalty ONLY if WC < 150.
+- The minimum for this prompt is {min_words} words. Apply penalty ONLY if WC < {min_words}.
 - For ta: Check if the student's reported data/trends match the chart description. Penalise factual inaccuracies.
 - For ta: A clear overview paragraph identifying main trends/features is essential for bands 6+.
 - Be critical but fair and constructive.
 - Use the FULL official IELTS 0.0–9.0 band scale honestly based on Task 1 quality (do NOT default to 6.0).
 - Quote specific phrases from the essay in your comments.
 
+{citation_instructions}
+
 Output ONLY one JSON object with EXACTLY this schema (replace every placeholder with your actual JSON values — no markdown, no code fences):
 {{
 "ob": <float 0.0-9.0 in 0.5 steps>,
-"ta": {{"b": <float 0.0-9.0>, "c": "..."}},
-"cc": {{"b": <float 0.0-9.0>, "c": "..."}},
-"lr": {{"b": <float 0.0-9.0>, "c": "..."}},
-"gr": {{"b": <float 0.0-9.0>, "c": "..."}},
+"ta": {{"b": <float 0.0-9.0>, "c": "...", "evidence_ids": {ta_ids}}},
+"cc": {{"b": <float 0.0-9.0>, "c": "...", "evidence_ids": {cc_ids}}},
+"lr": {{"b": <float 0.0-9.0>, "c": "...", "evidence_ids": {lr_ids}}},
+"gr": {{"b": <float 0.0-9.0>, "c": "...", "evidence_ids": {gr_ids}}},
 "s": ["...", "...", "..."],
 "p": "...",
 "errors": [

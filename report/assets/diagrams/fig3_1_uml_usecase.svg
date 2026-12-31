@@ -1,0 +1,220 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg width="1328" height="780" viewBox="16 20 1328 780" xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="fig3-1-usecase-title fig3-1-usecase-desc" id="fig3_1_uml_usecase-root">
+  <title id="fig3-1-usecase-title">Biểu đồ ca sử dụng UML hệ thống Langfens</title>
+  <desc id="fig3-1-usecase-desc">Biểu đồ ca sử dụng UML của hệ thống Langfens phân tách ba tác nhân Người học, Người duyệt nội dung và Quản trị viên kế thừa vai trò từ Người duyệt nội dung, gồm mười ca chính và bốn ca bao gồm hoặc mở rộng.</desc>
+  <defs>
+    <style>
+      #fig3_1_uml_usecase-root {
+        font-family: 'Noto Sans', 'Liberation Sans', 'DejaVu Sans', sans-serif;
+        color: #0f172a;
+      }
+    </style>
+    <marker id="fig3_1_arrow_open" markerWidth="10" markerHeight="8" refX="8.5" refY="4" orient="auto">
+      <polyline points="1 1, 8.5 4, 1 7" fill="none" stroke="#334155" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
+    </marker>
+    <marker id="fig3_1_arrow_gen" markerWidth="14" markerHeight="13" refX="12" refY="6.5" orient="auto">
+      <polygon points="1 1, 12 6.5, 1 12" fill="#ffffff" stroke="#0f172a" stroke-width="1.6" stroke-linejoin="miter"/>
+    </marker>
+  </defs>
+
+  <rect x="16" y="20" width="1328" height="780" fill="#ffffff"/>
+
+  <!-- ==================== SYSTEM BOUNDARY ==================== -->
+  <rect x="164" y="34" width="1008" height="686" rx="10"
+        fill="#f8fafc" stroke="#64748b" stroke-width="1.4"/>
+  <rect x="492" y="42" width="352" height="24" rx="4" fill="#e2ecf7"/>
+  <text x="668" y="58" fill="#1e3a5f" font-size="11.5" font-weight="700"
+        text-anchor="middle" letter-spacing="0.04em">«hệ thống» HỆ THỐNG LANGFENS</text>
+
+  <!-- ==================== CONNECTORS ==================== -->
+  <!-- 1. Left Actor (Người học) orthogonal bus to UC-01a .. UC-06 -->
+  <path d="M 184,120 H 146 Q 138,120 138,128 V 656 Q 138,664 146,664 H 184"
+        fill="none" stroke="#334155" stroke-width="1.5"/>
+  <line x1="106" y1="392" x2="184" y2="392" stroke="#334155" stroke-width="1.5"/>
+  <line x1="138" y1="210" x2="184" y2="210" stroke="#334155" stroke-width="1.5"/>
+  <line x1="138" y1="302" x2="184" y2="302" stroke="#334155" stroke-width="1.5"/>
+  <line x1="138" y1="482" x2="184" y2="482" stroke="#334155" stroke-width="1.5"/>
+  <line x1="138" y1="572" x2="184" y2="572" stroke="#334155" stroke-width="1.5"/>
+  <circle cx="138" cy="210" r="2.8" fill="#334155"/>
+  <circle cx="138" cy="302" r="2.8" fill="#334155"/>
+  <circle cx="138" cy="392" r="2.8" fill="#334155"/>
+  <circle cx="138" cy="482" r="2.8" fill="#334155"/>
+  <circle cx="138" cy="572" r="2.8" fill="#334155"/>
+
+  <!-- 2. Internal UML «bao gồm» / «mở rộng» dashed arrows -->
+  <!-- UC-02 includes Chiếu lọc đáp án chuẩn -->
+  <line x1="478" y1="302" x2="582" y2="302"
+        stroke="#334155" stroke-width="1.4" stroke-dasharray="6,4" marker-end="url(#fig3_1_arrow_open)"/>
+
+  <!-- UC-03 includes Kiểm tra quyền bộ nhớ & RAG -->
+  <line x1="478" y1="382" x2="582" y2="382"
+        stroke="#334155" stroke-width="1.4" stroke-dasharray="6,4" marker-end="url(#fig3_1_arrow_open)"/>
+
+  <!-- Ngắt lời & xác thực công cụ extends UC-03 -->
+  <path d="M 584,482 H 506 Q 498,482 498,474 V 410 Q 498,402 490,402 H 480"
+        fill="none" stroke="#334155" stroke-width="1.4" stroke-dasharray="6,4" marker-end="url(#fig3_1_arrow_open)"/>
+
+  <!-- Gắn cờ câu Grammar mở extends UC-05 -->
+  <line x1="584" y1="572" x2="480" y2="572"
+        stroke="#334155" stroke-width="1.4" stroke-dasharray="6,4" marker-end="url(#fig3_1_arrow_open)"/>
+
+  <!-- 3. Right Actor 1 (Người duyệt nội dung) to UC-07 & UC-08a -->
+  <path d="M 1152,210 H 1188 Q 1196,210 1196,218 V 302 Q 1196,310 1188,310 H 1152"
+        fill="none" stroke="#334155" stroke-width="1.5"/>
+  <line x1="1196" y1="256" x2="1248" y2="256" stroke="#334155" stroke-width="1.5"/>
+  <circle cx="1196" cy="256" r="2.8" fill="#334155"/>
+
+  <!-- 4. Right Actor 2 (Quản trị viên) to UC-08b -->
+  <line x1="1248" y1="572" x2="1152" y2="572" stroke="#334155" stroke-width="1.5"/>
+
+  <!-- 5. Role Generalization: Quản trị viên -> Người duyệt nội dung -->
+  <line x1="1272" y1="518" x2="1272" y2="352"
+        stroke="#0f172a" stroke-width="1.6" marker-end="url(#fig3_1_arrow_gen)"/>
+
+  <!-- ==================== ARROW LABELS ==================== -->
+  <rect x="490" y="274" width="84" height="19" rx="3" fill="#f8fafc"/>
+  <text x="532" y="288" fill="#1e293b" font-size="10.5" font-weight="700" text-anchor="middle">«bao gồm»</text>
+
+  <rect x="490" y="354" width="84" height="19" rx="3" fill="#f8fafc"/>
+  <text x="532" y="368" fill="#1e293b" font-size="10.5" font-weight="700" text-anchor="middle">«bao gồm»</text>
+
+  <rect x="502" y="454" width="80" height="19" rx="3" fill="#f8fafc"/>
+  <text x="542" y="468" fill="#1e293b" font-size="10.5" font-weight="700" text-anchor="middle">«mở rộng»</text>
+
+  <rect x="492" y="544" width="80" height="19" rx="3" fill="#f8fafc"/>
+  <text x="532" y="558" fill="#1e293b" font-size="10.5" font-weight="700" text-anchor="middle">«mở rộng»</text>
+
+  <rect x="1176" y="424" width="90" height="20" rx="3" fill="#ffffff"/>
+  <text x="1262" y="438" fill="#0f172a" font-size="10.5" font-weight="700" text-anchor="end">Kế thừa vai trò</text>
+
+  <!-- ==================== COLUMN 1: LEARNER UCs (UC-01a .. UC-06) ==================== -->
+  <!-- UC-01a -->
+  <rect x="184" y="82" width="294" height="74" rx="22" fill="#ffffff" stroke="#0f172a" stroke-width="1.4"/>
+  <text x="331" y="101" fill="#475569" font-size="10" font-weight="700" text-anchor="middle">UC-01a</text>
+  <text x="331" y="122" fill="#0f172a" font-size="13.5" font-weight="700" text-anchor="middle">Đăng ký, đăng nhập &amp; hồ sơ</text>
+  <text x="331" y="142" fill="#334155" font-size="11" text-anchor="middle">Mã xác minh · tài khoản liên kết · hồ sơ</text>
+
+  <!-- UC-01b -->
+  <rect x="184" y="173" width="294" height="74" rx="22" fill="#ffffff" stroke="#0f172a" stroke-width="1.4"/>
+  <text x="331" y="192" fill="#475569" font-size="10" font-weight="700" text-anchor="middle">UC-01b</text>
+  <text x="331" y="213" fill="#0f172a" font-size="13.5" font-weight="700" text-anchor="middle">Quản lý quyền riêng tư bộ nhớ</text>
+  <text x="331" y="233" fill="#334155" font-size="11" text-anchor="middle">Bật/tắt đồng ý lưu · xóa dữ liệu hội thoại</text>
+
+  <!-- UC-02 -->
+  <rect x="184" y="264" width="294" height="74" rx="22" fill="#ffffff" stroke="#0f172a" stroke-width="1.4"/>
+  <text x="331" y="283" fill="#475569" font-size="10" font-weight="700" text-anchor="middle">UC-02</text>
+  <text x="331" y="304" fill="#0f172a" font-size="13.5" font-weight="700" text-anchor="middle">Đánh giá đầu vào &amp; làm bài</text>
+  <text x="331" y="324" fill="#334155" font-size="11" text-anchor="middle">Bản chụp đề bất biến · lưu nháp &amp; chấm</text>
+
+  <!-- UC-03 -->
+  <rect x="184" y="355" width="294" height="74" rx="22" fill="#ffffff" stroke="#0f172a" stroke-width="1.4"/>
+  <text x="331" y="374" fill="#475569" font-size="10" font-weight="700" text-anchor="middle">UC-03</text>
+  <text x="331" y="395" fill="#0f172a" font-size="13.5" font-weight="700" text-anchor="middle">Trợ lý AI và hội thoại nhập vai</text>
+  <text x="331" y="415" fill="#334155" font-size="11" text-anchor="middle">Văn bản · thoại thời gian thực · RAG</text>
+
+  <!-- UC-04 (RQ1 FOCAL) -->
+  <rect x="184" y="446" width="294" height="74" rx="22" fill="#eff6ff" stroke="#1e3a5f" stroke-width="1.9"/>
+  <text x="331" y="465" fill="#1e3a5f" font-size="10" font-weight="700" text-anchor="middle">UC-04 · RQ1</text>
+  <text x="331" y="486" fill="#0f172a" font-size="13.5" font-weight="700" text-anchor="middle">Chẩn đoán phát âm cấp âm vị</text>
+  <text x="331" y="506" fill="#1e3a5f" font-size="11" font-weight="600" text-anchor="middle">Luyện đọc thành tiếng · lỗi S/O/I</text>
+
+  <!-- UC-05 -->
+  <rect x="184" y="537" width="294" height="74" rx="22" fill="#ffffff" stroke="#0f172a" stroke-width="1.4"/>
+  <text x="331" y="556" fill="#475569" font-size="10" font-weight="700" text-anchor="middle">UC-05</text>
+  <text x="331" y="577" fill="#0f172a" font-size="13.5" font-weight="700" text-anchor="middle">Chấm Writing &amp; sửa lỗi Grammar</text>
+  <text x="331" y="597" fill="#334155" font-size="11" text-anchor="middle">Nộp bài viết bất đồng bộ · phản hồi RAG</text>
+
+  <!-- UC-06 -->
+  <rect x="184" y="628" width="294" height="74" rx="22" fill="#ffffff" stroke="#0f172a" stroke-width="1.4"/>
+  <text x="331" y="647" fill="#475569" font-size="10" font-weight="700" text-anchor="middle">UC-06</text>
+  <text x="331" y="668" fill="#0f172a" font-size="13.5" font-weight="700" text-anchor="middle">Ôn thẻ SM-2, từ điển &amp; tiến trình</text>
+  <text x="331" y="688" fill="#334155" font-size="11" text-anchor="middle">Lặp lại ngắt quãng · khóa học · thành tích</text>
+
+  <!-- ==================== COLUMN 2: INCLUDED / EXTENDED UCs ==================== -->
+  <rect x="584" y="264" width="248" height="74" rx="22" fill="#ffffff" stroke="#475569" stroke-width="1.3"/>
+  <text x="708" y="295" fill="#0f172a" font-size="13" font-weight="700" text-anchor="middle">Chiếu lọc đáp án chuẩn</text>
+  <text x="708" y="317" fill="#334155" font-size="11" text-anchor="middle">Ẩn đáp án khi giao bản chụp</text>
+
+  <rect x="584" y="355" width="248" height="74" rx="22" fill="#ffffff" stroke="#475569" stroke-width="1.3"/>
+  <text x="708" y="386" fill="#0f172a" font-size="13" font-weight="700" text-anchor="middle">Kiểm tra quyền nhớ &amp; RAG</text>
+  <text x="708" y="408" fill="#334155" font-size="11" text-anchor="middle">Kiểm soát đồng ý · lọc trích dẫn</text>
+
+  <rect x="584" y="446" width="248" height="74" rx="22" fill="#ffffff" stroke="#475569" stroke-width="1.3"/>
+  <text x="708" y="477" fill="#0f172a" font-size="13" font-weight="700" text-anchor="middle">Ngắt lời &amp; xác thực công cụ</text>
+  <text x="708" y="499" fill="#334155" font-size="11" text-anchor="middle">Xóa bản thu tạm · xác thực điểm</text>
+
+  <rect x="584" y="537" width="248" height="74" rx="22" fill="#ffffff" stroke="#475569" stroke-width="1.3"/>
+  <text x="708" y="568" fill="#0f172a" font-size="13" font-weight="700" text-anchor="middle">Gắn cờ câu Grammar mở</text>
+  <text x="708" y="590" fill="#334155" font-size="11" text-anchor="middle">Chuyển rà soát thủ công</text>
+
+  <!-- ==================== COLUMN 3: REVIEWER & ADMIN UCs ==================== -->
+  <!-- UC-07 (RQ2 FOCAL) -->
+  <rect x="858" y="173" width="294" height="74" rx="22" fill="#eff6ff" stroke="#1e3a5f" stroke-width="1.9"/>
+  <text x="1005" y="192" fill="#1e3a5f" font-size="10" font-weight="700" text-anchor="middle">UC-07 · RQ2</text>
+  <text x="1005" y="213" fill="#0f172a" font-size="13.5" font-weight="700" text-anchor="middle">Sinh đề đa tác nhân &amp; kiểm định</text>
+  <text x="1005" y="233" fill="#1e3a5f" font-size="11" font-weight="600" text-anchor="middle">Reading, Grammar · bốn tiêu chí kiểm định</text>
+
+  <!-- UC-08a -->
+  <rect x="858" y="264" width="294" height="92" rx="22" fill="#ffffff" stroke="#0f172a" stroke-width="1.4"/>
+  <text x="1005" y="283" fill="#475569" font-size="10" font-weight="700" text-anchor="middle">UC-08a</text>
+  <text x="1005" y="304" fill="#0f172a" font-size="13.2" font-weight="700" text-anchor="middle">Nhập nháp, duyệt đề &amp; học liệu</text>
+  <text x="1005" y="325" fill="#334155" font-size="10.8" text-anchor="middle">Phê duyệt khóa phiên bản · quản trị kho tri thức</text>
+  <text x="1005" y="343" fill="#334155" font-size="10.8" text-anchor="middle">Rà soát câu Grammar mở theo phân quyền</text>
+
+  <!-- UC-08b -->
+  <rect x="858" y="537" width="294" height="74" rx="22" fill="#ffffff" stroke="#0f172a" stroke-width="1.4"/>
+  <text x="1005" y="556" fill="#475569" font-size="10" font-weight="700" text-anchor="middle">UC-08b</text>
+  <text x="1005" y="577" fill="#0f172a" font-size="13.5" font-weight="700" text-anchor="middle">Phát hành đề &amp; quản trị hệ thống</text>
+  <text x="1005" y="597" fill="#334155" font-size="11" text-anchor="middle">Phát hành có duyệt · tài khoản &amp; phân quyền</text>
+
+  <!-- ==================== UML ACTORS ==================== -->
+  <!-- Actor 1: Người học -->
+  <circle cx="80" cy="360" r="12" fill="#ffffff" stroke="#0f172a" stroke-width="1.8"/>
+  <line x1="80" y1="372" x2="80" y2="404" stroke="#0f172a" stroke-width="1.8" stroke-linecap="round"/>
+  <line x1="60" y1="384" x2="100" y2="384" stroke="#0f172a" stroke-width="1.8" stroke-linecap="round"/>
+  <line x1="80" y1="404" x2="65" y2="428" stroke="#0f172a" stroke-width="1.8" stroke-linecap="round"/>
+  <line x1="80" y1="404" x2="95" y2="428" stroke="#0f172a" stroke-width="1.8" stroke-linecap="round"/>
+  <text x="80" y="450" fill="#0f172a" font-size="13" font-weight="700" text-anchor="middle">Người học</text>
+  <text x="80" y="468" fill="#475569" font-size="10.5" font-weight="600" text-anchor="middle">(Học tập)</text>
+
+  <!-- Actor 2: Người duyệt nội dung -->
+  <circle cx="1272" cy="222" r="12" fill="#ffffff" stroke="#0f172a" stroke-width="1.8"/>
+  <line x1="1272" y1="234" x2="1272" y2="266" stroke="#0f172a" stroke-width="1.8" stroke-linecap="round"/>
+  <line x1="1252" y1="246" x2="1292" y2="246" stroke="#0f172a" stroke-width="1.8" stroke-linecap="round"/>
+  <line x1="1272" y1="266" x2="1257" y2="290" stroke="#0f172a" stroke-width="1.8" stroke-linecap="round"/>
+  <line x1="1272" y1="266" x2="1287" y2="290" stroke="#0f172a" stroke-width="1.8" stroke-linecap="round"/>
+  <text x="1272" y="312" fill="#0f172a" font-size="12.5" font-weight="700" text-anchor="middle">Người duyệt</text>
+  <text x="1272" y="329" fill="#0f172a" font-size="12.5" font-weight="700" text-anchor="middle">nội dung</text>
+  <text x="1272" y="346" fill="#475569" font-size="10.5" font-weight="600" text-anchor="middle">(Biên tập)</text>
+
+  <!-- Actor 3: Quản trị viên -->
+  <circle cx="1272" cy="542" r="12" fill="#ffffff" stroke="#0f172a" stroke-width="1.8"/>
+  <line x1="1272" y1="554" x2="1272" y2="586" stroke="#0f172a" stroke-width="1.8" stroke-linecap="round"/>
+  <line x1="1252" y1="566" x2="1292" y2="566" stroke="#0f172a" stroke-width="1.8" stroke-linecap="round"/>
+  <line x1="1272" y1="586" x2="1257" y2="610" stroke="#0f172a" stroke-width="1.8" stroke-linecap="round"/>
+  <line x1="1272" y1="586" x2="1287" y2="610" stroke="#0f172a" stroke-width="1.8" stroke-linecap="round"/>
+  <text x="1272" y="632" fill="#0f172a" font-size="12.5" font-weight="700" text-anchor="middle">Quản trị viên</text>
+  <text x="1272" y="650" fill="#475569" font-size="10.5" font-weight="600" text-anchor="middle">(Quản trị)</text>
+
+  <!-- ==================== LEGEND STRIP ==================== -->
+  <line x1="28" y1="744" x2="1332" y2="744" stroke="#94a3b8" stroke-width="1.0"/>
+  <text x="28" y="778" fill="#1e293b" font-size="11.5" font-weight="700" letter-spacing="0.06em">CHÚ GIẢI</text>
+
+  <line x1="122" y1="774" x2="156" y2="774" stroke="#334155" stroke-width="1.6"/>
+  <text x="164" y="778" fill="#1e293b" font-size="11.5">Liên kết</text>
+
+  <line x1="242" y1="774" x2="278" y2="774" stroke="#334155" stroke-width="1.5" stroke-dasharray="6,4" marker-end="url(#fig3_1_arrow_open)"/>
+  <text x="286" y="778" fill="#1e293b" font-size="11.5">Bao gồm / mở rộng</text>
+
+  <line x1="436" y1="774" x2="472" y2="774" stroke="#0f172a" stroke-width="1.6" marker-end="url(#fig3_1_arrow_gen)"/>
+  <text x="480" y="778" fill="#1e293b" font-size="11.5">Kế thừa vai trò</text>
+
+  <rect x="606" y="766" width="24" height="15" rx="7" fill="#ffffff" stroke="#0f172a" stroke-width="1.4"/>
+  <text x="638" y="778" fill="#1e293b" font-size="11.5">Ca sử dụng chính</text>
+
+  <rect x="776" y="766" width="24" height="15" rx="7" fill="#eff6ff" stroke="#1e3a5f" stroke-width="1.8"/>
+  <text x="808" y="778" fill="#1e293b" font-size="11.5">Trọng tâm nghiên cứu (RQ1, RQ2)</text>
+
+  <rect x="1062" y="766" width="24" height="15" rx="7" fill="#ffffff" stroke="#475569" stroke-width="1.3"/>
+  <text x="1094" y="778" fill="#1e293b" font-size="11.5">Ca phụ trợ (bao gồm / mở rộng)</text>
+</svg>

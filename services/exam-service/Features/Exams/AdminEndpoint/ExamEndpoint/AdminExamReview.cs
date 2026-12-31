@@ -54,12 +54,17 @@ internal static class AdminExamReview
         });
     }
 
-    public static Task<IResult> ApproveAsync(Guid id, ExamDbContext db, HttpContext? httpContext, CancellationToken ct) =>
+    public static Task<IResult> ApproveAsync(Guid id, DtoAdmin.ApproveExamRevisionRequest request, ExamDbContext db, HttpContext? httpContext, CancellationToken ct) =>
         ExamRevision.WriteAsync(db, async () =>
         {
             var exam = await db.Exams.SingleOrDefaultAsync(e => e.Id == id, ct);
             if (exam == null) return Results.NotFound();
             var revision = await ExamRevision.ComputeExamRevisionHashAsync(db, id, ct);
+            if (string.IsNullOrWhiteSpace(request.ExpectedRevisionSha256))
+                return Results.BadRequest(new ApiResultDto(false, "ExpectedRevisionSha256 is required.", null!));
+            if (!string.Equals(revision, request.ExpectedRevisionSha256, StringComparison.OrdinalIgnoreCase))
+                return Results.Conflict(new ApiResultDto(false, "The reviewed revision has changed. Reload and review before approval.", Status(exam, revision)));
+
             exam.ApprovedRevisionSha256 = revision;
             AddAuditLog(db, httpContext, "APPROVE", exam.Id, "EXAM", exam.Id.ToString(), revision, new { exam.Status });
             await db.SaveChangesAsync(ct);
@@ -84,6 +89,8 @@ internal static class AdminExamReview
 
             var ids = request.ExamIds.Distinct().ToList();
             var exams = await db.Exams.Where(e => ids.Contains(e.Id)).ToListAsync(ct);
+            if (ids.Contains(Guid.Empty) || exams.Count != ids.Count)
+                return Results.BadRequest(new ApiResultDto(false, "Every requested exam must exist.", null!));
 
             if (string.Equals(scope, "PRIVATE_LEARNER", StringComparison.Ordinal)
                 && exams.Any(e => !e.OwnerUserId.HasValue || e.OwnerUserId.Value == Guid.Empty))
@@ -94,12 +101,21 @@ internal static class AdminExamReview
                     null!));
             }
 
-            var approved = new List<object>();
-
+            // Publication is a separate, administrative action. Validate the *entire* batch
+            // against individually reviewed current revisions before changing any rows.
+            var revisions = new Dictionary<Guid, string>();
             foreach (var exam in exams)
             {
                 var revision = await ExamRevision.ComputeExamRevisionHashAsync(db, exam.Id, ct);
-                exam.ApprovedRevisionSha256 = revision;
+                if (exam.Status == ExamStatus.Archived || revision is null || exam.ApprovedRevisionSha256 != revision)
+                    return ApprovalRequired();
+                revisions[exam.Id] = revision;
+            }
+
+            var approved = new List<object>();
+            foreach (var exam in exams)
+            {
+                var revision = revisions[exam.Id];
                 exam.VisibilityScope = scope;
                 exam.Status = ExamStatus.Published;
                 if (!string.IsNullOrWhiteSpace(request.RemedialBlueprintJson))

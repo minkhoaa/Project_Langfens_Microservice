@@ -24,7 +24,9 @@ var rabbitmq = builder.AddRabbitMQ("rabbitmq", userName: rabbitUser, password: r
 var redis = builder.AddRedis("redis");
 
 var qdrant = builder.AddContainer("qdrant", "qdrant/qdrant", "latest")
-    .WithHttpEndpoint(targetPort: 6333, name: "http");
+    .WithHttpEndpoint(targetPort: 6333, name: "http")
+    .WithVolume("qdrant-data", "/qdrant/storage")
+    .WithLifetime(ContainerLifetime.Persistent);
 
 var minioUser = builder.AddParameter("minio-root-user", "langfensminio");
 var minioPass = builder.AddParameter("minio-root-password", "langfensminiosecret", secret: true);
@@ -113,49 +115,51 @@ var aiService = builder.AddDockerfile("ai-service", "../", "services/ai-service/
 
 // ── Postgres servers (host ports kept for developer DX: psql/pgAdmin) ────
 // Credentials match compose.local.yaml exactly for standalone dev parity.
+// Pin postgres:17.6 so Aspire 13.6.5 keeps mounting existing PG17 data volumes
+// at /var/lib/postgresql/data instead of failing on postgres:18.3 PGDATA layout.
 var examDbUser = builder.AddParameter("exam-db-user", "exam");
 var examDbPass = builder.AddParameter("exam-db-pass", "exam", secret: true);
-var examDbServer = builder.AddPostgres("exam-db-server", userName: examDbUser, password: examDbPass, port: 5433).WithDataVolume().WithLifetime(ContainerLifetime.Persistent);
+var examDbServer = builder.AddPostgres("exam-db-server", userName: examDbUser, password: examDbPass, port: 5433).WithImageTag("17.6").WithDataVolume().WithLifetime(ContainerLifetime.Persistent);
 var examDb = examDbServer.AddDatabase("exam-db");
 
 var gamificationDbUser = builder.AddParameter("gamification-db-user", "gamification");
 var gamificationDbPass = builder.AddParameter("gamification-db-pass", "gamification", secret: true);
-var gamificationDbServer = builder.AddPostgres("gamification-db-server", userName: gamificationDbUser, password: gamificationDbPass, port: 5444).WithDataVolume().WithLifetime(ContainerLifetime.Persistent);
+var gamificationDbServer = builder.AddPostgres("gamification-db-server", userName: gamificationDbUser, password: gamificationDbPass, port: 5444).WithImageTag("17.6").WithDataVolume().WithLifetime(ContainerLifetime.Persistent);
 var gamificationDb = gamificationDbServer.AddDatabase("gamification-db");
 
 var courseDbUser = builder.AddParameter("course-db-user", "course");
 var courseDbPass = builder.AddParameter("course-db-pass", "course", secret: true);
-var courseDbServer = builder.AddPostgres("course-db-server", userName: courseDbUser, password: courseDbPass, port: 5446).WithDataVolume().WithLifetime(ContainerLifetime.Persistent);
+var courseDbServer = builder.AddPostgres("course-db-server", userName: courseDbUser, password: courseDbPass, port: 5446).WithImageTag("17.6").WithDataVolume().WithLifetime(ContainerLifetime.Persistent);
 var courseDb = courseDbServer.AddDatabase("course-db");
 
 var speakingDbUser = builder.AddParameter("speaking-db-user", "speaking");
 var speakingDbPass = builder.AddParameter("speaking-db-pass", "speaking", secret: true);
-var speakingDbServer = builder.AddPostgres("speaking-db-server", userName: speakingDbUser, password: speakingDbPass, port: 5441).WithDataVolume().WithLifetime(ContainerLifetime.Persistent);
+var speakingDbServer = builder.AddPostgres("speaking-db-server", userName: speakingDbUser, password: speakingDbPass, port: 5441).WithImageTag("17.6").WithDataVolume().WithLifetime(ContainerLifetime.Persistent);
 var speakingDb = speakingDbServer.AddDatabase("speaking-db");
 
 var dictionaryDbUser = builder.AddParameter("dictionary-db-user", "dictionary");
 var dictionaryDbPass = builder.AddParameter("dictionary-db-pass", "dictionary", secret: true);
-var dictionaryDbServer = builder.AddPostgres("dictionary-db-server", userName: dictionaryDbUser, password: dictionaryDbPass, port: 5443).WithDataVolume().WithLifetime(ContainerLifetime.Persistent);
+var dictionaryDbServer = builder.AddPostgres("dictionary-db-server", userName: dictionaryDbUser, password: dictionaryDbPass, port: 5443).WithImageTag("17.6").WithDataVolume().WithLifetime(ContainerLifetime.Persistent);
 var dictionaryDb = dictionaryDbServer.AddDatabase("dictionary-db");
 
 var vocabularyDbUser = builder.AddParameter("vocabulary-db-user", "vocabulary");
 var vocabularyDbPass = builder.AddParameter("vocabulary-db-pass", "vocabulary", secret: true);
-var vocabularyDbServer = builder.AddPostgres("vocabulary-db-server", userName: vocabularyDbUser, password: vocabularyDbPass, port: 5987).WithDataVolume().WithLifetime(ContainerLifetime.Persistent);
+var vocabularyDbServer = builder.AddPostgres("vocabulary-db-server", userName: vocabularyDbUser, password: vocabularyDbPass, port: 5987).WithImageTag("17.6").WithDataVolume().WithLifetime(ContainerLifetime.Persistent);
 var vocabularyDb = vocabularyDbServer.AddDatabase("vocabulary-db");
 
 var writingDbUser = builder.AddParameter("writing-db-user", "writing");
 var writingDbPass = builder.AddParameter("writing-db-pass", "writing", secret: true);
-var writingDbServer = builder.AddPostgres("writing-db-server", userName: writingDbUser, password: writingDbPass, port: 5440).WithDataVolume().WithLifetime(ContainerLifetime.Persistent);
+var writingDbServer = builder.AddPostgres("writing-db-server", userName: writingDbUser, password: writingDbPass, port: 5440).WithImageTag("17.6").WithDataVolume().WithLifetime(ContainerLifetime.Persistent);
 var writingDb = writingDbServer.AddDatabase("writing-db");
 
 var authDbUser = builder.AddParameter("auth-db-user", "auth");
 var authDbPass = builder.AddParameter("auth-db-pass", "auth", secret: true);
-var authDbServer = builder.AddPostgres("auth-db-server", userName: authDbUser, password: authDbPass, port: 5434).WithDataVolume().WithLifetime(ContainerLifetime.Persistent);
+var authDbServer = builder.AddPostgres("auth-db-server", userName: authDbUser, password: authDbPass, port: 5434).WithImageTag("17.6").WithDataVolume().WithLifetime(ContainerLifetime.Persistent);
 var authDb = authDbServer.AddDatabase("auth-db");
 
 var attemptDbUser = builder.AddParameter("attempt-db-user", "attempt");
 var attemptDbPass = builder.AddParameter("attempt-db-pass", "attempt", secret: true);
-var attemptDbServer = builder.AddPostgres("attempt-db-server", userName: attemptDbUser, password: attemptDbPass, port: 5435).WithDataVolume().WithLifetime(ContainerLifetime.Persistent);
+var attemptDbServer = builder.AddPostgres("attempt-db-server", userName: attemptDbUser, password: attemptDbPass, port: 5435).WithImageTag("17.6").WithDataVolume().WithLifetime(ContainerLifetime.Persistent);
 var attemptDb = attemptDbServer.AddDatabase("attempt-db");
 
 // ── exam-service ─────────────────────────────────────────────────────────
@@ -297,6 +301,15 @@ speaking.WithEnvironment("AI_SERVICE_URL", aiService.GetEndpoint("http"))
     .WithEnvironment("Minio__SecretKey", minioPass)
     .WithEnvironment("Minio__Bucket", "langfens-audio")
     .WaitFor(minio);
+
+// Inject downstream .NET service endpoints into ai-service so assistant exam guard,
+// L3 LearnerMemoryFact (speaking-service), and assistant tools resolve via Aspire.
+aiService
+    .WithEnvironment("SPEAKING_SERVICE_URL", speaking.GetEndpoint("http"))
+    .WithEnvironment("ATTEMPT_SERVICE_URL", attempt.GetEndpoint("http"))
+    .WithEnvironment("WRITING_SERVICE_URL", writing.GetEndpoint("http"))
+    .WithEnvironment("VOCABULARY_SERVICE_URL", vocabulary.GetEndpoint("http"))
+    .WithEnvironment("DICTIONARY_SERVICE_URL", dictionary.GetEndpoint("http"));
 
 // ── API Gateway ──────────────────────────────────────────────────────────
 // Reference every downstream so service discovery works, and override every
@@ -494,6 +507,7 @@ internal static class AppHostExtensions
                 key.StartsWith("ConnectionStrings__") ||
                 key == "EXAMSERVICE__EXAM__ADDRESS" ||
                 key == "EXAMSERVICE__INTERNAL__API__KEY" ||
+                key is "Kestrel__HttpPort" or "Kestrel__GrpcPort" ||
                 key == "AI_SERVICE_URL" ||
                 key == "JwtSettings__JwksUrl" ||
                 key is "Gateway__InternalAuthSecret" or "REQUIRE_GATEWAY_AUTH" ||

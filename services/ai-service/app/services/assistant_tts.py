@@ -1,4 +1,4 @@
-"""Voice-to-Voice VAD + Piper/Kokoro ONNX TTS helper with clean offline fallback."""
+"""Voice-to-Voice VAD + Piper/Kokoro ONNX TTS helper with sentence chunking & clean offline fallback (D03)."""
 
 from __future__ import annotations
 
@@ -8,7 +8,6 @@ import math
 import os
 import re
 import shutil
-import struct
 import subprocess
 import tempfile
 import wave
@@ -24,6 +23,10 @@ logger = logging.getLogger(__name__)
 _vad_session = None
 _tts_session = None
 
+# Sentence-chunking limits (D03): replaces legacy hard cuts at 300 (ONNX) / 600 (espeak-ng) chars.
+TTS_MAX_CHUNK_CHARS = 280
+TTS_MAX_TOTAL_CHARS = 2000
+
 
 def _clean_text_for_tts(text: str) -> str:
     """Strip common Markdown markers so local TTS never reads punctuation names aloud."""
@@ -33,11 +36,88 @@ def _clean_text_for_tts(text: str) -> str:
     return cleaned
 
 
+def split_text_for_tts(
+    text: str,
+    *,
+    max_chunk_chars: int = TTS_MAX_CHUNK_CHARS,
+    max_total_chars: int = TTS_MAX_TOTAL_CHARS,
+) -> list[str]:
+    """Split clean text into ordered sentence/clause chunks <= max_chunk_chars without mid-word truncation."""
+    cleaned = _clean_text_for_tts(text)
+    if not cleaned:
+        return []
+
+    if len(cleaned) > max_total_chars:
+        # Trim cleanly at last sentence or word boundary within max_total_chars.
+        window = cleaned[:max_total_chars]
+        last_sent = max(window.rfind("."), window.rfind("!"), window.rfind("?"))
+        if last_sent >= max_total_chars // 2:
+            cleaned = window[: last_sent + 1].strip()
+        else:
+            last_space = window.rfind(" ")
+            cleaned = (window[:last_space] if last_space > 0 else window).strip()
+
+    sentences = [s.strip() for s in re.split(r"(?<=[.!?])\s+", cleaned) if s.strip()]
+    chunks: list[str] = []
+    current = ""
+
+    def _flush() -> None:
+        nonlocal current
+        if current.strip():
+            chunks.append(current.strip())
+            current = ""
+
+    for sentence in sentences:
+        if len(sentence) <= max_chunk_chars:
+            candidate = f"{current} {sentence}".strip() if current else sentence
+            if len(candidate) <= max_chunk_chars:
+                current = candidate
+            else:
+                _flush()
+                current = sentence
+            continue
+
+        # Long sentence: split on clause punctuation, then words, preserving exact order.
+        _flush()
+        clauses = [c.strip() for c in re.split(r"(?<=[,;:])\s+", sentence) if c.strip()]
+        for clause in clauses:
+            if len(clause) <= max_chunk_chars:
+                candidate = f"{current} {clause}".strip() if current else clause
+                if len(candidate) <= max_chunk_chars:
+                    current = candidate
+                else:
+                    _flush()
+                    current = clause
+            else:
+                _flush()
+                words = clause.split(" ")
+                part = ""
+                for w in words:
+                    if len(w) > max_chunk_chars:
+                        if part:
+                            chunks.append(part.strip())
+                            part = ""
+                        for i in range(0, len(w), max_chunk_chars):
+                            chunks.append(w[i : i + max_chunk_chars])
+                        continue
+                    candidate = f"{part} {w}".strip() if part else w
+                    if len(candidate) <= max_chunk_chars:
+                        part = candidate
+                    else:
+                        if part:
+                            chunks.append(part.strip())
+                        part = w
+                if part:
+                    chunks.append(part.strip())
+
+    _flush()
+    return chunks
+
+
 def _synthesize_espeak_pcm16(text: str, *, sample_rate: int = 16000) -> bytes | None:
     """
-    Synthesize intelligible English speech to 16 kHz mono PCM16 using `espeak-ng`
-    (already pre-installed in the ai-service runtime image) resampled via `ffmpeg`
-    or pure linear interpolation if ffmpeg is unavailable.
+    Synthesize a single chunk of English speech to 16 kHz mono PCM16 using `espeak-ng`.
+    Callers split long replies via `split_text_for_tts` so no text is silently cut off.
     """
     espeak_bin = shutil.which("espeak-ng") or shutil.which("espeak")
     if not espeak_bin:
@@ -47,7 +127,7 @@ def _synthesize_espeak_pcm16(text: str, *, sample_rate: int = 16000) -> bytes | 
         with tempfile.NamedTemporaryFile(suffix=".wav", delete=False) as tmp:
             wav_path = tmp.name
         proc = subprocess.run(
-            [espeak_bin, "-v", "en-us", "-s", "155", "-w", wav_path, "--", text[:600]],
+            [espeak_bin, "-v", "en-us", "-s", "155", "-w", wav_path, "--", text],
             capture_output=True,
             timeout=10,
             check=False,
@@ -152,23 +232,12 @@ def pcm16_to_wav(pcm16_bytes: bytes, sample_rate: int = 16000) -> bytes:
     return buf.getvalue()
 
 
-def synthesize_speech(text: str, *, sample_rate: int = 16000) -> tuple[bytes, str]:
-    """
-    Synthesize 16kHz PCM16 mono audio bytes for the given reply text.
-    Uses Piper/Kokoro ONNX when TTS_MODEL_PATH weights are mounted; otherwise
-    synthesizes a compact PCM16 speech-cadence audio envelope cleanly so streaming
-    audio frames never fail when weights are not yet baked.
-    """
-    clean_text = (text or "").strip()
-    if not clean_text:
-        return b"", "empty"
-
+def _synthesize_single_chunk(chunk_text: str, *, sample_rate: int = 16000) -> tuple[bytes, str]:
     tts_sess = _get_tts_session()
     if tts_sess is not None:
         try:
-            # Generic phoneme/token-ID ONNX invocation for Piper/Kokoro style models
             input_names = [inp.name for inp in tts_sess.get_inputs()]
-            token_ids = np.array([[min(255, max(1, ord(c))) for c in clean_text[:300]]], dtype=np.int64)
+            token_ids = np.array([[min(255, max(1, ord(c))) for c in chunk_text]], dtype=np.int64)
             feed: dict = {}
             if "input" in input_names:
                 feed["input"] = token_ids
@@ -184,20 +253,65 @@ def synthesize_speech(text: str, *, sample_rate: int = 16000) -> tuple[bytes, st
         except Exception as exc:
             logger.warning("ONNX TTS failed, falling back to local PCM16 envelope: %s", exc)
 
-    # Tier 2: Intelligible local speech synthesis via pre-installed espeak-ng
-    spoken_text = _clean_text_for_tts(clean_text)
-    espeak_pcm = _synthesize_espeak_pcm16(spoken_text, sample_rate=sample_rate) if spoken_text else None
+    espeak_pcm = _synthesize_espeak_pcm16(chunk_text, sample_rate=sample_rate)
     if espeak_pcm:
         return espeak_pcm, "espeak_ng"
 
-    # Tier 3: Clean deterministic PCM16 fallback when neither ONNX nor espeak-ng is available
-    duration_sec = min(2.0, max(0.2, len(clean_text) * 0.015))
+    duration_sec = min(2.0, max(0.2, len(chunk_text) * 0.015))
     num_samples = int(sample_rate * duration_sec)
     t = np.arange(num_samples, dtype=np.float32) / float(sample_rate)
     envelope = np.sin(math.pi * np.arange(num_samples, dtype=np.float32) / max(1, num_samples))
     wave_f32 = 0.08 * envelope * np.sin(2.0 * math.pi * 220.0 * t)
     pcm16 = (np.clip(wave_f32, -1.0, 1.0) * 32767.0).astype(np.int16).tobytes()
     return pcm16, "pcm16_fallback"
+
+
+def synthesize_speech_chunks(
+    text: str,
+    *,
+    sample_rate: int = 16000,
+    max_chunk_chars: int = TTS_MAX_CHUNK_CHARS,
+) -> list[tuple[bytes, str]]:
+    """Synthesize long replies sentence-by-sentence in strict playback order."""
+    chunks = split_text_for_tts(text, max_chunk_chars=max_chunk_chars)
+    if not chunks:
+        return []
+    # Brief 90ms silence separator between sentence chunks for natural cadence.
+    gap_pcm = b"\x00\x00" * int(sample_rate * 0.09)
+    rendered: list[tuple[bytes, str]] = []
+    for idx, chunk_text in enumerate(chunks):
+        pcm, engine = _synthesize_single_chunk(chunk_text, sample_rate=sample_rate)
+        if idx > 0 and pcm:
+            pcm = gap_pcm + pcm
+        rendered.append((pcm, engine))
+    return rendered
+
+
+def aggregate_tts_engine(chunk_engines: list[str]) -> str:
+    """Report the final engine across all chunks, not just the first.
+
+    Preserve the existing pcm16_fallback sentinel whenever any chunk is only
+    a fallback, so existing consumers can use text-to-speech for the full reply.
+    "mixed" distinguishes multiple intelligible engines from a single engine.
+    """
+    if not chunk_engines:
+        return "empty"
+    if "pcm16_fallback" in chunk_engines:
+        return "pcm16_fallback"
+    return chunk_engines[0] if len(set(chunk_engines)) == 1 else "mixed"
+
+
+def synthesize_speech(text: str, *, sample_rate: int = 16000) -> tuple[bytes, str]:
+    """
+    Synthesize 16kHz PCM16 mono audio bytes for the full reply text using
+    sentence-boundary chunking (never hard-truncating at 300/600 chars).
+    """
+    rendered = synthesize_speech_chunks(text, sample_rate=sample_rate)
+    if not rendered:
+        return b"", "empty"
+    combined = b"".join(pcm for pcm, _ in rendered)
+    engine = aggregate_tts_engine([chunk_engine for _, chunk_engine in rendered])
+    return combined, engine
 
 
 def chunk_pcm16(pcm16_bytes: bytes, chunk_bytes: int = 3200) -> Iterator[bytes]:

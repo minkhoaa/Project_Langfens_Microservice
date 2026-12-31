@@ -78,7 +78,7 @@ export function readMidtermEvidence(sourceOverride, { artifactJobId } = {}) {
     const text = readFileSync(join(jobDir, 'exam.json'), 'utf8');
     const artifact = JSON.parse(text);
     assert.equal(artifactDigest(artifact), receipt.artifactSha256, 'Final artifact does not match the receipt');
-    const gates = evaluateArtifactGates(domain, status, text);
+    const gates = evaluateArtifactGates(domain, status, text, { profile: "legacy-v1" });
     assert.ok(Object.values(gates).every(g => g.status === 'PASS'), `${jobId}: gate not PASS`);
     const evaluate = domain === 'reading' ? evaluateExamArtifact : evaluateGrammarArtifact;
     const final = evaluate(artifact);

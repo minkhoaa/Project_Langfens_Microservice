@@ -41,7 +41,7 @@ function getReadingExamValidator() {
 function nativeArtifact(text, domain) {
   const exam = JSON.parse(text);
   if (domain === "grammar") {
-    if (evaluateArtifactGates(domain, "SUCCESS", text).contract.status !== "PASS"
+    if (evaluateArtifactGates(domain, "SUCCESS", text, { profile: "legacy-v1" }).contract.status !== "PASS"
       || new Set(exam.items.map(item => item.type)).size !== 4) {
       throw Error("Invalid 10-item Grammar artifact");
     }
@@ -559,7 +559,7 @@ export class GenerationAdapter {
     try {
       text = this.readArtifact(runId);
       examData = nativeArtifact(text, domain);
-      if (!this.mockMode || domain === "grammar") ruleGates = evaluateArtifactGates(domain, "SUCCESS", text);
+      if (!this.mockMode || domain === "grammar") ruleGates = evaluateArtifactGates(domain, "SUCCESS", text, { profile: "legacy-v1" });
     } catch {
       return null;
     }

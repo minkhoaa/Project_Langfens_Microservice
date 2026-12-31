@@ -347,6 +347,9 @@ namespace writing_service.Migrations
                         .ValueGeneratedOnAdd()
                         .HasColumnType("uuid");
 
+                    b.Property<int>("AttemptCount")
+                        .HasColumnType("integer");
+
                     b.Property<DateTime?>("CompletedAt")
                         .HasColumnType("timestamp with time zone");
 
@@ -359,7 +362,19 @@ namespace writing_service.Migrations
                     b.Property<Guid?>("ExamId")
                         .HasColumnType("uuid");
 
+                    b.Property<DateTime?>("LeaseUntilUtc")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<int>("MaxAttempts")
+                        .HasColumnType("integer");
+
+                    b.Property<DateTime?>("NextRetryAtUtc")
+                        .HasColumnType("timestamp with time zone");
+
                     b.Property<Guid?>("ParentSubmissionId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid?>("RequestId")
                         .HasColumnType("uuid");
 
                     b.Property<string>("RequestJson")
@@ -386,11 +401,21 @@ namespace writing_service.Migrations
                     b.Property<Guid>("UserId")
                         .HasColumnType("uuid");
 
+                    b.Property<Guid>("Version")
+                        .IsConcurrencyToken()
+                        .HasColumnType("uuid");
+
                     b.HasKey("Id");
 
                     b.HasIndex("Status");
 
                     b.HasIndex("UserId");
+
+                    b.HasIndex("UserId", "RequestId")
+                        .IsUnique()
+                        .HasFilter("\"RequestId\" IS NOT NULL");
+
+                    b.HasIndex("Status", "LeaseUntilUtc", "NextRetryAtUtc");
 
                     b.ToTable("writing_grading_jobs", (string)null);
                 });
@@ -414,6 +439,9 @@ namespace writing_service.Migrations
 
                     b.Property<int>("ExamType")
                         .HasColumnType("integer");
+
+                    b.Property<Guid?>("GradingJobId")
+                        .HasColumnType("uuid");
 
                     b.Property<string>("Level")
                         .HasColumnType("text");
@@ -446,6 +474,10 @@ namespace writing_service.Migrations
                     b.HasKey("Id");
 
                     b.HasIndex("ExamId");
+
+                    b.HasIndex("GradingJobId")
+                        .IsUnique()
+                        .HasFilter("\"GradingJobId\" IS NOT NULL");
 
                     b.HasIndex("ParentSubmissionId");
 

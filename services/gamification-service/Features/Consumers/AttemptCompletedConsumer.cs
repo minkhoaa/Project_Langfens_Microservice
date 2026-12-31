@@ -104,9 +104,16 @@ public class AttemptCompletedConsumer : IConsumer<AttemptCompletedEvent>
             ? (msg.Score > 0 ? $"Band {msg.Score.ToString("0.0", CultureInfo.InvariantCulture)}" : "completed")
             : $"{countDisplay} {(Math.Abs(msg.Score - 1.0) < 1e-9 ? "correct answer" : "correct answers")}";
 
-        var completionMessage = isBandSkill && msg.Score <= 0
-            ? $"Your {skillDisplay} test is {scoreSummary}. Keep up the great work!"
-            : $"You completed your {skillDisplay} test with {scoreSummary}. Keep up the great work!";
+        // PLACEMENT completion carries the objective correct count, not its overall band.
+        // Grammar also allows an optional later manual review after initial completion.
+        // Neither should advertise an immutable final score in a completion notification.
+        var isRevisionableScore = skillName.Equals("PLACEMENT", StringComparison.OrdinalIgnoreCase)
+            || skillName.Equals("GRAMMAR", StringComparison.OrdinalIgnoreCase);
+        var completionMessage = isRevisionableScore
+            ? $"You completed your {skillDisplay} test. Open your result for the latest score. Keep up the great work!"
+            : isBandSkill && msg.Score <= 0
+                ? $"Your {skillDisplay} test is {scoreSummary}. Keep up the great work!"
+                : $"You completed your {skillDisplay} test with {scoreSummary}. Keep up the great work!";
 
         await _notificationService.CreateNotification(
             msg.UserId,

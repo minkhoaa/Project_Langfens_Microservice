@@ -21,6 +21,18 @@ VECTOR = [1.0, 0.0, 0.0]
 ADMIN_HEADERS = {"X-Internal-Key": "kb-test-key"}
 
 
+@pytest.mark.parametrize("endpoint", ["", "https://qdrant.invalid"])
+def test_qdrant_factory_disables_version_probe(monkeypatch, endpoint):
+    monkeypatch.setattr(settings, "qdrant_endpoint", endpoint)
+    monkeypatch.setattr(qdrant_factory, "_client", None)
+    with patch.object(qdrant_factory, "QdrantClient") as client:
+        assert qdrant_factory.get_qdrant_client() is client.return_value
+        assert qdrant_factory.get_qdrant_client() is client.return_value
+        connection = ({"url": endpoint, "api_key": settings.qdrant_api_key} if endpoint
+                      else {"host": settings.qdrant_host, "port": settings.qdrant_port})
+        client.assert_called_once_with(**connection, check_compatibility=False)
+
+
 def _record(doc_id: str, text: str, **metadata) -> dict:
     return {
         "id": doc_id,
@@ -344,3 +356,125 @@ async def test_refresh_invalidates_only_writing_reassembly_cache(api, corpus, ve
     assert before.text.startswith("Cities should make room for gardens.")
     assert after.text.startswith("Councils should convert empty lots into gardens.")
     assert cache_service.get_cached("other-feature", VECTOR, 1, {}) == "other feature's cached result"
+
+
+# --- D09 & D10: Exact Count + ID Set + Canonical Live Payload Digest + Safe Rollback ---
+
+@pytest.mark.filterwarnings("ignore:Payload indexes have no effect in the local Qdrant")
+def test_status_detects_extra_count_mutated_payload_and_separates_source_sha_from_live_digest(api, vector_db):
+    # Clean reingest -> SYNCED across all 4 collections
+    assert api.post("/api/v1/kb/reingest", headers=ADMIN_HEADERS).status_code == 200
+    status_ok = api.get("/api/v1/kb/status", headers=ADMIN_HEADERS).json()
+    assert status_ok["overall_status"] == "SYNCED"
+    gram_parity = status_ok["collections_parity"]["grammar_knowledge"]
+    assert gram_parity["status"] == "SYNCED"
+    assert gram_parity["exact_count_match"] is True
+    assert gram_parity["exact_id_match"] is True
+    assert gram_parity["payload_digest_match"] is True
+    assert gram_parity["source_file_sha256"] != gram_parity["live_payload_digest"]
+    assert gram_parity["live_manifest_versions"] == ["1.0.0"]
+
+    # Case 1 (D09): Extra legacy point makes live_count > expected_count -> MUST be DRIFT, NOT SYNCED!
+    _seed_legacy(vector_db, "grammar_knowledge", point_id=999)
+    status_extra = api.get("/api/v1/kb/status", headers=ADMIN_HEADERS).json()
+    assert status_extra["overall_status"] == "DRIFT"
+    assert status_extra["collections_parity"]["grammar_knowledge"]["status"] == "DRIFT"
+    assert status_extra["collections_parity"]["grammar_knowledge"]["extra_ids_count"] == 1
+
+    # Remove extra point, then mutate payload text of valid ID -> count & IDs match, digest MUST catch drift!
+    vector_db.delete("grammar_knowledge", points_selector=models.PointIdsList(points=[999]), wait=True)
+    valid_pid = str(uuid5(NAMESPACE_URL, "gram-sv-01"))
+    original_payload = dict(vector_db.retrieve("grammar_knowledge", [valid_pid])[0].payload or {})
+    vector_db.upsert("grammar_knowledge", points=[models.PointStruct(
+        id=valid_pid,
+        vector=VECTOR,
+        payload={**original_payload, "text": "MUTATED CORRUPTED PAYLOAD"},
+    )], wait=True)
+    status_mutated = api.get("/api/v1/kb/status", headers=ADMIN_HEADERS).json()
+    assert status_mutated["overall_status"] == "DRIFT"
+    gram_mut = status_mutated["collections_parity"]["grammar_knowledge"]
+    assert gram_mut["exact_count_match"] is True
+    assert gram_mut["exact_id_match"] is True
+    assert gram_mut["payload_digest_match"] is False
+    assert gram_mut["status"] == "DRIFT"
+
+    # Case 2 (D09): Restore exact payload text/digest, but stamp stale kb_manifest_version -> MUST be DRIFT!
+    vector_db.upsert("grammar_knowledge", points=[models.PointStruct(
+        id=valid_pid,
+        vector=VECTOR,
+        payload={**original_payload, "kb_manifest_version": "0.9.0-stale"},
+    )], wait=True)
+    status_stale_ver = api.get("/api/v1/kb/status", headers=ADMIN_HEADERS).json()
+    assert status_stale_ver["overall_status"] == "DRIFT"
+    gram_ver = status_stale_ver["collections_parity"]["grammar_knowledge"]
+    assert gram_ver["exact_count_match"] is True
+    assert gram_ver["exact_id_match"] is True
+    assert gram_ver["payload_digest_match"] is True
+    assert gram_ver["manifest_version_match"] is False
+    assert gram_ver["status"] == "DRIFT"
+
+
+@pytest.mark.filterwarnings("ignore:Payload indexes have no effect in the local Qdrant")
+def test_reingest_force_false_skips_embedding_when_already_synced_and_rollback_protects_on_mid_failure(api, corpus, vector_db, monkeypatch):
+    assert api.post("/api/v1/kb/reingest", headers=ADMIN_HEADERS).status_code == 200
+    _seed_legacy(vector_db, "speaking_memory", point_id=77)
+
+    # With force=false and 100% synced parity, embed_texts must NOT be called (D10: avoid unconditional reingest).
+    with patch.object(embedding_service, "embed_texts", side_effect=AssertionError("Must skip when already synced")):
+        resp_skip = api.post("/api/v1/kb/reingest?force=false", headers=ADMIN_HEADERS)
+        assert resp_skip.status_code == 200
+        assert resp_skip.json()["counts"] == EXPECTED_COUNTS
+
+    # Mutate source corpus, then inject failure on the 4th collection upsert -> earlier collections roll back & speaking_memory untouched!
+    _write_corpus(corpus, intro="UPDATED INTRO THAT SHOULD ROLL BACK.")
+    real_upsert = vector_db.upsert
+    failed_once = {"triggered": False}
+
+    def fail_on_listening(collection_name, points, **kwargs):
+        if collection_name == "listening_samples" and not failed_once["triggered"]:
+            failed_once["triggered"] = True
+            raise RuntimeError("Simulated mid-refresh Qdrant failure")
+        return real_upsert(collection_name, points, **kwargs)
+
+    monkeypatch.setattr(vector_db, "upsert", fail_on_listening)
+    resp_fail = api.post("/api/v1/kb/reingest", headers=ADMIN_HEADERS)
+    assert resp_fail.status_code == 503
+
+    # writing_samples must have rolled back to the original intro, and speaking_memory must remain intact.
+    intro_pid = str(uuid5(NAMESPACE_URL, "writing-gardens-intro"))
+    pt, = vector_db.retrieve("writing_samples", [intro_pid])
+    assert pt.payload["text"] == "Cities should make room for gardens."
+    mem_pt, = vector_db.retrieve("speaking_memory", [77])
+    assert mem_pt.payload["text"] == "Legacy reference entry"
+
+
+
+@pytest.mark.filterwarnings("ignore:Payload indexes have no effect in the local Qdrant")
+@pytest.mark.parametrize("bad_stamp", ["missing", None, "", "   ", 1, "1.0.0 ", "0.9.0"])
+def test_status_detects_each_invalid_manifest_stamp_and_refresh_repairs_it(api, vector_db, bad_stamp):
+    assert api.post("/api/v1/kb/reingest", headers=ADMIN_HEADERS).status_code == 200
+    point_id = str(uuid5(NAMESPACE_URL, "writing-gardens-intro"))
+    point_payload = dict(vector_db.retrieve("writing_samples", [point_id])[0].payload)
+    # There are five writing points: four correctly versioned siblings must
+    # never mask the missing/invalid stamp on this one point.
+    if bad_stamp == "missing":
+        point_payload.pop("kb_manifest_version")
+    else:
+        point_payload["kb_manifest_version"] = bad_stamp
+    vector_db.upsert("writing_samples", points=[models.PointStruct(
+        id=point_id, vector=VECTOR, payload=point_payload,
+    )], wait=True)
+
+    result = api.get("/api/v1/kb/status", headers=ADMIN_HEADERS).json()
+    assert result["overall_status"] == "DRIFT"
+    writing = result["collections_parity"]["writing_samples"]
+    assert writing["exact_count_match"] and writing["exact_id_match"] and writing["payload_digest_match"]
+    assert writing["manifest_version_match"] is False
+    assert writing["manifest_version_mismatch_count"] == 1
+    assert all(parity["status"] == "SYNCED" for stem, parity in result["collections_parity"].items()
+               if stem != "writing_samples")
+
+    assert api.post("/api/v1/kb/reingest?force=false", headers=ADMIN_HEADERS).status_code == 200
+    restored = api.get("/api/v1/kb/status", headers=ADMIN_HEADERS).json()
+    assert restored["overall_status"] == "SYNCED"
+    assert restored["collections_parity"]["writing_samples"]["manifest_version_mismatch_count"] == 0

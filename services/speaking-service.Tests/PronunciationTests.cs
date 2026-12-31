@@ -72,6 +72,100 @@ public sealed class PronunciationTests
     }
 
     [Fact]
+    public async Task AccentIsPartOfIdempotencyAndNormalizedDuplicatesDoNotRequeue()
+    {
+        await using var db = Database();
+        var owner = Guid.NewGuid();
+        var request = Guid.NewGuid();
+        var bus = new Mock<IPublishEndpoint>();
+        var store = Store();
+        var service = Service(db, store, bus: bus);
+
+        Assert.Equal(202, Status(await service.SubmitAsync(owner, request, Audio(), "read_aloud", "Cats nap.", " US ", default)));
+        Assert.Equal(200, Status(await service.SubmitAsync(owner, request, Audio(), "read_aloud", "Cats nap.", "us", default)));
+        Assert.Equal(409, Status(await service.SubmitAsync(owner, request, Audio(), "read_aloud", "Cats nap.", "uk", default)));
+        Assert.Equal("us", Assert.Single(db.PronunciationAnalyses).Accent);
+        bus.Verify(b => b.Publish(It.IsAny<PronunciationRequested>(), It.IsAny<CancellationToken>()), Times.Once);
+        store.Verify(s => s.Delete(It.IsAny<Guid>()), Times.Exactly(2));
+    }
+
+    [Theory]
+    [InlineData("partial", 100, 1, 1, false)]
+    [InlineData("partial", 1, 1, 1, false)]
+    [InlineData("completed", 100, 100, 1, false)]
+    [InlineData("completed", 0, 0, 0, false)]
+    [InlineData("completed", 4, 4, 4, true)]
+    public async Task AcousticActivityScoreRequiresVerifiedFullCoverageAndRetainsProvenance(
+        string status, int total, int analyzed, int actualPhones, bool expectedScore)
+    {
+        await using var db = Database();
+        var row = Row(); db.Add(row); await db.SaveChangesAsync();
+        var worker = Worker();
+        var report = JsonSerializer.SerializeToElement(new
+        {
+            schema_version = "pronunciation-v2",
+            status,
+            coverage = new { phones = total, phones_analyzed = analyzed },
+            words = new[] { new { status = "analyzed",
+                phones = Enumerable.Range(0, actualPhones).Select(i => new { status = "analyzed", call = i == 0 ? "S" : "C" }) } },
+            gaps = Array.Empty<object>(),
+            versions = new { model = "fixture-model", model_sha256 = "fixture-sha", policy = "fixture-policy", asr = "fixture-asr", private_data = "not-metadata" }
+        });
+        worker.Setup(w => w.AnalyzeAsync(It.IsAny<Stream>(), row.Mode, row.Reference, row.AudioSha256,
+            It.IsAny<PronunciationTranscript>(), It.IsAny<string>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(report);
+        var events = new List<Shared.PublicContracts.Events.LearningActivityCompletedEvent>();
+        var bus = new Mock<IPublishEndpoint>();
+        bus.Setup(b => b.Publish(It.IsAny<Shared.PublicContracts.Events.LearningActivityCompletedEvent>(), It.IsAny<CancellationToken>()))
+            .Callback<Shared.PublicContracts.Events.LearningActivityCompletedEvent, CancellationToken>((ev, _) => events.Add(ev))
+            .Returns(Task.CompletedTask);
+        var consumer = new PronunciationConsumer(db, Store().Object, Transcriber().Object, worker.Object, new Clock(),
+            bus.Object, NullLogger<PronunciationConsumer>.Instance);
+
+        await consumer.Consume(Message(row.Id));
+        await consumer.Consume(Message(row.Id));
+        var summary = Assert.Single(db.PronunciationDiagnosticSummaries);
+        var ev = Assert.Single(events);
+        Assert.Equal(expectedScore, ev.Score.HasValue);
+        Assert.Equal(expectedScore, ev.MaxScore.HasValue);
+        Assert.Equal(expectedScore, Shared.PublicContracts.Contracts.Taxonomy.AcousticDiagnosticEvidence.HasQualifiedCoverage(ev.ProvenanceJson));
+        if (expectedScore) Assert.Equal(0.75, ev.Score);
+        Assert.Equal(status, summary.Status);
+        Assert.Equal(total, summary.PhonesTotal);
+        Assert.Equal(analyzed, summary.PhonesAnalyzed);
+        Assert.Equal("pronunciation-v2", summary.ReportSchemaVersion);
+        var versions = JsonSerializer.Deserialize<JsonElement>(summary.VersionsJson!);
+        Assert.Equal("fixture-model", versions.GetProperty("model").GetString());
+        Assert.Equal("fixture-sha", versions.GetProperty("model_sha256").GetString());
+        Assert.Equal("fixture-policy", versions.GetProperty("policy").GetString());
+        Assert.False(versions.TryGetProperty("private_data", out _));
+
+        // Simulate retention deleting the transient raw result; owner API still exposes exact provenance.
+        db.PronunciationAnalyses.Remove(row);
+        await db.SaveChangesAsync();
+        Assert.Empty(db.PronunciationAnalyses);
+        var service = Service(db);
+        var result = await service.ListSummariesAsync(row.UserId, default);
+        var data = JsonSerializer.SerializeToElement(((IValueHttpResult)result).Value, new JsonSerializerOptions(JsonSerializerDefaults.Web))
+            .GetProperty("data").EnumerateArray().Single();
+        Assert.Equal("fixture-policy", data.GetProperty("versions").GetProperty("policy").GetString());
+        Assert.Equal("pronunciation-v2", data.GetProperty("reportSchemaVersion").GetString());
+        var foreignResult = await service.ListSummariesAsync(Guid.NewGuid(), default);
+        var foreignData = JsonSerializer.SerializeToElement(((IValueHttpResult)foreignResult).Value, new JsonSerializerOptions(JsonSerializerDefaults.Web))
+            .GetProperty("data");
+        Assert.Equal(0, foreignData.GetArrayLength());
+    }
+
+    [Fact]
+    public void SummaryWithoutWorkerVersionsRemainsUnknown()
+    {
+        var raw = JsonSerializer.Deserialize<JsonElement>("""{"status":"partial","coverage":{"phones":2,"phones_analyzed":1}}""");
+        var summary = PronunciationConsumer.BuildDiagnosticSummary(Guid.NewGuid(), Guid.NewGuid(), null, "read_aloud", "us", "partial", raw, Now);
+        Assert.Null(summary.VersionsJson);
+        Assert.Null(summary.ReportSchemaVersion);
+    }
+
+    [Fact]
     public async Task InvalidModeMissingTextAndUnavailableWorkerCannotCreateSuccessfulData()
     {
         await using var db = Database(); var store = Store(); var worker = Worker(); var service = Service(db, store, worker);
@@ -317,5 +411,251 @@ public sealed class PronunciationTests
         http.DefaultRequestHeaders.Remove("Test-User"); http.DefaultRequestHeaders.Add("Test-User", owner.ToString());
         Assert.Equal(HttpStatusCode.NoContent, (await http.DeleteAsync($"/api/speaking/pronunciation/{id}")).StatusCode);
         Assert.Equal(HttpStatusCode.NotFound, (await http.GetAsync($"/api/speaking/pronunciation/{id}")).StatusCode);
+    }
+
+    private sealed class MutableClock(DateTimeOffset current) : TimeProvider
+    {
+        public DateTimeOffset Current { get; set; } = current;
+        public override DateTimeOffset GetUtcNow() => Current;
+    }
+
+    [Fact]
+    public void SpeakingModelSnapshotHasNoPendingModelChanges()
+    {
+        var opts = new DbContextOptionsBuilder<SpeakingDbContext>()
+            .UseNpgsql("Host=localhost;Database=speaking_model_check;Username=test;Password=test")
+            .Options;
+        using var db = new SpeakingDbContext(opts);
+        Assert.False(db.Database.HasPendingModelChanges());
+    }
+
+    [Fact]
+    public async Task ConsumerDoesNotDoubleProcessActiveInFlightJobWithUnexpiredLease()
+    {
+        await using var db = Database();
+        var clock = new MutableClock(Now.AddMinutes(1));
+        var row = Row();
+        row.Status = "processing";
+        row.LeaseExpiresAt = Now.AddMinutes(3); // active lease, 2 minutes left
+        db.Add(row);
+        await db.SaveChangesAsync();
+
+        var asr = Transcriber();
+        var worker = Worker();
+        var bus = new Mock<IPublishEndpoint>();
+        var consumer = new PronunciationConsumer(db, Store().Object, asr.Object, worker.Object, clock, bus.Object, NullLogger<PronunciationConsumer>.Instance);
+
+        await consumer.Consume(Message(row.Id));
+
+        Assert.Equal("processing", row.Status);
+        Assert.Equal(0, row.RecoveryCount);
+        asr.Verify(a => a.TranscribeAsync(It.IsAny<Stream>(), It.IsAny<CancellationToken>()), Times.Never);
+        worker.Verify(w => w.AnalyzeAsync(It.IsAny<Stream>(), It.IsAny<string>(), It.IsAny<string>(), It.IsAny<string>(),
+            It.IsAny<PronunciationTranscript>(), It.IsAny<string>(), It.IsAny<CancellationToken>()), Times.Never);
+    }
+
+    [Fact]
+    public async Task ConsumerReleasesLeaseBackToQueuedOnGracefulCancellationAndRecoversCleanly()
+    {
+        var options = new DbContextOptionsBuilder<SpeakingDbContext>().UseInMemoryDatabase(Guid.NewGuid().ToString()).Options;
+        await using var db = Database(options);
+        var row = Row();
+        db.Add(row);
+        await db.SaveChangesAsync();
+
+        using var shutdownCts = new CancellationTokenSource();
+        var worker = Worker();
+        var callCount = 0;
+        worker.Setup(w => w.AnalyzeAsync(It.IsAny<Stream>(), It.IsAny<string>(), It.IsAny<string>(), It.IsAny<string>(),
+            It.IsAny<PronunciationTranscript>(), It.IsAny<string>(), It.IsAny<CancellationToken>()))
+            .Returns(async () =>
+            {
+                callCount++;
+                if (callCount == 1)
+                {
+                    shutdownCts.Cancel();
+                    await Task.Yield();
+                    throw new OperationCanceledException(shutdownCts.Token);
+                }
+                return JsonSerializer.Deserialize<JsonElement>("{\"status\":\"completed\",\"coverage\":{\"phones\":4,\"phones_analyzed\":4},\"words\":[],\"gaps\":[],\"issues\":[]}");
+            });
+
+        var msg1 = new Mock<ConsumeContext<PronunciationRequested>>();
+        msg1.SetupGet(m => m.Message).Returns(new PronunciationRequested(row.Id));
+        msg1.SetupGet(m => m.CancellationToken).Returns(shutdownCts.Token);
+
+        var bus = new Mock<IPublishEndpoint>();
+        var consumer = new PronunciationConsumer(db, Store().Object, Transcriber().Object, worker.Object, new Clock(), bus.Object, NullLogger<PronunciationConsumer>.Instance);
+        await Assert.ThrowsAsync<OperationCanceledException>(() => consumer.Consume(msg1.Object));
+
+        await db.Entry(row).ReloadAsync();
+        Assert.Equal("queued", row.Status);
+        Assert.Null(row.LeaseExpiresAt);
+
+        // Redelivery after restart completes cleanly and emits exactly one summary & event
+        await consumer.Consume(Message(row.Id));
+        await consumer.Consume(Message(row.Id)); // Replay is idempotent
+        await db.Entry(row).ReloadAsync();
+        Assert.Equal("completed", row.Status);
+        Assert.Null(row.LeaseExpiresAt);
+        Assert.Single(await db.PronunciationDiagnosticSummaries.ToListAsync());
+        bus.Verify(b => b.Publish(It.IsAny<Shared.PublicContracts.Events.LearningActivityCompletedEvent>(), It.IsAny<CancellationToken>()), Times.Once);
+    }
+
+    [Fact]
+    public async Task RecoverStaleProcessingRequeuesCrashedJobAndFailsAfterMaxRecoveryAttempts()
+    {
+        await using var db = Database();
+        var clock = new MutableClock(Now);
+        var row = Row();
+        row.Status = "processing";
+        row.LeaseExpiresAt = Now.AddMinutes(3);
+        db.Add(row);
+        await db.SaveChangesAsync();
+
+        var bus = new Mock<IPublishEndpoint>();
+        // Before lease expiry -> untouched
+        Assert.Equal(0, await PronunciationConsumer.RecoverStaleProcessingAsync(db, bus.Object, Now.AddMinutes(2), default));
+        Assert.Equal("processing", row.Status);
+
+        // Attempt 1 recovery after lease expires
+        clock.Current = Now.AddMinutes(4);
+        Assert.Equal(1, await PronunciationConsumer.RecoverStaleProcessingAsync(db, bus.Object, clock.Current, default));
+        Assert.Equal("queued", row.Status);
+        Assert.Equal(1, row.RecoveryCount);
+        Assert.Null(row.LeaseExpiresAt);
+        bus.Verify(b => b.Publish(It.Is<PronunciationRequested>(e => e.AnalysisId == row.Id), It.IsAny<CancellationToken>()), Times.Once);
+
+        // Simulate second crash and recovery
+        row.Status = "processing";
+        row.LeaseExpiresAt = clock.Current.AddMinutes(3);
+        await db.SaveChangesAsync();
+        clock.Current = clock.Current.AddMinutes(4);
+        Assert.Equal(1, await PronunciationConsumer.RecoverStaleProcessingAsync(db, bus.Object, clock.Current, default));
+        Assert.Equal("queued", row.Status);
+        Assert.Equal(2, row.RecoveryCount);
+
+        // Simulate third crash -> exceeds MaxRecoveryAttempts -> terminal failed, no republish
+        row.Status = "processing";
+        row.LeaseExpiresAt = clock.Current.AddMinutes(1);
+        await db.SaveChangesAsync();
+        clock.Current = clock.Current.AddMinutes(1).AddSeconds(5);
+        Assert.Equal(0, await PronunciationConsumer.RecoverStaleProcessingAsync(db, bus.Object, clock.Current, default));
+        Assert.Equal("failed", row.Status);
+        Assert.Contains("maximum recovery attempts", row.Error);
+        bus.Verify(b => b.Publish(It.IsAny<PronunciationRequested>(), It.IsAny<CancellationToken>()), Times.Exactly(2));
+    }
+
+    [Fact]
+    public async Task ConsumerReclaimsExpiredLeaseDirectlyOnRedeliveryWithoutDuplicateSummary()
+    {
+        await using var db = Database();
+        var clock = new MutableClock(Now.AddMinutes(5));
+        var row = Row();
+        row.Status = "processing";
+        row.LeaseExpiresAt = Now.AddMinutes(3); // expired 2 min ago, before 10 min Deadline
+        db.Add(row);
+        await db.SaveChangesAsync();
+
+        var worker = Worker();
+        worker.Setup(w => w.AnalyzeAsync(It.IsAny<Stream>(), It.IsAny<string>(), It.IsAny<string>(), It.IsAny<string>(),
+            It.IsAny<PronunciationTranscript>(), It.IsAny<string>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(JsonSerializer.Deserialize<JsonElement>("{\"status\":\"completed\",\"coverage\":{\"phones\":3,\"phones_analyzed\":3},\"words\":[],\"gaps\":[],\"issues\":[]}"));
+        var bus = new Mock<IPublishEndpoint>();
+        var consumer = new PronunciationConsumer(db, Store().Object, Transcriber().Object, worker.Object, clock, bus.Object, NullLogger<PronunciationConsumer>.Instance);
+
+        await consumer.Consume(Message(row.Id));
+        Assert.Equal("completed", row.Status);
+        Assert.Equal(1, row.RecoveryCount);
+        Assert.Single(await db.PronunciationDiagnosticSummaries.ToListAsync());
+        bus.Verify(b => b.Publish(It.IsAny<Shared.PublicContracts.Events.LearningActivityCompletedEvent>(), It.IsAny<CancellationToken>()), Times.Once);
+    }
+
+    [Fact]
+    public async Task ConsumerRenewsLeaseWithClaimTokenForLongRunningTaskPreventingPrematureRecovery()
+    {
+        var dbName = Guid.NewGuid().ToString("N");
+        var services = new ServiceCollection();
+        services.AddDbContext<SpeakingDbContext>(o => o.UseInMemoryDatabase(dbName));
+        await using var sp = services.BuildServiceProvider();
+
+        var startNow = TimeProvider.System.GetUtcNow();
+        var row = new PronunciationAnalysis
+        {
+            UserId = Guid.NewGuid(),
+            RequestId = Guid.NewGuid(),
+            Mode = "read_aloud",
+            Reference = "Long running pronunciation task.",
+            AudioSha256 = new string('a', 64),
+            OriginalSha256 = new string('b', 64),
+            CreatedAt = startNow,
+            Deadline = startNow.AddMinutes(10),
+            ExpiresAt = startNow.AddHours(24),
+        };
+        using (var seedScope = sp.CreateScope())
+        {
+            var seedDb = seedScope.ServiceProvider.GetRequiredService<SpeakingDbContext>();
+            seedDb.Add(row);
+            await seedDb.SaveChangesAsync();
+        }
+
+        // Simulate a healthy analysis lasting ~360ms with a 150ms lease and 40ms heartbeat renewal
+        // (analogous to a 5-minute real inference outliving a 3-minute base lease).
+        var initialLeaseRecorded = new TaskCompletionSource<DateTimeOffset>(TaskCreationOptions.RunContinuationsAsynchronously);
+        var worker = Worker();
+        worker.Setup(w => w.AnalyzeAsync(It.IsAny<Stream>(), It.IsAny<string>(), It.IsAny<string>(), It.IsAny<string>(),
+            It.IsAny<PronunciationTranscript>(), It.IsAny<string>(), It.IsAny<CancellationToken>()))
+            .Returns<Stream, string, string, string, PronunciationTranscript, string, CancellationToken>(async (_, _, _, _, _, _, ct) =>
+            {
+                using (var s = sp.CreateScope())
+                {
+                    var cur = await s.ServiceProvider.GetRequiredService<SpeakingDbContext>()
+                        .PronunciationAnalyses.AsNoTracking().SingleAsync(a => a.Id == row.Id, ct);
+                    initialLeaseRecorded.TrySetResult(cur.LeaseExpiresAt!.Value);
+                }
+                await Task.Delay(360, ct);
+                return JsonSerializer.Deserialize<JsonElement>(
+                    "{\"status\":\"completed\",\"coverage\":{\"phones\":4,\"phones_analyzed\":4},\"words\":[],\"gaps\":[],\"issues\":[]}");
+            });
+
+        var bus = new Mock<IPublishEndpoint>();
+        using var consumerScope = sp.CreateScope();
+        var consumerDb = consumerScope.ServiceProvider.GetRequiredService<SpeakingDbContext>();
+        var consumer = new PronunciationConsumer(
+            consumerDb,
+            Store().Object,
+            Transcriber().Object,
+            worker.Object,
+            TimeProvider.System,
+            bus.Object,
+            NullLogger<PronunciationConsumer>.Instance,
+            sp.GetRequiredService<IServiceScopeFactory>(),
+            new PronunciationLeaseOptions(TimeSpan.FromMilliseconds(150), TimeSpan.FromMilliseconds(40)));
+
+        var consumeTask = consumer.Consume(Message(row.Id));
+        var initialLease = await initialLeaseRecorded.Task;
+
+        // Wait past the initial 150ms lease while the healthy worker is still running -> heartbeat must have renewed it!
+        await Task.Delay(230);
+        using (var checkScope = sp.CreateScope())
+        {
+            var checkDb = checkScope.ServiceProvider.GetRequiredService<SpeakingDbContext>();
+            var checkNow = TimeProvider.System.GetUtcNow();
+            var mid = await checkDb.PronunciationAnalyses.AsNoTracking().SingleAsync(a => a.Id == row.Id);
+            Assert.Equal("processing", mid.Status);
+            Assert.True(mid.LeaseExpiresAt > initialLease, $"Expected renewed lease > {initialLease:O}, got {mid.LeaseExpiresAt:O}");
+
+            // Recovery sweep while healthy task is still running MUST NOT steal it!
+            var recovered = await PronunciationConsumer.RecoverStaleProcessingAsync(checkDb, bus.Object, checkNow, default);
+            Assert.Equal(0, recovered);
+        }
+
+        await consumeTask;
+        using var verifyScope = sp.CreateScope();
+        var verifyDb = verifyScope.ServiceProvider.GetRequiredService<SpeakingDbContext>();
+        var finalRow = await verifyDb.PronunciationAnalyses.AsNoTracking().SingleAsync(a => a.Id == row.Id);
+        Assert.Equal("completed", finalRow.Status);
+        Assert.Equal(0, finalRow.RecoveryCount);
+        Assert.Single(await verifyDb.PronunciationDiagnosticSummaries.AsNoTracking().Where(s => s.AnalysisId == row.Id).ToListAsync());
     }
 }

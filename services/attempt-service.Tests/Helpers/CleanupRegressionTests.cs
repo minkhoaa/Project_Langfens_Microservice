@@ -920,7 +920,8 @@ public class CleanupRegressionTests
             new LearnerDiagnosticProfile { Id = Guid.NewGuid(), UserId = userId, Skill = "PLACEMENT", KcTag = "exam.placement", EwmaMastery = 0.2, SampleCount = 2, IsWeak = true },
             new LearnerDiagnosticProfile { Id = Guid.NewGuid(), UserId = userId, Skill = "SPEAKING", KcTag = "rubric.speaking", EwmaMastery = 0.4, SampleCount = 3, IsWeak = true },
             new LearnerDiagnosticProfile { Id = Guid.NewGuid(), UserId = userId, Skill = "WRITING", KcTag = "skill.writing", EwmaMastery = 0.5, SampleCount = 2, IsWeak = true },
-            new LearnerDiagnosticProfile { Id = Guid.NewGuid(), UserId = userId, Skill = "PRONUNCIATION", KcTag = "phon.read_aloud", EwmaMastery = 0.88, SampleCount = 4, IsWeak = false },
+            new LearnerDiagnosticProfile { Id = Guid.NewGuid(), UserId = userId, Skill = "PRONUNCIATION", KcTag = "phon.read_aloud", EwmaMastery = 0.88, SampleCount = 4, IsWeak = false,
+                LastEvidenceSource = "ens3_acoustic", LastProvenanceJson = """{"scorer":"ens3_full_coverage_v1","status":"completed","coverage_verified":true,"phones_total":10,"phones_analyzed":10}""" },
             new LearnerDiagnosticProfile { Id = Guid.NewGuid(), UserId = userId, Skill = "WRITING", KcTag = "rubric.task_response", EwmaMastery = 0.45, SampleCount = 3, IsWeak = true });
         await db.SaveChangesAsync();
 
@@ -935,7 +936,9 @@ public class CleanupRegressionTests
         Assert.DoesNotContain(all, x => x.Type is "Placement" or "Speaking" or "Writing" or "Reading");
 
         // Meaningful sub-skills kept with canonical Skill mapping
-        Assert.Contains(strengths, x => x.Skill == "SPEAKING" && x.Type == "Pronunciation: Read Aloud");
+        Assert.Contains(strengths, x => x.Skill == "SPEAKING" && x.Type == "Pronunciation: Read Aloud"
+            && x.MeasurementKind == "diagnostic_mastery" && x.SampleCount == 4
+            && x.CorrectAnswers is null && x.TotalQuestions is null);
         Assert.Contains(weaknesses, x => x.Skill == "WRITING" && x.Type == "Writing: Task Response");
     }
 

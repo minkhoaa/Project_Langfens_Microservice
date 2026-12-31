@@ -1,0 +1,374 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Hình 2.3 · Kiến trúc trích đặc trưng nền Koel0 và chuỗi 4 khối phân loại Conformer cho bài toán MDD</title>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    :root {
+      --color-paper:      #ffffff;
+      --color-paper-2:    #f8fafc;
+      --color-ink:        #0f172a;
+      --color-muted:      #475569;
+      --color-soft:       #64748b;
+      --color-accent:     #1e3a5f;
+      --color-accent-bg:  #eff6ff;
+      --font-sans:        'Inter', 'Noto Sans', system-ui, sans-serif;
+      --font-serif:       'Noto Serif', 'Liberation Serif', Georgia, serif;
+      --font-mono:        'Noto Sans Mono', 'Liberation Mono', ui-monospace, monospace;
+    }
+
+    body {
+      font-family: var(--font-sans);
+      background: var(--color-paper);
+      color: var(--color-ink);
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 2.5rem 2rem;
+    }
+
+    .frame { max-width: 1320px; width: 100%; }
+    .diagram-container { width: 100%; overflow-x: auto; }
+
+    .eyebrow {
+      font-family: var(--font-sans);
+      font-size: 0.68rem;
+      font-weight: 600;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      color: var(--color-soft);
+      margin-bottom: 0.4rem;
+    }
+
+    h1 {
+      font-family: var(--font-serif);
+      font-size: 1.5rem;
+      font-weight: 600;
+      letter-spacing: -0.01em;
+      line-height: 1.25;
+      color: var(--color-ink);
+      margin-bottom: 1.25rem;
+    }
+
+    svg { width: 100%; min-width: 1280px; display: block; }
+
+    @media print {
+      .diagram-container { overflow-x: visible; }
+      svg { min-width: 0; }
+    }
+  </style>
+</head>
+<body>
+  <div class="frame">
+    <p class="eyebrow">HÌNH 2.3 · BIỂU DIỄN ÂM HỌC &amp; PHÁT HIỆN LỖI ÂM VỊ (RQ1)</p>
+    <h1>Kiến trúc trích đặc trưng nền Koel0 kết hợp chuỗi bốn khối phân loại Conformer cho bài toán MDD</h1>
+
+    <div class="diagram-container">
+      <svg viewBox="0 0 1280 672" xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="fig2-3-conformer-title fig2-3-conformer-desc">
+        <title id="fig2-3-conformer-title">Kiến trúc Koel0 và chuỗi 4 khối Conformer cho MDD</title>
+        <desc id="fig2-3-conformer-desc">Kiến trúc phát hiện lỗi âm vị kết hợp mô hình nền trích xuất đặc trưng âm học Koel0 cố định trọng số và đặc trưng bổ trợ để tổng hợp chuỗi xen kẽ 2N + 1, đưa qua chuỗi bốn khối phân loại Conformer và tầng phân loại hai nhánh âm đích, khe chèn theo ngưỡng quyết định, trước khi xử lý vùng bất định ở bước hậu xử lý.</desc>
+        <defs>
+          <marker id="arrow" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto">
+            <polygon points="0 0, 8 3, 0 6" fill="#475569"/>
+          </marker>
+          <marker id="arrow-accent" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto">
+            <polygon points="0 0, 8 3, 0 6" fill="#1e3a5f"/>
+          </marker>
+          <marker id="arrow-dashed" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto">
+            <polygon points="0 0, 8 3, 0 6" fill="#64748b"/>
+          </marker>
+        </defs>
+
+        <!-- Pure white academic canvas -->
+        <rect width="100%" height="100%" fill="#ffffff"/>
+
+        <!-- ==================== ZONES & CONTAINERS (drawn first) ==================== -->
+
+        <!-- Zone 1: Frozen Koel0 Acoustic Backbone -->
+        <rect x="264" y="84" width="668" height="140" rx="8"
+              fill="#f8fafc" stroke="#cbd5e1" stroke-width="1" stroke-dasharray="5,4"/>
+        <rect x="276" y="90" width="440" height="14" rx="2" fill="#f8fafc"/>
+        <text x="280" y="100" fill="#475569" font-size="8" font-weight="600"
+              font-family="'Inter', 'Noto Sans', sans-serif"
+              text-anchor="start" letter-spacing="0.04em">MÔ HÌNH NỀN TRÍCH XUẤT ĐẶC TRƯNG ÂM HỌC · KOEL0 (CỐ ĐỊNH TRỌNG SỐ)</text>
+
+        <!-- Focal Element 1: Conformer Classifier Container (4 repeated blocks) -->
+        <rect x="264" y="444" width="668" height="140" rx="8" fill="#ffffff"/>
+        <rect x="264" y="444" width="668" height="140" rx="8"
+              fill="#eff6ff" stroke="#1e3a5f" stroke-width="1.5"/>
+        <rect x="276" y="452" width="68" height="14" rx="2" fill="transparent" stroke="rgba(30,58,95,0.45)" stroke-width="0.8"/>
+        <text x="310" y="462" fill="#1e3a5f" font-size="7" font-weight="600"
+              font-family="'Noto Sans Mono', monospace" text-anchor="middle" letter-spacing="0.05em">CONFORMER</text>
+        <text x="598" y="468" fill="#0f172a" font-size="11.5" font-weight="600"
+              font-family="'Inter', 'Noto Sans', sans-serif" text-anchor="middle">Bộ phân loại Conformer · chuỗi 4 khối</text>
+        <text x="598" y="484" fill="#1e3a5f" font-size="9"
+              font-family="'Inter', 'Noto Sans', sans-serif" text-anchor="middle">Lặp 4 khối liên tiếp · kết nối tắt (residual)</text>
+
+        <!-- ==================== CONNECTORS (drawn before labels & nodes) ==================== -->
+
+        <!-- 1. Input -> CNN encoder (horizontal) -->
+        <line x1="216" y1="162" x2="280" y2="162"
+              stroke="#475569" stroke-width="1.2" marker-end="url(#arrow)"/>
+
+        <!-- 2. Input (top) -> CTC alignment head (top) [target phoneme sequence N] -->
+        <path d="M 128,116 V 72 Q 128,64 136,64 H 810 Q 818,64 818,72 V 116"
+              fill="none" stroke="#475569" stroke-width="1.2" marker-end="url(#arrow)"/>
+
+        <!-- 3. Input (bottom) -> Auxiliary spectral & phonetic features (dashed) -->
+        <line x1="128" y1="208" x2="128" y2="284"
+              stroke="#64748b" stroke-width="1.1" stroke-dasharray="5,4" marker-end="url(#arrow-dashed)"/>
+
+        <!-- 4. Auxiliary features -> Sequence 2N + 1 synthesis (dashed) -->
+        <line x1="216" y1="332" x2="264" y2="332"
+              stroke="#64748b" stroke-width="1.1" stroke-dasharray="5,4" marker-end="url(#arrow-dashed)"/>
+
+        <!-- 5. CNN -> Transformer -->
+        <line x1="476" y1="162" x2="500" y2="162"
+              stroke="#475569" stroke-width="1.2" marker-end="url(#arrow)"/>
+
+        <!-- 6. Transformer -> CTC head -->
+        <line x1="696" y1="162" x2="720" y2="162"
+              stroke="#475569" stroke-width="1.2" marker-end="url(#arrow)"/>
+
+        <!-- 7. Transformer (bottom) -> Sequence 2N + 1 synthesis (top) -->
+        <line x1="598" y1="208" x2="598" y2="284"
+              stroke="#475569" stroke-width="1.2" marker-end="url(#arrow)"/>
+
+        <!-- 8. CTC head (bottom) -> Sequence 2N + 1 synthesis (top) -->
+        <line x1="818" y1="208" x2="818" y2="284"
+              stroke="#475569" stroke-width="1.2" marker-end="url(#arrow)"/>
+
+        <!-- 9. Sequence 2N + 1 synthesis (bottom) -> Conformer classifier (top) -->
+        <line x1="598" y1="380" x2="598" y2="444"
+              stroke="#475569" stroke-width="1.2" marker-end="url(#arrow)"/>
+
+        <!-- 10–12. Internal Conformer 4-stage macro-block flow -->
+        <line x1="428" y1="532" x2="448" y2="532"
+              stroke="#1e3a5f" stroke-width="1.2" marker-end="url(#arrow-accent)"/>
+        <line x1="588" y1="532" x2="608" y2="532"
+              stroke="#1e3a5f" stroke-width="1.2" marker-end="url(#arrow-accent)"/>
+        <line x1="748" y1="532" x2="768" y2="532"
+              stroke="#1e3a5f" stroke-width="1.2" marker-end="url(#arrow-accent)"/>
+
+        <!-- 13. Conformer (right) -> Dual Classification Heads (left) [focal navy] -->
+        <path d="M 932,514 H 954 Q 962,514 962,506 V 256 Q 962,248 970,248 H 992"
+              fill="none" stroke="#1e3a5f" stroke-width="1.6" marker-end="url(#arrow-accent)"/>
+
+        <!-- 14. Dual Classification Heads (bottom) -> Safe Post-Processing (top, dashed) -->
+        <line x1="1116" y1="380" x2="1116" y2="444"
+              stroke="#64748b" stroke-width="1.1" stroke-dasharray="5,4" marker-end="url(#arrow-dashed)"/>
+
+        <!-- ==================== ARROW LABELS (opaque white mask, 8px gap from stroke) ==================== -->
+
+        <!-- Label 2: CHUỖI ÂM VỊ ĐÍCH (N) (8px above y=64) -->
+        <rect x="404" y="42" width="144" height="14" rx="2" fill="#ffffff"/>
+        <text x="476" y="52" fill="#475569" font-size="8" font-weight="600"
+              font-family="'Inter', 'Noto Sans', sans-serif"
+              text-anchor="middle" letter-spacing="0.05em">CHUỖI ÂM VỊ ĐÍCH (N)</text>
+
+        <!-- Label 7: LỚP ẨN ÂM HỌC (8px left of x=598, open gap y=224..284) -->
+        <rect x="496" y="248" width="94" height="14" rx="2" fill="#ffffff"/>
+        <text x="588" y="258" fill="#475569" font-size="8" font-weight="600"
+              font-family="'Inter', 'Noto Sans', sans-serif"
+              text-anchor="end" letter-spacing="0.05em">LỚP ẨN ÂM HỌC</text>
+
+        <!-- Label 8: CĂN CHỈNH CTC (8px left of x=818, open gap y=224..284) -->
+        <rect x="716" y="248" width="94" height="14" rx="2" fill="#ffffff"/>
+        <text x="808" y="258" fill="#475569" font-size="8" font-weight="600"
+              font-family="'Inter', 'Noto Sans', sans-serif"
+              text-anchor="end" letter-spacing="0.05em">CĂN CHỈNH CTC</text>
+
+        <!-- Label 9: CHUỖI 2N + 1 (8px right of x=598, open gap y=380..444) -->
+        <rect x="606" y="404" width="88" height="14" rx="2" fill="#ffffff"/>
+        <text x="610" y="414" fill="#475569" font-size="8" font-weight="600"
+              font-family="'Inter', 'Noto Sans', sans-serif"
+              text-anchor="start" letter-spacing="0.05em">CHUỖI 2N + 1</text>
+
+        <!-- Label 14: LỌC BẤT ĐỊNH (8px left of x=1116, open gap y=380..444) -->
+        <rect x="1020" y="404" width="88" height="14" rx="2" fill="#ffffff"/>
+        <text x="1104" y="414" fill="#64748b" font-size="8" font-weight="600"
+              font-family="'Inter', 'Noto Sans', sans-serif"
+              text-anchor="end" letter-spacing="0.05em">LỌC BẤT ĐỊNH</text>
+
+        <!-- ==================== NODES (drawn last) ==================== -->
+
+        <!-- Col 1 Top: Input -->
+        <rect x="40" y="116" width="176" height="92" rx="6" fill="#ffffff"/>
+        <rect x="40" y="116" width="176" height="92" rx="6" fill="#f8fafc" stroke="#1e3a5f" stroke-width="1.2"/>
+        <rect x="48" y="124" width="52" height="14" rx="2" fill="transparent" stroke="rgba(30,58,95,0.35)" stroke-width="0.8"/>
+        <text x="74" y="134" fill="#1e3a5f" font-size="7" font-weight="600"
+              font-family="'Inter', 'Noto Sans', sans-serif" text-anchor="middle" letter-spacing="0.06em">ĐẦU VÀO</text>
+        <text x="128" y="160" fill="#0f172a" font-size="12" font-weight="600"
+              font-family="'Inter', 'Noto Sans', sans-serif" text-anchor="middle">Dữ liệu đầu vào</text>
+        <text x="128" y="178" fill="#475569" font-size="9.5"
+              font-family="'Inter', 'Noto Sans', sans-serif" text-anchor="middle">Tín hiệu tiếng nói</text>
+        <text x="128" y="194" fill="#475569" font-size="9.5"
+              font-family="'Inter', 'Noto Sans', sans-serif" text-anchor="middle">Chuỗi âm vị đích (N âm vị)</text>
+
+        <!-- Col 1 Bottom: Auxiliary Spectral & Phonetic Features (dashed) -->
+        <rect x="40" y="284" width="176" height="96" rx="6" fill="#ffffff"/>
+        <rect x="40" y="284" width="176" height="96" rx="6" fill="#f8fafc" stroke="#64748b" stroke-width="1" stroke-dasharray="5,4"/>
+        <rect x="48" y="292" width="48" height="14" rx="2" fill="transparent" stroke="rgba(100,116,139,0.45)" stroke-width="0.8"/>
+        <text x="72" y="302" fill="#64748b" font-size="7" font-weight="600"
+              font-family="'Inter', 'Noto Sans', sans-serif" text-anchor="middle" letter-spacing="0.06em">BỔ TRỢ</text>
+        <text x="128" y="328" fill="#0f172a" font-size="11.5" font-weight="600"
+              font-family="'Inter', 'Noto Sans', sans-serif" text-anchor="middle">Đặc trưng bổ trợ</text>
+        <text x="128" y="346" fill="#475569" font-size="9.5"
+              font-family="'Inter', 'Noto Sans', sans-serif" text-anchor="middle">Biểu diễn phổ âm</text>
+        <text x="128" y="362" fill="#475569" font-size="9.5"
+              font-family="'Inter', 'Noto Sans', sans-serif" text-anchor="middle">&amp; thông tin âm vị học</text>
+
+        <!-- Tier 1 Card 1: CNN Waveform Encoder -->
+        <rect x="280" y="116" width="196" height="92" rx="6" fill="#ffffff"/>
+        <rect x="280" y="116" width="196" height="92" rx="6" fill="#ffffff" stroke="#475569" stroke-width="1"/>
+        <rect x="288" y="124" width="32" height="14" rx="2" fill="transparent" stroke="rgba(71,85,105,0.40)" stroke-width="0.8"/>
+        <text x="304" y="134" fill="#475569" font-size="7" font-weight="600"
+              font-family="'Noto Sans Mono', monospace" text-anchor="middle" letter-spacing="0.06em">CNN</text>
+        <text x="378" y="162" fill="#0f172a" font-size="11.5" font-weight="600"
+              font-family="'Inter', 'Noto Sans', sans-serif" text-anchor="middle">Bộ mã hóa sóng âm</text>
+        <text x="378" y="182" fill="#475569" font-size="9.5"
+              font-family="'Inter', 'Noto Sans', sans-serif" text-anchor="middle">Trích xuất đặc trưng sóng âm</text>
+
+        <!-- Tier 1 Card 2: Transformer Context Network -->
+        <rect x="500" y="116" width="196" height="92" rx="6" fill="#ffffff"/>
+        <rect x="500" y="116" width="196" height="92" rx="6" fill="#ffffff" stroke="#475569" stroke-width="1"/>
+        <rect x="508" y="124" width="40" height="14" rx="2" fill="transparent" stroke="rgba(71,85,105,0.40)" stroke-width="0.8"/>
+        <text x="528" y="134" fill="#475569" font-size="7" font-weight="600"
+              font-family="'Noto Sans Mono', monospace" text-anchor="middle" letter-spacing="0.05em">XLSR</text>
+        <text x="598" y="162" fill="#0f172a" font-size="11.5" font-weight="600"
+              font-family="'Inter', 'Noto Sans', sans-serif" text-anchor="middle">Khối Transformer ngữ cảnh</text>
+        <text x="598" y="182" fill="#475569" font-size="9.5"
+              font-family="'Inter', 'Noto Sans', sans-serif" text-anchor="middle">Biểu diễn lớp ẩn âm học</text>
+
+        <!-- Tier 1 Card 3: CTC Forced Alignment Head -->
+        <rect x="720" y="116" width="196" height="92" rx="6" fill="#ffffff"/>
+        <rect x="720" y="116" width="196" height="92" rx="6" fill="#ffffff" stroke="#475569" stroke-width="1"/>
+        <rect x="728" y="124" width="32" height="14" rx="2" fill="transparent" stroke="rgba(71,85,105,0.40)" stroke-width="0.8"/>
+        <text x="744" y="134" fill="#475569" font-size="7" font-weight="600"
+              font-family="'Noto Sans Mono', monospace" text-anchor="middle" letter-spacing="0.06em">CTC</text>
+        <text x="818" y="162" fill="#0f172a" font-size="11.5" font-weight="600"
+              font-family="'Inter', 'Noto Sans', sans-serif" text-anchor="middle">Tầng căn chỉnh CTC</text>
+        <text x="818" y="182" fill="#475569" font-size="9"
+              font-family="'Inter', 'Noto Sans', sans-serif" text-anchor="middle">Căn chỉnh cưỡng bức CTC–Viterbi</text>
+
+        <!-- Tier 2: Feature Synthesis & 2N + 1 Interleaved Sequence -->
+        <rect x="264" y="284" width="668" height="96" rx="6" fill="#ffffff"/>
+        <rect x="264" y="284" width="668" height="96" rx="6" fill="#ffffff" stroke="#0f172a" stroke-width="1.2"/>
+        <rect x="272" y="292" width="48" height="14" rx="2" fill="transparent" stroke="rgba(15,23,42,0.35)" stroke-width="0.8"/>
+        <text x="296" y="302" fill="#0f172a" font-size="7" font-weight="600"
+              font-family="'Noto Sans Mono', monospace" text-anchor="middle" letter-spacing="0.04em">2N + 1</text>
+        <text x="598" y="318" fill="#0f172a" font-size="12" font-weight="600"
+              font-family="'Inter', 'Noto Sans', sans-serif" text-anchor="middle">Tổng hợp &amp; biểu diễn chuỗi 2N + 1</text>
+        <text x="598" y="340" fill="#475569" font-size="9.5"
+              font-family="'Inter', 'Noto Sans', sans-serif" text-anchor="middle">Kết hợp lớp ẩn âm học, thông tin căn chỉnh CTC và đặc trưng bổ trợ</text>
+        <text x="598" y="358" fill="#475569" font-size="9.5"
+              font-family="'Inter', 'Noto Sans', sans-serif" text-anchor="middle">Xen kẽ N vị trí âm đích và N + 1 khe chèn → chiếu về không gian chung</text>
+
+        <!-- Tier 3 Internal Stage 1: Feed-Forward (1/2) -->
+        <rect x="288" y="496" width="140" height="72" rx="6" fill="#ffffff"/>
+        <rect x="288" y="496" width="140" height="72" rx="6" fill="#ffffff" stroke="#1e3a5f" stroke-width="1"/>
+        <text x="358" y="528" fill="#0f172a" font-size="10.5" font-weight="600"
+              font-family="'Inter', 'Noto Sans', sans-serif" text-anchor="middle">Feed-Forward</text>
+        <text x="358" y="546" fill="#475569" font-size="9.5"
+              font-family="'Inter', 'Noto Sans', sans-serif" text-anchor="middle">(½)</text>
+
+        <!-- Tier 3 Internal Stage 2: Multi-Head Self-Attention -->
+        <rect x="448" y="496" width="140" height="72" rx="6" fill="#ffffff"/>
+        <rect x="448" y="496" width="140" height="72" rx="6" fill="#ffffff" stroke="#1e3a5f" stroke-width="1"/>
+        <text x="518" y="528" fill="#0f172a" font-size="10.5" font-weight="600"
+              font-family="'Inter', 'Noto Sans', sans-serif" text-anchor="middle">Multi-Head</text>
+        <text x="518" y="546" fill="#0f172a" font-size="10.5" font-weight="600"
+              font-family="'Inter', 'Noto Sans', sans-serif" text-anchor="middle">Self-Attention</text>
+
+        <!-- Tier 3 Internal Stage 3: Convolution -->
+        <rect x="608" y="496" width="140" height="72" rx="6" fill="#ffffff"/>
+        <rect x="608" y="496" width="140" height="72" rx="6" fill="#ffffff" stroke="#1e3a5f" stroke-width="1"/>
+        <text x="678" y="528" fill="#0f172a" font-size="10.5" font-weight="600"
+              font-family="'Inter', 'Noto Sans', sans-serif" text-anchor="middle">Convolution</text>
+        <text x="678" y="546" fill="#475569" font-size="9.5"
+              font-family="'Inter', 'Noto Sans', sans-serif" text-anchor="middle">Tích chập cục bộ</text>
+
+        <!-- Tier 3 Internal Stage 4: Feed-Forward (1/2) + LayerNorm -->
+        <rect x="768" y="496" width="140" height="72" rx="6" fill="#ffffff"/>
+        <rect x="768" y="496" width="140" height="72" rx="6" fill="#ffffff" stroke="#1e3a5f" stroke-width="1"/>
+        <text x="838" y="528" fill="#0f172a" font-size="10.5" font-weight="600"
+              font-family="'Inter', 'Noto Sans', sans-serif" text-anchor="middle">Feed-Forward (½)</text>
+        <text x="838" y="546" fill="#475569" font-size="9.5"
+              font-family="'Inter', 'Noto Sans', sans-serif" text-anchor="middle">+ LayerNorm</text>
+
+        <!-- Col 3 Top (Focal Element 2): Dual Classification Heads -->
+        <rect x="992" y="116" width="248" height="264" rx="6" fill="#ffffff"/>
+        <rect x="992" y="116" width="248" height="264" rx="6" fill="#eff6ff" stroke="#1e3a5f" stroke-width="1.5"/>
+        <rect x="1000" y="124" width="72" height="14" rx="2" fill="transparent" stroke="rgba(30,58,95,0.45)" stroke-width="0.8"/>
+        <text x="1036" y="134" fill="#1e3a5f" font-size="7" font-weight="600"
+              font-family="'Noto Sans Mono', monospace" text-anchor="middle" letter-spacing="0.04em">C/S/O · N/I</text>
+        <text x="1116" y="164" fill="#0f172a" font-size="12" font-weight="600"
+              font-family="'Inter', 'Noto Sans', sans-serif" text-anchor="middle">Tầng phân loại hai nhánh</text>
+        <text x="1116" y="182" fill="#1e3a5f" font-size="9.5"
+              font-family="'Inter', 'Noto Sans', sans-serif" text-anchor="middle">Dự đoán lỗi âm vị theo vị trí</text>
+
+        <line x1="1012" y1="200" x2="1220" y2="200" stroke="rgba(30,58,95,0.22)" stroke-width="0.8"/>
+
+        <text x="1116" y="222" fill="#0f172a" font-size="10.5" font-weight="600"
+              font-family="'Inter', 'Noto Sans', sans-serif" text-anchor="middle">Nhánh âm đích (N vị trí)</text>
+        <text x="1116" y="242" fill="#475569" font-size="9.5"
+              font-family="'Inter', 'Noto Sans', sans-serif" text-anchor="middle">Đúng (C) · Thay âm (S) · Bỏ âm (O)</text>
+        <text x="1116" y="262" fill="#1e3a5f" font-size="9.5" font-weight="600"
+              font-family="'Inter', 'Noto Sans', sans-serif" text-anchor="middle">Quyết định theo ngưỡng τ<tspan dy="2.5" font-size="7">t</tspan></text>
+
+        <line x1="1012" y1="286" x2="1220" y2="286" stroke="rgba(30,58,95,0.22)" stroke-width="0.8"/>
+
+        <text x="1116" y="308" fill="#0f172a" font-size="10.5" font-weight="600"
+              font-family="'Inter', 'Noto Sans', sans-serif" text-anchor="middle">Nhánh khe chèn (N + 1 khe)</text>
+        <text x="1116" y="328" fill="#475569" font-size="9.5"
+              font-family="'Inter', 'Noto Sans', sans-serif" text-anchor="middle">Không chèn (N) · Chèn âm (I)</text>
+        <text x="1116" y="348" fill="#1e3a5f" font-size="9.5" font-weight="600"
+              font-family="'Inter', 'Noto Sans', sans-serif" text-anchor="middle">Quyết định theo ngưỡng τ<tspan dy="2.5" font-size="7">g</tspan></text>
+
+        <!-- Col 3 Bottom: Safe Post-Processing (dashed) -->
+        <rect x="992" y="444" width="248" height="140" rx="6" fill="#ffffff"/>
+        <rect x="992" y="444" width="248" height="140" rx="6" fill="#f8fafc" stroke="#64748b" stroke-width="1" stroke-dasharray="5,4"/>
+        <rect x="1000" y="452" width="60" height="14" rx="2" fill="transparent" stroke="rgba(100,116,139,0.45)" stroke-width="0.8"/>
+        <text x="1030" y="462" fill="#64748b" font-size="7" font-weight="600"
+              font-family="'Inter', 'Noto Sans', sans-serif" text-anchor="middle" letter-spacing="0.06em">HẬU XỬ LÝ</text>
+        <text x="1116" y="492" fill="#0f172a" font-size="12" font-weight="600"
+              font-family="'Inter', 'Noto Sans', sans-serif" text-anchor="middle">Hậu xử lý vùng bất định</text>
+        <text x="1116" y="514" fill="#475569" font-size="9.5"
+              font-family="'Inter', 'Noto Sans', sans-serif" text-anchor="middle">Gắn nhãn vùng không chắc chắn</text>
+        <text x="1116" y="534" fill="#475569" font-size="9.5"
+              font-family="'Inter', 'Noto Sans', sans-serif" text-anchor="middle"><tspan font-family="'Noto Sans Mono', monospace" font-size="8.5">uncertain</tspan> / <tspan font-family="'Noto Sans Mono', monospace" font-size="8.5">unassessed</tspan></text>
+        <text x="1116" y="556" fill="#64748b" font-size="9"
+              font-family="'Inter', 'Noto Sans', sans-serif" text-anchor="middle">Bỏ qua khe chèn kề vùng bất định</text>
+
+        <!-- ==================== LEGEND STRIP ==================== -->
+        <line x1="40" y1="612" x2="1240" y2="612" stroke="rgba(15,23,42,0.12)" stroke-width="0.8"/>
+        <text x="40" y="642" fill="#64748b" font-size="8" font-weight="600"
+              font-family="'Inter', 'Noto Sans', sans-serif" letter-spacing="0.12em">CHÚ GIẢI</text>
+
+        <line x1="140" y1="639" x2="176" y2="639" stroke="#475569" stroke-width="1.2" marker-end="url(#arrow)"/>
+        <text x="184" y="642" fill="#334155" font-size="9.5"
+              font-family="'Inter', 'Noto Sans', sans-serif">Luồng đặc trưng &amp; căn chỉnh</text>
+
+        <line x1="384" y1="639" x2="420" y2="639" stroke="#1e3a5f" stroke-width="1.6" marker-end="url(#arrow-accent)"/>
+        <text x="428" y="642" fill="#334155" font-size="9.5"
+              font-family="'Inter', 'Noto Sans', sans-serif">Luồng phân loại chính</text>
+
+        <line x1="596" y1="639" x2="632" y2="639" stroke="#64748b" stroke-width="1.1" stroke-dasharray="5,4" marker-end="url(#arrow-dashed)"/>
+        <text x="640" y="642" fill="#334155" font-size="9.5"
+              font-family="'Inter', 'Noto Sans', sans-serif">Đặc trưng bổ trợ &amp; lọc bất định</text>
+
+        <rect x="844" y="633" width="20" height="12" rx="2" fill="#eff6ff" stroke="#1e3a5f" stroke-width="1.4"/>
+        <text x="872" y="642" fill="#334155" font-size="9.5"
+              font-family="'Inter', 'Noto Sans', sans-serif">Trọng tâm kiến trúc</text>
+
+        <rect x="1016" y="633" width="20" height="12" rx="2" fill="#f8fafc" stroke="#64748b" stroke-width="1" stroke-dasharray="3,2"/>
+        <text x="1044" y="642" fill="#334155" font-size="9.5"
+              font-family="'Inter', 'Noto Sans', sans-serif">Cố định trọng số / bổ trợ &amp; hậu xử lý</text>
+      </svg>
+    </div>
+  </div>
+</body>
+</html>

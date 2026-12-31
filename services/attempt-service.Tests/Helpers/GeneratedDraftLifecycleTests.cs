@@ -38,6 +38,13 @@ public class GeneratedDraftLifecycleTests
     private const string PrivateExplanation = "PRIVATE explanation for grading, not delivery.";
     private static readonly string[] GrammarTypes = [Choice, Gap, Transform, Error, Choice, Gap, Transform, Error, Choice, Gap];
 
+    private static async Task<HttpResponseMessage> ApproveCurrent(ExamServiceTestHost host, Guid id)
+    {
+        var review = await Json(await host.Http.GetAsync($"{Admin}/{id}/review-status"));
+        var expectedRevisionSha256 = review.GetProperty("currentRevisionSha256").GetString();
+        return await host.Http.PostAsJsonAsync($"{Admin}/{id}/approve", new { expectedRevisionSha256 });
+    }
+
     [Theory]
     [InlineData("reading", 13)]
     [InlineData("grammar", 10)]
@@ -59,7 +66,12 @@ public class GeneratedDraftLifecycleTests
 
         var first = await Import(host, artifact, domain, receipt);
         Assert.False(first.GetProperty("alreadyImported").GetBoolean());
+        var importedRevision = first.GetProperty("importedRevisionSha256").GetString();
+        Assert.Matches("^[a-f0-9]{64}$", importedRevision!);
+        var currentRevision = await Json(await host.Http.GetAsync($"{Admin}/{ExamId(first)}/review-status"));
+        Assert.Equal(importedRevision, currentRevision.GetProperty("currentRevisionSha256").GetString());
         var duplicate = await Import(host, artifact, domain);
+        Assert.Equal(JsonValueKind.Null, duplicate.GetProperty("importedRevisionSha256").ValueKind);
         Assert.True(duplicate.GetProperty("alreadyImported").GetBoolean());
         Assert.Equal(first.GetProperty("exam").GetRawText(), duplicate.GetProperty("exam").GetRawText());
         var exam = await Load(host, ExamId(first));
@@ -91,8 +103,7 @@ public class GeneratedDraftLifecycleTests
         await using var host = await ExamServiceTestHost.Start();
         Login(host);
         var id = ExamId(await Import(host, Artifact("grammar"), "grammar"));
-        var approvedPath = $"{Admin}/{id}/approve";
-        async Task<string> Approve() => (await Json(await host.Http.PostAsync(approvedPath, null)))
+        async Task<string> Approve() => (await Json(await ApproveCurrent(host, id)))
             .GetProperty("approvedRevisionSha256").GetString()!;
         async Task CheckInvalidated(string previous)
         {
@@ -186,7 +197,7 @@ public class GeneratedDraftLifecycleTests
         Assert.DoesNotContain((await client.GetExamListAsync(new())).Exams, e => e.Id == id.ToString());
 
         Login(host);
-        (await host.Http.PostAsync($"{Admin}/{id}/approve", null)).EnsureSuccessStatusCode();
+        (await ApproveCurrent(host, id)).EnsureSuccessStatusCode();
         (await Publish(host, exam)).EnsureSuccessStatusCode();
         host.Http.DefaultRequestHeaders.Authorization = null;
         var publicJson = await host.Http.GetStringAsync(publicUrl);
@@ -269,5 +280,175 @@ public class GeneratedDraftLifecycleTests
         return await scope.ServiceProvider.GetRequiredService<ExamDbContext>().Exams.AsNoTracking()
             .Include(e => e.Sections).ThenInclude(s => s.QuestionGroups)
             .Include(e => e.Sections).ThenInclude(s => s.Questions).ThenInclude(q => q.Options).SingleAsync(e => e.Id == id);
+    }
+
+    private sealed record B09ManifestEntry(
+        string Domain,
+        string JobId,
+        string ArtifactPath,
+        string RawFileSha256,
+        string ArtifactSha256,
+        int ExpectedQuestionCount);
+
+    [Fact]
+    public async Task NativeHarnessArtifacts_ImportApprovePublishAttemptAndGrade_WithExactSha256()
+    {
+        var manifestPath = Environment.GetEnvironmentVariable("B09_NATIVE_MANIFEST_PATH");
+        var outPath = Environment.GetEnvironmentVariable("B09_DOTNET_RESULT_OUT");
+
+        List<B09ManifestEntry> entries;
+        if (!string.IsNullOrWhiteSpace(manifestPath) && File.Exists(manifestPath))
+        {
+            entries = JsonSerializer.Deserialize<List<B09ManifestEntry>>(
+                await File.ReadAllTextAsync(manifestPath),
+                new JsonSerializerOptions { PropertyNameCaseInsensitive = true }) ?? [];
+            Assert.NotEmpty(entries);
+        }
+        else
+        {
+            // Standalone dotnet test fallback using pinned fixtures
+            var readingPath = Path.Combine(AppContext.BaseDirectory, "reading-13q.json");
+            var readingBytes = await File.ReadAllBytesAsync(readingPath);
+            var readingSha = Convert.ToHexStringLower(SHA256.HashData(readingBytes));
+            entries = [new B09ManifestEntry("reading", "offline-reading-fixture", readingPath, readingSha, readingSha, 13)];
+        }
+
+        await using var host = await ExamServiceTestHost.Start();
+        using var channel = GrpcChannel.ForAddress("http://localhost", new GrpcChannelOptions { HttpHandler = host.App.GetTestServer().CreateHandler() });
+        var grpcClient = new ExamInternal.ExamInternalClient(channel.Intercept(headers =>
+        {
+            headers.Add("x-internal-key", ExamServiceTestHost.Key);
+            return headers;
+        }));
+        await using var attempts = new OfflineAttemptDbContext();
+        var user = new Mock<IUserContext>();
+        user.SetupGet(u => u.UserId).Returns(Guid.NewGuid());
+        var graders = new QuestionGraderFactory([
+            new SingleChoiceGraderRegistration(new SingleChoiceGrader()),
+            new MultipleChoiceGraderRegistration(new MultipleChoiceGrader()),
+            new CompletionGraderRegistration(new CompletionGrader()),
+            new ShortAnswerGraderRegistration(new ShortAnswerGrader())
+        ]);
+        var attemptService = new AttemptService(attempts, new ExamGateway(grpcClient), user.Object,
+            new AnswerKeyBuilder(new AnswerValidator()), new IndexBuilder(), new AnswerValidator(),
+            Mock.Of<IPlacementWorkflow>(), Mock.Of<MassTransit.IPublishEndpoint>(), graders,
+            Mock.Of<ISkillRagExplainer>(), new SectionContextLookup());
+
+        var verified = new List<object>();
+
+        foreach (var entry in entries)
+        {
+            var rawBytes = await File.ReadAllBytesAsync(entry.ArtifactPath);
+            var computedRawSha = Convert.ToHexStringLower(SHA256.HashData(rawBytes));
+            Assert.Equal(entry.RawFileSha256, computedRawSha);
+
+            var artifactNode = JsonNode.Parse(rawBytes)!;
+            Login(host);
+            var importResp = await Json(await host.Http.PostAsJsonAsync($"{Admin}/import-draft", new
+            {
+                artifact = artifactNode,
+                domain = entry.Domain,
+                sourceRunId = entry.JobId,
+                artifactSha256 = entry.ArtifactSha256,
+            }));
+            var examId = ExamId(importResp);
+            var exam = await Load(host, examId);
+            Assert.Equal(ExamStatus.Draft, exam.Status);
+            Assert.Equal(entry.JobId, exam.SourceRunId);
+            // AdminDraftImport validated entry.ArtifactSha256 against the raw artifact before storing canonical SHA-256.
+            Assert.Matches("^[a-f0-9]{64}$", exam.ArtifactSha256!);
+
+            // Approve -> records ApprovedRevisionSha256 -> Publish by ADMIN
+            var approveJson = await Json(await ApproveCurrent(host, examId));
+            var approvedRevSha = approveJson.GetProperty("approvedRevisionSha256").GetString()!;
+            Assert.Matches("^[a-f0-9]{64}$", approvedRevSha);
+
+            var pubResp = await Publish(host, exam);
+            pubResp.EnsureSuccessStatusCode();
+            var published = await Load(host, examId);
+            Assert.Equal(ExamStatus.Published, published.Status);
+
+            // Start attempt via real gRPC -> verify PaperJson delivery contains ZERO leaked keys
+            var start = ReadResult<AttemptStartResponse>(await attemptService.StartAttempt(new(examId), default));
+            var studentPaper = start.Paper.GetRawText();
+            Assert.DoesNotContain("\"isCorrect\"", studentPaper);
+            Assert.DoesNotContain("AcceptText", studentPaper);
+
+            // Construct 100%-correct answers directly from the imported exam's stored answer keys
+            var answers = BuildCorrectAnswers(published);
+            Assert.Equal(entry.ExpectedQuestionCount, answers.Count);
+
+            var submitRes = await attemptService.Submit(start.AttemptId, new(answers), default);
+            Assert.Equal(200, Assert.IsAssignableFrom<IStatusCodeHttpResult>(submitRes).StatusCode);
+            var submitted = JsonSerializer.SerializeToElement(ReadResult<object>(submitRes));
+            var correctCount = submitted.GetProperty("correctCount").GetInt32();
+            var totalPoints = submitted.GetProperty("totalPoints").GetDecimal();
+            Assert.Equal(entry.ExpectedQuestionCount, correctCount);
+            Assert.Equal((decimal)entry.ExpectedQuestionCount, totalPoints);
+
+            verified.Add(new
+            {
+                domain = entry.Domain,
+                source_run_id = exam.SourceRunId,
+                harness_job_id_matched = exam.SourceRunId == entry.JobId,
+                raw_file_sha256 = computedRawSha,
+                raw_file_sha256_matched = computedRawSha == entry.RawFileSha256,
+                harness_receipt_artifact_sha256 = entry.ArtifactSha256,
+                harness_receipt_sha256_accepted_by_import = true,
+                exam_canonical_artifact_sha256 = exam.ArtifactSha256,
+                exam_id = examId,
+                approved_revision_sha256 = approvedRevSha,
+                published_status = published.Status,
+                attempt_id = start.AttemptId,
+                graded_correct = correctCount,
+                graded_total = entry.ExpectedQuestionCount,
+            });
+        }
+
+        if (!string.IsNullOrWhiteSpace(outPath))
+        {
+            await File.WriteAllTextAsync(outPath, JsonSerializer.Serialize(verified, new JsonSerializerOptions { WriteIndented = true }));
+        }
+    }
+
+    private static List<AnswerItem> BuildCorrectAnswers(Exam exam)
+    {
+        var items = new List<AnswerItem>();
+        foreach (var sec in exam.Sections.OrderBy(s => s.Idx))
+        {
+            foreach (var q in sec.Questions.OrderBy(x => x.Idx))
+            {
+                var correctOpts = q.Options.Where(o => o.IsCorrect).Select(o => o.Id).ToList();
+                if (correctOpts.Count > 0)
+                {
+                    items.Add(new AnswerItem(q.Id, sec.Id, correctOpts, null));
+                    continue;
+                }
+
+                string? textAnswer = null;
+                if (q.BlankAcceptTexts is { Count: > 0 })
+                {
+                    var dict = q.BlankAcceptTexts.ToDictionary(
+                        kv => kv.Key,
+                        kv => kv.Value is { Length: > 0 } ? kv.Value[0] : "");
+                    textAnswer = q.Type == QuestionType.SentenceCompletion && dict.Count == 1
+                        ? dict.Values.First()
+                        : JsonSerializer.Serialize(dict);
+                }
+                else if (q.ShortAnswerAcceptTexts is { Count: > 0 })
+                {
+                    textAnswer = q.ShortAnswerAcceptTexts[0];
+                }
+                else if (q.MatchPairs is { Count: > 0 })
+                {
+                    var dict = q.MatchPairs.ToDictionary(
+                        kv => kv.Key,
+                        kv => kv.Value is { Length: > 0 } ? kv.Value[0] : "");
+                    textAnswer = JsonSerializer.Serialize(dict);
+                }
+                items.Add(new AnswerItem(q.Id, sec.Id, null, textAnswer ?? ""));
+            }
+        }
+        return items;
     }
 }
