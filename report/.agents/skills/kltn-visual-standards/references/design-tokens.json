@@ -1,0 +1,73 @@
+{
+  "version": "1.0",
+  "name": "Langfens KLTN Academic Visual System",
+  "locale": {
+    "language": "vi",
+    "decimal_separator": ",",
+    "thousands_separator": ".",
+    "percent_spacing": false
+  },
+  "typography": {
+    "primary_family": "Noto Serif",
+    "fallback_serif": ["Liberation Serif", "DejaVu Serif", "serif"],
+    "secondary_sans": "Inter",
+    "fallback_sans": ["Noto Sans", "Liberation Sans", "sans-serif"],
+    "mono_family": "Noto Sans Mono",
+    "sizes_pt": {
+      "figure_title": 13,
+      "panel_title": 11.5,
+      "axis_label": 10.5,
+      "tick_label": 9.5,
+      "legend": 9.5,
+      "annotation": 9,
+      "node_title": 11,
+      "node_body": 9.5,
+      "edge_label": 9,
+      "uml_member": 9
+    }
+  },
+  "colors": {
+    "background": "#FFFFFF",
+    "text_primary": "#0F172A",
+    "text_secondary": "#334155",
+    "text_muted": "#64748B",
+    "grid": "#E2E8F0",
+    "border_subtle": "#CBD5E1",
+    "container_fill": "#F8FAFC",
+    "container_stroke": "#94A3B8",
+    "semantic": {
+      "primary": { "stroke": "#1E3A5F", "fill": "#EFF6FF", "solid": "#1E3A5F", "usage": "Đầu vào, thành phần lõi, chuỗi dữ liệu chính" },
+      "teal":    { "stroke": "#0F766E", "fill": "#E6F4F1", "solid": "#0F766E", "usage": "Phương pháp đề xuất, truy xuất/AI, xu hướng chính" },
+      "success": { "stroke": "#15803D", "fill": "#ECFDF5", "solid": "#15803D", "usage": "Cổng đạt (PASS), cải thiện tích cực, xác nhận" },
+      "amber":   { "stroke": "#B45309", "fill": "#FEF9EE", "solid": "#D97706", "usage": "Nhánh phụ (BM25/lexical), cảnh báo, nhóm trung bình" },
+      "danger":  { "stroke": "#B91C1C", "fill": "#FEF2F2", "solid": "#B91C1C", "usage": "Từ chối/lỗi (FAIL/OOS), ngoại lai, ngưỡng cảnh báo" },
+      "purple":  { "stroke": "#6D28D9", "fill": "#F5F3FF", "solid": "#7C3AED", "usage": "Dịch vụ AI/LLM, tác nhân sinh đề, thành phần bất đồng bộ" },
+      "neutral": { "stroke": "#475569", "fill": "#F8FAFC", "solid": "#64748B", "usage": "Hạ tầng, lưu trữ, baseline, dữ liệu nền" }
+    },
+    "chart_cycle": [
+      "#1E3A5F",
+      "#0F766E",
+      "#B45309",
+      "#B91C1C",
+      "#6D28D9",
+      "#475569"
+    ],
+    "boxplot_fills": [
+      "#FECACA",
+      "#FDE68A",
+      "#BFDBFE",
+      "#A7F3D0"
+    ]
+  },
+  "geometry": {
+    "dpi": 300,
+    "min_width_px": 1400,
+    "stroke_node_px": 1.8,
+    "stroke_edge_px": 1.6,
+    "stroke_container_px": 1.4,
+    "border_radius_px": 8,
+    "arrow_size_px": 8,
+    "screenshot_border_px": 1,
+    "screenshot_border_color": "#CBD5E1"
+  }
+}
