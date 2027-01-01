@@ -1,0 +1,244 @@
+{
+  "reportId": "sp3_metadata_norm_20270101",
+  "title": "SP #3 Prompt/Schema Metadata Normalization & Extended Live Benchmark (600-Job Single-Unit RQ2 + 300-Exam Full 40Q Academic Reading)",
+  "generatedAt": "2027-01-01T17:36:14.167Z",
+  "model": "openai-codex/gpt-6-luna",
+  "freezeStatus": "FROZEN_VERIFIED",
+  "frozenDatasetHashes": {
+    "reading-blueprints": "0dd3340e24fa5ccc84db93953f5af91d91cfa60e61c463d17aaa21c4c966afa9",
+    "reading-schema": "6345070a86b3271bc2ae348a0afcb33c928b42a1b55346809cb566a21c6478c5",
+    "grammar-blueprints": "95e0119c232898d075810fd3cafe14ab50835ede2458ed8c1f02daa081b74def",
+    "grammar-schema": "f91971ca707b3efd06a286f2d4c67c669e24ffd1dc35118769ab1b29d0fc825b",
+    "verifier-corpus-120": "b4f95c87ef52fc09e547b0a9cdbed9a9457ae60cadd8811881f60baf5d563e16",
+    "reading-blueprints-100": "5188e87bc9113df219b9216cacdb27d3a5e374a606724850aa958322e09ec713",
+    "grammar-blueprints-100": "98aa19ade40451a97707b04ed256ec8bcd601fb8f35bb6d9e430f845eee5ed31",
+    "reading-exam-schema": "28689d10407aa0905dc7af061a59cec3c7122731dc82779871c3c2e066f42d22",
+    "full40q-blueprints-100": "5b2e6f15ab813e2767f6d55c78577fb2756739097e7e8f9c52cfc04935524f17"
+  },
+  "runs": {
+    "extended600": {
+      "runId": "sp3-metadata-norm-100-gpt6-luna",
+      "totalJobs": 600,
+      "blindParityMismatches": 0,
+      "totalTokens": 172481659,
+      "totalCostUsd": 5.701635,
+      "armSummary": {
+        "A": {
+          "totalJobs": 200,
+          "passedJobs": 177,
+          "passRatePercent": "88.50",
+          "totalTokens": 9826510,
+          "meanTokens": 49133,
+          "totalCostUsd": "0.532394",
+          "meanCostUsd": "0.002662"
+        },
+        "B": {
+          "totalJobs": 200,
+          "passedJobs": 198,
+          "passRatePercent": "99.00",
+          "totalTokens": 17232337,
+          "meanTokens": 86162,
+          "totalCostUsd": "0.917620",
+          "meanCostUsd": "0.004588"
+        },
+        "C": {
+          "totalJobs": 200,
+          "passedJobs": 198,
+          "passRatePercent": "99.00",
+          "totalTokens": 145422812,
+          "meanTokens": 727114,
+          "totalCostUsd": "4.251621",
+          "meanCostUsd": "0.021258"
+        }
+      }
+    },
+    "full40q100": {
+      "runId": "sp3-full40q-100x3-gpt6-luna",
+      "generatedAt": "2027-01-01T17:26:08.792Z",
+      "blueprintsSha256": "5b2e6f15ab813e2767f6d55c78577fb2756739097e7e8f9c52cfc04935524f17",
+      "examStructure": "3 sections (13 + 13 + 14 = 40 independently scored single-slot marks; 700-950 words/section)",
+      "totalJobs": 300,
+      "tokens": {
+        "input": 31180266,
+        "output": 3274884,
+        "cacheRead": 204135264,
+        "cacheWrite": 0,
+        "total": 238590414
+      },
+      "totalCostUsd": 6.796821,
+      "byArm": {
+        "A": {
+          "n": 100,
+          "passed": 43,
+          "passRatePct": 43,
+          "wilson95CiPct": [
+            33.73,
+            52.78
+          ],
+          "importReady": 43,
+          "importReadyPct": 43,
+          "initialPassed": 43,
+          "repairedToPass": 0,
+          "regressedPassToFail": 0,
+          "tokens": {
+            "input": 1542226,
+            "output": 712114,
+            "cacheRead": 14472675,
+            "cacheWrite": 0,
+            "total": 16727015,
+            "meanPerExam": 167270.1
+          },
+          "costUsd": {
+            "total": 0.655006,
+            "perExam": 0.00655,
+            "perPass": 0.015233
+          },
+          "meanModelCalls": 14.84,
+          "latencySec": {
+            "mean": 155.3,
+            "p50": 146.77,
+            "p95": 267.03
+          },
+          "statuses": {
+            "SUCCESS": 91,
+            "MISSING_ARTIFACT": 9
+          }
+        },
+        "B": {
+          "n": 100,
+          "passed": 66,
+          "passRatePct": 66,
+          "wilson95CiPct": [
+            56.28,
+            74.54
+          ],
+          "importReady": 66,
+          "importReadyPct": 66,
+          "initialPassed": 43,
+          "repairedToPass": 23,
+          "regressedPassToFail": 0,
+          "tokens": {
+            "input": 3018367,
+            "output": 918546,
+            "cacheRead": 20800801,
+            "cacheWrite": 0,
+            "total": 24737714,
+            "meanPerExam": 247377.1
+          },
+          "costUsd": {
+            "total": 0.969118,
+            "perExam": 0.009691,
+            "perPass": 0.014684
+          },
+          "meanModelCalls": 25.86,
+          "latencySec": {
+            "mean": 217.81,
+            "p50": 213.1,
+            "p95": 321.21
+          },
+          "statuses": {
+            "SUCCESS": 89,
+            "MISSING_ARTIFACT": 10,
+            "TIMED_OUT": 1
+          }
+        },
+        "C": {
+          "n": 100,
+          "passed": 84,
+          "passRatePct": 84,
+          "wilson95CiPct": [
+            75.58,
+            89.9
+          ],
+          "importReady": 84,
+          "importReadyPct": 84,
+          "initialPassed": 84,
+          "repairedToPass": 0,
+          "regressedPassToFail": 0,
+          "tokens": {
+            "input": 26619673,
+            "output": 1644224,
+            "cacheRead": 168861788,
+            "cacheWrite": 0,
+            "total": 197125685,
+            "meanPerExam": 1971256.9
+          },
+          "costUsd": {
+            "total": 5.172697,
+            "perExam": 0.051727,
+            "perPass": 0.06158
+          },
+          "meanModelCalls": 66.92,
+          "latencySec": {
+            "mean": 334.1,
+            "p50": 311.81,
+            "p95": 505.99
+          },
+          "statuses": {
+            "SUCCESS": 97,
+            "TIMED_OUT": 2,
+            "INVALID_JSON": 1
+          }
+        }
+      },
+      "mcnemarExact": {
+        "B-A": {
+          "n": 100,
+          "b": 35,
+          "c": 12,
+          "exactTwoSidedP": 0.0010885382064742496
+        },
+        "C-A": {
+          "n": 100,
+          "b": 49,
+          "c": 8,
+          "exactTwoSidedP": 2.7168525665311102e-08
+        },
+        "C-B": {
+          "n": 100,
+          "b": 29,
+          "c": 11,
+          "exactTwoSidedP": 0.0064265760956914225
+        }
+      }
+    }
+  },
+  "artifacts": {
+    "SP3_METADATA_NORM_REPORT.md": {
+      "bytes": 24140,
+      "sha256": "a0267c9950a3c51f9c544bd095e5fc63a26aed1cc0182fc6a800aaf45ed763d6"
+    },
+    "analysis_summary_600.json": {
+      "bytes": 52149,
+      "sha256": "9357a510e39060e228ce8ce3f83c113859649431655f849eec74bf73121f1a83"
+    },
+    "arm_summary_600.csv": {
+      "bytes": 977,
+      "sha256": "e8d4d3ccbd64513f321fc72ab97cd1a0cd669370c8224953752d9b00eef4d325"
+    },
+    "experiment_config_600.json": {
+      "bytes": 1481,
+      "sha256": "6c873bc12298b3bfc3cf1c557aa68df887305bea8a4f328f3e2612d8a87c1595"
+    },
+    "paired_40q_100.csv": {
+      "bytes": 8848,
+      "sha256": "a367ce0411eb57f3547a0c467114e7ffe994b1f73060af737c08a9702b63c568"
+    },
+    "paired_triads_600.csv": {
+      "bytes": 20730,
+      "sha256": "9f78444e9ea242b0d6dd1515d121e22d329bfade901381a7f974b66947816f13"
+    },
+    "run_summary_600.json": {
+      "bytes": 989,
+      "sha256": "13feb7820eb4dc5135bba806234d41881611191cd3459c2ab7535a37590e72af"
+    },
+    "summary_40q_100.json": {
+      "bytes": 333800,
+      "sha256": "0c3c932bf2b5c7c7c1bf6b0938ca801f05041438e32cd0853d72f114e32318f7"
+    },
+    "summary_600.json": {
+      "bytes": 45124,
+      "sha256": "0ddf7328462bc405f7a8e99a7c90bd8443041e70808970c627226086c0783319"
+    }
+  }
+}

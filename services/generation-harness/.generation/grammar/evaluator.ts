@@ -12,8 +12,11 @@ export interface EvaluationFlaw {
 
 export type Status = 'PASS' | 'FAIL' | 'UNVERIFIED';
 
+export const RQ2_GRAMMAR_EVALUATOR = 'langfens-rq2-grammar-evaluator/v2' as const;
+export type GrammarEvaluatorId = 'langfens-grammar-evaluator/v1' | typeof RQ2_GRAMMAR_EVALUATOR;
+
 export interface GrammarEvaluationResult {
-  evaluator: 'langfens-grammar-evaluator/v1';
+  evaluator: GrammarEvaluatorId;
   verdict: Status;
   score: number;
   flaws: EvaluationFlaw[];
@@ -42,6 +45,27 @@ export interface GrammarEvaluationResult {
   };
 }
 
+/**
+ * Counts canonical single-blank markers (3+ underscores or [blank]) and detects malformed 2-underscore blanks
+ * to enforce compatibility with backend SENTENCE_COMPLETION import (adapter.mjs replaces /_{3,}|\[blank\]/gi -> [1]).
+ */
+export function countGrammarGapBlanks(prompt: string): { canonicalCount: number; malformedTwoUnderscoreCount: number } {
+  if (typeof prompt !== 'string') return { canonicalCount: 0, malformedTwoUnderscoreCount: 0 };
+  const canonicalMatches = prompt.match(/_{3,}|\[blank\]/gi) ?? [];
+  const malformedTwoMatches = prompt.match(/(?<!_)__(?!_)/g) ?? [];
+  return {
+    canonicalCount: canonicalMatches.length,
+    malformedTwoUnderscoreCount: malformedTwoMatches.length,
+  };
+}
+
+const EXPECTED_GRAMMAR_DISTRIBUTION: Record<string, number> = {
+  MULTIPLE_CHOICE: 4,
+  SENTENCE_TRANSFORMATION: 2,
+  ERROR_CORRECTION: 2,
+  GAP_FILL: 2,
+};
+
 export interface GrammarItem {
   id: string;
   type: 'MULTIPLE_CHOICE' | 'SENTENCE_TRANSFORMATION' | 'ERROR_CORRECTION' | 'GAP_FILL';
@@ -69,14 +93,19 @@ export interface GrammarArtifact {
  * Evaluates against the unified RQ2 rubric with strict sensitivity to structural,
  * semantic, key validity, and distractor collisions.
  */
-export function evaluateGrammarArtifact(input: string | Record<string, unknown>, expectedCount = 10): GrammarEvaluationResult {
+export function evaluateGrammarArtifact(
+  input: string | Record<string, unknown>,
+  expectedCount = 10,
+  { strictImport = false }: { strictImport?: boolean } = {},
+): GrammarEvaluationResult {
+  const evaluator: GrammarEvaluatorId = strictImport ? RQ2_GRAMMAR_EVALUATOR : 'langfens-grammar-evaluator/v1';
   let artifact: Record<string, any>;
   if (typeof input === 'string') {
     try {
       artifact = JSON.parse(input);
     } catch (err) {
       return {
-        evaluator: 'langfens-grammar-evaluator/v1',
+        evaluator,
         verdict: 'FAIL',
         score: 0,
         flaws: [{ code: 'INVALID_JSON', severity: 'CRITICAL', message: (err as Error).message }],
@@ -120,7 +149,7 @@ export function evaluateGrammarArtifact(input: string | Record<string, unknown>,
   // 1. Root structure checks
   if (typeof artifact !== 'object' || artifact === null || Array.isArray(artifact)) {
     flaws.push({ code: 'INVALID_ROOT', severity: 'CRITICAL', message: 'Artifact root must be an object' });
-    return createResult(flaws, 0, 0, 0, 0, 0, 0, 1);
+    return createResult(evaluator, flaws, 0, 0, 0, 0, 0, 0, 1);
   }
 
   if (artifact.domain !== 'GRAMMAR') {
@@ -147,7 +176,7 @@ export function evaluateGrammarArtifact(input: string | Record<string, unknown>,
 
   if (!Array.isArray(artifact.items)) {
     flaws.push({ code: 'ITEMS_NOT_ARRAY', severity: 'CRITICAL', message: 'items must be an array', path: '/items' });
-    return createResult(flaws, 0, 0, 0, 0, 0, 0, structuralErrors + 1);
+    return createResult(evaluator, flaws, 0, 0, 0, 0, 0, 0, structuralErrors + 1);
   }
 
   const itemCount = artifact.items.length;
@@ -163,6 +192,12 @@ export function evaluateGrammarArtifact(input: string | Record<string, unknown>,
 
   const allowedTypes = new Set(['MULTIPLE_CHOICE', 'SENTENCE_TRANSFORMATION', 'ERROR_CORRECTION', 'GAP_FILL']);
   const seenIds = new Set<string>();
+  const typeCounts: Record<string, number> = {
+    MULTIPLE_CHOICE: 0,
+    SENTENCE_TRANSFORMATION: 0,
+    ERROR_CORRECTION: 0,
+    GAP_FILL: 0,
+  };
 
   // 2. Validate each item
   for (let i = 0; i < artifact.items.length; i++) {
@@ -194,6 +229,8 @@ export function evaluateGrammarArtifact(input: string | Record<string, unknown>,
         questionId: qId
       });
       structuralErrors++;
+    } else {
+      typeCounts[item.type] = (typeCounts[item.type] ?? 0) + 1;
     }
 
     if (!item.rule || typeof item.rule !== 'string' || item.rule.trim().length < 5) {
@@ -281,13 +318,57 @@ export function evaluateGrammarArtifact(input: string | Record<string, unknown>,
           }
         }
       }
+    } else if (strictImport) {
+      if (item.options !== undefined) {
+        flaws.push({
+          code: 'UNEXPECTED_OPTIONS',
+          severity: 'MAJOR',
+          message: `Item ${qId} of type '${item.type}' must omit 'options' (only MULTIPLE_CHOICE allows options).`,
+          path: `${path}/options`,
+          questionId: qId,
+        });
+        structuralErrors++;
+      }
+      if (item.type === 'GAP_FILL' && typeof item.prompt === 'string') {
+        const blanks = countGrammarGapBlanks(item.prompt);
+        if (blanks.canonicalCount !== 1 || blanks.malformedTwoUnderscoreCount > 0) {
+          flaws.push({
+            code: 'GAP_FILL_BLANK_FORMAT',
+            severity: 'CRITICAL',
+            message: `GAP_FILL item ${qId} must contain exactly ONE canonical blank marker (___ or [blank]) and zero 2-underscore blanks (__); found canonical=${blanks.canonicalCount}, malformedTwoUnderscore=${blanks.malformedTwoUnderscoreCount}.`,
+            path: `${path}/prompt`,
+            questionId: qId,
+          });
+          structuralErrors++;
+        }
+      }
     }
   }
 
-  return createResult(flaws, itemCount, choiceCollisions, missingKeys, unmatchedKeys, missingExplanations, missingRules, structuralErrors);
+  if (strictImport && expectedCount === 10 && itemCount === 10) {
+    for (const [itemType, expectedTypeCount] of Object.entries(EXPECTED_GRAMMAR_DISTRIBUTION)) {
+      if ((typeCounts[itemType] ?? 0) !== expectedTypeCount) {
+        flaws.push({
+          code: 'ITEM_TYPE_DISTRIBUTION',
+          severity: 'CRITICAL',
+          message: `Expected ${expectedTypeCount} ${itemType} items, found ${typeCounts[itemType] ?? 0}.`,
+          path: '/items',
+        });
+        structuralErrors++;
+      }
+    }
+  }
+
+  return createResult(evaluator, flaws, itemCount, choiceCollisions, missingKeys, unmatchedKeys, missingExplanations, missingRules, structuralErrors);
+}
+
+/** Versioned RQ2 v2 / operational import Grammar evaluator enforcing single-blank GAP_FILL and 4/2/2/2 distribution. */
+export function evaluateRq2GrammarArtifact(input: string | Record<string, unknown>): GrammarEvaluationResult {
+  return evaluateGrammarArtifact(input, 10, { strictImport: true });
 }
 
 function createResult(
+  evaluator: GrammarEvaluatorId,
   flaws: EvaluationFlaw[],
   itemCount: number,
   choiceCollisions: number,
@@ -324,7 +405,7 @@ function createResult(
   };
 
   return {
-    evaluator: 'langfens-grammar-evaluator/v1',
+    evaluator,
     verdict,
     score,
     flaws,

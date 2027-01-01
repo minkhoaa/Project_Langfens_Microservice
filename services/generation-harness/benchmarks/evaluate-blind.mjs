@@ -3,7 +3,7 @@ import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { evaluateExamArtifact, evaluateRq2ReadingArtifact, RQ2_READING_EVALUATOR } from '../.generation/reading/evaluator.ts';
-import { evaluateGrammarArtifact } from '../.generation/grammar/evaluator.ts';
+import { evaluateGrammarArtifact, evaluateRq2GrammarArtifact, RQ2_GRAMMAR_EVALUATOR } from '../.generation/grammar/evaluator.ts';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const harnessRoot = resolve(__dirname, '..');
@@ -23,7 +23,9 @@ export function evaluateSingleArtifact(domain, examData, failureStatus = 'MISSIN
   if (!['rq2-v2', 'legacy-v1'].includes(profile)) throw new Error('Unknown profile: ' + profile);
   if (!examData) {
     return {
-      evaluator: domain === 'reading' ? (profile === 'rq2-v2' ? RQ2_READING_EVALUATOR : 'langfens-common-evaluator/v1') : 'langfens-grammar-evaluator/v1',
+      evaluator: domain === 'reading'
+        ? (profile === 'rq2-v2' ? RQ2_READING_EVALUATOR : 'langfens-common-evaluator/v1')
+        : (profile === 'rq2-v2' ? RQ2_GRAMMAR_EVALUATOR : 'langfens-grammar-evaluator/v1'),
       verdict: 'FAIL',
       score: 0,
       flaws: [{ code: failureStatus, severity: 'CRITICAL', message: `Artifact unavailable (${failureStatus})` }],
@@ -43,7 +45,9 @@ export function evaluateSingleArtifact(domain, examData, failureStatus = 'MISSIN
       },
     };
   }
-  return domain === 'reading' ? (profile === 'rq2-v2' ? evaluateRq2ReadingArtifact(examData) : evaluateExamArtifact(examData)) : evaluateGrammarArtifact(examData);
+  return domain === 'reading'
+    ? (profile === 'rq2-v2' ? evaluateRq2ReadingArtifact(examData) : evaluateExamArtifact(examData))
+    : (profile === 'rq2-v2' ? evaluateRq2GrammarArtifact(examData) : evaluateGrammarArtifact(examData));
 }
 
 /**

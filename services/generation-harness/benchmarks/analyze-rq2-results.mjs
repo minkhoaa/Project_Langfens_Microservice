@@ -430,6 +430,45 @@ export function analyzeRunDirectory(runDir, pairedFilePath = null) {
   // Build Markdown report
   const renderStratumSection = (s, heading) => {
     if (!s) return '';
+    if (s.hasBPlus) {
+      return `
+## ${heading} ($N = ${s.n}$ paired requests)
+
+### Primary Outcomes & Paired Comparisons (4-Arm: A, B, B+, C)
+
+| Metric | Arm A (Direct) | Arm B (Self-Review) | Arm B+ (Schema+Validator) | Arm C (Multi-Agent) | $\\Delta(C - B+)$ | Effect / Significance |
+| :--- | :---: | :---: | :---: | :---: | :---: | :--- |
+| **Pass Rate (%)** | ${s.passRate.A.toFixed(1)}% | ${s.passRate.B.toFixed(1)}% | **${s.passRate['B+'].toFixed(1)}%** | **${s.passRate.C.toFixed(1)}%** | **${formatSigned(s.passRate.deltaCBPlus, 1, '%')}** | McNemar $C-A$: $p=${s.mcnemar.CA.pValue.toFixed(4)}$; $C-B$: $p=${s.mcnemar.CB.pValue.toFixed(4)}$; $C-B+$: $p=${s.mcnemar.CBPlus.pValue.toFixed(4)}$ |
+| **Rubric Score (0-100)** | ${s.scoreStats.meanA.toFixed(1)} | ${s.scoreStats.meanB.toFixed(1)} | **${s.scoreStats['meanB+'].toFixed(1)}** | **${s.scoreStats.meanC.toFixed(1)}** | **${formatSigned(s.scoreStats.cbPlus.meanDiff, 1)}** [${s.scoreStats.cbPlus.ciStudent[0].toFixed(1)}, ${s.scoreStats.cbPlus.ciStudent[1].toFixed(1)}] | $d_z(C-B+)=${s.scoreStats.cbPlus.cohenD.toFixed(2)}$ (${getEffectLabel(s.scoreStats.cbPlus.cohenD)}), $d_z(B+-B)=${s.scoreStats.bPlusB.cohenD.toFixed(2)}$ |
+
+### Quality Dimensions (0-100) & Correction Effectiveness
+
+| Dimension / Repair Metric | Arm A | Arm B | Arm B+ | Arm C |
+| :--- | :---: | :---: | :---: | :---: |
+| **Correctness** | ${s.dimensions.correctness.meanA.toFixed(1)} | ${s.dimensions.correctness.meanB.toFixed(1)} | ${s.dimensions.correctness['meanB+'].toFixed(1)} | ${s.dimensions.correctness.meanC.toFixed(1)} |
+| **Clarity** | ${s.dimensions.clarity.meanA.toFixed(1)} | ${s.dimensions.clarity.meanB.toFixed(1)} | ${s.dimensions.clarity['meanB+'].toFixed(1)} | ${s.dimensions.clarity.meanC.toFixed(1)} |
+| **Answerability** | ${s.dimensions.answerability.meanA.toFixed(1)} | ${s.dimensions.answerability.meanB.toFixed(1)} | ${s.dimensions.answerability['meanB+'].toFixed(1)} | ${s.dimensions.answerability.meanC.toFixed(1)} |
+| **Grounding** | ${s.dimensions.grounding.meanA.toFixed(1)} | ${s.dimensions.grounding.meanB.toFixed(1)} | ${s.dimensions.grounding['meanB+'].toFixed(1)} | ${s.dimensions.grounding.meanC.toFixed(1)} |
+| **Ambiguity (100 = none)** | ${s.dimensions.ambiguity.meanA.toFixed(1)} | ${s.dimensions.ambiguity.meanB.toFixed(1)} | ${s.dimensions.ambiguity['meanB+'].toFixed(1)} | ${s.dimensions.ambiguity.meanC.toFixed(1)} |
+| **Initial Pass Rate (rev-0)** | ${s.reliability.A.initialPassRatePct.toFixed(1)}% | ${s.reliability.B.initialPassRatePct.toFixed(1)}% | ${s.reliability['B+'].initialPassRatePct.toFixed(1)}% | ${s.reliability.C.initialPassRatePct.toFixed(1)}% |
+| **Mean Score Gain (rev-final - rev-0)** | ${formatSigned(s.scoreGainStats.meanA, 1)} | ${formatSigned(s.scoreGainStats.meanB, 1)} | ${formatSigned(s.scoreGainStats['meanB+'], 1)} | ${formatSigned(s.scoreGainStats.meanC, 1)} |
+| **Repaired to PASS (count)** | ${s.reliability.A.repairedToPass} | ${s.reliability.B.repairedToPass} | ${s.reliability['B+'].repairedToPass} | ${s.reliability.C.repairedToPass} |
+| **Mean Repair Rounds Used** | ${s.repairRoundsStats.meanA.toFixed(2)} | ${s.repairRoundsStats.meanB.toFixed(2)} | ${s.repairRoundsStats['meanB+'].toFixed(2)} | ${s.repairRoundsStats.meanC.toFixed(2)} |
+
+### Resource, Latency, Reliability & Failure Inclusion
+
+| Metric | Arm A | Arm B | Arm B+ | Arm C |
+| :--- | :---: | :---: | :---: | :---: |
+| **Passed / Total Scheduled** | ${s.reliability.A.passed} / ${s.reliability.A.total} | ${s.reliability.B.passed} / ${s.reliability.B.total} | **${s.reliability['B+'].passed} / ${s.reliability['B+'].total}** | ${s.reliability.C.passed} / ${s.reliability.C.total} |
+| **Failed / Timed-Out / Crashed / Incomplete** | ${s.reliability.A.failed} (${s.reliability.A.timedOut} TO, ${s.reliability.A.crashed} CR, ${s.reliability.A.incomplete} INC) | ${s.reliability.B.failed} (${s.reliability.B.timedOut} TO, ${s.reliability.B.crashed} CR, ${s.reliability.B.incomplete} INC) | ${s.reliability['B+'].failed} (${s.reliability['B+'].timedOut} TO, ${s.reliability['B+'].crashed} CR, ${s.reliability['B+'].incomplete} INC) | ${s.reliability.C.failed} (${s.reliability.C.timedOut} TO, ${s.reliability.C.crashed} CR, ${s.reliability.C.incomplete} INC) |
+| **Average Cost / Job** | $${s.costStats.meanA.toFixed(4)} | $${s.costStats.meanB.toFixed(4)} | **$${s.costStats['meanB+'].toFixed(4)}** | $${s.costStats.meanC.toFixed(4)} |
+| **Cost per Passing Exam** | ${getCostPerPass(s.costStats.meanA, s.passRate.A)} | ${getCostPerPass(s.costStats.meanB, s.passRate.B)} | **${getCostPerPass(s.costStats['meanB+'], s.passRate['B+'])}** | ${getCostPerPass(s.costStats.meanC, s.passRate.C)} |
+| **Average Latency (s)** | ${s.latencyStats.meanA.toFixed(1)}s | ${s.latencyStats.meanB.toFixed(1)}s | ${s.latencyStats['meanB+'].toFixed(1)}s | ${s.latencyStats.meanC.toFixed(1)}s |
+| **Total Tokens / Job** | ${Math.round(s.tokenStats.meanA).toLocaleString()} | ${Math.round(s.tokenStats.meanB).toLocaleString()} | ${Math.round(s.tokenStats['meanB+']).toLocaleString()} | ${Math.round(s.tokenStats.meanC).toLocaleString()} |
+| **Model Calls / Job** | ${s.modelCallsStats.meanA.toFixed(1)} | ${s.modelCallsStats.meanB.toFixed(1)} | ${s.modelCallsStats['meanB+'].toFixed(1)} | ${s.modelCallsStats.meanC.toFixed(1)} |
+| **Retries / Job** | ${s.retriesStats.meanA.toFixed(2)} | ${s.retriesStats.meanB.toFixed(2)} | ${s.retriesStats['meanB+'].toFixed(2)} | ${s.retriesStats.meanC.toFixed(2)} |
+`;
+    }
     return `
 ## ${heading} ($N = ${s.n}$ paired triads)
 
@@ -486,7 +525,7 @@ export function analyzeRunDirectory(runDir, pairedFilePath = null) {
       `- **Self-Review vs Direct (B vs A):** Pass rate delta ${formatSigned(overall.passRate.deltaBA, 1, '%')}, score delta ${formatSigned(overall.scoreStats.ba.meanDiff, 1)} pts (McNemar $p=${overall.mcnemar.BA.pValue.toFixed(4)}$).`
     );
     observations.push(
-      `- **Economic Efficiency (Cost per Passing Exam):** Arm A ${getCostPerPass(overall.costStats.meanA, overall.passRate.A)}, Arm B ${getCostPerPass(overall.costStats.meanB, overall.passRate.B)}, Arm C ${getCostPerPass(overall.costStats.meanC, overall.passRate.C)}.`
+      `- **Economic Efficiency (Cost per Passing Exam):** Arm A ${getCostPerPass(overall.costStats.meanA, overall.passRate.A)}, Arm B ${getCostPerPass(overall.costStats.meanB, overall.passRate.B)}${overall.hasBPlus ? `, Arm B+ ${getCostPerPass(overall.costStats['meanB+'], overall.passRate['B+'])}` : ''}, Arm C ${getCostPerPass(overall.costStats.meanC, overall.passRate.C)}.`
     );
   }
 

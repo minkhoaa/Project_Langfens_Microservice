@@ -1,0 +1,1138 @@
+{
+  "version": "2.1.0",
+  "domain": "GRAMMAR",
+  "description": "Extended 100-request frozen corpus for SP #3 metadata normalization benchmark (30 frozen MAIN + 10 frozen ROBUST + 60 newly authored EXT topics; strictly disjoint from PILOT).",
+  "standardFormat": {
+    "itemCount": 10,
+    "distribution": [
+      {
+        "type": "MULTIPLE_CHOICE",
+        "count": 4
+      },
+      {
+        "type": "SENTENCE_TRANSFORMATION",
+        "count": 2
+      },
+      {
+        "type": "ERROR_CORRECTION",
+        "count": 2
+      },
+      {
+        "type": "GAP_FILL",
+        "count": 2
+      }
+    ]
+  },
+  "suites": {
+    "extended100": {
+      "count": 100,
+      "strata": {
+        "main": 30,
+        "robustness": 10,
+        "extended": 60
+      },
+      "requests": [
+        {
+          "id": "GRAM-MAIN-01",
+          "topic": "Hedging and Epistemic Modality in Academic Research Papers",
+          "targetRules": [
+            "Modal verbs of deduction and probability (may, might, must)",
+            "Semi-modals and probability adverbs",
+            "Tentative assertions"
+          ],
+          "academicDomain": "Academic Writing & Research",
+          "targetCEFR": "B2-C1"
+        },
+        {
+          "id": "GRAM-MAIN-02",
+          "topic": "Nominalisation and Lexical Density in Sociological Studies",
+          "targetRules": [
+            "Verb-to-noun transformations",
+            "Complex noun phrases with prepositional post-modifiers",
+            "Adjective-to-noun abstraction"
+          ],
+          "academicDomain": "Sociology & Social Theory",
+          "targetCEFR": "B2-C1"
+        },
+        {
+          "id": "GRAM-MAIN-03",
+          "topic": "Subjunctive Mood in Formal Regulations and Resolutions",
+          "targetRules": [
+            "Mandative subjunctive (recommend that he be...)",
+            "Formulaic subjunctive (be that as it may)",
+            "Adjectives requiring subjunctive (vital that...)"
+          ],
+          "academicDomain": "International Law & Jurisprudence",
+          "targetCEFR": "C1"
+        },
+        {
+          "id": "GRAM-MAIN-04",
+          "topic": "Relative Clauses and Restrictive Post-Modification in Ecology",
+          "targetRules": [
+            "Non-defining relative clauses with prepositions (of which, in whom)",
+            "Reduced relative clauses",
+            "Relative pronouns with quantifiers (all of which)"
+          ],
+          "academicDomain": "Ecology & Conservation",
+          "targetCEFR": "B2-C1"
+        },
+        {
+          "id": "GRAM-MAIN-05",
+          "topic": "Parallel Structures and Balance in Philosophical Arguments",
+          "targetRules": [
+            "Correlative conjunctions (neither...nor, not only...but also)",
+            "Coordinated verb phrases",
+            "Comparative parallelism"
+          ],
+          "academicDomain": "Philosophy & Ethics",
+          "targetCEFR": "B2-C1"
+        },
+        {
+          "id": "GRAM-MAIN-06",
+          "topic": "Gerunds vs Infinitives Following Evaluative Predicates",
+          "targetRules": [
+            "Verbs with shift in meaning (remember, stop, regret)",
+            "Preposition + gerund constructions",
+            "Adjective + infinitive patterns"
+          ],
+          "academicDomain": "Cognitive Psychology",
+          "targetCEFR": "B2-C1"
+        },
+        {
+          "id": "GRAM-MAIN-07",
+          "topic": "Fronting and Topicalisation for Discourse Cohesion",
+          "targetRules": [
+            "Adverbial fronting",
+            "Object fronting for contrast",
+            "Locative inversion (At the core lies...)"
+          ],
+          "academicDomain": "Linguistics & Discourse Analysis",
+          "targetCEFR": "C1"
+        },
+        {
+          "id": "GRAM-MAIN-08",
+          "topic": "Causal Connectors and Concessive Clauses in Economics",
+          "targetRules": [
+            "Concessive conjunctions (whereas, albeit, notwithstanding)",
+            "Complex prepositional cause (owing to, in view of)",
+            "Subordinate causal clauses"
+          ],
+          "academicDomain": "Macroeconomics & Trade",
+          "targetCEFR": "B2-C1"
+        },
+        {
+          "id": "GRAM-MAIN-09",
+          "topic": "Unreal Past and Distancing Expressions in Historical Analysis",
+          "targetRules": [
+            "Past subjunctive and would rather / wish structures",
+            "It is high time + past simple",
+            "Distancing with past continuous"
+          ],
+          "academicDomain": "Historical Historiography",
+          "targetCEFR": "B2-C1"
+        },
+        {
+          "id": "GRAM-MAIN-10",
+          "topic": "Quantifiers, Determiners, and Agreement in Statistical Data Reporting",
+          "targetRules": [
+            "Subject-verb agreement with collective quantifiers (a majority of, none of)",
+            "Countable vs uncountable determiners",
+            "Fractional and percentage agreement"
+          ],
+          "academicDomain": "Data Science & Statistics",
+          "targetCEFR": "B2-C1"
+        },
+        {
+          "id": "GRAM-MAIN-11",
+          "topic": "Ellipsis and Substitution in Scientific Abstract Syntheses",
+          "targetRules": [
+            "Verb phrase ellipsis with auxiliaries",
+            "Nominal substitution (one/ones, that of)",
+            "Clausal substitution (so, not)"
+          ],
+          "academicDomain": "Biomedical Literature",
+          "targetCEFR": "C1"
+        },
+        {
+          "id": "GRAM-MAIN-12",
+          "topic": "Double Comparatives and Proportional Clauses in Growth Models",
+          "targetRules": [
+            "The + comparative ... the + comparative",
+            "Progressive comparison",
+            "Qualifying comparative structures"
+          ],
+          "academicDomain": "Demography & Development",
+          "targetCEFR": "B2-C1"
+        },
+        {
+          "id": "GRAM-MAIN-13",
+          "topic": "Tense and Aspect Nuance in Archaeological Site Chronologies",
+          "targetRules": [
+            "Present perfect vs past simple in historical discovery",
+            "Past perfect for anterior sequence",
+            "Future in the past"
+          ],
+          "academicDomain": "Archaeology & Anthropology",
+          "targetCEFR": "B2-C1"
+        },
+        {
+          "id": "GRAM-MAIN-14",
+          "topic": "Complex Prepositional Phrases in Legal Contracts and Charters",
+          "targetRules": [
+            "Three-word prepositions (in accordance with, by virtue of)",
+            "Punctuation with non-finite participial phrases",
+            "Formal governing prepositions"
+          ],
+          "academicDomain": "Constitutional Law",
+          "targetCEFR": "C1"
+        },
+        {
+          "id": "GRAM-MAIN-15",
+          "topic": "Reported Speech with Complex Illocutionary Reporting Verbs",
+          "targetRules": [
+            "Reporting verbs taking gerunds (admit, deny, accuse of)",
+            "Reporting verbs taking that-clauses + subjunctive (urge, demand)",
+            "Object + preposition combinations"
+          ],
+          "academicDomain": "Political Communication",
+          "targetCEFR": "B2-C1"
+        },
+        {
+          "id": "GRAM-MAIN-16",
+          "topic": "Negative Polarity Items and Scope in Formal Logic and Proofs",
+          "targetRules": [
+            "Negative inversion with scarcely / barely / no sooner",
+            "Any / ever under negative entailment",
+            "Double negation avoidance in academic prose"
+          ],
+          "academicDomain": "Philosophy of Science",
+          "targetCEFR": "C1"
+        },
+        {
+          "id": "GRAM-MAIN-17",
+          "topic": "Dative Alternation and Verb Complementation in Cognitive Syntax",
+          "targetRules": [
+            "Prepositional dative vs double object verbs",
+            "Verbs admitting only to-phrase (explain, describe)",
+            "Complex transitive verb patterns"
+          ],
+          "academicDomain": "Psycholinguistics",
+          "targetCEFR": "B2-C1"
+        },
+        {
+          "id": "GRAM-MAIN-18",
+          "topic": "Articles and Generic Reference in Natural History Taxonomies",
+          "targetRules": [
+            "Definite generic (The blue whale is...)",
+            "Indefinite generic (A scientist must...)",
+            "Zero article with abstract categories"
+          ],
+          "academicDomain": "Evolutionary Zoology",
+          "targetCEFR": "B2-C1"
+        },
+        {
+          "id": "GRAM-MAIN-19",
+          "topic": "Adverbial Modification and Placement in Clinical Trial Protocols",
+          "targetRules": [
+            "Manner and frequency adverbial positions",
+            "Focusing adverbs (primarily, exclusively, merely)",
+            "Stance adverbs in medical evaluation"
+          ],
+          "academicDomain": "Pharmacology & Clinical Trials",
+          "targetCEFR": "B2-C1"
+        },
+        {
+          "id": "GRAM-MAIN-20",
+          "topic": "Asymmetrical Co-ordination and Dangling Participle Elimination",
+          "targetRules": [
+            "Subject agreement in participial adjuncts",
+            "Parallelism across paired conjunctions",
+            "Case alignment in coordinated subjects"
+          ],
+          "academicDomain": "Academic Editing & Style",
+          "targetCEFR": "B2-C1"
+        },
+        {
+          "id": "GRAM-MAIN-21",
+          "topic": "Expletive 'There' and 'It' Constructions in Physical Modeling",
+          "targetRules": [
+            "Existential there with non-be verbs (there exists, there appears)",
+            "Anticipatory it with infinitive / that-clause",
+            "There being + noun absolute clauses"
+          ],
+          "academicDomain": "Astrophysics & Relativity",
+          "targetCEFR": "C1"
+        },
+        {
+          "id": "GRAM-MAIN-22",
+          "topic": "Comparative Structures with As...As and Phrasal Qualifiers",
+          "targetRules": [
+            "Complex equative structures (twice as many as, as much again as)",
+            "Inverted comparatives in formal style",
+            "Negative comparisons (nowhere near as)"
+          ],
+          "academicDomain": "Materials Science & Metallurgy",
+          "targetCEFR": "B2-C1"
+        },
+        {
+          "id": "GRAM-MAIN-23",
+          "topic": "Punctuation and Clause Architecture in Philosophical Treatises",
+          "targetRules": [
+            "Semicolons separating balanced clauses",
+            "Colon introducing explanatory expansion",
+            "Em-dash parenthesis without syntactic breakage"
+          ],
+          "academicDomain": "Moral Philosophy & Epistemology",
+          "targetCEFR": "B2-C1"
+        },
+        {
+          "id": "GRAM-MAIN-24",
+          "topic": "Stative Verbs and Dynamic Aspectual Shifts in Architecture",
+          "targetRules": [
+            "Perception verbs in continuous forms with changed meaning",
+            "Stative verbs indicating temporary conditions",
+            "Mental state aspectual nuance"
+          ],
+          "academicDomain": "Architectural Theory",
+          "targetCEFR": "B2-C1"
+        },
+        {
+          "id": "GRAM-MAIN-25",
+          "topic": "Nominal Clauses as Subject and Complement in Public Health",
+          "targetRules": [
+            "Wh-nominal clauses as grammatical subjects",
+            "That-clauses in apposition to abstract nouns",
+            "Whether / if clausal complements"
+          ],
+          "academicDomain": "Epidemiology & Public Health",
+          "targetCEFR": "B2-C1"
+        },
+        {
+          "id": "GRAM-MAIN-26",
+          "topic": "Prepositional Collocations with Academic Nouns and Verbs",
+          "targetRules": [
+            "Dependent prepositions (attributed to, contingent upon)",
+            "Noun + preposition collocations (incentive for, correlation with)",
+            "Adjective + preposition nuances"
+          ],
+          "academicDomain": "Behavioural Economics",
+          "targetCEFR": "B2-C1"
+        },
+        {
+          "id": "GRAM-MAIN-27",
+          "topic": "Modal Perfects and Counterfactual Evaluation in Historical Forensics",
+          "targetRules": [
+            "Should have / could have / would have in retrospective critique",
+            "Must have been vs might have been",
+            "Needn't have vs didn't need to"
+          ],
+          "academicDomain": "Forensic Science & Criminology",
+          "targetCEFR": "B2-C1"
+        },
+        {
+          "id": "GRAM-MAIN-28",
+          "topic": "Transitive vs Intransitive Ergative Verbs in Geophysics",
+          "targetRules": [
+            "Labile / ergative verbs (fracture, collapse, expand)",
+            "Inchoative and causative pairs",
+            "Passive vs ergative distinction"
+          ],
+          "academicDomain": "Geophysics & Seismology",
+          "targetCEFR": "C1"
+        },
+        {
+          "id": "GRAM-MAIN-29",
+          "topic": "Adverbial Time Clauses and Future Reference in Renewable Energy",
+          "targetRules": [
+            "Present simple in temporal subordinate clauses (once, until, as soon as)",
+            "Present perfect for completed condition before future event",
+            "No will in condition clauses"
+          ],
+          "academicDomain": "Renewable Energy Engineering",
+          "targetCEFR": "B2-C1"
+        },
+        {
+          "id": "GRAM-MAIN-30",
+          "topic": "Coordination of Dependent Clauses in Literary Criticism",
+          "targetRules": [
+            "That-clause coordination without repeated subordinator",
+            "Correlative pairs across multi-tier subordination",
+            "Reduction in coordinated relatives"
+          ],
+          "academicDomain": "Comparative Literature",
+          "targetCEFR": "C1"
+        },
+        {
+          "id": "GRAM-ROBUST-01",
+          "topic": "Multi-tier Inversion in Formal Diplomatic Communiqu\u00e9s",
+          "targetRules": [
+            "Double negative inversion",
+            "Conditional inversion combined with negative fronting",
+            "Only after / only when fronting"
+          ],
+          "academicDomain": "International Relations & Diplomacy",
+          "targetCEFR": "C1-C2"
+        },
+        {
+          "id": "GRAM-ROBUST-02",
+          "topic": "Absolute Constructions with Participles in Legal Precedents",
+          "targetRules": [
+            "Nominative absolute constructions (the court having adjourned...)",
+            "Weather / environmental absolutes",
+            "With + noun + participle adjuncts"
+          ],
+          "academicDomain": "Judicial Process & Common Law",
+          "targetCEFR": "C1"
+        },
+        {
+          "id": "GRAM-ROBUST-03",
+          "topic": "Epistemic Must vs Deontic Must in Medical Ethics Guidelines",
+          "targetRules": [
+            "Deontic obligation in professional codes",
+            "Epistemic probability deduction",
+            "Negation of epistemic vs deontic modals (needn't vs mustn't)"
+          ],
+          "academicDomain": "Bioethics & Medical Practice",
+          "targetCEFR": "B2-C1"
+        },
+        {
+          "id": "GRAM-ROBUST-04",
+          "topic": "Verbal Aspect in Paleontological Fossil Reconstructions",
+          "targetRules": [
+            "Habitual past (used to vs would) in extinct species descriptions",
+            "Progressive aspect with always for continuous behaviors",
+            "Narrative past transitions"
+          ],
+          "academicDomain": "Paleontology & Evolutionary History",
+          "targetCEFR": "B2-C1"
+        },
+        {
+          "id": "GRAM-ROBUST-05",
+          "topic": "Complex Gerundial Subjects with Genitive Determiners",
+          "targetRules": [
+            "Possessive before gerund in formal prose (his having known)",
+            "Objective pronoun vs possessive case nuance",
+            "Fused participle avoidance"
+          ],
+          "academicDomain": "Prescriptive Stylistics & Linguistics",
+          "targetCEFR": "C1"
+        },
+        {
+          "id": "GRAM-ROBUST-06",
+          "topic": "Syntactic Inversion with Place and Direction Adverbials in Astronomy",
+          "targetRules": [
+            "Full inversion with directional prepositional phrases (Down came...)",
+            "Inversion with locative participles (Standing beside...)",
+            "Subject pronoun inversion constraints"
+          ],
+          "academicDomain": "Observational Astronomy",
+          "targetCEFR": "B2-C1"
+        },
+        {
+          "id": "GRAM-ROBUST-07",
+          "topic": "Recursive Postmodification in Quantum Computing Whitepapers",
+          "targetRules": [
+            "Nested prepositional phrases",
+            "Stacked participial modifiers",
+            "Adjectival postpositive placement"
+          ],
+          "academicDomain": "Quantum Computing & Information",
+          "targetCEFR": "C1"
+        },
+        {
+          "id": "GRAM-ROBUST-08",
+          "topic": "Non-finite Purpose and Result Clauses in Structural Engineering",
+          "targetRules": [
+            "In order that + modal vs so as to + infinitive",
+            "Too...to and enough...to result structures",
+            "Infinitive of subsequent result (only to find...)"
+          ],
+          "academicDomain": "Civil & Structural Engineering",
+          "targetCEFR": "B2-C1"
+        },
+        {
+          "id": "GRAM-ROBUST-09",
+          "topic": "Conditionals Expressing Impossibility and Regret in Disaster Analyses",
+          "targetRules": [
+            "Inverted counterfactuals (Had it not been for...)",
+            "But for + noun phrase",
+            "Supposing / imagine introducing hypothetical scenarios"
+          ],
+          "academicDomain": "Disaster Management & Resilience",
+          "targetCEFR": "B2-C1"
+        },
+        {
+          "id": "GRAM-ROBUST-10",
+          "topic": "Complement Clauses of Fear and Hope in Geopolitical Risk",
+          "targetRules": [
+            "Lest + subjunctive or should",
+            "For fear that + modal",
+            "In case vs if distinction"
+          ],
+          "academicDomain": "Strategic Security & Intelligence",
+          "targetCEFR": "C1"
+        },
+        {
+          "id": "GRAM-EXT-41",
+          "topic": "Concessive Inversion with Though and As in Academic Critiques",
+          "targetRules": [
+            "Adjective/adverb + as/though + subject + verb",
+            "Much as + clause",
+            "Try as + subject + might"
+          ],
+          "academicDomain": "Literary & Cultural Studies",
+          "targetCEFR": "C1"
+        },
+        {
+          "id": "GRAM-EXT-42",
+          "topic": "Complex Noun Modification with Participial Post-Modifiers",
+          "targetRules": [
+            "Reduced active relative clauses (-ing)",
+            "Reduced passive relative clauses (-ed)",
+            "Postpositive adjectives after indefinite pronouns"
+          ],
+          "academicDomain": "Environmental Engineering",
+          "targetCEFR": "B2-C1"
+        },
+        {
+          "id": "GRAM-EXT-43",
+          "topic": "Passive Reporting Constructions with Continuous Infinitives",
+          "targetRules": [
+            "Subject + be + reported + to be + -ing",
+            "Subject + be + believed + to have been + -ing",
+            "There + be + said + to be"
+          ],
+          "academicDomain": "Economic Journalism",
+          "targetCEFR": "B2-C1"
+        },
+        {
+          "id": "GRAM-EXT-44",
+          "topic": "Subordination with Provided That, Unless, and As Long As",
+          "targetRules": [
+            "Conditionals without if",
+            "Unless vs if...not distinction",
+            "On condition that + present simple"
+          ],
+          "academicDomain": "Contract & Policy Studies",
+          "targetCEFR": "B2-C1"
+        },
+        {
+          "id": "GRAM-EXT-45",
+          "topic": "Distancing and Tentative Language Using Seem and Appear",
+          "targetRules": [
+            "It would appear that...",
+            "Subject + seems + to have + past participle",
+            "There appears to be..."
+          ],
+          "academicDomain": "Medical Diagnostics",
+          "targetCEFR": "B2-C1"
+        },
+        {
+          "id": "GRAM-EXT-46",
+          "topic": "Quantifier Floating and Subject-Verb Agreement in Technical Prose",
+          "targetRules": [
+            "Each of / every one of + singular verb",
+            "A number of vs the number of",
+            "Neither...nor proximity agreement"
+          ],
+          "academicDomain": "Applied Statistics",
+          "targetCEFR": "B2-C1"
+        },
+        {
+          "id": "GRAM-EXT-47",
+          "topic": "Non-Defining Relative Clauses Modifying Whole Clauses (Sentential Which)",
+          "targetRules": [
+            "Clause + , which + singular verb",
+            "Preposition + which in clause reference",
+            "Avoiding that after commas"
+          ],
+          "academicDomain": "Policy Evaluation",
+          "targetCEFR": "B2-C1"
+        },
+        {
+          "id": "GRAM-EXT-48",
+          "topic": "Perfect Participles and Anterior Time Reference in Lab Reports",
+          "targetRules": [
+            "Having + past participle",
+            "Having been + past participle",
+            "Not having + past participle"
+          ],
+          "academicDomain": "Experimental Chemistry",
+          "targetCEFR": "B2-C1"
+        },
+        {
+          "id": "GRAM-EXT-49",
+          "topic": "Prepositional Verbs vs Phrasal-Prepositional Verbs in Academic Style",
+          "targetRules": [
+            "Account for / adhere to / stem from",
+            "Put up with vs tolerate formal register",
+            "Do away with vs abolish"
+          ],
+          "academicDomain": "Academic Lexicography",
+          "targetCEFR": "B2-C1"
+        },
+        {
+          "id": "GRAM-EXT-50",
+          "topic": "Emphatic Do and Auxiliary Stress in Counterarguments",
+          "targetRules": [
+            "Do/does/did + bare infinitive for contrast",
+            "Concessive did...however structures",
+            "Avoiding double tense marking"
+          ],
+          "academicDomain": "Rhetorical Analysis",
+          "targetCEFR": "B2-C1"
+        },
+        {
+          "id": "GRAM-EXT-51",
+          "topic": "Infinitive Clauses of Purpose and Negative Purpose",
+          "targetRules": [
+            "In order not to / so as not to",
+            "For + noun vs to + infinitive",
+            "With a view to + -ing"
+          ],
+          "academicDomain": "Urban Planning",
+          "targetCEFR": "B2-C1"
+        },
+        {
+          "id": "GRAM-EXT-52",
+          "topic": "Future Perfect and Future Continuous in Climate Projections",
+          "targetRules": [
+            "Will have + past participle by + time",
+            "Will be + -ing for projected trends",
+            "Be bound to / be due to"
+          ],
+          "academicDomain": "Climate Modelling",
+          "targetCEFR": "B2-C1"
+        },
+        {
+          "id": "GRAM-EXT-53",
+          "topic": "Comparative Ellipsis and Pronoun Case in Formal Comparisons",
+          "targetRules": [
+            "Than + subject + auxiliary",
+            "As + adjective + as + clause",
+            "Demonstrative that/those of in comparisons"
+          ],
+          "academicDomain": "Comparative Economics",
+          "targetCEFR": "C1"
+        },
+        {
+          "id": "GRAM-EXT-54",
+          "topic": "Causative Have and Get Constructions in Engineering Maintenance",
+          "targetRules": [
+            "Have + object + past participle",
+            "Have + agent + bare infinitive",
+            "Get + agent + to-infinitive"
+          ],
+          "academicDomain": "Industrial Engineering",
+          "targetCEFR": "B2-C1"
+        },
+        {
+          "id": "GRAM-EXT-55",
+          "topic": "Negative Adverbials with Only By, Only If, and Only When",
+          "targetRules": [
+            "Inversion in main clause after fronted only-clause",
+            "Not until + clause + main-clause inversion",
+            "Nowhere else + auxiliary + subject"
+          ],
+          "academicDomain": "Historical Geography",
+          "targetCEFR": "C1"
+        },
+        {
+          "id": "GRAM-EXT-56",
+          "topic": "Cleft and Pseudo-Cleft Variation with What and The Reason Why",
+          "targetRules": [
+            "What + subject + verb + be + (to-)infinitive",
+            "The reason (why)... is that...",
+            "All (that) + clause + is..."
+          ],
+          "academicDomain": "Science Communication",
+          "targetCEFR": "B2-C1"
+        },
+        {
+          "id": "GRAM-EXT-57",
+          "topic": "Adjective Complementation with That-Clauses and Infinitives",
+          "targetRules": [
+            "It is imperative that + bare infinitive",
+            "Adjective + of/for + noun + to-infinitive",
+            "Too + adj + for + object + to-infinitive"
+          ],
+          "academicDomain": "Bioengineering Ethics",
+          "targetCEFR": "C1"
+        },
+        {
+          "id": "GRAM-EXT-58",
+          "topic": "Complex Contrast Linkers: Albeit, Notwithstanding, and Conversely",
+          "targetRules": [
+            "Albeit + adjective/adverb/prepositional phrase (no finite verb)",
+            "Notwithstanding + noun phrase",
+            "Whereas vs while in contrast"
+          ],
+          "academicDomain": "Jurisprudence",
+          "targetCEFR": "C1"
+        },
+        {
+          "id": "GRAM-EXT-59",
+          "topic": "Past Habitual and Stative Reference: Used To vs Would",
+          "targetRules": [
+            "Would for repeated past actions only",
+            "Used to for past states and habits",
+            "Be/get used to + gerund"
+          ],
+          "academicDomain": "Social History",
+          "targetCEFR": "B2-C1"
+        },
+        {
+          "id": "GRAM-EXT-60",
+          "topic": "Relative Adverbs Where, When, and Whereby in Process Descriptions",
+          "targetRules": [
+            "Whereby in formal mechanisms and systems",
+            "In which vs where for abstract domains",
+            "The extent to which"
+          ],
+          "academicDomain": "Systems Engineering",
+          "targetCEFR": "C1"
+        },
+        {
+          "id": "GRAM-EXT-61",
+          "topic": "Modal Verbs of Past Deduction and Possibility in Archaeology",
+          "targetRules": [
+            "Must have / can't have + past participle",
+            "Could have / might have + past participle",
+            "May well have + past participle"
+          ],
+          "academicDomain": "Classical Archaeology",
+          "targetCEFR": "B2-C1"
+        },
+        {
+          "id": "GRAM-EXT-62",
+          "topic": "Noun Clauses Introduced by Whether vs If in Experimental Design",
+          "targetRules": [
+            "Whether as subject clause",
+            "Whether after prepositions",
+            "Whether or not adjacency"
+          ],
+          "academicDomain": "Research Methodology",
+          "targetCEFR": "B2-C1"
+        },
+        {
+          "id": "GRAM-EXT-63",
+          "topic": "Inversion After So...That and Such...That in Formal Writing",
+          "targetRules": [
+            "So + adjective + auxiliary + subject + that",
+            "Such + be + noun phrase + that",
+            "To such an extent + auxiliary + subject"
+          ],
+          "academicDomain": "Sociological Theory",
+          "targetCEFR": "C1"
+        },
+        {
+          "id": "GRAM-EXT-64",
+          "topic": "Gerunds with Possessive vs Object Subjects in Formal Register",
+          "targetRules": [
+            "Prevent + object + (from) + -ing",
+            "Possessive + gerund as subject",
+            "Object to / be opposed to + -ing"
+          ],
+          "academicDomain": "Public Administration",
+          "targetCEFR": "C1"
+        },
+        {
+          "id": "GRAM-EXT-65",
+          "topic": "Zero, First, Second, and Third Conditional Precision in Risk Models",
+          "targetRules": [
+            "Real vs counterfactual tense pairing",
+            "Were + subject + to-infinitive",
+            "If it were not for / If it had not been for"
+          ],
+          "academicDomain": "Actuarial Science",
+          "targetCEFR": "B2-C1"
+        },
+        {
+          "id": "GRAM-EXT-66",
+          "topic": "Appositive Noun Phrases and Restrictive vs Non-Restrictive Punctuation",
+          "targetRules": [
+            "Essential vs non-essential appositives",
+            "Abstract noun + that-clause apposition",
+            "Distinguishing appositive that from relative that"
+          ],
+          "academicDomain": "Scientific Writing",
+          "targetCEFR": "B2-C1"
+        },
+        {
+          "id": "GRAM-EXT-67",
+          "topic": "Verbs Taking Bare Infinitives vs To-Infinitives in Passive Voice",
+          "targetRules": [
+            "Make/see/hear + bare infinitive (active)",
+            "Be made/seen/heard + to-infinitive (passive)",
+            "Let vs be allowed to in passive"
+          ],
+          "academicDomain": "Cognitive Science",
+          "targetCEFR": "B2-C1"
+        },
+        {
+          "id": "GRAM-EXT-68",
+          "topic": "Participle Prepositions: Regarding, Given, Assuming, and Provided",
+          "targetRules": [
+            "Given that + clause vs Given + noun phrase",
+            "Barring / concerning / considering",
+            "Judging by / based on non-dangling usage"
+          ],
+          "academicDomain": "Financial Regulation",
+          "targetCEFR": "B2-C1"
+        },
+        {
+          "id": "GRAM-EXT-69",
+          "topic": "Sequence of Tenses and Backshifting Exceptions in Literature Reviews",
+          "targetRules": [
+            "No backshift for universal scientific truths",
+            "Backshift in reported past claims",
+            "Reporting present consensus with present perfect"
+          ],
+          "academicDomain": "Academic Literature Review",
+          "targetCEFR": "B2-C1"
+        },
+        {
+          "id": "GRAM-EXT-70",
+          "topic": "Pronoun Reference, Antecedent Clarity, and Demonstrative Cohesion",
+          "targetRules": [
+            "This/these + summary noun",
+            "Broad reference ambiguity avoidance",
+            "One/ones vs that/those substitution"
+          ],
+          "academicDomain": "Discourse Analysis",
+          "targetCEFR": "B2-C1"
+        },
+        {
+          "id": "GRAM-EXT-71",
+          "topic": "Complex Passive Constructions with Prepositional and Ditransitive Verbs",
+          "targetRules": [
+            "Passive of give/offer/grant (two possible subjects)",
+            "Retaining preposition in passive (be relied upon)",
+            "Get-passive register restrictions"
+          ],
+          "academicDomain": "Organizational Studies",
+          "targetCEFR": "B2-C1"
+        },
+        {
+          "id": "GRAM-EXT-72",
+          "topic": "Subjunctive and Unreal Structures After As If, As Though, and Suppose",
+          "targetRules": [
+            "As if + past simple (present unreal)",
+            "As if + past perfect (past unreal)",
+            "Suppose / supposing + past simple"
+          ],
+          "academicDomain": "Theoretical Biology",
+          "targetCEFR": "B2-C1"
+        },
+        {
+          "id": "GRAM-EXT-73",
+          "topic": "Gradable vs Ungradable Adjectives and Intensifier Collocations",
+          "targetRules": [
+            "Utterly/completely/virtually + extreme adjectives",
+            "Slightly/fairly/considerably + gradable adjectives",
+            "Quite meaning completely vs moderately"
+          ],
+          "academicDomain": "Materials Evaluation",
+          "targetCEFR": "B2-C1"
+        },
+        {
+          "id": "GRAM-EXT-74",
+          "topic": "Compound Adjectives and Hyphenation Before vs After Nouns",
+          "targetRules": [
+            "Number-unit singular hyphenated modifiers (a five-year study)",
+            "Adverb-participle modifiers (well-documented)",
+            "No hyphen with -ly adverbs (widely accepted)"
+          ],
+          "academicDomain": "Technical Editing",
+          "targetCEFR": "B2-C1"
+        },
+        {
+          "id": "GRAM-EXT-75",
+          "topic": "Verb Patterns: Remember, Regret, Try, Mean, and Go On",
+          "targetRules": [
+            "Verb + to-infinitive vs verb + gerund meaning shifts",
+            "Stop to do vs stop doing",
+            "Need/require + gerund (passive sense)"
+          ],
+          "academicDomain": "Clinical Psychology",
+          "targetCEFR": "B2-C1"
+        },
+        {
+          "id": "GRAM-EXT-76",
+          "topic": "Countable vs Uncountable Academic Nouns and Partitives",
+          "targetRules": [
+            "Evidence, research, equipment, information (uncountable)",
+            "Data/criteria/phenomena plural agreement",
+            "A piece of / an item of / a body of"
+          ],
+          "academicDomain": "Information Science",
+          "targetCEFR": "B2-C1"
+        },
+        {
+          "id": "GRAM-EXT-77",
+          "topic": "Inversion with Little, Seldom, Never, and Not Once",
+          "targetRules": [
+            "Little + did + subject + know/realize",
+            "Not once + auxiliary + subject",
+            "On no account / under no circumstances"
+          ],
+          "academicDomain": "Diplomatic History",
+          "targetCEFR": "C1"
+        },
+        {
+          "id": "GRAM-EXT-78",
+          "topic": "Correlative Conjunctions: Not Only...But Also, Both...And, Either...Or",
+          "targetRules": [
+            "Strict grammatical parallelism after paired markers",
+            "Subject-verb agreement with neither...nor",
+            "Placement of not only before verb vs clause"
+          ],
+          "academicDomain": "Logic & Argumentation",
+          "targetCEFR": "B2-C1"
+        },
+        {
+          "id": "GRAM-EXT-79",
+          "topic": "Reduced Adverbial Clauses of Time, Reason, and Concession",
+          "targetRules": [
+            "Although/while/when + participle or adjective",
+            "Once/until + past participle",
+            "Matching implied subject with main clause"
+          ],
+          "academicDomain": "Geotechnical Engineering",
+          "targetCEFR": "B2-C1"
+        },
+        {
+          "id": "GRAM-EXT-80",
+          "topic": "Modal Expressions of Obligation, Prohibition, and Absence of Necessity",
+          "targetRules": [
+            "Mustn't vs don't have to / needn't",
+            "Be supposed to / be to in formal directives",
+            "Ought to have vs should have"
+          ],
+          "academicDomain": "Regulatory Compliance",
+          "targetCEFR": "B2-C1"
+        },
+        {
+          "id": "GRAM-EXT-81",
+          "topic": "Complex Relative Determiners: Whose, Of Which, and Whatever",
+          "targetRules": [
+            "Whose for inanimate formal possession",
+            "Noun + of which vs of which + noun",
+            "Whoever/whichever/whatever nominal clauses"
+          ],
+          "academicDomain": "Constitutional Theory",
+          "targetCEFR": "C1"
+        },
+        {
+          "id": "GRAM-EXT-82",
+          "topic": "Prepositions of Trend, Proportion, and Change in Data Commentary",
+          "targetRules": [
+            "Increase by vs increase to vs increase of",
+            "Stand at / peak at / fluctuate between",
+            "Account for / constitute / comprise"
+          ],
+          "academicDomain": "Demographic Analysis",
+          "targetCEFR": "B2-C1"
+        },
+        {
+          "id": "GRAM-EXT-83",
+          "topic": "Anticipatory It with Extraposed Subject Clauses",
+          "targetRules": [
+            "It is worth + -ing",
+            "It is no use / no point + -ing",
+            "It + verb + object + to-infinitive (find it difficult to)"
+          ],
+          "academicDomain": "Educational Assessment",
+          "targetCEFR": "B2-C1"
+        },
+        {
+          "id": "GRAM-EXT-84",
+          "topic": "Past Perfect Continuous vs Past Perfect Simple in Causal Narratives",
+          "targetRules": [
+            "Duration leading up to past event",
+            "Completed count vs continuous process",
+            "Stative verb constraints on continuous"
+          ],
+          "academicDomain": "Epidemiological History",
+          "targetCEFR": "B2-C1"
+        },
+        {
+          "id": "GRAM-EXT-85",
+          "topic": "Complex Negation: Hardly Any, Few vs A Few, and Little vs A Little",
+          "targetRules": [
+            "Few/little (negative) vs a few/a little (positive)",
+            "Hardly/scarcely + any/ever (no double negative)",
+            "Far from + -ing / adjective"
+          ],
+          "academicDomain": "Development Economics",
+          "targetCEFR": "B2-C1"
+        },
+        {
+          "id": "GRAM-EXT-86",
+          "topic": "Verb-Preposition-Gerund Constructions in Academic Evaluation",
+          "targetRules": [
+            "Attribute X to Y-ing",
+            "Prevent/hinder/prohibit X from Y-ing",
+            "Be instrumental in / be committed to + -ing"
+          ],
+          "academicDomain": "Public Policy",
+          "targetCEFR": "B2-C1"
+        },
+        {
+          "id": "GRAM-EXT-87",
+          "topic": "Wish, If Only, and Would Rather for Present and Past Preferences",
+          "targetRules": [
+            "Would rather + subject + past simple",
+            "Would rather + bare infinitive (same subject)",
+            "Wish + subject + would (complaints/changes)"
+          ],
+          "academicDomain": "Behavioural Science",
+          "targetCEFR": "B2-C1"
+        },
+        {
+          "id": "GRAM-EXT-88",
+          "topic": "Clause-Initial Prepositional Inversion and Presentational There",
+          "targetRules": [
+            "Prepositional phrase + intransitive verb + subject",
+            "Participle + be + subject (Enclosed is...)",
+            "No inversion when subject is a personal pronoun"
+          ],
+          "academicDomain": "Architectural Criticism",
+          "targetCEFR": "C1"
+        },
+        {
+          "id": "GRAM-EXT-89",
+          "topic": "Nominalisation of Clauses into Prepositional Noun Phrases",
+          "targetRules": [
+            "Because + clause -> Owing to + noun phrase",
+            "Although + clause -> Despite + noun phrase",
+            "Despite the fact that + clause"
+          ],
+          "academicDomain": "Academic Writing",
+          "targetCEFR": "B2-C1"
+        },
+        {
+          "id": "GRAM-EXT-90",
+          "topic": "Result Clauses: So + Adj/Adv + That vs Such + Noun Phrase + That",
+          "targetRules": [
+            "So many/much/few/little + noun + that",
+            "Such a/an + adj + singular countable noun + that",
+            "Too...to vs so...that"
+          ],
+          "academicDomain": "Transport Engineering",
+          "targetCEFR": "B2-C1"
+        },
+        {
+          "id": "GRAM-EXT-91",
+          "topic": "Ellipsis After Than, As, and Coordinating Conjunctions",
+          "targetRules": [
+            "Auxiliary pro-forms (do/does/did/have)",
+            "To-infinitive ellipsis (wanted to)",
+            "Gapping in parallel academic clauses"
+          ],
+          "academicDomain": "Formal Linguistics",
+          "targetCEFR": "C1"
+        },
+        {
+          "id": "GRAM-EXT-92",
+          "topic": "Present Perfect vs Past Simple with Unfinished and Finished Time Frames",
+          "targetRules": [
+            "Since + point in time / past simple clause",
+            "For + duration vs during + noun",
+            "Over the past decade + present perfect"
+          ],
+          "academicDomain": "Climate Science",
+          "targetCEFR": "B2-C1"
+        },
+        {
+          "id": "GRAM-EXT-93",
+          "topic": "Verbs of Perception and Mental Process: Complementation Patterns",
+          "targetRules": [
+            "See/observe + object + bare infinitive (whole action) vs -ing (in progress)",
+            "Consider/deem/regard X (as) Y",
+            "Assume/presume X to be Y"
+          ],
+          "academicDomain": "Experimental Psychology",
+          "targetCEFR": "B2-C1"
+        },
+        {
+          "id": "GRAM-EXT-94",
+          "topic": "Complex Subordinators of Manner and Proportion: As, Just As, Insofar As",
+          "targetRules": [
+            "Insofar as / in that (specifying respect)",
+            "Just as...so... proportional analogy",
+            "As opposed to vs rather than"
+          ],
+          "academicDomain": "Philosophy of Mind",
+          "targetCEFR": "C1"
+        },
+        {
+          "id": "GRAM-EXT-95",
+          "topic": "Future in the Past: Was/Were Going To, Would, and Was/Were To Have",
+          "targetRules": [
+            "Was/were to have + past participle (unfulfilled plan)",
+            "Was/were about to + infinitive",
+            "Would + infinitive for historical destiny"
+          ],
+          "academicDomain": "History of Technology",
+          "targetCEFR": "C1"
+        },
+        {
+          "id": "GRAM-EXT-96",
+          "topic": "Determiners: Each, Every, Either, Neither, Both, and Whole",
+          "targetRules": [
+            "Either/neither + singular noun vs of + plural noun",
+            "Every + singular noun (never every of)",
+            "All the + plural vs the whole + singular"
+          ],
+          "academicDomain": "Botanical Taxonomy",
+          "targetCEFR": "B2-C1"
+        },
+        {
+          "id": "GRAM-EXT-97",
+          "topic": "Adverbial Clauses of Exception and Reservation: Except That, Save For",
+          "targetRules": [
+            "Except that + finite clause",
+            "Apart from / save for + noun/gerund",
+            "But for + noun phrase (counterfactual)"
+          ],
+          "academicDomain": "Maritime Law",
+          "targetCEFR": "C1"
+        },
+        {
+          "id": "GRAM-EXT-98",
+          "topic": "Complex Passive Infinitives and Gerunds After Adjectives and Verbs",
+          "targetRules": [
+            "Expect/hope + to be + past participle",
+            "Avoid/risk + being + past participle",
+            "Deserve/merit + -ing or to be + past participle"
+          ],
+          "academicDomain": "Bioethics",
+          "targetCEFR": "B2-C1"
+        },
+        {
+          "id": "GRAM-EXT-99",
+          "topic": "Restrictive Focusing Adverbs: Only, Even, Merely, and Solely",
+          "targetRules": [
+            "Scope ambiguity depending on adverb placement",
+            "Not only...but also scope alignment",
+            "Solely/exclusively modifying prepositional phrases"
+          ],
+          "academicDomain": "Formal Semantics",
+          "targetCEFR": "C1"
+        },
+        {
+          "id": "GRAM-EXT-100",
+          "topic": "Syntactic Integration of Quotations and Reporting Frameworks",
+          "targetRules": [
+            "Reporting verb + that-clause vs noun phrase",
+            "According to (never with 'I' or 'me')",
+            "As + author + notes/argues (non-redundant that)"
+          ],
+          "academicDomain": "Academic Integrity & Citation",
+          "targetCEFR": "B2-C1"
+        }
+      ]
+    }
+  }
+}

@@ -1,0 +1,42 @@
+{
+  "$schema": "https://langfens.com/schemas/sp3-100-manifest.v1.json",
+  "version": "1.0.0",
+  "title": "SP #3 Extended 100-Request Metadata Normalization Benchmark Manifest",
+  "frozenDate": "2027-01-01T00:00:00Z",
+  "governance": {
+    "status": "FROZEN",
+    "v1Preservation": "datasets-manifest.v1.json, reading-blueprints.v1.json, and grammar-blueprints.v1.json remain unmodified.",
+    "antiLeakage": "All 100 Reading and 100 Grammar requests are strictly disjoint from pilot suites (READ-PILOT-01..05, GRAM-PILOT-01..05). Items 1..30 exactly preserve frozen MAIN-01..30 for exact paired before/after comparison; items 31..40 preserve ROBUST-01..10; items 41..100 add 60 new unseen topics.",
+    "metadataNormalization": "prompt-schema-v2",
+    "evaluators": {
+      "reading": "langfens-rq2-reading-evaluator/v2",
+      "grammar": "langfens-rq2-grammar-evaluator/v2"
+    }
+  },
+  "domains": {
+    "READING": {
+      "blueprintFile": ".generation/reading/requests/reading-blueprints-100.v2.json",
+      "sha256": "5188e87bc9113df219b9216cacdb27d3a5e374a606724850aa958322e09ec713",
+      "contractSchemaFile": ".generation/contracts/reading-exam.v1.schema.json",
+      "contractSha256": "28689d10407aa0905dc7af061a59cec3c7122731dc82779871c3c2e066f42d22",
+      "totalRequests": 100,
+      "strata": {
+        "main": 30,
+        "robustness": 10,
+        "extended": 60
+      }
+    },
+    "GRAMMAR": {
+      "blueprintFile": ".generation/grammar/requests/grammar-blueprints-100.v2.json",
+      "sha256": "98aa19ade40451a97707b04ed256ec8bcd601fb8f35bb6d9e430f845eee5ed31",
+      "contractSchemaFile": ".generation/grammar/contracts/grammar-types.v1.schema.json",
+      "contractSha256": "f91971ca707b3efd06a286f2d4c67c669e24ffd1dc35118769ab1b29d0fc825b",
+      "totalRequests": 100,
+      "strata": {
+        "main": 30,
+        "robustness": 10,
+        "extended": 60
+      }
+    }
+  }
+}

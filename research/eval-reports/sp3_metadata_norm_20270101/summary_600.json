@@ -1,0 +1,1889 @@
+{
+  "runId": "sp3-metadata-norm-100-gpt6-luna",
+  "profiles": {
+    "rq2-v2": {
+      "strata": {
+        "reading": {
+          "A": {
+            "execution": {
+              "passed": 100,
+              "failed": 0,
+              "skipped": 0,
+              "scheduled": 100
+            },
+            "json": {
+              "passed": 93,
+              "failed": 7,
+              "skipped": 0,
+              "scheduled": 100
+            },
+            "contract": {
+              "passed": 83,
+              "failed": 10,
+              "skipped": 7,
+              "scheduled": 100
+            },
+            "rules": {
+              "passed": 81,
+              "failed": 2,
+              "skipped": 17,
+              "scheduled": 100
+            }
+          },
+          "B": {
+            "execution": {
+              "passed": 100,
+              "failed": 0,
+              "skipped": 0,
+              "scheduled": 100
+            },
+            "json": {
+              "passed": 100,
+              "failed": 0,
+              "skipped": 0,
+              "scheduled": 100
+            },
+            "contract": {
+              "passed": 98,
+              "failed": 2,
+              "skipped": 0,
+              "scheduled": 100
+            },
+            "rules": {
+              "passed": 98,
+              "failed": 0,
+              "skipped": 2,
+              "scheduled": 100
+            }
+          },
+          "C": {
+            "execution": {
+              "passed": 100,
+              "failed": 0,
+              "skipped": 0,
+              "scheduled": 100
+            },
+            "json": {
+              "passed": 99,
+              "failed": 1,
+              "skipped": 0,
+              "scheduled": 100
+            },
+            "contract": {
+              "passed": 98,
+              "failed": 1,
+              "skipped": 1,
+              "scheduled": 100
+            },
+            "rules": {
+              "passed": 98,
+              "failed": 0,
+              "skipped": 2,
+              "scheduled": 100
+            }
+          }
+        },
+        "grammar": {
+          "A": {
+            "execution": {
+              "passed": 100,
+              "failed": 0,
+              "skipped": 0,
+              "scheduled": 100
+            },
+            "json": {
+              "passed": 99,
+              "failed": 1,
+              "skipped": 0,
+              "scheduled": 100
+            },
+            "contract": {
+              "passed": 99,
+              "failed": 0,
+              "skipped": 1,
+              "scheduled": 100
+            },
+            "rules": {
+              "passed": 96,
+              "failed": 3,
+              "skipped": 1,
+              "scheduled": 100
+            }
+          },
+          "B": {
+            "execution": {
+              "passed": 100,
+              "failed": 0,
+              "skipped": 0,
+              "scheduled": 100
+            },
+            "json": {
+              "passed": 100,
+              "failed": 0,
+              "skipped": 0,
+              "scheduled": 100
+            },
+            "contract": {
+              "passed": 100,
+              "failed": 0,
+              "skipped": 0,
+              "scheduled": 100
+            },
+            "rules": {
+              "passed": 100,
+              "failed": 0,
+              "skipped": 0,
+              "scheduled": 100
+            }
+          },
+          "C": {
+            "execution": {
+              "passed": 100,
+              "failed": 0,
+              "skipped": 0,
+              "scheduled": 100
+            },
+            "json": {
+              "passed": 100,
+              "failed": 0,
+              "skipped": 0,
+              "scheduled": 100
+            },
+            "contract": {
+              "passed": 100,
+              "failed": 0,
+              "skipped": 0,
+              "scheduled": 100
+            },
+            "rules": {
+              "passed": 100,
+              "failed": 0,
+              "skipped": 0,
+              "scheduled": 100
+            }
+          }
+        },
+        "all": {
+          "A": {
+            "execution": {
+              "passed": 200,
+              "failed": 0,
+              "skipped": 0,
+              "scheduled": 200
+            },
+            "json": {
+              "passed": 192,
+              "failed": 8,
+              "skipped": 0,
+              "scheduled": 200
+            },
+            "contract": {
+              "passed": 182,
+              "failed": 10,
+              "skipped": 8,
+              "scheduled": 200
+            },
+            "rules": {
+              "passed": 177,
+              "failed": 5,
+              "skipped": 18,
+              "scheduled": 200
+            }
+          },
+          "B": {
+            "execution": {
+              "passed": 200,
+              "failed": 0,
+              "skipped": 0,
+              "scheduled": 200
+            },
+            "json": {
+              "passed": 200,
+              "failed": 0,
+              "skipped": 0,
+              "scheduled": 200
+            },
+            "contract": {
+              "passed": 198,
+              "failed": 2,
+              "skipped": 0,
+              "scheduled": 200
+            },
+            "rules": {
+              "passed": 198,
+              "failed": 0,
+              "skipped": 2,
+              "scheduled": 200
+            }
+          },
+          "C": {
+            "execution": {
+              "passed": 200,
+              "failed": 0,
+              "skipped": 0,
+              "scheduled": 200
+            },
+            "json": {
+              "passed": 199,
+              "failed": 1,
+              "skipped": 0,
+              "scheduled": 200
+            },
+            "contract": {
+              "passed": 198,
+              "failed": 1,
+              "skipped": 1,
+              "scheduled": 200
+            },
+            "rules": {
+              "passed": 198,
+              "failed": 0,
+              "skipped": 2,
+              "scheduled": 200
+            }
+          }
+        }
+      },
+      "selfReviewB": {
+        "reading": {
+          "scheduled": 100,
+          "initialReadable": 93,
+          "initialInvalidJson": 7,
+          "initialUnobserved": 0,
+          "initialInvalidWithRepairAttempt": 7,
+          "initialInvalidRecoveredJson": 7,
+          "initialInvalidRecoveredRules": 6
+        },
+        "grammar": {
+          "scheduled": 100,
+          "initialReadable": 97,
+          "initialInvalidJson": 3,
+          "initialUnobserved": 0,
+          "initialInvalidWithRepairAttempt": 3,
+          "initialInvalidRecoveredJson": 3,
+          "initialInvalidRecoveredRules": 3
+        },
+        "all": {
+          "scheduled": 200,
+          "initialReadable": 190,
+          "initialInvalidJson": 10,
+          "initialUnobserved": 0,
+          "initialInvalidWithRepairAttempt": 10,
+          "initialInvalidRecoveredJson": 10,
+          "initialInvalidRecoveredRules": 9
+        }
+      }
+    },
+    "legacy-v1": {
+      "strata": {
+        "reading": {
+          "A": {
+            "execution": {
+              "passed": 100,
+              "failed": 0,
+              "skipped": 0,
+              "scheduled": 100
+            },
+            "json": {
+              "passed": 93,
+              "failed": 7,
+              "skipped": 0,
+              "scheduled": 100
+            },
+            "contract": {
+              "passed": 83,
+              "failed": 10,
+              "skipped": 7,
+              "scheduled": 100
+            },
+            "rules": {
+              "passed": 82,
+              "failed": 1,
+              "skipped": 17,
+              "scheduled": 100
+            }
+          },
+          "B": {
+            "execution": {
+              "passed": 100,
+              "failed": 0,
+              "skipped": 0,
+              "scheduled": 100
+            },
+            "json": {
+              "passed": 100,
+              "failed": 0,
+              "skipped": 0,
+              "scheduled": 100
+            },
+            "contract": {
+              "passed": 98,
+              "failed": 2,
+              "skipped": 0,
+              "scheduled": 100
+            },
+            "rules": {
+              "passed": 98,
+              "failed": 0,
+              "skipped": 2,
+              "scheduled": 100
+            }
+          },
+          "C": {
+            "execution": {
+              "passed": 100,
+              "failed": 0,
+              "skipped": 0,
+              "scheduled": 100
+            },
+            "json": {
+              "passed": 99,
+              "failed": 1,
+              "skipped": 0,
+              "scheduled": 100
+            },
+            "contract": {
+              "passed": 98,
+              "failed": 1,
+              "skipped": 1,
+              "scheduled": 100
+            },
+            "rules": {
+              "passed": 98,
+              "failed": 0,
+              "skipped": 2,
+              "scheduled": 100
+            }
+          }
+        },
+        "grammar": {
+          "A": {
+            "execution": {
+              "passed": 100,
+              "failed": 0,
+              "skipped": 0,
+              "scheduled": 100
+            },
+            "json": {
+              "passed": 99,
+              "failed": 1,
+              "skipped": 0,
+              "scheduled": 100
+            },
+            "contract": {
+              "passed": 99,
+              "failed": 0,
+              "skipped": 1,
+              "scheduled": 100
+            },
+            "rules": {
+              "passed": 99,
+              "failed": 0,
+              "skipped": 1,
+              "scheduled": 100
+            }
+          },
+          "B": {
+            "execution": {
+              "passed": 100,
+              "failed": 0,
+              "skipped": 0,
+              "scheduled": 100
+            },
+            "json": {
+              "passed": 100,
+              "failed": 0,
+              "skipped": 0,
+              "scheduled": 100
+            },
+            "contract": {
+              "passed": 100,
+              "failed": 0,
+              "skipped": 0,
+              "scheduled": 100
+            },
+            "rules": {
+              "passed": 100,
+              "failed": 0,
+              "skipped": 0,
+              "scheduled": 100
+            }
+          },
+          "C": {
+            "execution": {
+              "passed": 100,
+              "failed": 0,
+              "skipped": 0,
+              "scheduled": 100
+            },
+            "json": {
+              "passed": 100,
+              "failed": 0,
+              "skipped": 0,
+              "scheduled": 100
+            },
+            "contract": {
+              "passed": 100,
+              "failed": 0,
+              "skipped": 0,
+              "scheduled": 100
+            },
+            "rules": {
+              "passed": 100,
+              "failed": 0,
+              "skipped": 0,
+              "scheduled": 100
+            }
+          }
+        },
+        "all": {
+          "A": {
+            "execution": {
+              "passed": 200,
+              "failed": 0,
+              "skipped": 0,
+              "scheduled": 200
+            },
+            "json": {
+              "passed": 192,
+              "failed": 8,
+              "skipped": 0,
+              "scheduled": 200
+            },
+            "contract": {
+              "passed": 182,
+              "failed": 10,
+              "skipped": 8,
+              "scheduled": 200
+            },
+            "rules": {
+              "passed": 181,
+              "failed": 1,
+              "skipped": 18,
+              "scheduled": 200
+            }
+          },
+          "B": {
+            "execution": {
+              "passed": 200,
+              "failed": 0,
+              "skipped": 0,
+              "scheduled": 200
+            },
+            "json": {
+              "passed": 200,
+              "failed": 0,
+              "skipped": 0,
+              "scheduled": 200
+            },
+            "contract": {
+              "passed": 198,
+              "failed": 2,
+              "skipped": 0,
+              "scheduled": 200
+            },
+            "rules": {
+              "passed": 198,
+              "failed": 0,
+              "skipped": 2,
+              "scheduled": 200
+            }
+          },
+          "C": {
+            "execution": {
+              "passed": 200,
+              "failed": 0,
+              "skipped": 0,
+              "scheduled": 200
+            },
+            "json": {
+              "passed": 199,
+              "failed": 1,
+              "skipped": 0,
+              "scheduled": 200
+            },
+            "contract": {
+              "passed": 198,
+              "failed": 1,
+              "skipped": 1,
+              "scheduled": 200
+            },
+            "rules": {
+              "passed": 198,
+              "failed": 0,
+              "skipped": 2,
+              "scheduled": 200
+            }
+          }
+        }
+      }
+    }
+  },
+  "strataSummary": {
+    "reading": {
+      "A": {
+        "ALL": {
+          "n": 100,
+          "passed": 81,
+          "passRatePct": 81,
+          "wilson95CiPct": [
+            72.22,
+            87.49
+          ],
+          "importReadyOnPass": 81,
+          "importReadyPct": 81,
+          "initialPassed": 81,
+          "repairedToPass": 0,
+          "tokens": {
+            "input": 1254645,
+            "output": 414071,
+            "cacheRead": 6933377,
+            "cacheWrite": 0,
+            "total": 8602093,
+            "meanPerReq": 86020.9
+          },
+          "costUsd": {
+            "total": 0.401834,
+            "perReq": 0.004018,
+            "perPass": 0.004961
+          },
+          "meanModelCalls": 9.56,
+          "latencySec": {
+            "mean": 92.74,
+            "p50": 89.07,
+            "p95": 123.32
+          }
+        },
+        "MAIN": {
+          "n": 30,
+          "passed": 25,
+          "passRatePct": 83.33,
+          "wilson95CiPct": [
+            66.44,
+            92.66
+          ],
+          "importReadyOnPass": 25,
+          "importReadyPct": 83.33,
+          "initialPassed": 25,
+          "repairedToPass": 0,
+          "tokens": {
+            "input": 350023,
+            "output": 122040,
+            "cacheRead": 1745796,
+            "cacheWrite": 0,
+            "total": 2217859,
+            "meanPerReq": 73928.6
+          },
+          "costUsd": {
+            "total": 0.11348,
+            "perReq": 0.003783,
+            "perPass": 0.004539
+          },
+          "meanModelCalls": 8.97,
+          "latencySec": {
+            "mean": 89.45,
+            "p50": 86.11,
+            "p95": 115.98
+          }
+        },
+        "ROBUST": {
+          "n": 10,
+          "passed": 7,
+          "passRatePct": 70,
+          "wilson95CiPct": [
+            39.68,
+            89.22
+          ],
+          "importReadyOnPass": 7,
+          "importReadyPct": 70,
+          "initialPassed": 7,
+          "repairedToPass": 0,
+          "tokens": {
+            "input": 128074,
+            "output": 40089,
+            "cacheRead": 689577,
+            "cacheWrite": 0,
+            "total": 857740,
+            "meanPerReq": 85774
+          },
+          "costUsd": {
+            "total": 0.039748,
+            "perReq": 0.003975,
+            "perPass": 0.005678
+          },
+          "meanModelCalls": 9.5,
+          "latencySec": {
+            "mean": 89.8,
+            "p50": 84.58,
+            "p95": 125.57
+          }
+        },
+        "EXT": {
+          "n": 60,
+          "passed": 49,
+          "passRatePct": 81.67,
+          "wilson95CiPct": [
+            70.08,
+            89.44
+          ],
+          "importReadyOnPass": 49,
+          "importReadyPct": 81.67,
+          "initialPassed": 49,
+          "repairedToPass": 0,
+          "tokens": {
+            "input": 776548,
+            "output": 251942,
+            "cacheRead": 4498004,
+            "cacheWrite": 0,
+            "total": 5526494,
+            "meanPerReq": 92108.2
+          },
+          "costUsd": {
+            "total": 0.248606,
+            "perReq": 0.004143,
+            "perPass": 0.005074
+          },
+          "meanModelCalls": 9.87,
+          "latencySec": {
+            "mean": 94.87,
+            "p50": 93.78,
+            "p95": 123.32
+          }
+        }
+      },
+      "B": {
+        "ALL": {
+          "n": 100,
+          "passed": 98,
+          "passRatePct": 98,
+          "wilson95CiPct": [
+            93,
+            99.45
+          ],
+          "importReadyOnPass": 98,
+          "importReadyPct": 98,
+          "initialPassed": 81,
+          "repairedToPass": 17,
+          "tokens": {
+            "input": 2523092,
+            "output": 537006,
+            "cacheRead": 10535961,
+            "cacheWrite": 0,
+            "total": 13596059,
+            "meanPerReq": 135960.6
+          },
+          "costUsd": {
+            "total": 0.626172,
+            "perReq": 0.006262,
+            "perPass": 0.00639
+          },
+          "meanModelCalls": 17.99,
+          "latencySec": {
+            "mean": 131.27,
+            "p50": 123.75,
+            "p95": 210.02
+          }
+        },
+        "MAIN": {
+          "n": 30,
+          "passed": 30,
+          "passRatePct": 100,
+          "wilson95CiPct": [
+            88.65,
+            100
+          ],
+          "importReadyOnPass": 30,
+          "importReadyPct": 100,
+          "initialPassed": 24,
+          "repairedToPass": 6,
+          "tokens": {
+            "input": 786497,
+            "output": 159381,
+            "cacheRead": 3407895,
+            "cacheWrite": 0,
+            "total": 4353773,
+            "meanPerReq": 145125.8
+          },
+          "costUsd": {
+            "total": 0.192419,
+            "perReq": 0.006414,
+            "perPass": 0.006414
+          },
+          "meanModelCalls": 18.73,
+          "latencySec": {
+            "mean": 133.19,
+            "p50": 128.44,
+            "p95": 191.71
+          }
+        },
+        "ROBUST": {
+          "n": 10,
+          "passed": 9,
+          "passRatePct": 90,
+          "wilson95CiPct": [
+            59.58,
+            98.21
+          ],
+          "importReadyOnPass": 9,
+          "importReadyPct": 90,
+          "initialPassed": 7,
+          "repairedToPass": 2,
+          "tokens": {
+            "input": 239860,
+            "output": 49373,
+            "cacheRead": 975302,
+            "cacheWrite": 0,
+            "total": 1264535,
+            "meanPerReq": 126453.5
+          },
+          "costUsd": {
+            "total": 0.058426,
+            "perReq": 0.005843,
+            "perPass": 0.006492
+          },
+          "meanModelCalls": 17.4,
+          "latencySec": {
+            "mean": 121.17,
+            "p50": 106.98,
+            "p95": 196.21
+          }
+        },
+        "EXT": {
+          "n": 60,
+          "passed": 59,
+          "passRatePct": 98.33,
+          "wilson95CiPct": [
+            91.14,
+            99.71
+          ],
+          "importReadyOnPass": 59,
+          "importReadyPct": 98.33,
+          "initialPassed": 50,
+          "repairedToPass": 9,
+          "tokens": {
+            "input": 1496735,
+            "output": 328252,
+            "cacheRead": 6152764,
+            "cacheWrite": 0,
+            "total": 7977751,
+            "meanPerReq": 132962.5
+          },
+          "costUsd": {
+            "total": 0.375327,
+            "perReq": 0.006255,
+            "perPass": 0.006361
+          },
+          "meanModelCalls": 17.72,
+          "latencySec": {
+            "mean": 131.99,
+            "p50": 126.01,
+            "p95": 218.05
+          }
+        }
+      },
+      "C": {
+        "ALL": {
+          "n": 100,
+          "passed": 98,
+          "passRatePct": 98,
+          "wilson95CiPct": [
+            93,
+            99.45
+          ],
+          "importReadyOnPass": 97,
+          "importReadyPct": 97,
+          "initialPassed": 0,
+          "repairedToPass": 98,
+          "tokens": {
+            "input": 15170526,
+            "output": 1315310,
+            "cacheRead": 106432009,
+            "cacheWrite": 0,
+            "total": 122917845,
+            "meanPerReq": 1229178.4
+          },
+          "costUsd": {
+            "total": 3.239028,
+            "perReq": 0.03239,
+            "perPass": 0.033051
+          },
+          "meanModelCalls": 62.48,
+          "latencySec": {
+            "mean": 248.46,
+            "p50": 245.38,
+            "p95": 308.05
+          }
+        },
+        "MAIN": {
+          "n": 30,
+          "passed": 30,
+          "passRatePct": 100,
+          "wilson95CiPct": [
+            88.65,
+            100
+          ],
+          "importReadyOnPass": 30,
+          "importReadyPct": 100,
+          "initialPassed": 0,
+          "repairedToPass": 30,
+          "tokens": {
+            "input": 4672433,
+            "output": 404690,
+            "cacheRead": 31970509,
+            "cacheWrite": 0,
+            "total": 37047632,
+            "meanPerReq": 1234921.1
+          },
+          "costUsd": {
+            "total": 0.989293,
+            "perReq": 0.032976,
+            "perPass": 0.032976
+          },
+          "meanModelCalls": 63,
+          "latencySec": {
+            "mean": 259.53,
+            "p50": 245.24,
+            "p95": 336.45
+          }
+        },
+        "ROBUST": {
+          "n": 10,
+          "passed": 10,
+          "passRatePct": 100,
+          "wilson95CiPct": [
+            72.25,
+            100
+          ],
+          "importReadyOnPass": 10,
+          "importReadyPct": 100,
+          "initialPassed": 0,
+          "repairedToPass": 10,
+          "tokens": {
+            "input": 1698027,
+            "output": 143902,
+            "cacheRead": 11344204,
+            "cacheWrite": 0,
+            "total": 13186133,
+            "meanPerReq": 1318613.3
+          },
+          "costUsd": {
+            "total": 0.355196,
+            "perReq": 0.03552,
+            "perPass": 0.03552
+          },
+          "meanModelCalls": 64.8,
+          "latencySec": {
+            "mean": 269.91,
+            "p50": 258.55,
+            "p95": 343.18
+          }
+        },
+        "EXT": {
+          "n": 60,
+          "passed": 58,
+          "passRatePct": 96.67,
+          "wilson95CiPct": [
+            88.64,
+            99.08
+          ],
+          "importReadyOnPass": 57,
+          "importReadyPct": 95,
+          "initialPassed": 0,
+          "repairedToPass": 58,
+          "tokens": {
+            "input": 8800066,
+            "output": 766718,
+            "cacheRead": 63117296,
+            "cacheWrite": 0,
+            "total": 72684080,
+            "meanPerReq": 1211401.3
+          },
+          "costUsd": {
+            "total": 1.894539,
+            "perReq": 0.031576,
+            "perPass": 0.032664
+          },
+          "meanModelCalls": 61.83,
+          "latencySec": {
+            "mean": 239.34,
+            "p50": 244.35,
+            "p95": 286.07
+          }
+        }
+      }
+    },
+    "grammar": {
+      "A": {
+        "ALL": {
+          "n": 100,
+          "passed": 96,
+          "passRatePct": 96,
+          "wilson95CiPct": [
+            90.16,
+            98.43
+          ],
+          "importReadyOnPass": 96,
+          "importReadyPct": 96,
+          "initialPassed": 96,
+          "repairedToPass": 0,
+          "tokens": {
+            "input": 406035,
+            "output": 166883,
+            "cacheRead": 651499,
+            "cacheWrite": 0,
+            "total": 1224417,
+            "meanPerReq": 12244.2
+          },
+          "costUsd": {
+            "total": 0.13056,
+            "perReq": 0.001306,
+            "perPass": 0.00136
+          },
+          "meanModelCalls": 4.13,
+          "latencySec": {
+            "mean": 36.17,
+            "p50": 35.8,
+            "p95": 42.59
+          }
+        },
+        "MAIN": {
+          "n": 30,
+          "passed": 28,
+          "passRatePct": 93.33,
+          "wilson95CiPct": [
+            78.68,
+            98.15
+          ],
+          "importReadyOnPass": 28,
+          "importReadyPct": 93.33,
+          "initialPassed": 28,
+          "repairedToPass": 0,
+          "tokens": {
+            "input": 122817,
+            "output": 50120,
+            "cacheRead": 223360,
+            "cacheWrite": 0,
+            "total": 396297,
+            "meanPerReq": 13209.9
+          },
+          "costUsd": {
+            "total": 0.039575,
+            "perReq": 0.001319,
+            "perPass": 0.001413
+          },
+          "meanModelCalls": 4.27,
+          "latencySec": {
+            "mean": 36.76,
+            "p50": 36.54,
+            "p95": 47.79
+          }
+        },
+        "ROBUST": {
+          "n": 10,
+          "passed": 9,
+          "passRatePct": 90,
+          "wilson95CiPct": [
+            59.58,
+            98.21
+          ],
+          "importReadyOnPass": 9,
+          "importReadyPct": 90,
+          "initialPassed": 9,
+          "repairedToPass": 0,
+          "tokens": {
+            "input": 41685,
+            "output": 17982,
+            "cacheRead": 69642,
+            "cacheWrite": 0,
+            "total": 129309,
+            "meanPerReq": 12930.9
+          },
+          "costUsd": {
+            "total": 0.013856,
+            "perReq": 0.001386,
+            "perPass": 0.00154
+          },
+          "meanModelCalls": 4.2,
+          "latencySec": {
+            "mean": 38.6,
+            "p50": 37.78,
+            "p95": 46.42
+          }
+        },
+        "EXT": {
+          "n": 60,
+          "passed": 59,
+          "passRatePct": 98.33,
+          "wilson95CiPct": [
+            91.14,
+            99.71
+          ],
+          "importReadyOnPass": 59,
+          "importReadyPct": 98.33,
+          "initialPassed": 59,
+          "repairedToPass": 0,
+          "tokens": {
+            "input": 241533,
+            "output": 98781,
+            "cacheRead": 358497,
+            "cacheWrite": 0,
+            "total": 698811,
+            "meanPerReq": 11646.9
+          },
+          "costUsd": {
+            "total": 0.077129,
+            "perReq": 0.001285,
+            "perPass": 0.001307
+          },
+          "meanModelCalls": 4.05,
+          "latencySec": {
+            "mean": 35.46,
+            "p50": 35.16,
+            "p95": 38.96
+          }
+        }
+      },
+      "B": {
+        "ALL": {
+          "n": 100,
+          "passed": 100,
+          "passRatePct": 100,
+          "wilson95CiPct": [
+            96.3,
+            100
+          ],
+          "importReadyOnPass": 100,
+          "importReadyPct": 100,
+          "initialPassed": 95,
+          "repairedToPass": 5,
+          "tokens": {
+            "input": 1084981,
+            "output": 321301,
+            "cacheRead": 2229996,
+            "cacheWrite": 0,
+            "total": 3636278,
+            "meanPerReq": 36362.8
+          },
+          "costUsd": {
+            "total": 0.291449,
+            "perReq": 0.002914,
+            "perPass": 0.002914
+          },
+          "meanModelCalls": 10.71,
+          "latencySec": {
+            "mean": 76.81,
+            "p50": 74.44,
+            "p95": 117.63
+          }
+        },
+        "MAIN": {
+          "n": 30,
+          "passed": 30,
+          "passRatePct": 100,
+          "wilson95CiPct": [
+            88.65,
+            100
+          ],
+          "importReadyOnPass": 30,
+          "importReadyPct": 100,
+          "initialPassed": 29,
+          "repairedToPass": 1,
+          "tokens": {
+            "input": 323212,
+            "output": 96288,
+            "cacheRead": 699209,
+            "cacheWrite": 0,
+            "total": 1118709,
+            "meanPerReq": 37290.3
+          },
+          "costUsd": {
+            "total": 0.087457,
+            "perReq": 0.002915,
+            "perPass": 0.002915
+          },
+          "meanModelCalls": 10.87,
+          "latencySec": {
+            "mean": 77.55,
+            "p50": 77.62,
+            "p95": 121.02
+          }
+        },
+        "ROBUST": {
+          "n": 10,
+          "passed": 10,
+          "passRatePct": 100,
+          "wilson95CiPct": [
+            72.25,
+            100
+          ],
+          "importReadyOnPass": 10,
+          "importReadyPct": 100,
+          "initialPassed": 8,
+          "repairedToPass": 2,
+          "tokens": {
+            "input": 117978,
+            "output": 34724,
+            "cacheRead": 313440,
+            "cacheWrite": 0,
+            "total": 466142,
+            "meanPerReq": 46614.2
+          },
+          "costUsd": {
+            "total": 0.032294,
+            "perReq": 0.003229,
+            "perPass": 0.003229
+          },
+          "meanModelCalls": 12.1,
+          "latencySec": {
+            "mean": 85.15,
+            "p50": 87.31,
+            "p95": 128.81
+          }
+        },
+        "EXT": {
+          "n": 60,
+          "passed": 60,
+          "passRatePct": 100,
+          "wilson95CiPct": [
+            93.98,
+            100
+          ],
+          "importReadyOnPass": 60,
+          "importReadyPct": 100,
+          "initialPassed": 58,
+          "repairedToPass": 2,
+          "tokens": {
+            "input": 643791,
+            "output": 190289,
+            "cacheRead": 1217347,
+            "cacheWrite": 0,
+            "total": 2051427,
+            "meanPerReq": 34190.4
+          },
+          "costUsd": {
+            "total": 0.171697,
+            "perReq": 0.002862,
+            "perPass": 0.002862
+          },
+          "meanModelCalls": 10.4,
+          "latencySec": {
+            "mean": 75.06,
+            "p50": 72.31,
+            "p95": 111.77
+          }
+        }
+      },
+      "C": {
+        "ALL": {
+          "n": 100,
+          "passed": 100,
+          "passRatePct": 100,
+          "wilson95CiPct": [
+            96.3,
+            100
+          ],
+          "importReadyOnPass": 100,
+          "importReadyPct": 100,
+          "initialPassed": 99,
+          "repairedToPass": 1,
+          "tokens": {
+            "input": 3631086,
+            "output": 940298,
+            "cacheRead": 17933583,
+            "cacheWrite": 0,
+            "total": 22504967,
+            "meanPerReq": 225049.7
+          },
+          "costUsd": {
+            "total": 1.012593,
+            "perReq": 0.010126,
+            "perPass": 0.010126
+          },
+          "meanModelCalls": 43.94,
+          "latencySec": {
+            "mean": 213.48,
+            "p50": 199.77,
+            "p95": 320.69
+          }
+        },
+        "MAIN": {
+          "n": 30,
+          "passed": 30,
+          "passRatePct": 100,
+          "wilson95CiPct": [
+            88.65,
+            100
+          ],
+          "importReadyOnPass": 30,
+          "importReadyPct": 100,
+          "initialPassed": 30,
+          "repairedToPass": 0,
+          "tokens": {
+            "input": 1078656,
+            "output": 280727,
+            "cacheRead": 5414808,
+            "cacheWrite": 0,
+            "total": 6774191,
+            "meanPerReq": 225806.4
+          },
+          "costUsd": {
+            "total": 0.302377,
+            "perReq": 0.010079,
+            "perPass": 0.010079
+          },
+          "meanModelCalls": 43.97,
+          "latencySec": {
+            "mean": 212.27,
+            "p50": 209.03,
+            "p95": 320.67
+          }
+        },
+        "ROBUST": {
+          "n": 10,
+          "passed": 10,
+          "passRatePct": 100,
+          "wilson95CiPct": [
+            72.25,
+            100
+          ],
+          "importReadyOnPass": 10,
+          "importReadyPct": 100,
+          "initialPassed": 10,
+          "repairedToPass": 0,
+          "tokens": {
+            "input": 402055,
+            "output": 104816,
+            "cacheRead": 2048431,
+            "cacheWrite": 0,
+            "total": 2555302,
+            "meanPerReq": 255530.2
+          },
+          "costUsd": {
+            "total": 0.113098,
+            "perReq": 0.01131,
+            "perPass": 0.01131
+          },
+          "meanModelCalls": 47.8,
+          "latencySec": {
+            "mean": 239.23,
+            "p50": 261.82,
+            "p95": 327.22
+          }
+        },
+        "EXT": {
+          "n": 60,
+          "passed": 60,
+          "passRatePct": 100,
+          "wilson95CiPct": [
+            93.98,
+            100
+          ],
+          "importReadyOnPass": 60,
+          "importReadyPct": 100,
+          "initialPassed": 59,
+          "repairedToPass": 1,
+          "tokens": {
+            "input": 2150375,
+            "output": 554755,
+            "cacheRead": 10470344,
+            "cacheWrite": 0,
+            "total": 13175474,
+            "meanPerReq": 219591.2
+          },
+          "costUsd": {
+            "total": 0.597118,
+            "perReq": 0.009952,
+            "perPass": 0.009952
+          },
+          "meanModelCalls": 43.28,
+          "latencySec": {
+            "mean": 209.79,
+            "p50": 196.38,
+            "p95": 317.52
+          }
+        }
+      }
+    }
+  },
+  "mcnemarExact": {
+    "reading": {
+      "ALL": {
+        "B-A": {
+          "n": 100,
+          "b": 18,
+          "c": 1,
+          "exactTwoSidedP": 0.00007629394531250012
+        },
+        "C-A": {
+          "n": 100,
+          "b": 19,
+          "c": 2,
+          "exactTwoSidedP": 0.0002212524414062494
+        },
+        "C-B": {
+          "n": 100,
+          "b": 2,
+          "c": 2,
+          "exactTwoSidedP": 1
+        }
+      },
+      "MAIN": {
+        "B-A": {
+          "n": 30,
+          "b": 5,
+          "c": 0,
+          "exactTwoSidedP": 0.0625
+        },
+        "C-A": {
+          "n": 30,
+          "b": 5,
+          "c": 0,
+          "exactTwoSidedP": 0.0625
+        },
+        "C-B": {
+          "n": 30,
+          "b": 0,
+          "c": 0,
+          "exactTwoSidedP": 1
+        }
+      },
+      "ROBUST": {
+        "B-A": {
+          "n": 10,
+          "b": 3,
+          "c": 1,
+          "exactTwoSidedP": 0.6249999999999999
+        },
+        "C-A": {
+          "n": 10,
+          "b": 3,
+          "c": 0,
+          "exactTwoSidedP": 0.25000000000000006
+        },
+        "C-B": {
+          "n": 10,
+          "b": 1,
+          "c": 0,
+          "exactTwoSidedP": 1
+        }
+      },
+      "EXT": {
+        "B-A": {
+          "n": 60,
+          "b": 10,
+          "c": 0,
+          "exactTwoSidedP": 0.001953125
+        },
+        "C-A": {
+          "n": 60,
+          "b": 11,
+          "c": 2,
+          "exactTwoSidedP": 0.022460937500000062
+        },
+        "C-B": {
+          "n": 60,
+          "b": 1,
+          "c": 2,
+          "exactTwoSidedP": 1
+        }
+      }
+    },
+    "grammar": {
+      "ALL": {
+        "B-A": {
+          "n": 100,
+          "b": 4,
+          "c": 0,
+          "exactTwoSidedP": 0.125
+        },
+        "C-A": {
+          "n": 100,
+          "b": 4,
+          "c": 0,
+          "exactTwoSidedP": 0.125
+        },
+        "C-B": {
+          "n": 100,
+          "b": 0,
+          "c": 0,
+          "exactTwoSidedP": 1
+        }
+      },
+      "MAIN": {
+        "B-A": {
+          "n": 30,
+          "b": 2,
+          "c": 0,
+          "exactTwoSidedP": 0.5
+        },
+        "C-A": {
+          "n": 30,
+          "b": 2,
+          "c": 0,
+          "exactTwoSidedP": 0.5
+        },
+        "C-B": {
+          "n": 30,
+          "b": 0,
+          "c": 0,
+          "exactTwoSidedP": 1
+        }
+      },
+      "ROBUST": {
+        "B-A": {
+          "n": 10,
+          "b": 1,
+          "c": 0,
+          "exactTwoSidedP": 1
+        },
+        "C-A": {
+          "n": 10,
+          "b": 1,
+          "c": 0,
+          "exactTwoSidedP": 1
+        },
+        "C-B": {
+          "n": 10,
+          "b": 0,
+          "c": 0,
+          "exactTwoSidedP": 1
+        }
+      },
+      "EXT": {
+        "B-A": {
+          "n": 60,
+          "b": 1,
+          "c": 0,
+          "exactTwoSidedP": 1
+        },
+        "C-A": {
+          "n": 60,
+          "b": 1,
+          "c": 0,
+          "exactTwoSidedP": 1
+        },
+        "C-B": {
+          "n": 60,
+          "b": 0,
+          "c": 0,
+          "exactTwoSidedP": 1
+        }
+      }
+    },
+    "combined": {
+      "B-A": {
+        "n": 200,
+        "b": 22,
+        "c": 1,
+        "exactTwoSidedP": 0.000005722045898437498
+      },
+      "C-A": {
+        "n": 200,
+        "b": 23,
+        "c": 2,
+        "exactTwoSidedP": 0.00001943111419677733
+      },
+      "C-B": {
+        "n": 200,
+        "b": 2,
+        "c": 2,
+        "exactTwoSidedP": 1
+      }
+    }
+  },
+  "passButNotImportReady": [
+    {
+      "domain": "reading",
+      "stratum": "EXT",
+      "arm": "C",
+      "requestId": "READ-EXT-68",
+      "importReason": "MISSING_instructionMd"
+    }
+  ],
+  "failures": [
+    {
+      "domain": "reading",
+      "stratum": "MAIN",
+      "arm": "A",
+      "requestId": "READ-MAIN-11",
+      "status": "INVALID_JSON",
+      "score": 0,
+      "repairRounds": 0,
+      "flawCodes": [
+        "INVALID_JSON"
+      ],
+      "importReason": "INVALID_JSON"
+    },
+    {
+      "domain": "reading",
+      "stratum": "MAIN",
+      "arm": "A",
+      "requestId": "READ-MAIN-16",
+      "status": "SUCCESS",
+      "score": 0,
+      "repairRounds": 0,
+      "flawCodes": [
+        "WORD_LIMIT_EXCEEDED",
+        "PILOT_MARK_COUNT",
+        "PILOT_UNSUPPORTED_SCORING_STRUCTURE"
+      ],
+      "importReason": "OK"
+    },
+    {
+      "domain": "reading",
+      "stratum": "MAIN",
+      "arm": "A",
+      "requestId": "READ-MAIN-19",
+      "status": "INVALID_JSON",
+      "score": 0,
+      "repairRounds": 0,
+      "flawCodes": [
+        "INVALID_JSON"
+      ],
+      "importReason": "INVALID_JSON"
+    },
+    {
+      "domain": "reading",
+      "stratum": "MAIN",
+      "arm": "A",
+      "requestId": "READ-MAIN-27",
+      "status": "SUCCESS",
+      "score": 0,
+      "repairRounds": 0,
+      "flawCodes": [
+        "WORD_LIMIT_EXCEEDED",
+        "PILOT_MARK_COUNT",
+        "PILOT_UNSUPPORTED_SCORING_STRUCTURE"
+      ],
+      "importReason": "OK"
+    },
+    {
+      "domain": "reading",
+      "stratum": "MAIN",
+      "arm": "A",
+      "requestId": "READ-MAIN-28",
+      "status": "SUCCESS",
+      "score": 0,
+      "repairRounds": 0,
+      "flawCodes": [
+        "WORD_LIMIT_EXCEEDED",
+        "PILOT_MARK_COUNT",
+        "PILOT_UNSUPPORTED_SCORING_STRUCTURE"
+      ],
+      "importReason": "OK"
+    },
+    {
+      "domain": "reading",
+      "stratum": "ROBUST",
+      "arm": "A",
+      "requestId": "READ-ROBUST-01",
+      "status": "SUCCESS",
+      "score": 0,
+      "repairRounds": 0,
+      "flawCodes": [
+        "SCHEMA_CONTAINS",
+        "SCHEMA_UNEVALUATED_PROPERTIES",
+        "PILOT_MARK_COUNT",
+        "PILOT_UNSUPPORTED_SCORING_STRUCTURE",
+        "CHOICE_NO_CORRECT_ANSWER"
+      ],
+      "importReason": "OK"
+    },
+    {
+      "domain": "reading",
+      "stratum": "ROBUST",
+      "arm": "A",
+      "requestId": "READ-ROBUST-02",
+      "status": "SUCCESS",
+      "score": 0,
+      "repairRounds": 0,
+      "flawCodes": [
+        "TYPE_UNSUPPORTED",
+        "PILOT_MARK_COUNT",
+        "PILOT_UNSUPPORTED_SCORING_STRUCTURE"
+      ],
+      "importReason": "OK"
+    },
+    {
+      "domain": "reading",
+      "stratum": "ROBUST",
+      "arm": "A",
+      "requestId": "READ-ROBUST-03",
+      "status": "INVALID_JSON",
+      "score": 0,
+      "repairRounds": 0,
+      "flawCodes": [
+        "INVALID_JSON"
+      ],
+      "importReason": "INVALID_JSON"
+    },
+    {
+      "domain": "reading",
+      "stratum": "ROBUST",
+      "arm": "B",
+      "requestId": "READ-ROBUST-07",
+      "status": "SUCCESS",
+      "score": 0,
+      "repairRounds": 1,
+      "flawCodes": [
+        "WORD_LIMIT_EXCEEDED",
+        "PILOT_MARK_COUNT",
+        "PILOT_UNSUPPORTED_SCORING_STRUCTURE"
+      ],
+      "importReason": "OK"
+    },
+    {
+      "domain": "reading",
+      "stratum": "EXT",
+      "arm": "A",
+      "requestId": "READ-EXT-42",
+      "status": "SUCCESS",
+      "score": 90,
+      "repairRounds": 0,
+      "flawCodes": [
+        "PASSAGE_TOO_LONG"
+      ],
+      "importReason": "OK"
+    },
+    {
+      "domain": "reading",
+      "stratum": "EXT",
+      "arm": "C",
+      "requestId": "READ-EXT-43",
+      "status": "MISSING_ARTIFACT",
+      "score": 0,
+      "repairRounds": 0,
+      "flawCodes": [
+        "MISSING_ARTIFACT"
+      ],
+      "importReason": "MISSING_FILE"
+    },
+    {
+      "domain": "reading",
+      "stratum": "EXT",
+      "arm": "A",
+      "requestId": "READ-EXT-51",
+      "status": "INVALID_JSON",
+      "score": 0,
+      "repairRounds": 0,
+      "flawCodes": [
+        "INVALID_JSON"
+      ],
+      "importReason": "INVALID_JSON"
+    },
+    {
+      "domain": "reading",
+      "stratum": "EXT",
+      "arm": "A",
+      "requestId": "READ-EXT-64",
+      "status": "SUCCESS",
+      "score": 90,
+      "repairRounds": 0,
+      "flawCodes": [
+        "COMPLETION_ANSWER_NOT_IN_PASSAGE"
+      ],
+      "importReason": "OK"
+    },
+    {
+      "domain": "reading",
+      "stratum": "EXT",
+      "arm": "A",
+      "requestId": "READ-EXT-65",
+      "status": "SUCCESS",
+      "score": 0,
+      "repairRounds": 0,
+      "flawCodes": [
+        "WORD_LIMIT_EXCEEDED",
+        "PILOT_MARK_COUNT",
+        "PILOT_UNSUPPORTED_SCORING_STRUCTURE"
+      ],
+      "importReason": "OK"
+    },
+    {
+      "domain": "reading",
+      "stratum": "EXT",
+      "arm": "B",
+      "requestId": "READ-EXT-65",
+      "status": "SUCCESS",
+      "score": 0,
+      "repairRounds": 2,
+      "flawCodes": [
+        "SCHEMA_REQUIRED",
+        "SCHEMA_UNEVALUATED_PROPERTIES",
+        "OPTION_INDEX_COVERAGE",
+        "PILOT_MARK_COUNT",
+        "PILOT_UNSUPPORTED_SCORING_STRUCTURE"
+      ],
+      "importReason": "OK"
+    },
+    {
+      "domain": "reading",
+      "stratum": "EXT",
+      "arm": "A",
+      "requestId": "READ-EXT-73",
+      "status": "INVALID_JSON",
+      "score": 0,
+      "repairRounds": 0,
+      "flawCodes": [
+        "INVALID_JSON"
+      ],
+      "importReason": "INVALID_JSON"
+    },
+    {
+      "domain": "reading",
+      "stratum": "EXT",
+      "arm": "A",
+      "requestId": "READ-EXT-77",
+      "status": "INVALID_JSON",
+      "score": 0,
+      "repairRounds": 0,
+      "flawCodes": [
+        "INVALID_JSON"
+      ],
+      "importReason": "INVALID_JSON"
+    },
+    {
+      "domain": "reading",
+      "stratum": "EXT",
+      "arm": "A",
+      "requestId": "READ-EXT-81",
+      "status": "SUCCESS",
+      "score": 0,
+      "repairRounds": 0,
+      "flawCodes": [
+        "WORD_LIMIT_EXCEEDED",
+        "PILOT_MARK_COUNT",
+        "PILOT_UNSUPPORTED_SCORING_STRUCTURE"
+      ],
+      "importReason": "OK"
+    },
+    {
+      "domain": "reading",
+      "stratum": "EXT",
+      "arm": "C",
+      "requestId": "READ-EXT-82",
+      "status": "SUCCESS",
+      "score": 10,
+      "repairRounds": 1,
+      "flawCodes": [
+        "PILOT_COMPLETENESS_REQUIRED",
+        "PILOT_MARK_COUNT",
+        "QUESTION_COUNT_MISMATCH"
+      ],
+      "importReason": "OK"
+    },
+    {
+      "domain": "reading",
+      "stratum": "EXT",
+      "arm": "A",
+      "requestId": "READ-EXT-87",
+      "status": "SUCCESS",
+      "score": 0,
+      "repairRounds": 0,
+      "flawCodes": [
+        "SCHEMA_CONTAINS",
+        "SCHEMA_UNEVALUATED_PROPERTIES",
+        "TYPE_UNSUPPORTED",
+        "PILOT_MARK_COUNT",
+        "PILOT_UNSUPPORTED_SCORING_STRUCTURE",
+        "CHOICE_NO_CORRECT_ANSWER"
+      ],
+      "importReason": "OK"
+    },
+    {
+      "domain": "reading",
+      "stratum": "EXT",
+      "arm": "A",
+      "requestId": "READ-EXT-90",
+      "status": "SUCCESS",
+      "score": 0,
+      "repairRounds": 0,
+      "flawCodes": [
+        "WORD_LIMIT_EXCEEDED",
+        "PILOT_MARK_COUNT",
+        "PILOT_UNSUPPORTED_SCORING_STRUCTURE"
+      ],
+      "importReason": "OK"
+    },
+    {
+      "domain": "reading",
+      "stratum": "EXT",
+      "arm": "A",
+      "requestId": "READ-EXT-92",
+      "status": "INVALID_JSON",
+      "score": 0,
+      "repairRounds": 0,
+      "flawCodes": [
+        "INVALID_JSON"
+      ],
+      "importReason": "INVALID_JSON"
+    },
+    {
+      "domain": "reading",
+      "stratum": "EXT",
+      "arm": "A",
+      "requestId": "READ-EXT-94",
+      "status": "SUCCESS",
+      "score": 0,
+      "repairRounds": 0,
+      "flawCodes": [
+        "WORD_LIMIT_EXCEEDED",
+        "PILOT_MARK_COUNT",
+        "PILOT_UNSUPPORTED_SCORING_STRUCTURE"
+      ],
+      "importReason": "OK"
+    },
+    {
+      "domain": "grammar",
+      "stratum": "MAIN",
+      "arm": "A",
+      "requestId": "GRAM-MAIN-15",
+      "status": "SUCCESS",
+      "score": 40,
+      "repairRounds": 0,
+      "flawCodes": [
+        "GAP_FILL_BLANK_FORMAT"
+      ],
+      "importReason": "GAP_BLANKS_0,TWO_UNDERSCORES"
+    },
+    {
+      "domain": "grammar",
+      "stratum": "MAIN",
+      "arm": "A",
+      "requestId": "GRAM-MAIN-23",
+      "status": "SUCCESS",
+      "score": 40,
+      "repairRounds": 0,
+      "flawCodes": [
+        "GAP_FILL_BLANK_FORMAT"
+      ],
+      "importReason": "GAP_BLANKS_2"
+    },
+    {
+      "domain": "grammar",
+      "stratum": "ROBUST",
+      "arm": "A",
+      "requestId": "GRAM-ROBUST-04",
+      "status": "SUCCESS",
+      "score": 40,
+      "repairRounds": 0,
+      "flawCodes": [
+        "GAP_FILL_BLANK_FORMAT"
+      ],
+      "importReason": "GAP_BLANKS_2"
+    },
+    {
+      "domain": "grammar",
+      "stratum": "EXT",
+      "arm": "A",
+      "requestId": "GRAM-EXT-82",
+      "status": "INVALID_JSON",
+      "score": 0,
+      "repairRounds": 0,
+      "flawCodes": [
+        "INVALID_JSON"
+      ],
+      "importReason": "INVALID_JSON"
+    }
+  ]
+}

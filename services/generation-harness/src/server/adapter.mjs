@@ -41,7 +41,7 @@ function getReadingExamValidator() {
 function nativeArtifact(text, domain) {
   const exam = JSON.parse(text);
   if (domain === "grammar") {
-    if (evaluateArtifactGates(domain, "SUCCESS", text, { profile: "legacy-v1" }).contract.status !== "PASS"
+    if (evaluateArtifactGates(domain, "SUCCESS", text, { profile: "rq2-v2" }).rules.status !== "PASS"
       || new Set(exam.items.map(item => item.type)).size !== 4) {
       throw Error("Invalid 10-item Grammar artifact");
     }
@@ -759,8 +759,8 @@ export class GenerationAdapter {
     });
 
     const prompt = domain === "grammar"
-      ? `Generate an IELTS Academic Grammar exercise on ${JSON.stringify(req.topic)}. Use the Grammar workflow with grammar-author and grammar-verifier. Save exactly 10 items in exam.json and the verification in grammar-review.json. Do not publish.`
-      : `Generate an IELTS Academic Reading section on the academic topic ${JSON.stringify(req.topic)}. Save one passage and exactly 13 independently scored questions (13 marks) in exam.json. Use the existing specialists and validation workflow. Report remaining review issues; do not publish.`;
+      ? `Generate an IELTS Academic Grammar exercise on ${JSON.stringify(req.topic)} conforming strictly to schema.json (additionalProperties: false). Use the Grammar workflow with grammar-author and grammar-verifier. Save exactly 10 items (4 MULTIPLE_CHOICE, 2 SENTENCE_TRANSFORMATION, 2 ERROR_CORRECTION, 2 GAP_FILL; omit options on non-MULTIPLE_CHOICE items; every GAP_FILL prompt must contain exactly one ___ blank marker with 3+ underscores) in exam.json and the verification in grammar-review.json. Do not publish.`
+      : `Generate an IELTS Academic Reading section on the academic topic ${JSON.stringify(req.topic)} conforming strictly to schema.json (reading-exam.v1.schema.json, additionalProperties: false). Save one passage (750–950 words) and exactly 13 independently scored single-slot questions (13 marks) in exam.json, with every QuestionGroup containing only id, idx, sectionId, startIdx, endIdx, singular instructionMd (explicit word limit for completion groups; never title/instructions/instructionsMd), and questions; Title Case True/False/Not Given options; and single [1] blank markers without underscores on completion items. Use the existing specialists and validation workflow. Report remaining review issues; do not publish.`;
     this.setMilestone(run, "INITIALIZATION", "completed");
     this.setMilestone(run, "PASSAGE_AUTHORING", "running");
     run.phase = "authoring_passage";

@@ -1,0 +1,42 @@
+{
+  "runId": "sp3-metadata-norm-100-gpt6-luna",
+  "timestamp": "2027-01-01T14:30:03.441Z",
+  "freezeStatus": "FROZEN_VERIFIED",
+  "suite": "extended100",
+  "domains": [
+    "reading",
+    "grammar"
+  ],
+  "totalJobs": 600,
+  "totalSpentUsd": 5.701635249999995,
+  "blindParityMismatches": 0,
+  "armSummary": {
+    "A": {
+      "totalJobs": 200,
+      "passedJobs": 177,
+      "passRatePercent": "88.50",
+      "totalTokens": 9826510,
+      "meanTokens": 49133,
+      "totalCostUsd": "0.532394",
+      "meanCostUsd": "0.002662"
+    },
+    "B": {
+      "totalJobs": 200,
+      "passedJobs": 198,
+      "passRatePercent": "99.00",
+      "totalTokens": 17232337,
+      "meanTokens": 86162,
+      "totalCostUsd": "0.917620",
+      "meanCostUsd": "0.004588"
+    },
+    "C": {
+      "totalJobs": 200,
+      "passedJobs": 198,
+      "passRatePercent": "99.00",
+      "totalTokens": 145422812,
+      "meanTokens": 727114,
+      "totalCostUsd": "4.251621",
+      "meanCostUsd": "0.021258"
+    }
+  }
+}

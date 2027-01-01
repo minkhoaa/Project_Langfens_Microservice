@@ -93,7 +93,7 @@ function validateGrammarInput(cwd: string, artifactArg: unknown) {
     message: err.message,
   }));
 
-  const evaluation = evaluateGrammarArtifact(target as RecordObj);
+  const evaluation = evaluateGrammarArtifact(target as RecordObj, 10, { strictImport: true });
   const diagnostics = [...schemaErrors, ...evaluation.flaws];
   const status = schemaErrors.length === 0 && evaluation.verdict === 'PASS' ? ('PASS' as const) : ('FAIL' as const);
 

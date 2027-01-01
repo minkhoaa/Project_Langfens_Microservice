@@ -5,7 +5,7 @@ import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { spawn } from 'node:child_process';
 import { evaluateRq2ReadingArtifact, RQ2_READING_EVALUATOR } from '../.generation/reading/evaluator.ts';
-import { evaluateGrammarArtifact } from '../.generation/grammar/evaluator.ts';
+import { evaluateRq2GrammarArtifact, RQ2_GRAMMAR_EVALUATOR } from '../.generation/grammar/evaluator.ts';
 import { evaluateAllPsychometricGates } from '../.generation/verifier/psychometric-gates.ts';
 import { routeGenerationComplexity } from '../.generation/verifier/complexity-router.ts';
 import { HARD_MAX_REPAIRS } from '../.generation/verifier/repair-budget.ts';
@@ -18,11 +18,14 @@ const harnessRoot = resolve(__dirname, '..');
 // Datasets & manifest paths
 const readingBlueprintsPath = resolve(harnessRoot, '.generation/reading/requests/reading-blueprints.v1.json');
 const grammarBlueprintsPath = resolve(harnessRoot, '.generation/grammar/requests/grammar-blueprints.v1.json');
+const readingBlueprints100Path = resolve(harnessRoot, '.generation/reading/requests/reading-blueprints-100.v2.json');
+const grammarBlueprints100Path = resolve(harnessRoot, '.generation/grammar/requests/grammar-blueprints-100.v2.json');
 const readingSchemaPath = resolve(harnessRoot, '.generation/contracts/question-types.v1.schema.json');
 const readingExamSchemaPath = resolve(harnessRoot, '.generation/contracts/reading-exam.v1.schema.json');
 const grammarSchemaPath = resolve(harnessRoot, '.generation/grammar/contracts/grammar-types.v1.schema.json');
 const verifierCorpusPath = resolve(harnessRoot, '.generation/verifier/test/fixtures/verifier-corpus-120.v1.json');
 const masterManifestPath = resolve(harnessRoot, '.generation/manifests/datasets-manifest.v1.json');
+const extended100ManifestPath = resolve(harnessRoot, 'benchmarks/sp3-100-manifest.v1.json');
 
 function sha256Bytes(bufOrStr) {
   return createHash('sha256').update(bufOrStr).digest('hex');
@@ -100,11 +103,71 @@ export function verifyFrozenDatasets({ allowUnfrozen = false } = {}) {
   };
 }
 
+/**
+ * Verifies the frozen SP #3 extended 100-request blueprints and manifest (zero overlap with v1 pilot).
+ */
+export function verifyExtended100Datasets({ allowUnfrozen = false } = {}) {
+  const base = verifyFrozenDatasets({ allowUnfrozen });
+  const extManifest = JSON.parse(readFileSync(extended100ManifestPath, 'utf8'));
+  const reading100 = JSON.parse(readFileSync(readingBlueprints100Path, 'utf8'));
+  const grammar100 = JSON.parse(readFileSync(grammarBlueprints100Path, 'utf8'));
+  const checks = [...base.checks];
+  const errors = [...base.errors];
+
+  const extTargets = [
+    { name: 'reading-blueprints-100', path: readingBlueprints100Path, expected: extManifest.domains?.READING?.sha256 },
+    { name: 'grammar-blueprints-100', path: grammarBlueprints100Path, expected: extManifest.domains?.GRAMMAR?.sha256 },
+    { name: 'reading-exam-schema', path: readingExamSchemaPath, expected: extManifest.domains?.READING?.contractSha256 },
+  ];
+  for (const t of extTargets) {
+    const actual = sha256File(t.path);
+    const ok = Boolean(t.expected && actual === t.expected);
+    checks.push({ name: t.name, ok, expected: t.expected, actual });
+    if (!ok) errors.push(`Extended-100 hash mismatch for ${t.name}: expected ${t.expected}, got ${actual}`);
+  }
+
+  for (const [label, v1Bp, extBp] of [
+    ['READING', base.readingBlueprints, reading100],
+    ['GRAMMAR', base.grammarBlueprints, grammar100],
+  ]) {
+    const reqs = extBp.suites?.extended100?.requests || [];
+    if (reqs.length !== 100) errors.push(`${label} extended100 expected 100 requests, found ${reqs.length}`);
+    const pilotIds = new Set((v1Bp.suites?.pilot?.requests || []).map(r => r.id));
+    const pilotTopics = new Set((v1Bp.suites?.pilot?.requests || []).map(r => String(r.topic || '').trim().toLowerCase()));
+    const seenIds = new Set();
+    const seenTopics = new Set();
+    for (const r of reqs) {
+      if (pilotIds.has(r.id) || seenIds.has(r.id)) errors.push(`${label} extended100 duplicate/pilot-leaked id '${r.id}'`);
+      seenIds.add(r.id);
+      const t = String(r.topic || '').trim().toLowerCase();
+      if (pilotTopics.has(t) || seenTopics.has(t)) errors.push(`${label} extended100 duplicate/pilot-leaked topic '${r.topic}'`);
+      seenTopics.add(t);
+    }
+  }
+
+  if (errors.length > 0 && !allowUnfrozen) {
+    throw new Error(`Extended-100 dataset verification failed:\n  - ${errors.join('\n  - ')}`);
+  }
+
+  return {
+    status: errors.length === 0 ? 'FROZEN_VERIFIED' : 'UNFROZEN_OVERRIDE',
+    checks,
+    errors,
+    masterManifest: extManifest,
+    readingBlueprints: reading100,
+    grammarBlueprints: grammar100,
+  };
+}
+
 // Pricing catalog for fallback cost estimation when provider does not report cost
-const PRICING_CATALOG = {
+export const PRICING_CATALOG = {
   'gpt-6-luna': { input: 0.10, output: 0.50, cacheRead: 0.01, cacheWrite: 0.125 },
   'gpt-5.6-luna': { input: 0.20, output: 1.20, cacheRead: 0.02, cacheWrite: 0.25 },
   'MiniMax-M2.7': { input: 0.30, output: 1.20, cacheRead: 0.06, cacheWrite: 0.375 },
+  'openai/gpt-oss-20b': { input: 0.10, output: 0.20, cacheRead: 0.01, cacheWrite: 0.0 },
+  'openai/gpt-oss-120b': { input: 0.10, output: 0.20, cacheRead: 0.01, cacheWrite: 0.0 },
+  'llama-3.3-70b-versatile': { input: 0.10, output: 0.20, cacheRead: 0.01, cacheWrite: 0.0 },
+  'llama-3.1-8b-instant': { input: 0.10, output: 0.20, cacheRead: 0.01, cacheWrite: 0.0 },
 };
 
 export function calculateCatalogCost(usage, modelId) {
@@ -282,29 +345,42 @@ export function collectJobTelemetry({ sessionsDir, runtimeDir, stdoutLogs = [], 
   };
 }
 
-function buildPrompt(domain, req, readingBlueprints) {
+export function buildPrompt(domain, req, readingBlueprints) {
   if (domain === 'reading') {
-    const groupsDesc = readingBlueprints.standardGroups.map((g, idx) =>
-      `Group ${idx + 1}: ${g.itemCount} items of type "${g.questionType}". ${g.instructions}${g.wordLimit ? ` (${g.wordLimit})` : ''}`
-    ).join('\n');
+    let cursor = 1;
+    const groupsDesc = readingBlueprints.standardGroups.map((g, idx) => {
+      const startIdx = cursor;
+      const endIdx = cursor + g.itemCount - 1;
+      cursor = endIdx + 1;
+      return `  - Group ${idx + 1} (id: "${g.groupId}", idx: ${idx + 1}, startIdx: ${startIdx}, endIdx: ${endIdx}): ${g.itemCount} items of type "${g.questionType}". instructionMd: "${g.instructions}"${g.wordLimit ? ` [word limit: ${g.wordLimit}]` : ''}`;
+    }).join('\n');
 
     return `Generate an authentic IELTS Academic Reading test section on the topic: "${req.topic}" (Field: ${req.field}, Target CEFR: ${req.targetCEFR}).
-The output must be a single valid JSON artifact conforming to the canonical exam schema in "schema.json", saved to "exam.json".
-Requirements:
-1. Root fields: "id" (nonblank string), "title", "complete": true, "expectedQuestionCount": 13, and "sections" (array of 1 section).
-2. Section fields: "id", "idx": 1, "examId" (matching root "id"), "title", "passageMd" (750-950 words), and "questionGroups" (3 groups with "sectionId" matching section "id").
-3. Exactly 13 questions across 3 groups:
+The output must be a single valid JSON object conforming strictly to the canonical full-exam schema in "schema.json" (reading-exam.v1.schema.json), saved directly to "exam.json" as raw UTF-8 JSON (no markdown code fences, properly escaped strings).
+
+Canonical Metadata & Structure Contract (strict additionalProperties: false — do NOT invent extra keys):
+1. Root object: ONLY allowed keys — "id" (nonblank string, e.g. "exam-${req.id.toLowerCase()}"), "title", "complete": true, "expectedQuestionCount": 13, and "sections" (array of length 1).
+2. Section object (sections[0]): "id" (e.g. "section-1"), "idx": 1, "examId" (MUST equal root "id"), "title", "passageMd" (750–950 whitespace-delimited words, inclusive), and "questionGroups" (array of 3 groups). Do NOT also include "questions" at the section level.
+3. QuestionGroup objects (strict additionalProperties: false): EVERY group MUST contain ONLY these 7 exact keys:
+   - "id", "idx" (1..3), "sectionId" (MUST equal sections[0].id), "startIdx", "endIdx" (exact inclusive question bounds required for exam-bank import), "instructionMd" (SINGULAR), and "questions".
+   - NEVER add "title", "instructions", or "instructionsMd" to any QuestionGroup!
 ${groupsDesc}
-4. Every question must have distinct IDs (q1..q13), contiguous indices (1..13), "sectionId" and "groupId" matching its parents, "skill": "READING", "difficulty": 1..5, valid answer keys, and clear "explanationMd" grounded strictly in the passage text.`;
+4. Exact 13 independently scored single-slot Questions ("id": "q1".."q13", contiguous "idx": 1..13, matching "sectionId" and "groupId", "skill": "READING", "difficulty": 1..5, "promptMd", "explanationMd" grounded strictly in passageMd):
+   - TRUE_FALSE_NOT_GIVEN (q1..q5): "options" has exactly 3 items with Title Case "contentMd" values "True", "False", "Not Given" (NEVER all-caps "TRUE"/"FALSE"/"NOT GIVEN"), globally unique "id" across the whole exam (e.g. "q1-opt-1".."q1-opt-3"), "idx": 1..3, and exactly one "isCorrect": true.
+   - SUMMARY_COMPLETION (q6..q9): group "instructionMd" MUST explicitly include "NO MORE THAN TWO WORDS". Each question is ONE single-slot item: "options": [], "promptMd" contains EXACTLY ONE blank marker "[1]" (NEVER underscores "___"/"____", NEVER "[2]".."[4]" in one question), and "blankAcceptTexts": { "1": ["verbatim passage text"] }. Every accepted answer MUST be <= 2 words, appear verbatim in "passageMd", and NOT duplicate the word immediately before or after "[1]".
+   - MULTIPLE_CHOICE_SINGLE (q10..q13): "options" has 4 items with globally unique "id" (e.g. "q10-opt-1".."q10-opt-4"), "idx": 1..4, 4 distinct "contentMd" strings, and exactly one "isCorrect": true.`;
   } else {
     return `Generate an authentic IELTS Grammar proficiency exercise on the topic: "${req.topic}" (Academic Domain: ${req.academicDomain}, Target CEFR: ${req.targetCEFR}).
-The output must be a single valid JSON artifact conforming to the canonical grammar schema in "schema.json", saved to "exam.json".
-Requirements:
-1. Root fields: "version": "2.0.0", "domain": "GRAMMAR", "title", "targetCEFR": "${req.targetCEFR}", "theme", "instructions", "itemCount": 10, and "items" (array of 10 items).
-2. Exactly 10 questions ("id": "q-1".."q-10") across 4 types: 4 MULTIPLE_CHOICE, 2 SENTENCE_TRANSFORMATION, 2 ERROR_CORRECTION, 2 GAP_FILL.
-3. Target grammar rules: ${req.targetRules ? req.targetRules.join('; ') : 'Academic grammar rules'}.
-4. All MULTIPLE_CHOICE questions must have exactly 4 unique options and an answer "key" matching one of the options verbatim.
-5. Every item must include a specific "rule" (>= 5 chars) and a clear, substantive grammatical "explanation" (minimum 15 characters) explaining why the key is correct.`;
+The output must be a single valid JSON object conforming strictly to the canonical grammar schema in "schema.json" (grammar-types.v1.schema.json), saved directly to "exam.json" as raw UTF-8 JSON (no markdown code fences, properly escaped strings).
+
+Canonical Metadata & Structure Contract (strict additionalProperties: false — do NOT invent extra keys):
+1. Root object: ONLY these 8 exact keys — "version": "2.0.0", "domain": "GRAMMAR", "title" (5–150 chars), "targetCEFR": "${req.targetCEFR}", "theme" (3–100 chars), "instructions" (>= 10 chars), "itemCount": 10, and "items" (array of 10 items).
+2. Exactly 10 items ("id": "q-1".."q-10") with exact type distribution: 4 "MULTIPLE_CHOICE", 2 "SENTENCE_TRANSFORMATION", 2 "ERROR_CORRECTION", 2 "GAP_FILL".
+3. Allowed item keys ONLY: "id", "type", "rule" (5–120 chars), "prompt" (>= 10 chars), "options" (ONLY on MULTIPLE_CHOICE — omit "options" on all other types), "key" (non-empty), optional "acceptableAlternatives" (array of strings), and "explanation" (>= 15 chars).
+4. Target grammar rules: ${req.targetRules ? req.targetRules.join('; ') : 'Academic grammar rules'}.
+5. MULTIPLE_CHOICE items: exactly 4 distinct "options" and "key" matching one option verbatim.
+6. GAP_FILL single-blank import rule: every GAP_FILL "prompt" MUST contain EXACTLY ONE canonical blank marker "___" (three or more underscores; NEVER two underscores "__" and NEVER multiple blanks in one item), with "key" holding the concise target phrase that fills that single blank.
+7. Every item must have a specific "rule" (>= 5 chars) and a clear, substantive grammatical "explanation" (>= 15 chars) explaining why the key is correct.`;
   }
 }
 
@@ -312,20 +388,21 @@ function armSlug(arm) {
   return arm === 'B+' ? 'b-plus' : String(arm).toLowerCase();
 }
 
-function buildReviewPrompt(domain, round, maxRepairs) {
+export function buildReviewPrompt(domain, round, maxRepairs) {
   if (domain === 'reading') {
-    return `Self-Review Round ${round}/${maxRepairs}: Inspect "exam.json" against "schema.json" and canonical IELTS Reading requirements:
-1. Verify root "complete": true, "expectedQuestionCount": 13, and parent IDs ("sections[0].examId", "questionGroups[].sectionId", "questions[].groupId", "questions[].sectionId").
-2. Verify exact canonical question types ("TRUE_FALSE_NOT_GIVEN", "SUMMARY_COMPLETION", "MULTIPLE_CHOICE_SINGLE") and exactly 13 questions (q1..q13, idx 1..13).
-3. Check for distractor collisions (no duplicate option texts) and ensure every choice question has exactly one correct option.
-4. Check completion answers: every accepted text in "blankAcceptTexts" must appear verbatim in "passageMd" and obey the word limit (NO MORE THAN TWO WORDS).
-5. Fix any defects and overwrite "exam.json" with the corrected JSON.`;
+    return `Self-Review Round ${round}/${maxRepairs}: Inspect "exam.json" against "schema.json" (reading-exam.v1.schema.json) and canonical IELTS Reading requirements:
+1. Verify root ("id", "title", "complete": true, "expectedQuestionCount": 13, 1 section), section ("examId" == root "id", "passageMd" strictly 750–950 words, no duplicate section-level "questions"), and every QuestionGroup has ONLY exact keys ("id", "idx", "sectionId", "startIdx", "endIdx", singular "instructionMd", "questions") — remove any forbidden "title", "instructions", or "instructionsMd" fields!
+2. Verify exact canonical question types (5 "TRUE_FALSE_NOT_GIVEN" with Title Case options "True"/"False"/"Not Given", 4 "SUMMARY_COMPLETION", 4 "MULTIPLE_CHOICE_SINGLE"), contiguous indices 1..13 matching group startIdx..endIdx, and globally unique option IDs across the paper.
+3. Verify distractor uniqueness (no duplicate option texts) and exactly one "isCorrect": true on every choice question.
+4. Verify SUMMARY_COMPLETION: group "instructionMd" explicitly states "NO MORE THAN TWO WORDS"; each question has "options": [], exactly ONE "[1]" marker (zero underscores "___"/"____"), "blankAcceptTexts": { "1": [...] } matching "[1]", every accepted text <= 2 words and verbatim in "passageMd", with no repeated boundary words before/after "[1]".
+5. Fix any defects and overwrite "exam.json" with clean, valid raw JSON.`;
   } else {
     return `Self-Review Round ${round}/${maxRepairs}: Inspect "exam.json" against "schema.json" and canonical Grammar requirements:
-1. Verify root fields ("version": "2.0.0", "domain": "GRAMMAR", "itemCount": 10) and exactly 10 items ("q-1".."q-10": 4 MULTIPLE_CHOICE, 2 SENTENCE_TRANSFORMATION, 2 ERROR_CORRECTION, 2 GAP_FILL).
+1. Verify strict additionalProperties: false at root ("version": "2.0.0", "domain": "GRAMMAR", "itemCount": 10) and item level (omit "options" on non-MULTIPLE_CHOICE items), and exact 10-item distribution ("q-1".."q-10": 4 MULTIPLE_CHOICE, 2 SENTENCE_TRANSFORMATION, 2 ERROR_CORRECTION, 2 GAP_FILL).
 2. For all MULTIPLE_CHOICE questions, verify exactly 4 distinct options and that "key" matches one option verbatim.
-3. Verify every item has a non-empty "key", specific "rule" (>= 5 chars), unambiguous "prompt", and substantive "explanation" (>= 15 chars).
-4. Fix any defects and overwrite "exam.json" with the corrected JSON.`;
+3. For all GAP_FILL questions, verify the single-blank import rule: "prompt" has EXACTLY ONE "___" marker (3+ underscores, zero "__" two-underscore markers, never multiple blanks).
+4. Verify every item has a non-empty "key", specific "rule" (>= 5 chars), unambiguous "prompt" (>= 10 chars), and substantive "explanation" (>= 15 chars).
+5. Fix any defects and overwrite "exam.json" with clean, valid raw JSON.`;
   }
 }
 
@@ -354,7 +431,12 @@ function extractJsonFallback(stdout) {
 }
 
 function seedProjectLocalAuth(runtimeDir, domain) {
+  const customRuntime = process.env.GENERATION_HARNESS_RUNTIME_DIR ? resolve(process.env.GENERATION_HARNESS_RUNTIME_DIR) : null;
   const candidates = [
+    ...(customRuntime ? [
+      join(customRuntime, 'agent/auth.json'),
+      join(customRuntime, domain, 'agent/auth.json'),
+    ] : []),
     join(harnessRoot, '.runtime/agent/auth.json'),
     join(harnessRoot, '.runtime/reading/agent/auth.json'),
     join(harnessRoot, '.runtime/grammar/agent/auth.json'),
@@ -427,7 +509,7 @@ function executeProcessWithTimeout(cliArgs, envOverrides = {}, timeoutMs = 60000
 function evaluateRevision(domain, examData, failureStatus = 'MISSING_ARTIFACT') {
   if (!examData) {
     return {
-      evaluator: domain === 'reading' ? RQ2_READING_EVALUATOR : 'langfens-grammar-evaluator/v1',
+      evaluator: domain === 'reading' ? RQ2_READING_EVALUATOR : RQ2_GRAMMAR_EVALUATOR,
       verdict: 'FAIL',
       score: 0,
       flaws: [{ code: failureStatus, severity: 'CRITICAL', message: `Artifact failed with status: ${failureStatus}` }],
@@ -440,7 +522,7 @@ function evaluateRevision(domain, examData, failureStatus = 'MISSING_ARTIFACT') 
       dimensions: { correctness: 0, clarity: 0, answerability: 0, grounding: 0, ambiguity: 0 },
     };
   }
-  return domain === 'reading' ? evaluateRq2ReadingArtifact(examData) : evaluateGrammarArtifact(examData);
+  return domain === 'reading' ? evaluateRq2ReadingArtifact(examData) : evaluateRq2GrammarArtifact(examData);
 }
 
 function loadOfflineFixture(domain, req) {
@@ -523,6 +605,9 @@ async function main() {
   const suiteArg = (args.find(a => a.startsWith('--suite='))?.slice(8) || 'pilot').toLowerCase();
   const armArg = (args.find(a => a.startsWith('--arm='))?.slice(6) || 'ALL').toUpperCase();
   const reqArg = (args.find(a => a.startsWith('--request='))?.slice(10) || 'ALL').toUpperCase();
+  const reqIdsArg = args.find(a => a.startsWith('--request-ids='))?.slice(14) || '';
+  const reqIdFilter = reqIdsArg ? new Set(reqIdsArg.split(',').map(s => s.trim().toUpperCase()).filter(Boolean)) : null;
+  const offsetArg = Math.max(0, parseInt(args.find(a => a.startsWith('--offset='))?.slice(9) || '0', 10) || 0);
   const limitArg = parseInt(args.find(a => a.startsWith('--limit='))?.slice(8) || '0', 10);
   const timeoutSec = parseInt(args.find(a => a.startsWith('--timeout='))?.slice(10) || '600', 10);
   const requestedMaxRepairs = parseInt(args.find(a => a.startsWith('--max-repairs='))?.slice(14) || String(HARD_MAX_REPAIRS), 10);
@@ -547,8 +632,8 @@ async function main() {
     console.error(`Invalid domain: ${domainArg}. Must be 'reading', 'grammar', or 'all'.`);
     process.exit(1);
   }
-  if (!['pilot', 'main', 'robustness'].includes(suiteArg)) {
-    console.error(`Invalid suite: ${suiteArg}. Must be 'pilot', 'main', or 'robustness'.`);
+  if (!['pilot', 'main', 'robustness', 'extended100'].includes(suiteArg)) {
+    console.error(`Invalid suite: ${suiteArg}. Must be 'pilot', 'main', 'robustness', or 'extended100'.`);
     process.exit(1);
   }
 
@@ -564,7 +649,9 @@ async function main() {
   }
 
   // 1. Verify frozen datasets & anti-leakage before scheduling any job
-  const freezeCheck = verifyFrozenDatasets({ allowUnfrozen });
+  const freezeCheck = suiteArg === 'extended100'
+    ? verifyExtended100Datasets({ allowUnfrozen })
+    : verifyFrozenDatasets({ allowUnfrozen });
   const { readingBlueprints, grammarBlueprints, masterManifest } = freezeCheck;
 
   // 2. Assemble selected requests
@@ -578,6 +665,8 @@ async function main() {
     }
     let requests = suiteData.requests;
     if (reqArg !== 'ALL') requests = requests.filter(r => r.id === reqArg);
+    if (reqIdFilter) requests = requests.filter(r => reqIdFilter.has(r.id.toUpperCase()));
+    if (offsetArg > 0) requests = requests.slice(offsetArg);
     if (limitArg > 0) requests = requests.slice(0, limitArg);
     for (const req of requests) tasksToExecute.push({ domain, req });
   }
@@ -649,8 +738,9 @@ async function main() {
     repairInvalidJson,
     evaluators: {
       reading: RQ2_READING_EVALUATOR,
-      grammar: 'langfens-grammar-evaluator/v1',
+      grammar: RQ2_GRAMMAR_EVALUATOR,
     },
+    metadataNormalization: 'prompt-schema-v2',
     reviewPolicy: 'latest-revision-b-plus/v2',
     manifestVersion: masterManifest.version,
   };
@@ -720,9 +810,9 @@ async function main() {
     mkdirSync(jobDir, { recursive: true });
     mkdirSync(revisionsDir, { recursive: true });
 
-    // Copy identical canonical schema contract into jobDir for all arms
+    // Copy identical canonical full-exam schema contract into jobDir for ALL arms (A, B, B+, C)
     const schemaSrc = domain === 'reading'
-      ? (arm === 'B+' && existsSync(readingExamSchemaPath) ? readingExamSchemaPath : readingSchemaPath)
+      ? (existsSync(readingExamSchemaPath) ? readingExamSchemaPath : readingSchemaPath)
       : grammarSchemaPath;
     copyFileSync(schemaSrc, join(jobDir, 'schema.json'));
 

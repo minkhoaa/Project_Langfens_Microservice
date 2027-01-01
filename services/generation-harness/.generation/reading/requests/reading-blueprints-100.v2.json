@@ -1,0 +1,638 @@
+{
+  "version": "2.1.0",
+  "domain": "READING",
+  "description": "Extended 100-request frozen corpus for SP #3 metadata normalization benchmark (30 frozen MAIN + 10 frozen ROBUST + 60 newly authored EXT topics; strictly disjoint from PILOT).",
+  "standardGroups": [
+    {
+      "groupId": "group-1",
+      "questionType": "TRUE_FALSE_NOT_GIVEN",
+      "itemCount": 5,
+      "instructions": "Do the following statements agree with the information given in the passage? Write TRUE if the statement agrees, FALSE if it contradicts, or NOT GIVEN if there is no information on this."
+    },
+    {
+      "groupId": "group-2",
+      "questionType": "SUMMARY_COMPLETION",
+      "itemCount": 4,
+      "wordLimit": "NO MORE THAN TWO WORDS",
+      "instructions": "Complete the summary below. Choose NO MORE THAN TWO WORDS from the passage for each answer."
+    },
+    {
+      "groupId": "group-3",
+      "questionType": "MULTIPLE_CHOICE_SINGLE",
+      "itemCount": 4,
+      "instructions": "Choose the correct letter, A, B, C or D."
+    }
+  ],
+  "suites": {
+    "extended100": {
+      "count": 100,
+      "strata": {
+        "main": 30,
+        "robustness": 10,
+        "extended": 60
+      },
+      "requests": [
+        {
+          "id": "READ-MAIN-01",
+          "topic": "Evolution and Mechanics of Early Mechanical Horology",
+          "field": "History of Technology",
+          "targetCEFR": "B2-C1"
+        },
+        {
+          "id": "READ-MAIN-02",
+          "topic": "Decipherment of Ancient Scripts and the Rosetta Stone",
+          "field": "Linguistics & Epigraphy",
+          "targetCEFR": "B2-C1"
+        },
+        {
+          "id": "READ-MAIN-03",
+          "topic": "Mycorrhizal Networks and Underground Forest Communication",
+          "field": "Botany & Soil Microbiology",
+          "targetCEFR": "B2-C1"
+        },
+        {
+          "id": "READ-MAIN-04",
+          "topic": "Thermodynamics and Deep Geothermal Energy Exploitation",
+          "field": "Renewable Energy & Geophysics",
+          "targetCEFR": "B2-C1"
+        },
+        {
+          "id": "READ-MAIN-05",
+          "topic": "Biosonar and Echolocation in Microbats and Odontocetes",
+          "field": "Comparative Zoology & Neurobiology",
+          "targetCEFR": "B2-C1"
+        },
+        {
+          "id": "READ-MAIN-06",
+          "topic": "Agricultural Terraces and Microclimate Management in the Andes",
+          "field": "Historical Agronomy",
+          "targetCEFR": "B2-C1"
+        },
+        {
+          "id": "READ-MAIN-07",
+          "topic": "Biomimicry and Mechanical Properties of Recombinant Spider Silk",
+          "field": "Materials Science",
+          "targetCEFR": "B2-C1"
+        },
+        {
+          "id": "READ-MAIN-08",
+          "topic": "Astrophysical Origins of Extragalactic Fast Radio Bursts",
+          "field": "Radio Astronomy & Cosmology",
+          "targetCEFR": "B2-C1"
+        },
+        {
+          "id": "READ-MAIN-09",
+          "topic": "Sanitary Reform and the Transition to the Germ Theory of Disease",
+          "field": "History of Medicine",
+          "targetCEFR": "B2-C1"
+        },
+        {
+          "id": "READ-MAIN-10",
+          "topic": "Transport and Ecological Fate of Microplastics in River Basins",
+          "field": "Environmental Chemistry",
+          "targetCEFR": "B2-C1"
+        },
+        {
+          "id": "READ-MAIN-11",
+          "topic": "Dendroclimatology and Tree-Ring Isotope Proxies",
+          "field": "Palaeoclimatology",
+          "targetCEFR": "B2-C1"
+        },
+        {
+          "id": "READ-MAIN-12",
+          "topic": "Neurological Basis of Spatial Navigation and Grid Cells",
+          "field": "Neuroscience",
+          "targetCEFR": "B2-C1"
+        },
+        {
+          "id": "READ-MAIN-13",
+          "topic": "Archaeological Metallurgy and the Bronze Age Collapse",
+          "field": "Archaeology",
+          "targetCEFR": "B2-C1"
+        },
+        {
+          "id": "READ-MAIN-14",
+          "topic": "Subduction Zone Geodynamics and Megathrust Earthquakes",
+          "field": "Seismology & Tectonics",
+          "targetCEFR": "B2-C1"
+        },
+        {
+          "id": "READ-MAIN-15",
+          "topic": "Biogeography of Island Gigantism and Dwarfism",
+          "field": "Evolutionary Biology",
+          "targetCEFR": "B2-C1"
+        },
+        {
+          "id": "READ-MAIN-16",
+          "topic": "Atmospheric Aerosol Radiative Forcing and Cloud Nucleation",
+          "field": "Atmospheric Physics",
+          "targetCEFR": "B2-C1"
+        },
+        {
+          "id": "READ-MAIN-17",
+          "topic": "Ancient Water Harvesting and Qanat Engineering",
+          "field": "Civil Engineering & History",
+          "targetCEFR": "B2-C1"
+        },
+        {
+          "id": "READ-MAIN-18",
+          "topic": "Synthetic Photosynthesis and Artificial Solar Fuels",
+          "field": "Biochemistry & Energy",
+          "targetCEFR": "B2-C1"
+        },
+        {
+          "id": "READ-MAIN-19",
+          "topic": "Eusociality and Division of Labour in Hymenoptera",
+          "field": "Ethology & Entomology",
+          "targetCEFR": "B2-C1"
+        },
+        {
+          "id": "READ-MAIN-20",
+          "topic": "Optogenetics and Neural Circuit Dissection",
+          "field": "Molecular Neurobiology",
+          "targetCEFR": "B2-C1"
+        },
+        {
+          "id": "READ-MAIN-21",
+          "topic": "Cryospheric Permafrost Thaw and Methane Feedback Loops",
+          "field": "Geocryology",
+          "targetCEFR": "B2-C1"
+        },
+        {
+          "id": "READ-MAIN-22",
+          "topic": "Phytoremediation of Heavy-Metal-Contaminated Mining Soils",
+          "field": "Environmental Biotechnology",
+          "targetCEFR": "B2-C1"
+        },
+        {
+          "id": "READ-MAIN-23",
+          "topic": "Evolution of Avian Flight and Feathers in Theropod Dinosaurs",
+          "field": "Vertebrate Palaeontology",
+          "targetCEFR": "B2-C1"
+        },
+        {
+          "id": "READ-MAIN-24",
+          "topic": "Deep-Sea Hydrothermal Vents and Chemolithoautotrophy",
+          "field": "Oceanography & Microbiology",
+          "targetCEFR": "B2-C1"
+        },
+        {
+          "id": "READ-MAIN-25",
+          "topic": "Linguistic Typology and the Distribution of Tone Systems",
+          "field": "Comparative Linguistics",
+          "targetCEFR": "B2-C1"
+        },
+        {
+          "id": "READ-MAIN-26",
+          "topic": "Quantum Metrology and Atomic Fountain Clocks",
+          "field": "Precision Physics",
+          "targetCEFR": "B2-C1"
+        },
+        {
+          "id": "READ-MAIN-27",
+          "topic": "Coral Calcification and Ocean Acidification Thresholds",
+          "field": "Marine Biogeochemistry",
+          "targetCEFR": "B2-C1"
+        },
+        {
+          "id": "READ-MAIN-28",
+          "topic": "Autonomous Swarm Robotics and Decentralized Consensus",
+          "field": "Robotics & Computer Science",
+          "targetCEFR": "B2-C1"
+        },
+        {
+          "id": "READ-MAIN-29",
+          "topic": "Palaeogenomics and the Extinction of Quaternary Megafauna",
+          "field": "Evolutionary Genetics",
+          "targetCEFR": "B2-C1"
+        },
+        {
+          "id": "READ-MAIN-30",
+          "topic": "Biomagnetic Navigation and Cryptochrome Magnetoreception",
+          "field": "Biophysics & Sensory Ecology",
+          "targetCEFR": "B2-C1"
+        },
+        {
+          "id": "READ-ROBUST-01",
+          "topic": "Epistemological Debates in Quaternary Stratigraphic Boundaries",
+          "field": "Philosophy of Geology",
+          "targetCEFR": "B2-C1"
+        },
+        {
+          "id": "READ-ROBUST-02",
+          "topic": "Palaeobotanical Evidence for the Triassic-Jurassic Floral Turnover",
+          "field": "Palaeobotany",
+          "targetCEFR": "B2-C1"
+        },
+        {
+          "id": "READ-ROBUST-03",
+          "topic": "Stochastic Resonance in Complex Sensory Processing Systems",
+          "field": "Neurophysics",
+          "targetCEFR": "B2-C1"
+        },
+        {
+          "id": "READ-ROBUST-04",
+          "topic": "Hydrological Dynamics of Endorheic Basin Desiccation",
+          "field": "Fluvial Geomorphology",
+          "targetCEFR": "B2-C1"
+        },
+        {
+          "id": "READ-ROBUST-05",
+          "topic": "Archaeometallurgical Analysis of Wootz Crucible Steel",
+          "field": "Materials Archaeology",
+          "targetCEFR": "B2-C1"
+        },
+        {
+          "id": "READ-ROBUST-06",
+          "topic": "Comparative Genomics of Extremophilic Archaea in Hyperarid Deserts",
+          "field": "Microbial Genomics",
+          "targetCEFR": "B2-C1"
+        },
+        {
+          "id": "READ-ROBUST-07",
+          "topic": "Kinematic Analysis of Non-Newtonian Glacial Ice Streams",
+          "field": "Geophysical Fluid Dynamics",
+          "targetCEFR": "B2-C1"
+        },
+        {
+          "id": "READ-ROBUST-08",
+          "topic": "Bioacoustics of Interspecific Alarm Signaling in Mixed Primate Troops",
+          "field": "Primatology",
+          "targetCEFR": "B2-C1"
+        },
+        {
+          "id": "READ-ROBUST-09",
+          "topic": "Isotopic Provenance of Ancient Mediterranean Obsidian Trade",
+          "field": "Geochemical Archaeology",
+          "targetCEFR": "B2-C1"
+        },
+        {
+          "id": "READ-ROBUST-10",
+          "topic": "Quantum Coherence in Photosynthetic Light-Harvesting Complexes",
+          "field": "Quantum Biology",
+          "targetCEFR": "B2-C1"
+        },
+        {
+          "id": "READ-EXT-41",
+          "topic": "Acoustic Ecology and Whale Song Cultural Transmission",
+          "field": "Marine Bioacoustics",
+          "targetCEFR": "B2-C1"
+        },
+        {
+          "id": "READ-EXT-42",
+          "topic": "Geomorphology of Karst Cave Systems and Speleothem Records",
+          "field": "Physical Geography",
+          "targetCEFR": "B2-C1"
+        },
+        {
+          "id": "READ-EXT-43",
+          "topic": "History and Mechanics of Medieval Windmill Engineering",
+          "field": "History of Engineering",
+          "targetCEFR": "B2-C1"
+        },
+        {
+          "id": "READ-EXT-44",
+          "topic": "Circadian Clocks and Photoperiodism in Migratory Songbirds",
+          "field": "Chronobiology",
+          "targetCEFR": "B2-C1"
+        },
+        {
+          "id": "READ-EXT-45",
+          "topic": "Palaeodiet Reconstruction Through Dental Microwear Analysis",
+          "field": "Bioarchaeology",
+          "targetCEFR": "B2-C1"
+        },
+        {
+          "id": "READ-EXT-46",
+          "topic": "Urban Forestry and Particulate Matter Filtration Dynamics",
+          "field": "Urban Ecology",
+          "targetCEFR": "B2-C1"
+        },
+        {
+          "id": "READ-EXT-47",
+          "topic": "Fermentation Microbiology in Pre-Industrial Food Preservation",
+          "field": "Food Science & History",
+          "targetCEFR": "B2-C1"
+        },
+        {
+          "id": "READ-EXT-48",
+          "topic": "Seismic Wave Propagation and Lunar Interior Stratigraphy",
+          "field": "Planetary Geophysics",
+          "targetCEFR": "B2-C1"
+        },
+        {
+          "id": "READ-EXT-49",
+          "topic": "Cognitive Architecture of Bilingual Executive Control",
+          "field": "Cognitive Neuroscience",
+          "targetCEFR": "B2-C1"
+        },
+        {
+          "id": "READ-EXT-50",
+          "topic": "Hydrothermal Mineralization and Seafloor Massive Sulfides",
+          "field": "Marine Geology",
+          "targetCEFR": "B2-C1"
+        },
+        {
+          "id": "READ-EXT-51",
+          "topic": "Architectural Acoustics of Ancient Greek Open-Air Theatres",
+          "field": "Architectural History",
+          "targetCEFR": "B2-C1"
+        },
+        {
+          "id": "READ-EXT-52",
+          "topic": "Pollination Syndromes and Coevolution in Tropical Orchids",
+          "field": "Evolutionary Botany",
+          "targetCEFR": "B2-C1"
+        },
+        {
+          "id": "READ-EXT-53",
+          "topic": "Tidal Bore Fluid Dynamics in Macrotidal Estuaries",
+          "field": "Coastal Oceanography",
+          "targetCEFR": "B2-C1"
+        },
+        {
+          "id": "READ-EXT-54",
+          "topic": "Pigment Chemistry and Conservation of Renaissance Frescoes",
+          "field": "Conservation Science",
+          "targetCEFR": "B2-C1"
+        },
+        {
+          "id": "READ-EXT-55",
+          "topic": "Myrmecophily and Ant-Plant Mutualistic Defences",
+          "field": "Tropical Ecology",
+          "targetCEFR": "B2-C1"
+        },
+        {
+          "id": "READ-EXT-56",
+          "topic": "History of Marine Chronometry and the Longitude Problem",
+          "field": "History of Science",
+          "targetCEFR": "B2-C1"
+        },
+        {
+          "id": "READ-EXT-57",
+          "topic": "Thermal Regulation and Hibernation Physiology in Alpine Marmots",
+          "field": "Comparative Physiology",
+          "targetCEFR": "B2-C1"
+        },
+        {
+          "id": "READ-EXT-58",
+          "topic": "Soil Biochar Amendments and Long-Term Carbon Sequestration",
+          "field": "Soil Science",
+          "targetCEFR": "B2-C1"
+        },
+        {
+          "id": "READ-EXT-59",
+          "topic": "Phonological Evolution and the Great Vowel Shift in English",
+          "field": "Historical Linguistics",
+          "targetCEFR": "B2-C1"
+        },
+        {
+          "id": "READ-EXT-60",
+          "topic": "Superconducting Magnets and Magnetic Levitation Transit",
+          "field": "Applied Physics",
+          "targetCEFR": "B2-C1"
+        },
+        {
+          "id": "READ-EXT-61",
+          "topic": "Paleolimnology and Varved Lake Sediments as Climate Archives",
+          "field": "Limnology",
+          "targetCEFR": "B2-C1"
+        },
+        {
+          "id": "READ-EXT-62",
+          "topic": "Social Learning and Tool Manufacture in New Caledonian Crows",
+          "field": "Animal Cognition",
+          "targetCEFR": "B2-C1"
+        },
+        {
+          "id": "READ-EXT-63",
+          "topic": "Roman Hydraulic Concrete and Marine Pozzolanic Reactions",
+          "field": "Materials Archaeology",
+          "targetCEFR": "B2-C1"
+        },
+        {
+          "id": "READ-EXT-64",
+          "topic": "Atmospheric Rivers and Extreme Orographic Precipitation",
+          "field": "Meteorology",
+          "targetCEFR": "B2-C1"
+        },
+        {
+          "id": "READ-EXT-65",
+          "topic": "Bioremediation of Petroleum Hydrocarbons by Marine Bacteria",
+          "field": "Environmental Microbiology",
+          "targetCEFR": "B2-C1"
+        },
+        {
+          "id": "READ-EXT-66",
+          "topic": "Cartographic Projection Distortion and Early Modern Atlases",
+          "field": "History of Cartography",
+          "targetCEFR": "B2-C1"
+        },
+        {
+          "id": "READ-EXT-67",
+          "topic": "Cephalopod Chromatophores and Adaptive Camouflage Mechanisms",
+          "field": "Marine Neurobiology",
+          "targetCEFR": "B2-C1"
+        },
+        {
+          "id": "READ-EXT-68",
+          "topic": "Geothermal Brine Extraction and Direct Lithium Recovery",
+          "field": "Chemical Engineering",
+          "targetCEFR": "B2-C1"
+        },
+        {
+          "id": "READ-EXT-69",
+          "topic": "Domestication Trajectories of Ancient Einkorn and Emmer Wheat",
+          "field": "Archaeobotany",
+          "targetCEFR": "B2-C1"
+        },
+        {
+          "id": "READ-EXT-70",
+          "topic": "Passive Radiative Cooling Materials for Zero-Energy Buildings",
+          "field": "Building Physics",
+          "targetCEFR": "B2-C1"
+        },
+        {
+          "id": "READ-EXT-71",
+          "topic": "Vascular Hydraulics and Cavitation Resistance in Tall Redwoods",
+          "field": "Plant Physiology",
+          "targetCEFR": "B2-C1"
+        },
+        {
+          "id": "READ-EXT-72",
+          "topic": "Ice-Core Bubble Analysis and Quaternary Greenhouse Gas Cycles",
+          "field": "Glaciology",
+          "targetCEFR": "B2-C1"
+        },
+        {
+          "id": "READ-EXT-73",
+          "topic": "Printing Press Typography and Early Vernacular Standardization",
+          "field": "Media History",
+          "targetCEFR": "B2-C1"
+        },
+        {
+          "id": "READ-EXT-74",
+          "topic": "Electroreception and Ampullae of Lorenzini in Elasmobranchs",
+          "field": "Sensory Biology",
+          "targetCEFR": "B2-C1"
+        },
+        {
+          "id": "READ-EXT-75",
+          "topic": "Desalination Brine Management and Reverse Osmosis Membranes",
+          "field": "Water Engineering",
+          "targetCEFR": "B2-C1"
+        },
+        {
+          "id": "READ-EXT-76",
+          "topic": "Volcanic Ash Dispersion and Aviation Hazard Modelling",
+          "field": "Volcanology",
+          "targetCEFR": "B2-C1"
+        },
+        {
+          "id": "READ-EXT-77",
+          "topic": "Memory Consolidation and Slow-Wave Sleep Oscillations",
+          "field": "Sleep Neuroscience",
+          "targetCEFR": "B2-C1"
+        },
+        {
+          "id": "READ-EXT-78",
+          "topic": "Terracotta Hydrology and Indus Valley Urban Drainage Networks",
+          "field": "Urban Archaeology",
+          "targetCEFR": "B2-C1"
+        },
+        {
+          "id": "READ-EXT-79",
+          "topic": "Metamaterial Cloaking and Acoustic Wavefront Manipulation",
+          "field": "Wave Physics",
+          "targetCEFR": "B2-C1"
+        },
+        {
+          "id": "READ-EXT-80",
+          "topic": "Lichen Symbiosis and Colonization of Post-Glacial Moraines",
+          "field": "Alpine Ecology",
+          "targetCEFR": "B2-C1"
+        },
+        {
+          "id": "READ-EXT-81",
+          "topic": "Silk Road Paper Manufacture and Fiber Microscopy",
+          "field": "Material Culture",
+          "targetCEFR": "B2-C1"
+        },
+        {
+          "id": "READ-EXT-82",
+          "topic": "Bacteriophage Therapy and Antibiotic Resistance Stewardship",
+          "field": "Clinical Microbiology",
+          "targetCEFR": "B2-C1"
+        },
+        {
+          "id": "READ-EXT-83",
+          "topic": "River Meander Migration and Floodplain Sediment Budgets",
+          "field": "Fluvial Geomorphology",
+          "targetCEFR": "B2-C1"
+        },
+        {
+          "id": "READ-EXT-84",
+          "topic": "Tactile Perception and Whisker Array Kinematics in Pinnipeds",
+          "field": "Sensory Ecology",
+          "targetCEFR": "B2-C1"
+        },
+        {
+          "id": "READ-EXT-85",
+          "topic": "Solid-State Electrolyte Interfaces in Next-Generation Batteries",
+          "field": "Electrochemistry",
+          "targetCEFR": "B2-C1"
+        },
+        {
+          "id": "READ-EXT-86",
+          "topic": "Pre-Columbian Amazonian Dark Earths and Soil Fertility",
+          "field": "Geoarchaeology",
+          "targetCEFR": "B2-C1"
+        },
+        {
+          "id": "READ-EXT-87",
+          "topic": "Exoplanet Transmission Spectroscopy and Biosignature Gases",
+          "field": "Exoplanet Astronomy",
+          "targetCEFR": "B2-C1"
+        },
+        {
+          "id": "READ-EXT-88",
+          "topic": "Peatland Hydrology and Wildfire Smouldering Carbon Emissions",
+          "field": "Wetland Science",
+          "targetCEFR": "B2-C1"
+        },
+        {
+          "id": "READ-EXT-89",
+          "topic": "Origins of Musical Scale Tuning and Psychoacoustic Consonance",
+          "field": "Musicology & Acoustics",
+          "targetCEFR": "B2-C1"
+        },
+        {
+          "id": "READ-EXT-90",
+          "topic": "Bio-Inspired Adhesive Microstructures in Gecko Toe Pads",
+          "field": "Biomaterials",
+          "targetCEFR": "B2-C1"
+        },
+        {
+          "id": "READ-EXT-91",
+          "topic": "Coastal Saltmarsh Accretion Under Accelerated Sea-Level Rise",
+          "field": "Coastal Geomorphology",
+          "targetCEFR": "B2-C1"
+        },
+        {
+          "id": "READ-EXT-92",
+          "topic": "Cryptobiosis and Desiccation Tolerance in Tardigrades",
+          "field": "Extremophile Biology",
+          "targetCEFR": "B2-C1"
+        },
+        {
+          "id": "READ-EXT-93",
+          "topic": "Vernacular Windcatchers and Arid Passive Cooling Architecture",
+          "field": "Sustainable Architecture",
+          "targetCEFR": "B2-C1"
+        },
+        {
+          "id": "READ-EXT-94",
+          "topic": "Microbial Fuel Cells and Wastewater Bioelectricity Generation",
+          "field": "Bioelectrochemistry",
+          "targetCEFR": "B2-C1"
+        },
+        {
+          "id": "READ-EXT-95",
+          "topic": "Numismatic Metallurgy and Monetary Debasement in Antiquity",
+          "field": "Economic Archaeology",
+          "targetCEFR": "B2-C1"
+        },
+        {
+          "id": "READ-EXT-96",
+          "topic": "Glacial Lake Outburst Floods in Himalayan Watersheds",
+          "field": "Mountain Hydrology",
+          "targetCEFR": "B2-C1"
+        },
+        {
+          "id": "READ-EXT-97",
+          "topic": "Visual Motion Processing and Compound Eye Optics in Dragonflies",
+          "field": "Insect Vision",
+          "targetCEFR": "B2-C1"
+        },
+        {
+          "id": "READ-EXT-98",
+          "topic": "Perovskite Photovoltaics and Tandem Solar Cell Stability",
+          "field": "Photovoltaic Engineering",
+          "targetCEFR": "B2-C1"
+        },
+        {
+          "id": "READ-EXT-99",
+          "topic": "Oral Epic Formulas and Cognitive Constraints on Mnemonic Verse",
+          "field": "Literary Anthropology",
+          "targetCEFR": "B2-C1"
+        },
+        {
+          "id": "READ-EXT-100",
+          "topic": "Deep Ocean Thermohaline Circulation and Abyssal Mixing",
+          "field": "Physical Oceanography",
+          "targetCEFR": "B2-C1"
+        }
+      ]
+    }
+  }
+}

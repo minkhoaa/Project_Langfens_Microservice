@@ -1,0 +1,39 @@
+{
+  "runId": "sp3-metadata-norm-100-gpt6-luna",
+  "timestamp": "2027-01-01T14:30:03.441Z",
+  "freezeStatus": "FROZEN_VERIFIED",
+  "frozenHashes": {
+    "reading-blueprints": "0dd3340e24fa5ccc84db93953f5af91d91cfa60e61c463d17aaa21c4c966afa9",
+    "reading-schema": "6345070a86b3271bc2ae348a0afcb33c928b42a1b55346809cb566a21c6478c5",
+    "grammar-blueprints": "95e0119c232898d075810fd3cafe14ab50835ede2458ed8c1f02daa081b74def",
+    "grammar-schema": "f91971ca707b3efd06a286f2d4c67c669e24ffd1dc35118769ab1b29d0fc825b",
+    "verifier-corpus-120": "b4f95c87ef52fc09e547b0a9cdbed9a9457ae60cadd8811881f60baf5d563e16",
+    "reading-blueprints-100": "5188e87bc9113df219b9216cacdb27d3a5e374a606724850aa958322e09ec713",
+    "grammar-blueprints-100": "98aa19ade40451a97707b04ed256ec8bcd601fb8f35bb6d9e430f845eee5ed31",
+    "reading-exam-schema": "28689d10407aa0905dc7af061a59cec3c7122731dc82779871c3c2e066f42d22"
+  },
+  "domain": "all",
+  "suite": "extended100",
+  "arms": [
+    "A",
+    "B",
+    "C"
+  ],
+  "provider": "openai-codex",
+  "model": "gpt-6-luna",
+  "timeoutSec": 600,
+  "maxRepairs": 2,
+  "maxBudgetUsd": 500,
+  "executionMode": "LIVE",
+  "request": "ALL",
+  "limit": 0,
+  "simulateFailures": false,
+  "repairInvalidJson": true,
+  "evaluators": {
+    "reading": "langfens-rq2-reading-evaluator/v2",
+    "grammar": "langfens-rq2-grammar-evaluator/v2"
+  },
+  "metadataNormalization": "prompt-schema-v2",
+  "reviewPolicy": "latest-revision-b-plus/v2",
+  "manifestVersion": "1.0.0"
+}

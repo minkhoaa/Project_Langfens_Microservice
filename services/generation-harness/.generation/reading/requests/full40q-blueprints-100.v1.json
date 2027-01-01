@@ -1,0 +1,2693 @@
+{
+  "version": "1.0.0",
+  "domain": "READING_FULL_40Q",
+  "description": "Frozen 100-exam full 40-question IELTS Academic Reading stress-test corpus (3 sections per exam: 13 + 13 + 14 = 40 single-slot marks; FULL40-01..05 original seed specs + FULL40-006..100 field-disjoint triples composed from reading-blueprints-100.v2.json).",
+  "count": 100,
+  "exams": [
+    {
+      "id": "FULL40-01",
+      "title": "IELTS Academic Reading Full Test 01 — Civilizations, Oceans & Memory",
+      "passages": [
+        {
+          "idx": 1,
+          "qCount": 13,
+          "topic": "Inca Road Infrastructure and Suspension Bridge Fiber Engineering",
+          "field": "Civil Engineering History"
+        },
+        {
+          "idx": 2,
+          "qCount": 13,
+          "topic": "Kelp Forest Trophic Cascades and Sea Urchin Grazing Dynamics",
+          "field": "Marine Ecology"
+        },
+        {
+          "idx": 3,
+          "qCount": 14,
+          "topic": "Prospective Memory and Attention Allocation in Everyday Cognition",
+          "field": "Cognitive Psychology"
+        }
+      ]
+    },
+    {
+      "id": "FULL40-02",
+      "title": "IELTS Academic Reading Full Test 02 — Glassmaking, Glaciers & Language",
+      "passages": [
+        {
+          "idx": 1,
+          "qCount": 13,
+          "topic": "Venetian Murano Glassmaking and Silica Purification Guilds",
+          "field": "History of Materials"
+        },
+        {
+          "idx": 2,
+          "qCount": 13,
+          "topic": "Subglacial Hydrology and Basal Sliding Beneath Antarctic Ice Sheets",
+          "field": "Glaciology"
+        },
+        {
+          "idx": 3,
+          "qCount": 14,
+          "topic": "Grammaticalization and Semantic Bleaching in Language Change",
+          "field": "Historical Linguistics"
+        }
+      ]
+    },
+    {
+      "id": "FULL40-03",
+      "title": "IELTS Academic Reading Full Test 03 — Timekeeping, Fungi & Urban Heat",
+      "passages": [
+        {
+          "idx": 1,
+          "qCount": 13,
+          "topic": "Chinese Astronomical Water Towers and Chain-Drive Escapements",
+          "field": "History of Science"
+        },
+        {
+          "idx": 2,
+          "qCount": 13,
+          "topic": "Endophytic Fungi and Drought Tolerance in Arid-Zone Grasses",
+          "field": "Plant Microbiology"
+        },
+        {
+          "idx": 3,
+          "qCount": 14,
+          "topic": "Nighttime Ventilation and Thermal Mass in Historic Courtyard Cities",
+          "field": "Architectural Physics"
+        }
+      ]
+    },
+    {
+      "id": "FULL40-04",
+      "title": "IELTS Academic Reading Full Test 04 — Textiles, Reefs & Decision Making",
+      "passages": [
+        {
+          "idx": 1,
+          "qCount": 13,
+          "topic": "Jacquard Punch-Card Looms and Mechanized Pattern Weaving",
+          "field": "Industrial History"
+        },
+        {
+          "idx": 2,
+          "qCount": 13,
+          "topic": "Mesophotic Coral Ecosystems and Low-Light Photosymbiosis",
+          "field": "Marine Biology"
+        },
+        {
+          "idx": 3,
+          "qCount": 14,
+          "topic": "Bounded Rationality and Heuristic Shortcuts in Expert Judgment",
+          "field": "Behavioural Science"
+        }
+      ]
+    },
+    {
+      "id": "FULL40-05",
+      "title": "IELTS Academic Reading Full Test 05 — Aqueducts, Pollination & Acoustics",
+      "passages": [
+        {
+          "idx": 1,
+          "qCount": 13,
+          "topic": "Inverted Siphons and Gradient Control in Roman Stone Aqueducts",
+          "field": "Hydraulic Engineering"
+        },
+        {
+          "idx": 2,
+          "qCount": 13,
+          "topic": "Buzz Pollination and Floral Anther Resonance in Bumblebees",
+          "field": "Pollination Biology"
+        },
+        {
+          "idx": 3,
+          "qCount": 14,
+          "topic": "Concert Hall Reverberation Design and Psychoacoustic Clarity",
+          "field": "Acoustical Engineering"
+        }
+      ]
+    },
+    {
+      "id": "FULL40-006",
+      "title": "IELTS Academic Reading Full Test 006 — History of Technology, Fluvial Geomorphology & Chemical Engineering",
+      "passages": [
+        {
+          "idx": 1,
+          "qCount": 13,
+          "sourceId": "READ-MAIN-01",
+          "topic": "Evolution and Mechanics of Early Mechanical Horology",
+          "field": "History of Technology"
+        },
+        {
+          "idx": 2,
+          "qCount": 13,
+          "sourceId": "READ-ROBUST-04",
+          "topic": "Hydrological Dynamics of Endorheic Basin Desiccation",
+          "field": "Fluvial Geomorphology"
+        },
+        {
+          "idx": 3,
+          "qCount": 14,
+          "sourceId": "READ-EXT-68",
+          "topic": "Geothermal Brine Extraction and Direct Lithium Recovery",
+          "field": "Chemical Engineering"
+        }
+      ]
+    },
+    {
+      "id": "FULL40-007",
+      "title": "IELTS Academic Reading Full Test 007 — Linguistics & Epigraphy, Materials Archaeology & Archaeobotany",
+      "passages": [
+        {
+          "idx": 1,
+          "qCount": 13,
+          "sourceId": "READ-MAIN-02",
+          "topic": "Decipherment of Ancient Scripts and the Rosetta Stone",
+          "field": "Linguistics & Epigraphy"
+        },
+        {
+          "idx": 2,
+          "qCount": 13,
+          "sourceId": "READ-ROBUST-05",
+          "topic": "Archaeometallurgical Analysis of Wootz Crucible Steel",
+          "field": "Materials Archaeology"
+        },
+        {
+          "idx": 3,
+          "qCount": 14,
+          "sourceId": "READ-EXT-69",
+          "topic": "Domestication Trajectories of Ancient Einkorn and Emmer Wheat",
+          "field": "Archaeobotany"
+        }
+      ]
+    },
+    {
+      "id": "FULL40-008",
+      "title": "IELTS Academic Reading Full Test 008 — Botany & Soil Microbiology, Microbial Genomics & Building Physics",
+      "passages": [
+        {
+          "idx": 1,
+          "qCount": 13,
+          "sourceId": "READ-MAIN-03",
+          "topic": "Mycorrhizal Networks and Underground Forest Communication",
+          "field": "Botany & Soil Microbiology"
+        },
+        {
+          "idx": 2,
+          "qCount": 13,
+          "sourceId": "READ-ROBUST-06",
+          "topic": "Comparative Genomics of Extremophilic Archaea in Hyperarid Deserts",
+          "field": "Microbial Genomics"
+        },
+        {
+          "idx": 3,
+          "qCount": 14,
+          "sourceId": "READ-EXT-70",
+          "topic": "Passive Radiative Cooling Materials for Zero-Energy Buildings",
+          "field": "Building Physics"
+        }
+      ]
+    },
+    {
+      "id": "FULL40-009",
+      "title": "IELTS Academic Reading Full Test 009 — Renewable Energy & Geophysics, Geophysical Fluid Dynamics & Plant Physiology",
+      "passages": [
+        {
+          "idx": 1,
+          "qCount": 13,
+          "sourceId": "READ-MAIN-04",
+          "topic": "Thermodynamics and Deep Geothermal Energy Exploitation",
+          "field": "Renewable Energy & Geophysics"
+        },
+        {
+          "idx": 2,
+          "qCount": 13,
+          "sourceId": "READ-ROBUST-07",
+          "topic": "Kinematic Analysis of Non-Newtonian Glacial Ice Streams",
+          "field": "Geophysical Fluid Dynamics"
+        },
+        {
+          "idx": 3,
+          "qCount": 14,
+          "sourceId": "READ-EXT-71",
+          "topic": "Vascular Hydraulics and Cavitation Resistance in Tall Redwoods",
+          "field": "Plant Physiology"
+        }
+      ]
+    },
+    {
+      "id": "FULL40-010",
+      "title": "IELTS Academic Reading Full Test 010 — Comparative Zoology & Neurobiology, Primatology & Glaciology",
+      "passages": [
+        {
+          "idx": 1,
+          "qCount": 13,
+          "sourceId": "READ-MAIN-05",
+          "topic": "Biosonar and Echolocation in Microbats and Odontocetes",
+          "field": "Comparative Zoology & Neurobiology"
+        },
+        {
+          "idx": 2,
+          "qCount": 13,
+          "sourceId": "READ-ROBUST-08",
+          "topic": "Bioacoustics of Interspecific Alarm Signaling in Mixed Primate Troops",
+          "field": "Primatology"
+        },
+        {
+          "idx": 3,
+          "qCount": 14,
+          "sourceId": "READ-EXT-72",
+          "topic": "Ice-Core Bubble Analysis and Quaternary Greenhouse Gas Cycles",
+          "field": "Glaciology"
+        }
+      ]
+    },
+    {
+      "id": "FULL40-011",
+      "title": "IELTS Academic Reading Full Test 011 — Historical Agronomy, Geochemical Archaeology & Media History",
+      "passages": [
+        {
+          "idx": 1,
+          "qCount": 13,
+          "sourceId": "READ-MAIN-06",
+          "topic": "Agricultural Terraces and Microclimate Management in the Andes",
+          "field": "Historical Agronomy"
+        },
+        {
+          "idx": 2,
+          "qCount": 13,
+          "sourceId": "READ-ROBUST-09",
+          "topic": "Isotopic Provenance of Ancient Mediterranean Obsidian Trade",
+          "field": "Geochemical Archaeology"
+        },
+        {
+          "idx": 3,
+          "qCount": 14,
+          "sourceId": "READ-EXT-73",
+          "topic": "Printing Press Typography and Early Vernacular Standardization",
+          "field": "Media History"
+        }
+      ]
+    },
+    {
+      "id": "FULL40-012",
+      "title": "IELTS Academic Reading Full Test 012 — Materials Science, Quantum Biology & Sensory Biology",
+      "passages": [
+        {
+          "idx": 1,
+          "qCount": 13,
+          "sourceId": "READ-MAIN-07",
+          "topic": "Biomimicry and Mechanical Properties of Recombinant Spider Silk",
+          "field": "Materials Science"
+        },
+        {
+          "idx": 2,
+          "qCount": 13,
+          "sourceId": "READ-ROBUST-10",
+          "topic": "Quantum Coherence in Photosynthetic Light-Harvesting Complexes",
+          "field": "Quantum Biology"
+        },
+        {
+          "idx": 3,
+          "qCount": 14,
+          "sourceId": "READ-EXT-74",
+          "topic": "Electroreception and Ampullae of Lorenzini in Elasmobranchs",
+          "field": "Sensory Biology"
+        }
+      ]
+    },
+    {
+      "id": "FULL40-013",
+      "title": "IELTS Academic Reading Full Test 013 — Radio Astronomy & Cosmology, Marine Bioacoustics & Water Engineering",
+      "passages": [
+        {
+          "idx": 1,
+          "qCount": 13,
+          "sourceId": "READ-MAIN-08",
+          "topic": "Astrophysical Origins of Extragalactic Fast Radio Bursts",
+          "field": "Radio Astronomy & Cosmology"
+        },
+        {
+          "idx": 2,
+          "qCount": 13,
+          "sourceId": "READ-EXT-41",
+          "topic": "Acoustic Ecology and Whale Song Cultural Transmission",
+          "field": "Marine Bioacoustics"
+        },
+        {
+          "idx": 3,
+          "qCount": 14,
+          "sourceId": "READ-EXT-75",
+          "topic": "Desalination Brine Management and Reverse Osmosis Membranes",
+          "field": "Water Engineering"
+        }
+      ]
+    },
+    {
+      "id": "FULL40-014",
+      "title": "IELTS Academic Reading Full Test 014 — History of Medicine, Physical Geography & Volcanology",
+      "passages": [
+        {
+          "idx": 1,
+          "qCount": 13,
+          "sourceId": "READ-MAIN-09",
+          "topic": "Sanitary Reform and the Transition to the Germ Theory of Disease",
+          "field": "History of Medicine"
+        },
+        {
+          "idx": 2,
+          "qCount": 13,
+          "sourceId": "READ-EXT-42",
+          "topic": "Geomorphology of Karst Cave Systems and Speleothem Records",
+          "field": "Physical Geography"
+        },
+        {
+          "idx": 3,
+          "qCount": 14,
+          "sourceId": "READ-EXT-76",
+          "topic": "Volcanic Ash Dispersion and Aviation Hazard Modelling",
+          "field": "Volcanology"
+        }
+      ]
+    },
+    {
+      "id": "FULL40-015",
+      "title": "IELTS Academic Reading Full Test 015 — Environmental Chemistry, History of Engineering & Sleep Neuroscience",
+      "passages": [
+        {
+          "idx": 1,
+          "qCount": 13,
+          "sourceId": "READ-MAIN-10",
+          "topic": "Transport and Ecological Fate of Microplastics in River Basins",
+          "field": "Environmental Chemistry"
+        },
+        {
+          "idx": 2,
+          "qCount": 13,
+          "sourceId": "READ-EXT-43",
+          "topic": "History and Mechanics of Medieval Windmill Engineering",
+          "field": "History of Engineering"
+        },
+        {
+          "idx": 3,
+          "qCount": 14,
+          "sourceId": "READ-EXT-77",
+          "topic": "Memory Consolidation and Slow-Wave Sleep Oscillations",
+          "field": "Sleep Neuroscience"
+        }
+      ]
+    },
+    {
+      "id": "FULL40-016",
+      "title": "IELTS Academic Reading Full Test 016 — Palaeoclimatology, Chronobiology & Urban Archaeology",
+      "passages": [
+        {
+          "idx": 1,
+          "qCount": 13,
+          "sourceId": "READ-MAIN-11",
+          "topic": "Dendroclimatology and Tree-Ring Isotope Proxies",
+          "field": "Palaeoclimatology"
+        },
+        {
+          "idx": 2,
+          "qCount": 13,
+          "sourceId": "READ-EXT-44",
+          "topic": "Circadian Clocks and Photoperiodism in Migratory Songbirds",
+          "field": "Chronobiology"
+        },
+        {
+          "idx": 3,
+          "qCount": 14,
+          "sourceId": "READ-EXT-78",
+          "topic": "Terracotta Hydrology and Indus Valley Urban Drainage Networks",
+          "field": "Urban Archaeology"
+        }
+      ]
+    },
+    {
+      "id": "FULL40-017",
+      "title": "IELTS Academic Reading Full Test 017 — Neuroscience, Bioarchaeology & Wave Physics",
+      "passages": [
+        {
+          "idx": 1,
+          "qCount": 13,
+          "sourceId": "READ-MAIN-12",
+          "topic": "Neurological Basis of Spatial Navigation and Grid Cells",
+          "field": "Neuroscience"
+        },
+        {
+          "idx": 2,
+          "qCount": 13,
+          "sourceId": "READ-EXT-45",
+          "topic": "Palaeodiet Reconstruction Through Dental Microwear Analysis",
+          "field": "Bioarchaeology"
+        },
+        {
+          "idx": 3,
+          "qCount": 14,
+          "sourceId": "READ-EXT-79",
+          "topic": "Metamaterial Cloaking and Acoustic Wavefront Manipulation",
+          "field": "Wave Physics"
+        }
+      ]
+    },
+    {
+      "id": "FULL40-018",
+      "title": "IELTS Academic Reading Full Test 018 — Archaeology, Urban Ecology & Alpine Ecology",
+      "passages": [
+        {
+          "idx": 1,
+          "qCount": 13,
+          "sourceId": "READ-MAIN-13",
+          "topic": "Archaeological Metallurgy and the Bronze Age Collapse",
+          "field": "Archaeology"
+        },
+        {
+          "idx": 2,
+          "qCount": 13,
+          "sourceId": "READ-EXT-46",
+          "topic": "Urban Forestry and Particulate Matter Filtration Dynamics",
+          "field": "Urban Ecology"
+        },
+        {
+          "idx": 3,
+          "qCount": 14,
+          "sourceId": "READ-EXT-80",
+          "topic": "Lichen Symbiosis and Colonization of Post-Glacial Moraines",
+          "field": "Alpine Ecology"
+        }
+      ]
+    },
+    {
+      "id": "FULL40-019",
+      "title": "IELTS Academic Reading Full Test 019 — Seismology & Tectonics, Food Science & History & Material Culture",
+      "passages": [
+        {
+          "idx": 1,
+          "qCount": 13,
+          "sourceId": "READ-MAIN-14",
+          "topic": "Subduction Zone Geodynamics and Megathrust Earthquakes",
+          "field": "Seismology & Tectonics"
+        },
+        {
+          "idx": 2,
+          "qCount": 13,
+          "sourceId": "READ-EXT-47",
+          "topic": "Fermentation Microbiology in Pre-Industrial Food Preservation",
+          "field": "Food Science & History"
+        },
+        {
+          "idx": 3,
+          "qCount": 14,
+          "sourceId": "READ-EXT-81",
+          "topic": "Silk Road Paper Manufacture and Fiber Microscopy",
+          "field": "Material Culture"
+        }
+      ]
+    },
+    {
+      "id": "FULL40-020",
+      "title": "IELTS Academic Reading Full Test 020 — Evolutionary Biology, Planetary Geophysics & Clinical Microbiology",
+      "passages": [
+        {
+          "idx": 1,
+          "qCount": 13,
+          "sourceId": "READ-MAIN-15",
+          "topic": "Biogeography of Island Gigantism and Dwarfism",
+          "field": "Evolutionary Biology"
+        },
+        {
+          "idx": 2,
+          "qCount": 13,
+          "sourceId": "READ-EXT-48",
+          "topic": "Seismic Wave Propagation and Lunar Interior Stratigraphy",
+          "field": "Planetary Geophysics"
+        },
+        {
+          "idx": 3,
+          "qCount": 14,
+          "sourceId": "READ-EXT-82",
+          "topic": "Bacteriophage Therapy and Antibiotic Resistance Stewardship",
+          "field": "Clinical Microbiology"
+        }
+      ]
+    },
+    {
+      "id": "FULL40-021",
+      "title": "IELTS Academic Reading Full Test 021 — Atmospheric Physics, Cognitive Neuroscience & Fluvial Geomorphology",
+      "passages": [
+        {
+          "idx": 1,
+          "qCount": 13,
+          "sourceId": "READ-MAIN-16",
+          "topic": "Atmospheric Aerosol Radiative Forcing and Cloud Nucleation",
+          "field": "Atmospheric Physics"
+        },
+        {
+          "idx": 2,
+          "qCount": 13,
+          "sourceId": "READ-EXT-49",
+          "topic": "Cognitive Architecture of Bilingual Executive Control",
+          "field": "Cognitive Neuroscience"
+        },
+        {
+          "idx": 3,
+          "qCount": 14,
+          "sourceId": "READ-EXT-83",
+          "topic": "River Meander Migration and Floodplain Sediment Budgets",
+          "field": "Fluvial Geomorphology"
+        }
+      ]
+    },
+    {
+      "id": "FULL40-022",
+      "title": "IELTS Academic Reading Full Test 022 — Civil Engineering & History, Marine Geology & Sensory Ecology",
+      "passages": [
+        {
+          "idx": 1,
+          "qCount": 13,
+          "sourceId": "READ-MAIN-17",
+          "topic": "Ancient Water Harvesting and Qanat Engineering",
+          "field": "Civil Engineering & History"
+        },
+        {
+          "idx": 2,
+          "qCount": 13,
+          "sourceId": "READ-EXT-50",
+          "topic": "Hydrothermal Mineralization and Seafloor Massive Sulfides",
+          "field": "Marine Geology"
+        },
+        {
+          "idx": 3,
+          "qCount": 14,
+          "sourceId": "READ-EXT-84",
+          "topic": "Tactile Perception and Whisker Array Kinematics in Pinnipeds",
+          "field": "Sensory Ecology"
+        }
+      ]
+    },
+    {
+      "id": "FULL40-023",
+      "title": "IELTS Academic Reading Full Test 023 — Biochemistry & Energy, Architectural History & Electrochemistry",
+      "passages": [
+        {
+          "idx": 1,
+          "qCount": 13,
+          "sourceId": "READ-MAIN-18",
+          "topic": "Synthetic Photosynthesis and Artificial Solar Fuels",
+          "field": "Biochemistry & Energy"
+        },
+        {
+          "idx": 2,
+          "qCount": 13,
+          "sourceId": "READ-EXT-51",
+          "topic": "Architectural Acoustics of Ancient Greek Open-Air Theatres",
+          "field": "Architectural History"
+        },
+        {
+          "idx": 3,
+          "qCount": 14,
+          "sourceId": "READ-EXT-85",
+          "topic": "Solid-State Electrolyte Interfaces in Next-Generation Batteries",
+          "field": "Electrochemistry"
+        }
+      ]
+    },
+    {
+      "id": "FULL40-024",
+      "title": "IELTS Academic Reading Full Test 024 — Ethology & Entomology, Evolutionary Botany & Geoarchaeology",
+      "passages": [
+        {
+          "idx": 1,
+          "qCount": 13,
+          "sourceId": "READ-MAIN-19",
+          "topic": "Eusociality and Division of Labour in Hymenoptera",
+          "field": "Ethology & Entomology"
+        },
+        {
+          "idx": 2,
+          "qCount": 13,
+          "sourceId": "READ-EXT-52",
+          "topic": "Pollination Syndromes and Coevolution in Tropical Orchids",
+          "field": "Evolutionary Botany"
+        },
+        {
+          "idx": 3,
+          "qCount": 14,
+          "sourceId": "READ-EXT-86",
+          "topic": "Pre-Columbian Amazonian Dark Earths and Soil Fertility",
+          "field": "Geoarchaeology"
+        }
+      ]
+    },
+    {
+      "id": "FULL40-025",
+      "title": "IELTS Academic Reading Full Test 025 — Molecular Neurobiology, Coastal Oceanography & Exoplanet Astronomy",
+      "passages": [
+        {
+          "idx": 1,
+          "qCount": 13,
+          "sourceId": "READ-MAIN-20",
+          "topic": "Optogenetics and Neural Circuit Dissection",
+          "field": "Molecular Neurobiology"
+        },
+        {
+          "idx": 2,
+          "qCount": 13,
+          "sourceId": "READ-EXT-53",
+          "topic": "Tidal Bore Fluid Dynamics in Macrotidal Estuaries",
+          "field": "Coastal Oceanography"
+        },
+        {
+          "idx": 3,
+          "qCount": 14,
+          "sourceId": "READ-EXT-87",
+          "topic": "Exoplanet Transmission Spectroscopy and Biosignature Gases",
+          "field": "Exoplanet Astronomy"
+        }
+      ]
+    },
+    {
+      "id": "FULL40-026",
+      "title": "IELTS Academic Reading Full Test 026 — Geocryology, Conservation Science & Wetland Science",
+      "passages": [
+        {
+          "idx": 1,
+          "qCount": 13,
+          "sourceId": "READ-MAIN-21",
+          "topic": "Cryospheric Permafrost Thaw and Methane Feedback Loops",
+          "field": "Geocryology"
+        },
+        {
+          "idx": 2,
+          "qCount": 13,
+          "sourceId": "READ-EXT-54",
+          "topic": "Pigment Chemistry and Conservation of Renaissance Frescoes",
+          "field": "Conservation Science"
+        },
+        {
+          "idx": 3,
+          "qCount": 14,
+          "sourceId": "READ-EXT-88",
+          "topic": "Peatland Hydrology and Wildfire Smouldering Carbon Emissions",
+          "field": "Wetland Science"
+        }
+      ]
+    },
+    {
+      "id": "FULL40-027",
+      "title": "IELTS Academic Reading Full Test 027 — Environmental Biotechnology, Tropical Ecology & Musicology & Acoustics",
+      "passages": [
+        {
+          "idx": 1,
+          "qCount": 13,
+          "sourceId": "READ-MAIN-22",
+          "topic": "Phytoremediation of Heavy-Metal-Contaminated Mining Soils",
+          "field": "Environmental Biotechnology"
+        },
+        {
+          "idx": 2,
+          "qCount": 13,
+          "sourceId": "READ-EXT-55",
+          "topic": "Myrmecophily and Ant-Plant Mutualistic Defences",
+          "field": "Tropical Ecology"
+        },
+        {
+          "idx": 3,
+          "qCount": 14,
+          "sourceId": "READ-EXT-89",
+          "topic": "Origins of Musical Scale Tuning and Psychoacoustic Consonance",
+          "field": "Musicology & Acoustics"
+        }
+      ]
+    },
+    {
+      "id": "FULL40-028",
+      "title": "IELTS Academic Reading Full Test 028 — Vertebrate Palaeontology, History of Science & Biomaterials",
+      "passages": [
+        {
+          "idx": 1,
+          "qCount": 13,
+          "sourceId": "READ-MAIN-23",
+          "topic": "Evolution of Avian Flight and Feathers in Theropod Dinosaurs",
+          "field": "Vertebrate Palaeontology"
+        },
+        {
+          "idx": 2,
+          "qCount": 13,
+          "sourceId": "READ-EXT-56",
+          "topic": "History of Marine Chronometry and the Longitude Problem",
+          "field": "History of Science"
+        },
+        {
+          "idx": 3,
+          "qCount": 14,
+          "sourceId": "READ-EXT-90",
+          "topic": "Bio-Inspired Adhesive Microstructures in Gecko Toe Pads",
+          "field": "Biomaterials"
+        }
+      ]
+    },
+    {
+      "id": "FULL40-029",
+      "title": "IELTS Academic Reading Full Test 029 — Oceanography & Microbiology, Comparative Physiology & Coastal Geomorphology",
+      "passages": [
+        {
+          "idx": 1,
+          "qCount": 13,
+          "sourceId": "READ-MAIN-24",
+          "topic": "Deep-Sea Hydrothermal Vents and Chemolithoautotrophy",
+          "field": "Oceanography & Microbiology"
+        },
+        {
+          "idx": 2,
+          "qCount": 13,
+          "sourceId": "READ-EXT-57",
+          "topic": "Thermal Regulation and Hibernation Physiology in Alpine Marmots",
+          "field": "Comparative Physiology"
+        },
+        {
+          "idx": 3,
+          "qCount": 14,
+          "sourceId": "READ-EXT-91",
+          "topic": "Coastal Saltmarsh Accretion Under Accelerated Sea-Level Rise",
+          "field": "Coastal Geomorphology"
+        }
+      ]
+    },
+    {
+      "id": "FULL40-030",
+      "title": "IELTS Academic Reading Full Test 030 — Comparative Linguistics, Soil Science & Extremophile Biology",
+      "passages": [
+        {
+          "idx": 1,
+          "qCount": 13,
+          "sourceId": "READ-MAIN-25",
+          "topic": "Linguistic Typology and the Distribution of Tone Systems",
+          "field": "Comparative Linguistics"
+        },
+        {
+          "idx": 2,
+          "qCount": 13,
+          "sourceId": "READ-EXT-58",
+          "topic": "Soil Biochar Amendments and Long-Term Carbon Sequestration",
+          "field": "Soil Science"
+        },
+        {
+          "idx": 3,
+          "qCount": 14,
+          "sourceId": "READ-EXT-92",
+          "topic": "Cryptobiosis and Desiccation Tolerance in Tardigrades",
+          "field": "Extremophile Biology"
+        }
+      ]
+    },
+    {
+      "id": "FULL40-031",
+      "title": "IELTS Academic Reading Full Test 031 — Precision Physics, Historical Linguistics & Sustainable Architecture",
+      "passages": [
+        {
+          "idx": 1,
+          "qCount": 13,
+          "sourceId": "READ-MAIN-26",
+          "topic": "Quantum Metrology and Atomic Fountain Clocks",
+          "field": "Precision Physics"
+        },
+        {
+          "idx": 2,
+          "qCount": 13,
+          "sourceId": "READ-EXT-59",
+          "topic": "Phonological Evolution and the Great Vowel Shift in English",
+          "field": "Historical Linguistics"
+        },
+        {
+          "idx": 3,
+          "qCount": 14,
+          "sourceId": "READ-EXT-93",
+          "topic": "Vernacular Windcatchers and Arid Passive Cooling Architecture",
+          "field": "Sustainable Architecture"
+        }
+      ]
+    },
+    {
+      "id": "FULL40-032",
+      "title": "IELTS Academic Reading Full Test 032 — Marine Biogeochemistry, Applied Physics & Bioelectrochemistry",
+      "passages": [
+        {
+          "idx": 1,
+          "qCount": 13,
+          "sourceId": "READ-MAIN-27",
+          "topic": "Coral Calcification and Ocean Acidification Thresholds",
+          "field": "Marine Biogeochemistry"
+        },
+        {
+          "idx": 2,
+          "qCount": 13,
+          "sourceId": "READ-EXT-60",
+          "topic": "Superconducting Magnets and Magnetic Levitation Transit",
+          "field": "Applied Physics"
+        },
+        {
+          "idx": 3,
+          "qCount": 14,
+          "sourceId": "READ-EXT-94",
+          "topic": "Microbial Fuel Cells and Wastewater Bioelectricity Generation",
+          "field": "Bioelectrochemistry"
+        }
+      ]
+    },
+    {
+      "id": "FULL40-033",
+      "title": "IELTS Academic Reading Full Test 033 — Robotics & Computer Science, Limnology & Economic Archaeology",
+      "passages": [
+        {
+          "idx": 1,
+          "qCount": 13,
+          "sourceId": "READ-MAIN-28",
+          "topic": "Autonomous Swarm Robotics and Decentralized Consensus",
+          "field": "Robotics & Computer Science"
+        },
+        {
+          "idx": 2,
+          "qCount": 13,
+          "sourceId": "READ-EXT-61",
+          "topic": "Paleolimnology and Varved Lake Sediments as Climate Archives",
+          "field": "Limnology"
+        },
+        {
+          "idx": 3,
+          "qCount": 14,
+          "sourceId": "READ-EXT-95",
+          "topic": "Numismatic Metallurgy and Monetary Debasement in Antiquity",
+          "field": "Economic Archaeology"
+        }
+      ]
+    },
+    {
+      "id": "FULL40-034",
+      "title": "IELTS Academic Reading Full Test 034 — Evolutionary Genetics, Animal Cognition & Mountain Hydrology",
+      "passages": [
+        {
+          "idx": 1,
+          "qCount": 13,
+          "sourceId": "READ-MAIN-29",
+          "topic": "Palaeogenomics and the Extinction of Quaternary Megafauna",
+          "field": "Evolutionary Genetics"
+        },
+        {
+          "idx": 2,
+          "qCount": 13,
+          "sourceId": "READ-EXT-62",
+          "topic": "Social Learning and Tool Manufacture in New Caledonian Crows",
+          "field": "Animal Cognition"
+        },
+        {
+          "idx": 3,
+          "qCount": 14,
+          "sourceId": "READ-EXT-96",
+          "topic": "Glacial Lake Outburst Floods in Himalayan Watersheds",
+          "field": "Mountain Hydrology"
+        }
+      ]
+    },
+    {
+      "id": "FULL40-035",
+      "title": "IELTS Academic Reading Full Test 035 — Biophysics & Sensory Ecology, Materials Archaeology & Insect Vision",
+      "passages": [
+        {
+          "idx": 1,
+          "qCount": 13,
+          "sourceId": "READ-MAIN-30",
+          "topic": "Biomagnetic Navigation and Cryptochrome Magnetoreception",
+          "field": "Biophysics & Sensory Ecology"
+        },
+        {
+          "idx": 2,
+          "qCount": 13,
+          "sourceId": "READ-EXT-63",
+          "topic": "Roman Hydraulic Concrete and Marine Pozzolanic Reactions",
+          "field": "Materials Archaeology"
+        },
+        {
+          "idx": 3,
+          "qCount": 14,
+          "sourceId": "READ-EXT-97",
+          "topic": "Visual Motion Processing and Compound Eye Optics in Dragonflies",
+          "field": "Insect Vision"
+        }
+      ]
+    },
+    {
+      "id": "FULL40-036",
+      "title": "IELTS Academic Reading Full Test 036 — Philosophy of Geology, Meteorology & Photovoltaic Engineering",
+      "passages": [
+        {
+          "idx": 1,
+          "qCount": 13,
+          "sourceId": "READ-ROBUST-01",
+          "topic": "Epistemological Debates in Quaternary Stratigraphic Boundaries",
+          "field": "Philosophy of Geology"
+        },
+        {
+          "idx": 2,
+          "qCount": 13,
+          "sourceId": "READ-EXT-64",
+          "topic": "Atmospheric Rivers and Extreme Orographic Precipitation",
+          "field": "Meteorology"
+        },
+        {
+          "idx": 3,
+          "qCount": 14,
+          "sourceId": "READ-EXT-98",
+          "topic": "Perovskite Photovoltaics and Tandem Solar Cell Stability",
+          "field": "Photovoltaic Engineering"
+        }
+      ]
+    },
+    {
+      "id": "FULL40-037",
+      "title": "IELTS Academic Reading Full Test 037 — Palaeobotany, Environmental Microbiology & Literary Anthropology",
+      "passages": [
+        {
+          "idx": 1,
+          "qCount": 13,
+          "sourceId": "READ-ROBUST-02",
+          "topic": "Palaeobotanical Evidence for the Triassic-Jurassic Floral Turnover",
+          "field": "Palaeobotany"
+        },
+        {
+          "idx": 2,
+          "qCount": 13,
+          "sourceId": "READ-EXT-65",
+          "topic": "Bioremediation of Petroleum Hydrocarbons by Marine Bacteria",
+          "field": "Environmental Microbiology"
+        },
+        {
+          "idx": 3,
+          "qCount": 14,
+          "sourceId": "READ-EXT-99",
+          "topic": "Oral Epic Formulas and Cognitive Constraints on Mnemonic Verse",
+          "field": "Literary Anthropology"
+        }
+      ]
+    },
+    {
+      "id": "FULL40-038",
+      "title": "IELTS Academic Reading Full Test 038 — Neurophysics, History of Cartography & Physical Oceanography",
+      "passages": [
+        {
+          "idx": 1,
+          "qCount": 13,
+          "sourceId": "READ-ROBUST-03",
+          "topic": "Stochastic Resonance in Complex Sensory Processing Systems",
+          "field": "Neurophysics"
+        },
+        {
+          "idx": 2,
+          "qCount": 13,
+          "sourceId": "READ-EXT-66",
+          "topic": "Cartographic Projection Distortion and Early Modern Atlases",
+          "field": "History of Cartography"
+        },
+        {
+          "idx": 3,
+          "qCount": 14,
+          "sourceId": "READ-EXT-100",
+          "topic": "Deep Ocean Thermohaline Circulation and Abyssal Mixing",
+          "field": "Physical Oceanography"
+        }
+      ]
+    },
+    {
+      "id": "FULL40-039",
+      "title": "IELTS Academic Reading Full Test 039 — Fluvial Geomorphology, Marine Neurobiology & History of Technology",
+      "passages": [
+        {
+          "idx": 1,
+          "qCount": 13,
+          "sourceId": "READ-ROBUST-04",
+          "topic": "Hydrological Dynamics of Endorheic Basin Desiccation",
+          "field": "Fluvial Geomorphology"
+        },
+        {
+          "idx": 2,
+          "qCount": 13,
+          "sourceId": "READ-EXT-67",
+          "topic": "Cephalopod Chromatophores and Adaptive Camouflage Mechanisms",
+          "field": "Marine Neurobiology"
+        },
+        {
+          "idx": 3,
+          "qCount": 14,
+          "sourceId": "READ-MAIN-01",
+          "topic": "Evolution and Mechanics of Early Mechanical Horology",
+          "field": "History of Technology"
+        }
+      ]
+    },
+    {
+      "id": "FULL40-040",
+      "title": "IELTS Academic Reading Full Test 040 — Materials Archaeology, Chemical Engineering & Linguistics & Epigraphy",
+      "passages": [
+        {
+          "idx": 1,
+          "qCount": 13,
+          "sourceId": "READ-ROBUST-05",
+          "topic": "Archaeometallurgical Analysis of Wootz Crucible Steel",
+          "field": "Materials Archaeology"
+        },
+        {
+          "idx": 2,
+          "qCount": 13,
+          "sourceId": "READ-EXT-68",
+          "topic": "Geothermal Brine Extraction and Direct Lithium Recovery",
+          "field": "Chemical Engineering"
+        },
+        {
+          "idx": 3,
+          "qCount": 14,
+          "sourceId": "READ-MAIN-02",
+          "topic": "Decipherment of Ancient Scripts and the Rosetta Stone",
+          "field": "Linguistics & Epigraphy"
+        }
+      ]
+    },
+    {
+      "id": "FULL40-041",
+      "title": "IELTS Academic Reading Full Test 041 — Microbial Genomics, Archaeobotany & Botany & Soil Microbiology",
+      "passages": [
+        {
+          "idx": 1,
+          "qCount": 13,
+          "sourceId": "READ-ROBUST-06",
+          "topic": "Comparative Genomics of Extremophilic Archaea in Hyperarid Deserts",
+          "field": "Microbial Genomics"
+        },
+        {
+          "idx": 2,
+          "qCount": 13,
+          "sourceId": "READ-EXT-69",
+          "topic": "Domestication Trajectories of Ancient Einkorn and Emmer Wheat",
+          "field": "Archaeobotany"
+        },
+        {
+          "idx": 3,
+          "qCount": 14,
+          "sourceId": "READ-MAIN-03",
+          "topic": "Mycorrhizal Networks and Underground Forest Communication",
+          "field": "Botany & Soil Microbiology"
+        }
+      ]
+    },
+    {
+      "id": "FULL40-042",
+      "title": "IELTS Academic Reading Full Test 042 — Geophysical Fluid Dynamics, Building Physics & Renewable Energy & Geophysics",
+      "passages": [
+        {
+          "idx": 1,
+          "qCount": 13,
+          "sourceId": "READ-ROBUST-07",
+          "topic": "Kinematic Analysis of Non-Newtonian Glacial Ice Streams",
+          "field": "Geophysical Fluid Dynamics"
+        },
+        {
+          "idx": 2,
+          "qCount": 13,
+          "sourceId": "READ-EXT-70",
+          "topic": "Passive Radiative Cooling Materials for Zero-Energy Buildings",
+          "field": "Building Physics"
+        },
+        {
+          "idx": 3,
+          "qCount": 14,
+          "sourceId": "READ-MAIN-04",
+          "topic": "Thermodynamics and Deep Geothermal Energy Exploitation",
+          "field": "Renewable Energy & Geophysics"
+        }
+      ]
+    },
+    {
+      "id": "FULL40-043",
+      "title": "IELTS Academic Reading Full Test 043 — Primatology, Plant Physiology & Comparative Zoology & Neurobiology",
+      "passages": [
+        {
+          "idx": 1,
+          "qCount": 13,
+          "sourceId": "READ-ROBUST-08",
+          "topic": "Bioacoustics of Interspecific Alarm Signaling in Mixed Primate Troops",
+          "field": "Primatology"
+        },
+        {
+          "idx": 2,
+          "qCount": 13,
+          "sourceId": "READ-EXT-71",
+          "topic": "Vascular Hydraulics and Cavitation Resistance in Tall Redwoods",
+          "field": "Plant Physiology"
+        },
+        {
+          "idx": 3,
+          "qCount": 14,
+          "sourceId": "READ-MAIN-05",
+          "topic": "Biosonar and Echolocation in Microbats and Odontocetes",
+          "field": "Comparative Zoology & Neurobiology"
+        }
+      ]
+    },
+    {
+      "id": "FULL40-044",
+      "title": "IELTS Academic Reading Full Test 044 — Geochemical Archaeology, Glaciology & Historical Agronomy",
+      "passages": [
+        {
+          "idx": 1,
+          "qCount": 13,
+          "sourceId": "READ-ROBUST-09",
+          "topic": "Isotopic Provenance of Ancient Mediterranean Obsidian Trade",
+          "field": "Geochemical Archaeology"
+        },
+        {
+          "idx": 2,
+          "qCount": 13,
+          "sourceId": "READ-EXT-72",
+          "topic": "Ice-Core Bubble Analysis and Quaternary Greenhouse Gas Cycles",
+          "field": "Glaciology"
+        },
+        {
+          "idx": 3,
+          "qCount": 14,
+          "sourceId": "READ-MAIN-06",
+          "topic": "Agricultural Terraces and Microclimate Management in the Andes",
+          "field": "Historical Agronomy"
+        }
+      ]
+    },
+    {
+      "id": "FULL40-045",
+      "title": "IELTS Academic Reading Full Test 045 — Quantum Biology, Media History & Materials Science",
+      "passages": [
+        {
+          "idx": 1,
+          "qCount": 13,
+          "sourceId": "READ-ROBUST-10",
+          "topic": "Quantum Coherence in Photosynthetic Light-Harvesting Complexes",
+          "field": "Quantum Biology"
+        },
+        {
+          "idx": 2,
+          "qCount": 13,
+          "sourceId": "READ-EXT-73",
+          "topic": "Printing Press Typography and Early Vernacular Standardization",
+          "field": "Media History"
+        },
+        {
+          "idx": 3,
+          "qCount": 14,
+          "sourceId": "READ-MAIN-07",
+          "topic": "Biomimicry and Mechanical Properties of Recombinant Spider Silk",
+          "field": "Materials Science"
+        }
+      ]
+    },
+    {
+      "id": "FULL40-046",
+      "title": "IELTS Academic Reading Full Test 046 — Marine Bioacoustics, Sensory Biology & Radio Astronomy & Cosmology",
+      "passages": [
+        {
+          "idx": 1,
+          "qCount": 13,
+          "sourceId": "READ-EXT-41",
+          "topic": "Acoustic Ecology and Whale Song Cultural Transmission",
+          "field": "Marine Bioacoustics"
+        },
+        {
+          "idx": 2,
+          "qCount": 13,
+          "sourceId": "READ-EXT-74",
+          "topic": "Electroreception and Ampullae of Lorenzini in Elasmobranchs",
+          "field": "Sensory Biology"
+        },
+        {
+          "idx": 3,
+          "qCount": 14,
+          "sourceId": "READ-MAIN-08",
+          "topic": "Astrophysical Origins of Extragalactic Fast Radio Bursts",
+          "field": "Radio Astronomy & Cosmology"
+        }
+      ]
+    },
+    {
+      "id": "FULL40-047",
+      "title": "IELTS Academic Reading Full Test 047 — Physical Geography, Water Engineering & History of Medicine",
+      "passages": [
+        {
+          "idx": 1,
+          "qCount": 13,
+          "sourceId": "READ-EXT-42",
+          "topic": "Geomorphology of Karst Cave Systems and Speleothem Records",
+          "field": "Physical Geography"
+        },
+        {
+          "idx": 2,
+          "qCount": 13,
+          "sourceId": "READ-EXT-75",
+          "topic": "Desalination Brine Management and Reverse Osmosis Membranes",
+          "field": "Water Engineering"
+        },
+        {
+          "idx": 3,
+          "qCount": 14,
+          "sourceId": "READ-MAIN-09",
+          "topic": "Sanitary Reform and the Transition to the Germ Theory of Disease",
+          "field": "History of Medicine"
+        }
+      ]
+    },
+    {
+      "id": "FULL40-048",
+      "title": "IELTS Academic Reading Full Test 048 — History of Engineering, Volcanology & Environmental Chemistry",
+      "passages": [
+        {
+          "idx": 1,
+          "qCount": 13,
+          "sourceId": "READ-EXT-43",
+          "topic": "History and Mechanics of Medieval Windmill Engineering",
+          "field": "History of Engineering"
+        },
+        {
+          "idx": 2,
+          "qCount": 13,
+          "sourceId": "READ-EXT-76",
+          "topic": "Volcanic Ash Dispersion and Aviation Hazard Modelling",
+          "field": "Volcanology"
+        },
+        {
+          "idx": 3,
+          "qCount": 14,
+          "sourceId": "READ-MAIN-10",
+          "topic": "Transport and Ecological Fate of Microplastics in River Basins",
+          "field": "Environmental Chemistry"
+        }
+      ]
+    },
+    {
+      "id": "FULL40-049",
+      "title": "IELTS Academic Reading Full Test 049 — Chronobiology, Sleep Neuroscience & Palaeoclimatology",
+      "passages": [
+        {
+          "idx": 1,
+          "qCount": 13,
+          "sourceId": "READ-EXT-44",
+          "topic": "Circadian Clocks and Photoperiodism in Migratory Songbirds",
+          "field": "Chronobiology"
+        },
+        {
+          "idx": 2,
+          "qCount": 13,
+          "sourceId": "READ-EXT-77",
+          "topic": "Memory Consolidation and Slow-Wave Sleep Oscillations",
+          "field": "Sleep Neuroscience"
+        },
+        {
+          "idx": 3,
+          "qCount": 14,
+          "sourceId": "READ-MAIN-11",
+          "topic": "Dendroclimatology and Tree-Ring Isotope Proxies",
+          "field": "Palaeoclimatology"
+        }
+      ]
+    },
+    {
+      "id": "FULL40-050",
+      "title": "IELTS Academic Reading Full Test 050 — Bioarchaeology, Urban Archaeology & Neuroscience",
+      "passages": [
+        {
+          "idx": 1,
+          "qCount": 13,
+          "sourceId": "READ-EXT-45",
+          "topic": "Palaeodiet Reconstruction Through Dental Microwear Analysis",
+          "field": "Bioarchaeology"
+        },
+        {
+          "idx": 2,
+          "qCount": 13,
+          "sourceId": "READ-EXT-78",
+          "topic": "Terracotta Hydrology and Indus Valley Urban Drainage Networks",
+          "field": "Urban Archaeology"
+        },
+        {
+          "idx": 3,
+          "qCount": 14,
+          "sourceId": "READ-MAIN-12",
+          "topic": "Neurological Basis of Spatial Navigation and Grid Cells",
+          "field": "Neuroscience"
+        }
+      ]
+    },
+    {
+      "id": "FULL40-051",
+      "title": "IELTS Academic Reading Full Test 051 — Urban Ecology, Wave Physics & Archaeology",
+      "passages": [
+        {
+          "idx": 1,
+          "qCount": 13,
+          "sourceId": "READ-EXT-46",
+          "topic": "Urban Forestry and Particulate Matter Filtration Dynamics",
+          "field": "Urban Ecology"
+        },
+        {
+          "idx": 2,
+          "qCount": 13,
+          "sourceId": "READ-EXT-79",
+          "topic": "Metamaterial Cloaking and Acoustic Wavefront Manipulation",
+          "field": "Wave Physics"
+        },
+        {
+          "idx": 3,
+          "qCount": 14,
+          "sourceId": "READ-MAIN-13",
+          "topic": "Archaeological Metallurgy and the Bronze Age Collapse",
+          "field": "Archaeology"
+        }
+      ]
+    },
+    {
+      "id": "FULL40-052",
+      "title": "IELTS Academic Reading Full Test 052 — Food Science & History, Alpine Ecology & Seismology & Tectonics",
+      "passages": [
+        {
+          "idx": 1,
+          "qCount": 13,
+          "sourceId": "READ-EXT-47",
+          "topic": "Fermentation Microbiology in Pre-Industrial Food Preservation",
+          "field": "Food Science & History"
+        },
+        {
+          "idx": 2,
+          "qCount": 13,
+          "sourceId": "READ-EXT-80",
+          "topic": "Lichen Symbiosis and Colonization of Post-Glacial Moraines",
+          "field": "Alpine Ecology"
+        },
+        {
+          "idx": 3,
+          "qCount": 14,
+          "sourceId": "READ-MAIN-14",
+          "topic": "Subduction Zone Geodynamics and Megathrust Earthquakes",
+          "field": "Seismology & Tectonics"
+        }
+      ]
+    },
+    {
+      "id": "FULL40-053",
+      "title": "IELTS Academic Reading Full Test 053 — Planetary Geophysics, Material Culture & Evolutionary Biology",
+      "passages": [
+        {
+          "idx": 1,
+          "qCount": 13,
+          "sourceId": "READ-EXT-48",
+          "topic": "Seismic Wave Propagation and Lunar Interior Stratigraphy",
+          "field": "Planetary Geophysics"
+        },
+        {
+          "idx": 2,
+          "qCount": 13,
+          "sourceId": "READ-EXT-81",
+          "topic": "Silk Road Paper Manufacture and Fiber Microscopy",
+          "field": "Material Culture"
+        },
+        {
+          "idx": 3,
+          "qCount": 14,
+          "sourceId": "READ-MAIN-15",
+          "topic": "Biogeography of Island Gigantism and Dwarfism",
+          "field": "Evolutionary Biology"
+        }
+      ]
+    },
+    {
+      "id": "FULL40-054",
+      "title": "IELTS Academic Reading Full Test 054 — Cognitive Neuroscience, Clinical Microbiology & Atmospheric Physics",
+      "passages": [
+        {
+          "idx": 1,
+          "qCount": 13,
+          "sourceId": "READ-EXT-49",
+          "topic": "Cognitive Architecture of Bilingual Executive Control",
+          "field": "Cognitive Neuroscience"
+        },
+        {
+          "idx": 2,
+          "qCount": 13,
+          "sourceId": "READ-EXT-82",
+          "topic": "Bacteriophage Therapy and Antibiotic Resistance Stewardship",
+          "field": "Clinical Microbiology"
+        },
+        {
+          "idx": 3,
+          "qCount": 14,
+          "sourceId": "READ-MAIN-16",
+          "topic": "Atmospheric Aerosol Radiative Forcing and Cloud Nucleation",
+          "field": "Atmospheric Physics"
+        }
+      ]
+    },
+    {
+      "id": "FULL40-055",
+      "title": "IELTS Academic Reading Full Test 055 — Marine Geology, Fluvial Geomorphology & Civil Engineering & History",
+      "passages": [
+        {
+          "idx": 1,
+          "qCount": 13,
+          "sourceId": "READ-EXT-50",
+          "topic": "Hydrothermal Mineralization and Seafloor Massive Sulfides",
+          "field": "Marine Geology"
+        },
+        {
+          "idx": 2,
+          "qCount": 13,
+          "sourceId": "READ-EXT-83",
+          "topic": "River Meander Migration and Floodplain Sediment Budgets",
+          "field": "Fluvial Geomorphology"
+        },
+        {
+          "idx": 3,
+          "qCount": 14,
+          "sourceId": "READ-MAIN-17",
+          "topic": "Ancient Water Harvesting and Qanat Engineering",
+          "field": "Civil Engineering & History"
+        }
+      ]
+    },
+    {
+      "id": "FULL40-056",
+      "title": "IELTS Academic Reading Full Test 056 — Architectural History, Sensory Ecology & Biochemistry & Energy",
+      "passages": [
+        {
+          "idx": 1,
+          "qCount": 13,
+          "sourceId": "READ-EXT-51",
+          "topic": "Architectural Acoustics of Ancient Greek Open-Air Theatres",
+          "field": "Architectural History"
+        },
+        {
+          "idx": 2,
+          "qCount": 13,
+          "sourceId": "READ-EXT-84",
+          "topic": "Tactile Perception and Whisker Array Kinematics in Pinnipeds",
+          "field": "Sensory Ecology"
+        },
+        {
+          "idx": 3,
+          "qCount": 14,
+          "sourceId": "READ-MAIN-18",
+          "topic": "Synthetic Photosynthesis and Artificial Solar Fuels",
+          "field": "Biochemistry & Energy"
+        }
+      ]
+    },
+    {
+      "id": "FULL40-057",
+      "title": "IELTS Academic Reading Full Test 057 — Evolutionary Botany, Electrochemistry & Ethology & Entomology",
+      "passages": [
+        {
+          "idx": 1,
+          "qCount": 13,
+          "sourceId": "READ-EXT-52",
+          "topic": "Pollination Syndromes and Coevolution in Tropical Orchids",
+          "field": "Evolutionary Botany"
+        },
+        {
+          "idx": 2,
+          "qCount": 13,
+          "sourceId": "READ-EXT-85",
+          "topic": "Solid-State Electrolyte Interfaces in Next-Generation Batteries",
+          "field": "Electrochemistry"
+        },
+        {
+          "idx": 3,
+          "qCount": 14,
+          "sourceId": "READ-MAIN-19",
+          "topic": "Eusociality and Division of Labour in Hymenoptera",
+          "field": "Ethology & Entomology"
+        }
+      ]
+    },
+    {
+      "id": "FULL40-058",
+      "title": "IELTS Academic Reading Full Test 058 — Coastal Oceanography, Geoarchaeology & Molecular Neurobiology",
+      "passages": [
+        {
+          "idx": 1,
+          "qCount": 13,
+          "sourceId": "READ-EXT-53",
+          "topic": "Tidal Bore Fluid Dynamics in Macrotidal Estuaries",
+          "field": "Coastal Oceanography"
+        },
+        {
+          "idx": 2,
+          "qCount": 13,
+          "sourceId": "READ-EXT-86",
+          "topic": "Pre-Columbian Amazonian Dark Earths and Soil Fertility",
+          "field": "Geoarchaeology"
+        },
+        {
+          "idx": 3,
+          "qCount": 14,
+          "sourceId": "READ-MAIN-20",
+          "topic": "Optogenetics and Neural Circuit Dissection",
+          "field": "Molecular Neurobiology"
+        }
+      ]
+    },
+    {
+      "id": "FULL40-059",
+      "title": "IELTS Academic Reading Full Test 059 — Conservation Science, Exoplanet Astronomy & Geocryology",
+      "passages": [
+        {
+          "idx": 1,
+          "qCount": 13,
+          "sourceId": "READ-EXT-54",
+          "topic": "Pigment Chemistry and Conservation of Renaissance Frescoes",
+          "field": "Conservation Science"
+        },
+        {
+          "idx": 2,
+          "qCount": 13,
+          "sourceId": "READ-EXT-87",
+          "topic": "Exoplanet Transmission Spectroscopy and Biosignature Gases",
+          "field": "Exoplanet Astronomy"
+        },
+        {
+          "idx": 3,
+          "qCount": 14,
+          "sourceId": "READ-MAIN-21",
+          "topic": "Cryospheric Permafrost Thaw and Methane Feedback Loops",
+          "field": "Geocryology"
+        }
+      ]
+    },
+    {
+      "id": "FULL40-060",
+      "title": "IELTS Academic Reading Full Test 060 — Tropical Ecology, Wetland Science & Environmental Biotechnology",
+      "passages": [
+        {
+          "idx": 1,
+          "qCount": 13,
+          "sourceId": "READ-EXT-55",
+          "topic": "Myrmecophily and Ant-Plant Mutualistic Defences",
+          "field": "Tropical Ecology"
+        },
+        {
+          "idx": 2,
+          "qCount": 13,
+          "sourceId": "READ-EXT-88",
+          "topic": "Peatland Hydrology and Wildfire Smouldering Carbon Emissions",
+          "field": "Wetland Science"
+        },
+        {
+          "idx": 3,
+          "qCount": 14,
+          "sourceId": "READ-MAIN-22",
+          "topic": "Phytoremediation of Heavy-Metal-Contaminated Mining Soils",
+          "field": "Environmental Biotechnology"
+        }
+      ]
+    },
+    {
+      "id": "FULL40-061",
+      "title": "IELTS Academic Reading Full Test 061 — History of Science, Musicology & Acoustics & Vertebrate Palaeontology",
+      "passages": [
+        {
+          "idx": 1,
+          "qCount": 13,
+          "sourceId": "READ-EXT-56",
+          "topic": "History of Marine Chronometry and the Longitude Problem",
+          "field": "History of Science"
+        },
+        {
+          "idx": 2,
+          "qCount": 13,
+          "sourceId": "READ-EXT-89",
+          "topic": "Origins of Musical Scale Tuning and Psychoacoustic Consonance",
+          "field": "Musicology & Acoustics"
+        },
+        {
+          "idx": 3,
+          "qCount": 14,
+          "sourceId": "READ-MAIN-23",
+          "topic": "Evolution of Avian Flight and Feathers in Theropod Dinosaurs",
+          "field": "Vertebrate Palaeontology"
+        }
+      ]
+    },
+    {
+      "id": "FULL40-062",
+      "title": "IELTS Academic Reading Full Test 062 — Comparative Physiology, Biomaterials & Oceanography & Microbiology",
+      "passages": [
+        {
+          "idx": 1,
+          "qCount": 13,
+          "sourceId": "READ-EXT-57",
+          "topic": "Thermal Regulation and Hibernation Physiology in Alpine Marmots",
+          "field": "Comparative Physiology"
+        },
+        {
+          "idx": 2,
+          "qCount": 13,
+          "sourceId": "READ-EXT-90",
+          "topic": "Bio-Inspired Adhesive Microstructures in Gecko Toe Pads",
+          "field": "Biomaterials"
+        },
+        {
+          "idx": 3,
+          "qCount": 14,
+          "sourceId": "READ-MAIN-24",
+          "topic": "Deep-Sea Hydrothermal Vents and Chemolithoautotrophy",
+          "field": "Oceanography & Microbiology"
+        }
+      ]
+    },
+    {
+      "id": "FULL40-063",
+      "title": "IELTS Academic Reading Full Test 063 — Soil Science, Coastal Geomorphology & Comparative Linguistics",
+      "passages": [
+        {
+          "idx": 1,
+          "qCount": 13,
+          "sourceId": "READ-EXT-58",
+          "topic": "Soil Biochar Amendments and Long-Term Carbon Sequestration",
+          "field": "Soil Science"
+        },
+        {
+          "idx": 2,
+          "qCount": 13,
+          "sourceId": "READ-EXT-91",
+          "topic": "Coastal Saltmarsh Accretion Under Accelerated Sea-Level Rise",
+          "field": "Coastal Geomorphology"
+        },
+        {
+          "idx": 3,
+          "qCount": 14,
+          "sourceId": "READ-MAIN-25",
+          "topic": "Linguistic Typology and the Distribution of Tone Systems",
+          "field": "Comparative Linguistics"
+        }
+      ]
+    },
+    {
+      "id": "FULL40-064",
+      "title": "IELTS Academic Reading Full Test 064 — Historical Linguistics, Extremophile Biology & Precision Physics",
+      "passages": [
+        {
+          "idx": 1,
+          "qCount": 13,
+          "sourceId": "READ-EXT-59",
+          "topic": "Phonological Evolution and the Great Vowel Shift in English",
+          "field": "Historical Linguistics"
+        },
+        {
+          "idx": 2,
+          "qCount": 13,
+          "sourceId": "READ-EXT-92",
+          "topic": "Cryptobiosis and Desiccation Tolerance in Tardigrades",
+          "field": "Extremophile Biology"
+        },
+        {
+          "idx": 3,
+          "qCount": 14,
+          "sourceId": "READ-MAIN-26",
+          "topic": "Quantum Metrology and Atomic Fountain Clocks",
+          "field": "Precision Physics"
+        }
+      ]
+    },
+    {
+      "id": "FULL40-065",
+      "title": "IELTS Academic Reading Full Test 065 — Applied Physics, Sustainable Architecture & Marine Biogeochemistry",
+      "passages": [
+        {
+          "idx": 1,
+          "qCount": 13,
+          "sourceId": "READ-EXT-60",
+          "topic": "Superconducting Magnets and Magnetic Levitation Transit",
+          "field": "Applied Physics"
+        },
+        {
+          "idx": 2,
+          "qCount": 13,
+          "sourceId": "READ-EXT-93",
+          "topic": "Vernacular Windcatchers and Arid Passive Cooling Architecture",
+          "field": "Sustainable Architecture"
+        },
+        {
+          "idx": 3,
+          "qCount": 14,
+          "sourceId": "READ-MAIN-27",
+          "topic": "Coral Calcification and Ocean Acidification Thresholds",
+          "field": "Marine Biogeochemistry"
+        }
+      ]
+    },
+    {
+      "id": "FULL40-066",
+      "title": "IELTS Academic Reading Full Test 066 — Limnology, Bioelectrochemistry & Robotics & Computer Science",
+      "passages": [
+        {
+          "idx": 1,
+          "qCount": 13,
+          "sourceId": "READ-EXT-61",
+          "topic": "Paleolimnology and Varved Lake Sediments as Climate Archives",
+          "field": "Limnology"
+        },
+        {
+          "idx": 2,
+          "qCount": 13,
+          "sourceId": "READ-EXT-94",
+          "topic": "Microbial Fuel Cells and Wastewater Bioelectricity Generation",
+          "field": "Bioelectrochemistry"
+        },
+        {
+          "idx": 3,
+          "qCount": 14,
+          "sourceId": "READ-MAIN-28",
+          "topic": "Autonomous Swarm Robotics and Decentralized Consensus",
+          "field": "Robotics & Computer Science"
+        }
+      ]
+    },
+    {
+      "id": "FULL40-067",
+      "title": "IELTS Academic Reading Full Test 067 — Animal Cognition, Economic Archaeology & Evolutionary Genetics",
+      "passages": [
+        {
+          "idx": 1,
+          "qCount": 13,
+          "sourceId": "READ-EXT-62",
+          "topic": "Social Learning and Tool Manufacture in New Caledonian Crows",
+          "field": "Animal Cognition"
+        },
+        {
+          "idx": 2,
+          "qCount": 13,
+          "sourceId": "READ-EXT-95",
+          "topic": "Numismatic Metallurgy and Monetary Debasement in Antiquity",
+          "field": "Economic Archaeology"
+        },
+        {
+          "idx": 3,
+          "qCount": 14,
+          "sourceId": "READ-MAIN-29",
+          "topic": "Palaeogenomics and the Extinction of Quaternary Megafauna",
+          "field": "Evolutionary Genetics"
+        }
+      ]
+    },
+    {
+      "id": "FULL40-068",
+      "title": "IELTS Academic Reading Full Test 068 — Materials Archaeology, Mountain Hydrology & Biophysics & Sensory Ecology",
+      "passages": [
+        {
+          "idx": 1,
+          "qCount": 13,
+          "sourceId": "READ-EXT-63",
+          "topic": "Roman Hydraulic Concrete and Marine Pozzolanic Reactions",
+          "field": "Materials Archaeology"
+        },
+        {
+          "idx": 2,
+          "qCount": 13,
+          "sourceId": "READ-EXT-96",
+          "topic": "Glacial Lake Outburst Floods in Himalayan Watersheds",
+          "field": "Mountain Hydrology"
+        },
+        {
+          "idx": 3,
+          "qCount": 14,
+          "sourceId": "READ-MAIN-30",
+          "topic": "Biomagnetic Navigation and Cryptochrome Magnetoreception",
+          "field": "Biophysics & Sensory Ecology"
+        }
+      ]
+    },
+    {
+      "id": "FULL40-069",
+      "title": "IELTS Academic Reading Full Test 069 — Meteorology, Insect Vision & Philosophy of Geology",
+      "passages": [
+        {
+          "idx": 1,
+          "qCount": 13,
+          "sourceId": "READ-EXT-64",
+          "topic": "Atmospheric Rivers and Extreme Orographic Precipitation",
+          "field": "Meteorology"
+        },
+        {
+          "idx": 2,
+          "qCount": 13,
+          "sourceId": "READ-EXT-97",
+          "topic": "Visual Motion Processing and Compound Eye Optics in Dragonflies",
+          "field": "Insect Vision"
+        },
+        {
+          "idx": 3,
+          "qCount": 14,
+          "sourceId": "READ-ROBUST-01",
+          "topic": "Epistemological Debates in Quaternary Stratigraphic Boundaries",
+          "field": "Philosophy of Geology"
+        }
+      ]
+    },
+    {
+      "id": "FULL40-070",
+      "title": "IELTS Academic Reading Full Test 070 — Environmental Microbiology, Photovoltaic Engineering & Palaeobotany",
+      "passages": [
+        {
+          "idx": 1,
+          "qCount": 13,
+          "sourceId": "READ-EXT-65",
+          "topic": "Bioremediation of Petroleum Hydrocarbons by Marine Bacteria",
+          "field": "Environmental Microbiology"
+        },
+        {
+          "idx": 2,
+          "qCount": 13,
+          "sourceId": "READ-EXT-98",
+          "topic": "Perovskite Photovoltaics and Tandem Solar Cell Stability",
+          "field": "Photovoltaic Engineering"
+        },
+        {
+          "idx": 3,
+          "qCount": 14,
+          "sourceId": "READ-ROBUST-02",
+          "topic": "Palaeobotanical Evidence for the Triassic-Jurassic Floral Turnover",
+          "field": "Palaeobotany"
+        }
+      ]
+    },
+    {
+      "id": "FULL40-071",
+      "title": "IELTS Academic Reading Full Test 071 — History of Cartography, Literary Anthropology & Neurophysics",
+      "passages": [
+        {
+          "idx": 1,
+          "qCount": 13,
+          "sourceId": "READ-EXT-66",
+          "topic": "Cartographic Projection Distortion and Early Modern Atlases",
+          "field": "History of Cartography"
+        },
+        {
+          "idx": 2,
+          "qCount": 13,
+          "sourceId": "READ-EXT-99",
+          "topic": "Oral Epic Formulas and Cognitive Constraints on Mnemonic Verse",
+          "field": "Literary Anthropology"
+        },
+        {
+          "idx": 3,
+          "qCount": 14,
+          "sourceId": "READ-ROBUST-03",
+          "topic": "Stochastic Resonance in Complex Sensory Processing Systems",
+          "field": "Neurophysics"
+        }
+      ]
+    },
+    {
+      "id": "FULL40-072",
+      "title": "IELTS Academic Reading Full Test 072 — Marine Neurobiology, Physical Oceanography & Fluvial Geomorphology",
+      "passages": [
+        {
+          "idx": 1,
+          "qCount": 13,
+          "sourceId": "READ-EXT-67",
+          "topic": "Cephalopod Chromatophores and Adaptive Camouflage Mechanisms",
+          "field": "Marine Neurobiology"
+        },
+        {
+          "idx": 2,
+          "qCount": 13,
+          "sourceId": "READ-EXT-100",
+          "topic": "Deep Ocean Thermohaline Circulation and Abyssal Mixing",
+          "field": "Physical Oceanography"
+        },
+        {
+          "idx": 3,
+          "qCount": 14,
+          "sourceId": "READ-ROBUST-04",
+          "topic": "Hydrological Dynamics of Endorheic Basin Desiccation",
+          "field": "Fluvial Geomorphology"
+        }
+      ]
+    },
+    {
+      "id": "FULL40-073",
+      "title": "IELTS Academic Reading Full Test 073 — Chemical Engineering, History of Technology & Materials Archaeology",
+      "passages": [
+        {
+          "idx": 1,
+          "qCount": 13,
+          "sourceId": "READ-EXT-68",
+          "topic": "Geothermal Brine Extraction and Direct Lithium Recovery",
+          "field": "Chemical Engineering"
+        },
+        {
+          "idx": 2,
+          "qCount": 13,
+          "sourceId": "READ-MAIN-01",
+          "topic": "Evolution and Mechanics of Early Mechanical Horology",
+          "field": "History of Technology"
+        },
+        {
+          "idx": 3,
+          "qCount": 14,
+          "sourceId": "READ-ROBUST-05",
+          "topic": "Archaeometallurgical Analysis of Wootz Crucible Steel",
+          "field": "Materials Archaeology"
+        }
+      ]
+    },
+    {
+      "id": "FULL40-074",
+      "title": "IELTS Academic Reading Full Test 074 — Archaeobotany, Linguistics & Epigraphy & Microbial Genomics",
+      "passages": [
+        {
+          "idx": 1,
+          "qCount": 13,
+          "sourceId": "READ-EXT-69",
+          "topic": "Domestication Trajectories of Ancient Einkorn and Emmer Wheat",
+          "field": "Archaeobotany"
+        },
+        {
+          "idx": 2,
+          "qCount": 13,
+          "sourceId": "READ-MAIN-02",
+          "topic": "Decipherment of Ancient Scripts and the Rosetta Stone",
+          "field": "Linguistics & Epigraphy"
+        },
+        {
+          "idx": 3,
+          "qCount": 14,
+          "sourceId": "READ-ROBUST-06",
+          "topic": "Comparative Genomics of Extremophilic Archaea in Hyperarid Deserts",
+          "field": "Microbial Genomics"
+        }
+      ]
+    },
+    {
+      "id": "FULL40-075",
+      "title": "IELTS Academic Reading Full Test 075 — Building Physics, Botany & Soil Microbiology & Geophysical Fluid Dynamics",
+      "passages": [
+        {
+          "idx": 1,
+          "qCount": 13,
+          "sourceId": "READ-EXT-70",
+          "topic": "Passive Radiative Cooling Materials for Zero-Energy Buildings",
+          "field": "Building Physics"
+        },
+        {
+          "idx": 2,
+          "qCount": 13,
+          "sourceId": "READ-MAIN-03",
+          "topic": "Mycorrhizal Networks and Underground Forest Communication",
+          "field": "Botany & Soil Microbiology"
+        },
+        {
+          "idx": 3,
+          "qCount": 14,
+          "sourceId": "READ-ROBUST-07",
+          "topic": "Kinematic Analysis of Non-Newtonian Glacial Ice Streams",
+          "field": "Geophysical Fluid Dynamics"
+        }
+      ]
+    },
+    {
+      "id": "FULL40-076",
+      "title": "IELTS Academic Reading Full Test 076 — Plant Physiology, Renewable Energy & Geophysics & Primatology",
+      "passages": [
+        {
+          "idx": 1,
+          "qCount": 13,
+          "sourceId": "READ-EXT-71",
+          "topic": "Vascular Hydraulics and Cavitation Resistance in Tall Redwoods",
+          "field": "Plant Physiology"
+        },
+        {
+          "idx": 2,
+          "qCount": 13,
+          "sourceId": "READ-MAIN-04",
+          "topic": "Thermodynamics and Deep Geothermal Energy Exploitation",
+          "field": "Renewable Energy & Geophysics"
+        },
+        {
+          "idx": 3,
+          "qCount": 14,
+          "sourceId": "READ-ROBUST-08",
+          "topic": "Bioacoustics of Interspecific Alarm Signaling in Mixed Primate Troops",
+          "field": "Primatology"
+        }
+      ]
+    },
+    {
+      "id": "FULL40-077",
+      "title": "IELTS Academic Reading Full Test 077 — Glaciology, Comparative Zoology & Neurobiology & Geochemical Archaeology",
+      "passages": [
+        {
+          "idx": 1,
+          "qCount": 13,
+          "sourceId": "READ-EXT-72",
+          "topic": "Ice-Core Bubble Analysis and Quaternary Greenhouse Gas Cycles",
+          "field": "Glaciology"
+        },
+        {
+          "idx": 2,
+          "qCount": 13,
+          "sourceId": "READ-MAIN-05",
+          "topic": "Biosonar and Echolocation in Microbats and Odontocetes",
+          "field": "Comparative Zoology & Neurobiology"
+        },
+        {
+          "idx": 3,
+          "qCount": 14,
+          "sourceId": "READ-ROBUST-09",
+          "topic": "Isotopic Provenance of Ancient Mediterranean Obsidian Trade",
+          "field": "Geochemical Archaeology"
+        }
+      ]
+    },
+    {
+      "id": "FULL40-078",
+      "title": "IELTS Academic Reading Full Test 078 — Media History, Historical Agronomy & Quantum Biology",
+      "passages": [
+        {
+          "idx": 1,
+          "qCount": 13,
+          "sourceId": "READ-EXT-73",
+          "topic": "Printing Press Typography and Early Vernacular Standardization",
+          "field": "Media History"
+        },
+        {
+          "idx": 2,
+          "qCount": 13,
+          "sourceId": "READ-MAIN-06",
+          "topic": "Agricultural Terraces and Microclimate Management in the Andes",
+          "field": "Historical Agronomy"
+        },
+        {
+          "idx": 3,
+          "qCount": 14,
+          "sourceId": "READ-ROBUST-10",
+          "topic": "Quantum Coherence in Photosynthetic Light-Harvesting Complexes",
+          "field": "Quantum Biology"
+        }
+      ]
+    },
+    {
+      "id": "FULL40-079",
+      "title": "IELTS Academic Reading Full Test 079 — Sensory Biology, Materials Science & Marine Bioacoustics",
+      "passages": [
+        {
+          "idx": 1,
+          "qCount": 13,
+          "sourceId": "READ-EXT-74",
+          "topic": "Electroreception and Ampullae of Lorenzini in Elasmobranchs",
+          "field": "Sensory Biology"
+        },
+        {
+          "idx": 2,
+          "qCount": 13,
+          "sourceId": "READ-MAIN-07",
+          "topic": "Biomimicry and Mechanical Properties of Recombinant Spider Silk",
+          "field": "Materials Science"
+        },
+        {
+          "idx": 3,
+          "qCount": 14,
+          "sourceId": "READ-EXT-41",
+          "topic": "Acoustic Ecology and Whale Song Cultural Transmission",
+          "field": "Marine Bioacoustics"
+        }
+      ]
+    },
+    {
+      "id": "FULL40-080",
+      "title": "IELTS Academic Reading Full Test 080 — Water Engineering, Radio Astronomy & Cosmology & Physical Geography",
+      "passages": [
+        {
+          "idx": 1,
+          "qCount": 13,
+          "sourceId": "READ-EXT-75",
+          "topic": "Desalination Brine Management and Reverse Osmosis Membranes",
+          "field": "Water Engineering"
+        },
+        {
+          "idx": 2,
+          "qCount": 13,
+          "sourceId": "READ-MAIN-08",
+          "topic": "Astrophysical Origins of Extragalactic Fast Radio Bursts",
+          "field": "Radio Astronomy & Cosmology"
+        },
+        {
+          "idx": 3,
+          "qCount": 14,
+          "sourceId": "READ-EXT-42",
+          "topic": "Geomorphology of Karst Cave Systems and Speleothem Records",
+          "field": "Physical Geography"
+        }
+      ]
+    },
+    {
+      "id": "FULL40-081",
+      "title": "IELTS Academic Reading Full Test 081 — Volcanology, History of Medicine & History of Engineering",
+      "passages": [
+        {
+          "idx": 1,
+          "qCount": 13,
+          "sourceId": "READ-EXT-76",
+          "topic": "Volcanic Ash Dispersion and Aviation Hazard Modelling",
+          "field": "Volcanology"
+        },
+        {
+          "idx": 2,
+          "qCount": 13,
+          "sourceId": "READ-MAIN-09",
+          "topic": "Sanitary Reform and the Transition to the Germ Theory of Disease",
+          "field": "History of Medicine"
+        },
+        {
+          "idx": 3,
+          "qCount": 14,
+          "sourceId": "READ-EXT-43",
+          "topic": "History and Mechanics of Medieval Windmill Engineering",
+          "field": "History of Engineering"
+        }
+      ]
+    },
+    {
+      "id": "FULL40-082",
+      "title": "IELTS Academic Reading Full Test 082 — Sleep Neuroscience, Environmental Chemistry & Chronobiology",
+      "passages": [
+        {
+          "idx": 1,
+          "qCount": 13,
+          "sourceId": "READ-EXT-77",
+          "topic": "Memory Consolidation and Slow-Wave Sleep Oscillations",
+          "field": "Sleep Neuroscience"
+        },
+        {
+          "idx": 2,
+          "qCount": 13,
+          "sourceId": "READ-MAIN-10",
+          "topic": "Transport and Ecological Fate of Microplastics in River Basins",
+          "field": "Environmental Chemistry"
+        },
+        {
+          "idx": 3,
+          "qCount": 14,
+          "sourceId": "READ-EXT-44",
+          "topic": "Circadian Clocks and Photoperiodism in Migratory Songbirds",
+          "field": "Chronobiology"
+        }
+      ]
+    },
+    {
+      "id": "FULL40-083",
+      "title": "IELTS Academic Reading Full Test 083 — Urban Archaeology, Palaeoclimatology & Bioarchaeology",
+      "passages": [
+        {
+          "idx": 1,
+          "qCount": 13,
+          "sourceId": "READ-EXT-78",
+          "topic": "Terracotta Hydrology and Indus Valley Urban Drainage Networks",
+          "field": "Urban Archaeology"
+        },
+        {
+          "idx": 2,
+          "qCount": 13,
+          "sourceId": "READ-MAIN-11",
+          "topic": "Dendroclimatology and Tree-Ring Isotope Proxies",
+          "field": "Palaeoclimatology"
+        },
+        {
+          "idx": 3,
+          "qCount": 14,
+          "sourceId": "READ-EXT-45",
+          "topic": "Palaeodiet Reconstruction Through Dental Microwear Analysis",
+          "field": "Bioarchaeology"
+        }
+      ]
+    },
+    {
+      "id": "FULL40-084",
+      "title": "IELTS Academic Reading Full Test 084 — Wave Physics, Neuroscience & Urban Ecology",
+      "passages": [
+        {
+          "idx": 1,
+          "qCount": 13,
+          "sourceId": "READ-EXT-79",
+          "topic": "Metamaterial Cloaking and Acoustic Wavefront Manipulation",
+          "field": "Wave Physics"
+        },
+        {
+          "idx": 2,
+          "qCount": 13,
+          "sourceId": "READ-MAIN-12",
+          "topic": "Neurological Basis of Spatial Navigation and Grid Cells",
+          "field": "Neuroscience"
+        },
+        {
+          "idx": 3,
+          "qCount": 14,
+          "sourceId": "READ-EXT-46",
+          "topic": "Urban Forestry and Particulate Matter Filtration Dynamics",
+          "field": "Urban Ecology"
+        }
+      ]
+    },
+    {
+      "id": "FULL40-085",
+      "title": "IELTS Academic Reading Full Test 085 — Alpine Ecology, Archaeology & Food Science & History",
+      "passages": [
+        {
+          "idx": 1,
+          "qCount": 13,
+          "sourceId": "READ-EXT-80",
+          "topic": "Lichen Symbiosis and Colonization of Post-Glacial Moraines",
+          "field": "Alpine Ecology"
+        },
+        {
+          "idx": 2,
+          "qCount": 13,
+          "sourceId": "READ-MAIN-13",
+          "topic": "Archaeological Metallurgy and the Bronze Age Collapse",
+          "field": "Archaeology"
+        },
+        {
+          "idx": 3,
+          "qCount": 14,
+          "sourceId": "READ-EXT-47",
+          "topic": "Fermentation Microbiology in Pre-Industrial Food Preservation",
+          "field": "Food Science & History"
+        }
+      ]
+    },
+    {
+      "id": "FULL40-086",
+      "title": "IELTS Academic Reading Full Test 086 — Material Culture, Seismology & Tectonics & Planetary Geophysics",
+      "passages": [
+        {
+          "idx": 1,
+          "qCount": 13,
+          "sourceId": "READ-EXT-81",
+          "topic": "Silk Road Paper Manufacture and Fiber Microscopy",
+          "field": "Material Culture"
+        },
+        {
+          "idx": 2,
+          "qCount": 13,
+          "sourceId": "READ-MAIN-14",
+          "topic": "Subduction Zone Geodynamics and Megathrust Earthquakes",
+          "field": "Seismology & Tectonics"
+        },
+        {
+          "idx": 3,
+          "qCount": 14,
+          "sourceId": "READ-EXT-48",
+          "topic": "Seismic Wave Propagation and Lunar Interior Stratigraphy",
+          "field": "Planetary Geophysics"
+        }
+      ]
+    },
+    {
+      "id": "FULL40-087",
+      "title": "IELTS Academic Reading Full Test 087 — Clinical Microbiology, Evolutionary Biology & Cognitive Neuroscience",
+      "passages": [
+        {
+          "idx": 1,
+          "qCount": 13,
+          "sourceId": "READ-EXT-82",
+          "topic": "Bacteriophage Therapy and Antibiotic Resistance Stewardship",
+          "field": "Clinical Microbiology"
+        },
+        {
+          "idx": 2,
+          "qCount": 13,
+          "sourceId": "READ-MAIN-15",
+          "topic": "Biogeography of Island Gigantism and Dwarfism",
+          "field": "Evolutionary Biology"
+        },
+        {
+          "idx": 3,
+          "qCount": 14,
+          "sourceId": "READ-EXT-49",
+          "topic": "Cognitive Architecture of Bilingual Executive Control",
+          "field": "Cognitive Neuroscience"
+        }
+      ]
+    },
+    {
+      "id": "FULL40-088",
+      "title": "IELTS Academic Reading Full Test 088 — Fluvial Geomorphology, Atmospheric Physics & Marine Geology",
+      "passages": [
+        {
+          "idx": 1,
+          "qCount": 13,
+          "sourceId": "READ-EXT-83",
+          "topic": "River Meander Migration and Floodplain Sediment Budgets",
+          "field": "Fluvial Geomorphology"
+        },
+        {
+          "idx": 2,
+          "qCount": 13,
+          "sourceId": "READ-MAIN-16",
+          "topic": "Atmospheric Aerosol Radiative Forcing and Cloud Nucleation",
+          "field": "Atmospheric Physics"
+        },
+        {
+          "idx": 3,
+          "qCount": 14,
+          "sourceId": "READ-EXT-50",
+          "topic": "Hydrothermal Mineralization and Seafloor Massive Sulfides",
+          "field": "Marine Geology"
+        }
+      ]
+    },
+    {
+      "id": "FULL40-089",
+      "title": "IELTS Academic Reading Full Test 089 — Sensory Ecology, Civil Engineering & History & Architectural History",
+      "passages": [
+        {
+          "idx": 1,
+          "qCount": 13,
+          "sourceId": "READ-EXT-84",
+          "topic": "Tactile Perception and Whisker Array Kinematics in Pinnipeds",
+          "field": "Sensory Ecology"
+        },
+        {
+          "idx": 2,
+          "qCount": 13,
+          "sourceId": "READ-MAIN-17",
+          "topic": "Ancient Water Harvesting and Qanat Engineering",
+          "field": "Civil Engineering & History"
+        },
+        {
+          "idx": 3,
+          "qCount": 14,
+          "sourceId": "READ-EXT-51",
+          "topic": "Architectural Acoustics of Ancient Greek Open-Air Theatres",
+          "field": "Architectural History"
+        }
+      ]
+    },
+    {
+      "id": "FULL40-090",
+      "title": "IELTS Academic Reading Full Test 090 — Electrochemistry, Biochemistry & Energy & Evolutionary Botany",
+      "passages": [
+        {
+          "idx": 1,
+          "qCount": 13,
+          "sourceId": "READ-EXT-85",
+          "topic": "Solid-State Electrolyte Interfaces in Next-Generation Batteries",
+          "field": "Electrochemistry"
+        },
+        {
+          "idx": 2,
+          "qCount": 13,
+          "sourceId": "READ-MAIN-18",
+          "topic": "Synthetic Photosynthesis and Artificial Solar Fuels",
+          "field": "Biochemistry & Energy"
+        },
+        {
+          "idx": 3,
+          "qCount": 14,
+          "sourceId": "READ-EXT-52",
+          "topic": "Pollination Syndromes and Coevolution in Tropical Orchids",
+          "field": "Evolutionary Botany"
+        }
+      ]
+    },
+    {
+      "id": "FULL40-091",
+      "title": "IELTS Academic Reading Full Test 091 — Geoarchaeology, Ethology & Entomology & Coastal Oceanography",
+      "passages": [
+        {
+          "idx": 1,
+          "qCount": 13,
+          "sourceId": "READ-EXT-86",
+          "topic": "Pre-Columbian Amazonian Dark Earths and Soil Fertility",
+          "field": "Geoarchaeology"
+        },
+        {
+          "idx": 2,
+          "qCount": 13,
+          "sourceId": "READ-MAIN-19",
+          "topic": "Eusociality and Division of Labour in Hymenoptera",
+          "field": "Ethology & Entomology"
+        },
+        {
+          "idx": 3,
+          "qCount": 14,
+          "sourceId": "READ-EXT-53",
+          "topic": "Tidal Bore Fluid Dynamics in Macrotidal Estuaries",
+          "field": "Coastal Oceanography"
+        }
+      ]
+    },
+    {
+      "id": "FULL40-092",
+      "title": "IELTS Academic Reading Full Test 092 — Exoplanet Astronomy, Molecular Neurobiology & Conservation Science",
+      "passages": [
+        {
+          "idx": 1,
+          "qCount": 13,
+          "sourceId": "READ-EXT-87",
+          "topic": "Exoplanet Transmission Spectroscopy and Biosignature Gases",
+          "field": "Exoplanet Astronomy"
+        },
+        {
+          "idx": 2,
+          "qCount": 13,
+          "sourceId": "READ-MAIN-20",
+          "topic": "Optogenetics and Neural Circuit Dissection",
+          "field": "Molecular Neurobiology"
+        },
+        {
+          "idx": 3,
+          "qCount": 14,
+          "sourceId": "READ-EXT-54",
+          "topic": "Pigment Chemistry and Conservation of Renaissance Frescoes",
+          "field": "Conservation Science"
+        }
+      ]
+    },
+    {
+      "id": "FULL40-093",
+      "title": "IELTS Academic Reading Full Test 093 — Wetland Science, Geocryology & Tropical Ecology",
+      "passages": [
+        {
+          "idx": 1,
+          "qCount": 13,
+          "sourceId": "READ-EXT-88",
+          "topic": "Peatland Hydrology and Wildfire Smouldering Carbon Emissions",
+          "field": "Wetland Science"
+        },
+        {
+          "idx": 2,
+          "qCount": 13,
+          "sourceId": "READ-MAIN-21",
+          "topic": "Cryospheric Permafrost Thaw and Methane Feedback Loops",
+          "field": "Geocryology"
+        },
+        {
+          "idx": 3,
+          "qCount": 14,
+          "sourceId": "READ-EXT-55",
+          "topic": "Myrmecophily and Ant-Plant Mutualistic Defences",
+          "field": "Tropical Ecology"
+        }
+      ]
+    },
+    {
+      "id": "FULL40-094",
+      "title": "IELTS Academic Reading Full Test 094 — Musicology & Acoustics, Environmental Biotechnology & History of Science",
+      "passages": [
+        {
+          "idx": 1,
+          "qCount": 13,
+          "sourceId": "READ-EXT-89",
+          "topic": "Origins of Musical Scale Tuning and Psychoacoustic Consonance",
+          "field": "Musicology & Acoustics"
+        },
+        {
+          "idx": 2,
+          "qCount": 13,
+          "sourceId": "READ-MAIN-22",
+          "topic": "Phytoremediation of Heavy-Metal-Contaminated Mining Soils",
+          "field": "Environmental Biotechnology"
+        },
+        {
+          "idx": 3,
+          "qCount": 14,
+          "sourceId": "READ-EXT-56",
+          "topic": "History of Marine Chronometry and the Longitude Problem",
+          "field": "History of Science"
+        }
+      ]
+    },
+    {
+      "id": "FULL40-095",
+      "title": "IELTS Academic Reading Full Test 095 — Biomaterials, Vertebrate Palaeontology & Comparative Physiology",
+      "passages": [
+        {
+          "idx": 1,
+          "qCount": 13,
+          "sourceId": "READ-EXT-90",
+          "topic": "Bio-Inspired Adhesive Microstructures in Gecko Toe Pads",
+          "field": "Biomaterials"
+        },
+        {
+          "idx": 2,
+          "qCount": 13,
+          "sourceId": "READ-MAIN-23",
+          "topic": "Evolution of Avian Flight and Feathers in Theropod Dinosaurs",
+          "field": "Vertebrate Palaeontology"
+        },
+        {
+          "idx": 3,
+          "qCount": 14,
+          "sourceId": "READ-EXT-57",
+          "topic": "Thermal Regulation and Hibernation Physiology in Alpine Marmots",
+          "field": "Comparative Physiology"
+        }
+      ]
+    },
+    {
+      "id": "FULL40-096",
+      "title": "IELTS Academic Reading Full Test 096 — Coastal Geomorphology, Oceanography & Microbiology & Soil Science",
+      "passages": [
+        {
+          "idx": 1,
+          "qCount": 13,
+          "sourceId": "READ-EXT-91",
+          "topic": "Coastal Saltmarsh Accretion Under Accelerated Sea-Level Rise",
+          "field": "Coastal Geomorphology"
+        },
+        {
+          "idx": 2,
+          "qCount": 13,
+          "sourceId": "READ-MAIN-24",
+          "topic": "Deep-Sea Hydrothermal Vents and Chemolithoautotrophy",
+          "field": "Oceanography & Microbiology"
+        },
+        {
+          "idx": 3,
+          "qCount": 14,
+          "sourceId": "READ-EXT-58",
+          "topic": "Soil Biochar Amendments and Long-Term Carbon Sequestration",
+          "field": "Soil Science"
+        }
+      ]
+    },
+    {
+      "id": "FULL40-097",
+      "title": "IELTS Academic Reading Full Test 097 — Extremophile Biology, Comparative Linguistics & Historical Linguistics",
+      "passages": [
+        {
+          "idx": 1,
+          "qCount": 13,
+          "sourceId": "READ-EXT-92",
+          "topic": "Cryptobiosis and Desiccation Tolerance in Tardigrades",
+          "field": "Extremophile Biology"
+        },
+        {
+          "idx": 2,
+          "qCount": 13,
+          "sourceId": "READ-MAIN-25",
+          "topic": "Linguistic Typology and the Distribution of Tone Systems",
+          "field": "Comparative Linguistics"
+        },
+        {
+          "idx": 3,
+          "qCount": 14,
+          "sourceId": "READ-EXT-59",
+          "topic": "Phonological Evolution and the Great Vowel Shift in English",
+          "field": "Historical Linguistics"
+        }
+      ]
+    },
+    {
+      "id": "FULL40-098",
+      "title": "IELTS Academic Reading Full Test 098 — Sustainable Architecture, Precision Physics & Applied Physics",
+      "passages": [
+        {
+          "idx": 1,
+          "qCount": 13,
+          "sourceId": "READ-EXT-93",
+          "topic": "Vernacular Windcatchers and Arid Passive Cooling Architecture",
+          "field": "Sustainable Architecture"
+        },
+        {
+          "idx": 2,
+          "qCount": 13,
+          "sourceId": "READ-MAIN-26",
+          "topic": "Quantum Metrology and Atomic Fountain Clocks",
+          "field": "Precision Physics"
+        },
+        {
+          "idx": 3,
+          "qCount": 14,
+          "sourceId": "READ-EXT-60",
+          "topic": "Superconducting Magnets and Magnetic Levitation Transit",
+          "field": "Applied Physics"
+        }
+      ]
+    },
+    {
+      "id": "FULL40-099",
+      "title": "IELTS Academic Reading Full Test 099 — Bioelectrochemistry, Marine Biogeochemistry & Limnology",
+      "passages": [
+        {
+          "idx": 1,
+          "qCount": 13,
+          "sourceId": "READ-EXT-94",
+          "topic": "Microbial Fuel Cells and Wastewater Bioelectricity Generation",
+          "field": "Bioelectrochemistry"
+        },
+        {
+          "idx": 2,
+          "qCount": 13,
+          "sourceId": "READ-MAIN-27",
+          "topic": "Coral Calcification and Ocean Acidification Thresholds",
+          "field": "Marine Biogeochemistry"
+        },
+        {
+          "idx": 3,
+          "qCount": 14,
+          "sourceId": "READ-EXT-61",
+          "topic": "Paleolimnology and Varved Lake Sediments as Climate Archives",
+          "field": "Limnology"
+        }
+      ]
+    },
+    {
+      "id": "FULL40-100",
+      "title": "IELTS Academic Reading Full Test 100 — Economic Archaeology, Robotics & Computer Science & Animal Cognition",
+      "passages": [
+        {
+          "idx": 1,
+          "qCount": 13,
+          "sourceId": "READ-EXT-95",
+          "topic": "Numismatic Metallurgy and Monetary Debasement in Antiquity",
+          "field": "Economic Archaeology"
+        },
+        {
+          "idx": 2,
+          "qCount": 13,
+          "sourceId": "READ-MAIN-28",
+          "topic": "Autonomous Swarm Robotics and Decentralized Consensus",
+          "field": "Robotics & Computer Science"
+        },
+        {
+          "idx": 3,
+          "qCount": 14,
+          "sourceId": "READ-EXT-62",
+          "topic": "Social Learning and Tool Manufacture in New Caledonian Crows",
+          "field": "Animal Cognition"
+        }
+      ]
+    }
+  ]
+}

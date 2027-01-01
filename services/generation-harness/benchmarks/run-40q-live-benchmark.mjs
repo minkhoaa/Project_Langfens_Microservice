@@ -1,628 +1,385 @@
-import { existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync, copyFileSync, statSync } from 'node:fs';
-import { dirname, join, resolve, relative, basename } from 'node:path';
+#!/usr/bin/env node
+/**
+ * Langfens Full 40-Question IELTS Academic Reading Live Benchmark Runner
+ * Supports Arms A (Direct), B (Sequential Self-Review), and C (Multi-Agent)
+ * across 100 distinct 3-section, 40-question (13/13/14) full IELTS Reading exams.
+ */
+import { createHash } from 'node:crypto';
+import { copyFileSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { spawn } from 'node:child_process';
-import { createHash } from 'node:crypto';
-
-// MiniMax-M2.7 pricing per 1M tokens
-const PRICING = {
-  inputPerMillion: 0.30,
-  outputPerMillion: 1.20,
-  cacheReadPerMillion: 0.06,
-  cacheWritePerMillion: 0.375,
-};
+import { Compile } from 'typebox/compile';
+import { evaluateExamArtifact, getCanonicalContext } from '../.generation/reading/evaluator.ts';
+import { validateExam } from '../.generation/reading/hierarchy.ts';
+import { createReport } from '../.generation/reading/support.ts';
+import { collectJobTelemetry } from './run-rq2-benchmark.mjs';
+import { inspectReviewDraft, runSequentialReview } from './rq2-self-review.mjs';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const harnessRoot = resolve(__dirname, '..');
-const benchmarksDir = resolve(harnessRoot, 'benchmarks');
-const runsDir = join(benchmarksDir, 'runs');
-const metricsDir = join(benchmarksDir, 'metrics');
+const readingExamSchemaPath = resolve(harnessRoot, '.generation/contracts/reading-exam.v1.schema.json');
+const full40qBlueprintsPath = resolve(harnessRoot, '.generation/reading/requests/full40q-blueprints-100.v1.json');
 
-mkdirSync(runsDir, { recursive: true });
-mkdirSync(metricsDir, { recursive: true });
+export const FULL_40Q_EXAMS = JSON.parse(readFileSync(full40qBlueprintsPath, 'utf8')).exams;
 
-// Source auth path
-const sourceAuthPath = join(harnessRoot, '.runtime/reading/agent/auth.json');
-if (!existsSync(sourceAuthPath)) {
-  console.error(`ERROR: auth.json not found at ${sourceAuthPath}`);
-  process.exit(1);
-}
-const sourceAuth = JSON.parse(readFileSync(sourceAuthPath, 'utf8'));
-
-// Canonical context and provenance
-let canonicalContext, validateExam, createReport, evaluateRuntimeCompletion;
-try {
-  const helpers = await import('../.generation/reading/test/helpers.mjs');
-  canonicalContext = await helpers.initialize();
-  const hierarchy = await import('../.generation/reading/hierarchy.ts');
-  validateExam = hierarchy.validateExam;
-  const support = await import('../.generation/reading/support.ts');
-  createReport = support.createReport;
-  const prov = await import('../.generation/reading/provenance.ts');
-  evaluateRuntimeCompletion = prov.evaluateRuntimeCompletion;
-} catch (err) {
-  console.warn('Warning: Failed to load canonical modules:', err.message);
-}
-
-const sha256 = (content) => createHash('sha256').update(content).digest('hex');
-const fileSha256 = (p) => existsSync(p) ? sha256(readFileSync(p)) : null;
-
-function calculateCost(usage) {
-  const inputCost = ((usage.input || 0) / 1_000_000) * PRICING.inputPerMillion;
-  const outputCost = ((usage.output || 0) / 1_000_000) * PRICING.outputPerMillion;
-  const cacheReadCost = ((usage.cacheRead || 0) / 1_000_000) * PRICING.cacheReadPerMillion;
-  const cacheWriteCost = ((usage.cacheWrite || 0) / 1_000_000) * PRICING.cacheWritePerMillion;
-  return inputCost + outputCost + cacheReadCost + cacheWriteCost;
-}
-
-function parseSessionJsonl(filePath) {
-  if (!existsSync(filePath)) return [];
-  const lines = readFileSync(filePath, 'utf8').trim().split('\n');
-  const events = [];
-  for (const line of lines) {
-    if (!line.trim()) continue;
-    try {
-      events.push(JSON.parse(line));
-    } catch {}
+let compiledSchema = null;
+function getSchemaValidator() {
+  if (!compiledSchema) {
+    compiledSchema = Compile(JSON.parse(readFileSync(readingExamSchemaPath, 'utf8')));
   }
-  return events;
+  return compiledSchema;
 }
 
-function findJsonlFiles(dir) {
-  if (!existsSync(dir)) return [];
-  const files = [];
-  const entries = readdirSync(dir, { withFileTypes: true });
-  for (const entry of entries) {
-    const full = join(dir, entry.name);
-    if (entry.isDirectory()) {
-      files.push(...findJsonlFiles(full));
-    } else if (entry.isFile() && entry.name.endsWith('.jsonl')) {
-      files.push(full);
-    }
-  }
-  return files;
+function sha256(str) {
+  return createHash('sha256').update(str).digest('hex');
 }
 
-const PROMPT = `You are an IELTS Academic Reading author and Exam Designer in Langfens Harness. Execute one complete, fresh IELTS Academic Reading 40-question examination generation and validation run.
+export function build40QPrompt(examSpec) {
+  const p = examSpec.passages;
+  return `Generate one complete, original 40-question IELTS Academic Reading examination ("${examSpec.title}") saved directly as raw valid UTF-8 JSON to "exam.json", conforming strictly to "schema.json" (reading-exam.v1.schema.json).
 
-### Target Examination Specifications:
-- Structure: Exactly 3 Sections, exactly 3 Passages (700-900 words each), exactly 40 Questions distributed 13 / 13 / 14 across the 3 sections.
-- Scoring Parity: 1 Question = 1 Slot = 1 Scoring Unit = 1 IELTS Mark (exactly 40 total marks).
-- Originality: Do not reuse previous examination passages, questions, or topics. Use original academic topics:
-  * Passage 1 (700-900 words): Ancient Engineering & Soil Management: Andean Agricultural Terracing and Waru Waru Raised Fields.
-  * Passage 2 (700-900 words): Marine Biology & Ecology: Chemosynthesis and Extremophile Ecosystems at Deep-Sea Hydrothermal Vents.
-  * Passage 3 (700-900 words): Cognitive & Developmental Science: Epigenetic Plasticity and Environmental Adaptation in Animal Cognition.
+Canonical Full-Exam Metadata & Structure Contract (strict additionalProperties: false — NEVER invent extra keys):
+1. Root object: ONLY allowed keys — "id": "${examSpec.id.toLowerCase()}", "title": "${examSpec.title}", "complete": true, "expectedQuestionCount": 40, "durationMin": 60, and "sections" (array of EXACTLY 3 sections).
+2. Exactly 3 Sections (13 + 13 + 14 = 40 independently scored single-slot questions, 40 marks total):
+   - Section 1 ("id": "section-1", "idx": 1, "examId": "${examSpec.id.toLowerCase()}", "title", "passageMd" 700–950 words, "questionGroups"): Topic "${p[0].topic}" (${p[0].field}). Questions q1..q13 (idx 1..13):
+     * Group 1 ("id": "s1-group-1", "idx": 1, "sectionId": "section-1", "startIdx": 1, "endIdx": 5): 5 TRUE_FALSE_NOT_GIVEN.
+     * Group 2 ("id": "s1-group-2", "idx": 2, "sectionId": "section-1", "startIdx": 6, "endIdx": 9): 4 SUMMARY_COMPLETION (instructionMd MUST include "NO MORE THAN TWO WORDS").
+     * Group 3 ("id": "s1-group-3", "idx": 3, "sectionId": "section-1", "startIdx": 10, "endIdx": 13): 4 SHORT_ANSWER (instructionMd MUST include "NO MORE THAN TWO WORDS", "options": [], "shortAnswerAcceptTexts": ["verbatim answer <= 2 words"]).
+   - Section 2 ("id": "section-2", "idx": 2, "examId": "${examSpec.id.toLowerCase()}", "title", "passageMd" 700–950 words, "questionGroups"): Topic "${p[1].topic}" (${p[1].field}). Questions q14..q26 (idx 14..26):
+     * Group 1 ("id": "s2-group-1", "idx": 1, "sectionId": "section-2", "startIdx": 14, "endIdx": 18): 5 MULTIPLE_CHOICE_SINGLE (4 distinct options each).
+     * Group 2 ("id": "s2-group-2", "idx": 2, "sectionId": "section-2", "startIdx": 19, "endIdx": 22): 4 SENTENCE_COMPLETION (instructionMd MUST include "NO MORE THAN TWO WORDS", single "[1]" marker per question, no underscores).
+     * Group 3 ("id": "s2-group-3", "idx": 3, "sectionId": "section-2", "startIdx": 23, "endIdx": 26): 4 SUMMARY_COMPLETION (instructionMd MUST include "NO MORE THAN TWO WORDS", single "[1]" marker per question, no underscores).
+   - Section 3 ("id": "section-3", "idx": 3, "examId": "${examSpec.id.toLowerCase()}", "title", "passageMd" 700–950 words, "questionGroups"): Topic "${p[2].topic}" (${p[2].field}). Questions q27..q40 (idx 27..40):
+     * Group 1 ("id": "s3-group-1", "idx": 1, "sectionId": "section-3", "startIdx": 27, "endIdx": 31): 5 MULTIPLE_CHOICE_SINGLE (4 distinct options each).
+     * Group 2 ("id": "s3-group-2", "idx": 2, "sectionId": "section-3", "startIdx": 32, "endIdx": 36): 5 YES_NO_NOT_GIVEN (exact Title Case options "Yes", "No", "Not Given").
+     * Group 3 ("id": "s3-group-3", "idx": 3, "sectionId": "section-3", "startIdx": 37, "endIdx": 40): 4 SUMMARY_COMPLETION (instructionMd MUST include "NO MORE THAN TWO WORDS", single "[1]" marker per question, no underscores).
+3. QuestionGroup strict keys ONLY: "id", "idx" (1..3 within each section), "sectionId", "startIdx", "endIdx", singular "instructionMd", and "questions". NEVER add "title", "instructions", or "instructionsMd". Never put a section-level "questions" array alongside "questionGroups".
+4. Question rules across ALL 40 items (q1..q40, contiguous paper-wide idx 1..40, "skill": "READING", "difficulty": 1..5, passage-grounded "explanationMd"):
+   - Globally unique option IDs across the ENTIRE 40-question paper (e.g., "q1-opt-1".."q1-opt-3", ..., "q36-opt-3").
+   - TRUE_FALSE_NOT_GIVEN options MUST be Title Case "True", "False", "Not Given"; YES_NO_NOT_GIVEN options MUST be Title Case "Yes", "No", "Not Given".
+   - Completion questions (SUMMARY_COMPLETION, SENTENCE_COMPLETION): "options": [], exactly ONE "[1]" blank marker in "promptMd" (NEVER underscores ___/____), "blankAcceptTexts": { "1": ["verbatim passage text <= 2 words"] }, and NO repeated boundary word immediately before/after "[1]".
+   - SHORT_ANSWER: "options": [], "shortAnswerAcceptTexts": ["verbatim text <= 2 words"].
+5. Before finishing, verify via bash that "exam.json" parses as valid JSON, has 3 sections (each passageMd 700–950 words), 9 groups with exact startIdx/endIdx and singular instructionMd, 40 questions (idx 1..40), globally unique option IDs, and all completion/short answers <= 2 words appearing verbatim in their section's passageMd.`;
+}
 
-### Question Distribution:
-- Section 1 (Passage 1, Q1–Q13):
-  * Group 1 (Q1–Q6): TRUE_FALSE_NOT_GIVEN (6 questions)
-  * Group 2 (Q7–Q10): TABLE_COMPLETION (4 questions, single table context with slots [1]..[4], max 2 words)
-  * Group 3 (Q11–Q13): SHORT_ANSWER (3 questions, max 2 words)
-- Section 2 (Passage 2, Q14–Q26):
-  * Group 1 (Q14–Q18): MATCHING_INFORMATION / MULTIPLE_CHOICE_SINGLE (5 questions matching statements to paragraphs A–F)
-  * Group 2 (Q19–Q22): SENTENCE_COMPLETION (4 questions with slot [1], max 2 words, clean grammar without duplicated prompt text)
-  * Group 3 (Q23–Q26): SUMMARY_COMPLETION (4 questions in one coherent summary with slots [1]..[4], max 2 words)
-- Section 3 (Passage 3, Q27–Q40):
-  * Group 1 (Q27–Q31): MULTIPLE_CHOICE_SINGLE (5 questions with 4 options A–D; do not embed option text into prompt stem)
-  * Group 2 (Q32–Q36): YES_NO_NOT_GIVEN (5 questions)
-  * Group 3 (Q37–Q40): MATCHING_FEATURES / MULTIPLE_CHOICE_SINGLE (4 questions matching researcher names to claims)
+export function build40QReviewPrompt(round, maxRepairs) {
+  return `Self-Review Round ${round}/${maxRepairs}: Inspect "exam.json" against "schema.json" (reading-exam.v1.schema.json) and fix any defects:
+1. Confirm root complete=true, expectedQuestionCount=40, 3 sections (examId matches root id; each passageMd 700–950 words; no section-level questions array).
+2. Confirm all 9 QuestionGroups contain ONLY exact keys (id, idx 1..3 per section, sectionId, startIdx, endIdx, singular instructionMd, questions) with zero forbidden title/instructions/instructionsMd fields.
+3. Confirm 40 questions (q1..q40, contiguous idx 1..40, 40 single answer slots), every question's sectionId matches its parent section's id, exact Title Case options ("True"/"False"/"Not Given" for TRUE_FALSE_NOT_GIVEN and "Yes"/"No"/"Not Given" for YES_NO_NOT_GIVEN — NEVER alter these standard labels to make them unique across questions!), globally unique option IDs across the paper, and distinct option texts WITHIN each individual MULTIPLE_CHOICE_SINGLE question.
+4. Confirm completion vs short-answer rules strictly:
+   - SUMMARY_COMPLETION and SENTENCE_COMPLETION: options=[], promptMd has exactly one [1] marker (zero underscores), blankAcceptTexts["1"] <= 2 words appearing verbatim in its section passageMd without repeated adjacent words.
+   - SHORT_ANSWER: options=[], NO [1] marker, uses "shortAnswerAcceptTexts" (NEVER "blankAcceptTexts"!) <= 2 words appearing verbatim in its section passageMd.
+   - Every completion and short-answer group instructionMd states "NO MORE THAN TWO WORDS".
+5. Only overwrite "exam.json" if a genuine schema or rule defect is found; if all checks pass, leave "exam.json" untouched.`;
+}
 
-### Execution Protocol:
-1. Passage Authoring: Generate the 3 original passages (save to passage1.md, passage2.md, passage3.md). Ensure 700-900 words per passage.
-2. Question Authoring: Create the 40 passage-grounded questions with unambiguous answers, distractors, and explanations. You may use native bash scripts or domain tools for deterministic JSON assembly and UTF-16 offset indexing against the saved passages.
-3. Exam Artifacts:
-   - Save the complete canonical exam to exam.json with complete: true and expectedQuestionCount: 40.
-   - Project delivery JSON to exam.delivery.json using inspect_delivery_projection.
-   - Save evidence spans to evidence.json with exact UTF-16 start/end offsets and quotes.
-   - Run validate_exam({exam: {file: "exam.json"}}) (do not pass pilot: true for 40Q).
-4. Specialist Reviews:
-   - Run concurrent independent reviews via native Subagents: delegate to semantic-checker, ielts-examiner, and fact-checker.
-   - Give each reviewer its task in the subagent task brief, with public-first derivations persisted via audited printf command before private exam inspection.
-   - Collect reviewer reports into semantic-checker/report.json, ielts-examiner/report.json, fact-checker/report.json.
-5. Completion Manifest:
-   - Write reading.completion.json binding artifact paths, hashes, and review receipts.
-   - Run validate_exam or evaluateRuntimeCompletion to evaluate the completion gate.
-   - Preserve all partial artifacts and report findings honestly without weakening validators.
-
-Execute all stages autonomously now.`;
-
-async function runBenchmark() {
-  const timestamp = new Date().toISOString().replace(/[:.]/g, '-');
-  const runId = `live-40q-benchmark-${timestamp}`;
-  const runDir = join(runsDir, runId);
-  const runtimeDir = join(runDir, 'runtime');
-  const readingRuntimeDir = join(runtimeDir, 'reading');
-  const agentDir = join(readingRuntimeDir, 'agent');
-  const workspaceDir = join(readingRuntimeDir, 'workspace');
-  const sessionsDir = join(readingRuntimeDir, 'sessions');
-
-  mkdirSync(agentDir, { recursive: true, mode: 0o700 });
-  mkdirSync(workspaceDir, { recursive: true, mode: 0o700 });
-  mkdirSync(sessionsDir, { recursive: true, mode: 0o700 });
-
-  // Write isolated auth.json
-  writeFileSync(join(agentDir, 'auth.json'), JSON.stringify(sourceAuth, null, 2), { mode: 0o600 });
-
-  // Isolated settings for minimal profile
-  const isolatedSettings = {
-    defaultProvider: 'minimax',
-    defaultModel: 'MiniMax-M2.7',
-    defaultThinkingLevel: 'minimal',
-    modelThinkingLevels: {
-      'minimax/MiniMax-M2.7': 'minimal',
-    },
-    subagents: {
-      disableBuiltins: true,
-      agentScanDirs: [join(harnessRoot, '.generation/reading/agents')],
-    },
-    skills: [join(harnessRoot, '.generation/reading/skills')],
-    retry: { enabled: false },
-  };
-  writeFileSync(join(agentDir, 'settings.json'), JSON.stringify(isolatedSettings, null, 2), { mode: 0o600 });
-
-  console.log('='.repeat(75));
-  console.log(`LANGFENS — Full 40Q IELTS Reading Live Benchmark`);
-  console.log(`Run ID:      ${runId}`);
-  console.log(`Model:       minimax/MiniMax-M2.7:minimal`);
-  console.log(`Start Time:  ${new Date().toISOString()}`);
-  console.log(`Workspace:   ${workspaceDir}`);
-  console.log('='.repeat(75));
-
-  const startTime = Date.now();
-  const stages = {
-    startup: { start: startTime, end: null, durationMs: null },
-    passages: { start: null, end: null, durationMs: null },
-    questions: { start: null, end: null, durationMs: null },
-    firstArtifact: { timestamp: null, elapsedMs: null, path: null },
-    validation: { start: null, end: null, durationMs: null },
-    reviews: { start: null, end: null, durationMs: null },
-    finalEvaluation: { start: null, end: null, durationMs: null },
-  };
-
-  const args = [
-    'scripts/run.mjs',
-    '--reading',
-    '--thinking',
-    'minimal',
-    '--model',
-    'minimax/MiniMax-M2.7:minimal',
-    '--mode',
-    'json',
-    '-p',
-    PROMPT,
-  ];
-
-  const stdoutLogPath = join(runDir, 'stdout.log');
-  const stderrLogPath = join(runDir, 'stderr.log');
-  const stdoutStream = (await import('node:fs')).createWriteStream(stdoutLogPath, { flags: 'a' });
-  const stderrStream = (await import('node:fs')).createWriteStream(stderrLogPath, { flags: 'a' });
-
-  const child = spawn(process.execPath, args, {
-    cwd: harnessRoot,
-    env: {
-      ...process.env,
-      GENERATION_HARNESS_OFFLINE: '0',
-      GENERATION_HARNESS_RUNTIME_DIR: runtimeDir,
-    },
-    detached: process.platform !== 'win32',
-    stdio: ['ignore', 'pipe', 'pipe'],
-  });
-
-  child.stdout.pipe(stdoutStream);
-  child.stderr.pipe(stderrStream);
-
-  let turnCount = 0;
-  let toolCallCount = 0;
-  let lastHeartbeat = Date.now();
-  let stdoutBuffer = '';
-
-  const checkWorkspaceArtifacts = () => {
-    const now = Date.now();
-
-    // Check passages
-    const p1 = join(workspaceDir, 'passage1.md');
-    const p2 = join(workspaceDir, 'passage2.md');
-    const p3 = join(workspaceDir, 'passage3.md');
-    if (!stages.passages.end && existsSync(p1) && existsSync(p2) && existsSync(p3)) {
-      try {
-        const s1 = statSync(p1).size;
-        const s2 = statSync(p2).size;
-        const s3 = statSync(p3).size;
-        if (s1 > 1000 && s2 > 1000 && s3 > 1000) {
-          stages.passages.end = now;
-          stages.passages.durationMs = now - (stages.passages.start || startTime);
-          console.log(`\n[Stage Milestone] Passages authored (P1: ${s1}B, P2: ${s2}B, P3: ${s3}B) at +${((now - startTime)/1000).toFixed(1)}s`);
-        }
-      } catch {}
-    }
-
-    // Check exam.json
-    const examPath = join(workspaceDir, 'exam.json');
-    if (!stages.firstArtifact.timestamp && existsSync(examPath)) {
-      try {
-        const exam = JSON.parse(readFileSync(examPath, 'utf8'));
-        const qCount = (exam.sections || []).flatMap(s => s.questionGroups || []).flatMap(g => g.questions || []).length;
-        if (qCount >= 40) {
-          stages.firstArtifact.timestamp = now;
-          stages.firstArtifact.elapsedMs = now - startTime;
-          stages.firstArtifact.path = examPath;
-          stages.questions.end = now;
-          stages.questions.durationMs = now - (stages.questions.start || startTime);
-          console.log(`\n[Stage Milestone] First valid 40Q artifact created: ${qCount} questions at +${((now - startTime)/1000).toFixed(1)}s`);
-        }
-      } catch {}
-    }
-
-    // Check reviews
-    const semRep = join(workspaceDir, 'semantic-checker/report.json');
-    const exRep = join(workspaceDir, 'ielts-examiner/report.json');
-    const factRep = join(workspaceDir, 'fact-checker/report.json');
-    if (!stages.reviews.end && existsSync(semRep) && existsSync(exRep) && existsSync(factRep)) {
-      stages.reviews.end = now;
-      stages.reviews.durationMs = now - (stages.reviews.start || startTime);
-      console.log(`\n[Stage Milestone] Specialist reviews completed at +${((now - startTime)/1000).toFixed(1)}s`);
-    }
-
-    // Check completion manifest
-    const manifestPath = join(workspaceDir, 'reading.completion.json');
-    if (!stages.finalEvaluation.end && existsSync(manifestPath)) {
-      stages.finalEvaluation.end = now;
-      stages.finalEvaluation.durationMs = now - (stages.finalEvaluation.start || startTime);
-      console.log(`\n[Stage Milestone] Completion manifest produced at +${((now - startTime)/1000).toFixed(1)}s`);
-    }
-  };
-
-  child.stdout.on('data', chunk => {
-    stdoutBuffer += chunk.toString('utf8');
-    const lines = stdoutBuffer.split('\n');
-    stdoutBuffer = lines.pop(); // keep last incomplete line
-
-    for (const line of lines) {
-      if (!line.trim()) continue;
-      try {
-        const ev = JSON.parse(line);
-        const elapsed = ((Date.now() - startTime) / 1000).toFixed(1);
-        if (ev.type === 'turn_start') {
-          turnCount++;
-          if (turnCount === 1) {
-            stages.startup.end = Date.now();
-            stages.startup.durationMs = stages.startup.end - startTime;
-            stages.passages.start = stages.startup.end;
-            console.log(`[+${elapsed}s] [Stage Milestone] Startup initialized (${stages.startup.durationMs}ms)`);
-          }
-          console.log(`[+${elapsed}s] Turn ${turnCount} start`);
-        } else if (ev.type === 'tool_execution_start') {
-          toolCallCount++;
-          const name = ev.toolName;
-          let argSummary = '';
-          if (ev.args) {
-            if (ev.args.command) argSummary = ` "${ev.args.command.slice(0, 80).replace(/\n/g, ' ')}"`;
-            else if (ev.args.path) argSummary = ` ${ev.args.path}`;
-            else if (ev.args.agent) argSummary = ` [agent: ${ev.args.agent}]`;
-            else if (ev.args.workflow) argSummary = ` [workflow: ${typeof ev.args.workflow === 'string' ? ev.args.workflow : 'custom'}]`;
-          }
-          console.log(`[+${elapsed}s] Tool call #${toolCallCount}: ${name}${argSummary}`);
-          if (name === 'subagent' && !stages.reviews.start && turnCount > 5) {
-            stages.reviews.start = Date.now();
-          } else if (name === 'validate_exam' && !stages.validation.start) {
-            stages.validation.start = Date.now();
-          }
-        } else if (ev.type === 'tool_execution_end') {
-          const elapsed = ((Date.now() - startTime) / 1000).toFixed(1);
-          console.log(`[+${elapsed}s] Tool result: ${ev.toolName} ${ev.isError ? 'FAILED' : 'OK'} (${ev.durationMs}ms)`);
-          if (ev.toolName === 'validate_exam' && stages.validation.start && !stages.validation.end) {
-            stages.validation.end = Date.now();
-            stages.validation.durationMs = stages.validation.end - stages.validation.start;
-          }
-        }
-      } catch {}
-    }
-
-    checkWorkspaceArtifacts();
-
-    const now = Date.now();
-    if (now - lastHeartbeat >= 15000) {
-      lastHeartbeat = now;
-      const elapsed = ((now - startTime) / 1000).toFixed(0);
-      let filesInWs = [];
-      try {
-        filesInWs = readdirSync(workspaceDir);
-      } catch {}
-      console.log(`[+${elapsed}s] [HEARTBEAT] Elapsed: ${elapsed}s | Turns: ${turnCount} | Tools: ${toolCallCount} | Workspace files: ${filesInWs.join(', ') || 'none'}`);
-    }
-  });
-
-  const TIMEOUT_MS = 3600000; // 60 minutes
-  let timedOut = false;
-  const { code: rawCode, signal: rawSignal } = await new Promise(res => {
-    const timer = setTimeout(() => {
-      timedOut = true;
-      console.log(`\n[Timeout] 60 minutes reached. Terminating process...`);
-      child.kill('SIGTERM');
-      setTimeout(() => child.kill('SIGKILL'), 10000);
-      res({ code: -1, signal: 'SIGTERM' });
-    }, TIMEOUT_MS);
-
-    child.on('close', (code, signal) => {
-      clearTimeout(timer);
-      stdoutStream.end(() => {
-        stderrStream.end(() => {
-          res({ code, signal });
-        });
-      });
-    });
-  });
-
-  const wallClockMs = Date.now() - startTime;
-  const actualExitCode = rawCode !== null ? rawCode : (rawSignal ? -1 : 0);
-  console.log(`\n\n[Finished] Exit code: ${actualExitCode} (signal: ${rawSignal}) in ${(wallClockMs / 1000).toFixed(1)}s (${(wallClockMs / 60000).toFixed(2)} min)`);
-
-  // Final check of artifacts
-  checkWorkspaceArtifacts();
-
-  // Scan all JSONL traces in the run directory
-  const allJsonlFiles = findJsonlFiles(runDir);
-  console.log(`Found ${allJsonlFiles.length} JSONL session transcript files.`);
-
-  // Parse sessions and collect metrics
-  const agentMetrics = {};
-  let totalInputTokens = 0, totalOutputTokens = 0, totalReasoningTokens = 0;
-  let totalCacheReadTokens = 0, totalCacheWriteTokens = 0, totalTokens = 0;
-  let totalModelLatencyMs = 0;
-  let totalTurns = 0;
-  const toolStats = { total: 0, byName: {}, failures: 0, rejections: 0 };
-  const toolFailuresList = [];
-
-  for (const jsonlFile of allJsonlFiles) {
-    const events = parseSessionJsonl(jsonlFile);
-    if (!events.length) continue;
-
-    let agentName = 'parent (exam designer)';
-    let sessionId = null;
-    let modelName = 'MiniMax-M2.7';
-    let thinkingLevel = 'minimal';
-
-    const firstEv = events[0];
-    if (firstEv) {
-      if (firstEv.id) sessionId = firstEv.id;
-    }
-
-    const subMatch = jsonlFile.match(/([a-f0-9-]+)_([a-zA-Z0-9-]+)_\d+_transcript\.jsonl/);
-    if (subMatch) {
-      agentName = subMatch[2];
-    } else if (jsonlFile.includes('semantic-checker')) {
-      agentName = 'semantic-checker';
-    } else if (jsonlFile.includes('ielts-examiner')) {
-      agentName = 'ielts-examiner';
-    } else if (jsonlFile.includes('fact-checker')) {
-      agentName = 'fact-checker';
-    } else if (jsonlFile.includes('passage-author')) {
-      agentName = 'passage-author';
-    } else if (jsonlFile.includes('question-author')) {
-      agentName = 'question-author';
-    }
-
-    if (!agentMetrics[agentName]) {
-      agentMetrics[agentName] = {
-        agent: agentName,
-        sessionId,
-        turns: 0,
-        modelLatencyMs: 0,
-        inputTokens: 0,
-        outputTokens: 0,
-        reasoningTokens: 0,
-        cacheReadTokens: 0,
-        cacheWriteTokens: 0,
-        totalTokens: 0,
-        costUsd: 0,
-        toolsUsed: {},
-      };
-    }
-
-    const m = agentMetrics[agentName];
-
-    for (const ev of events) {
-      if (ev.type === 'model_change' && ev.modelId) modelName = ev.modelId;
-      if (ev.type === 'thinking_level_change' && ev.thinkingLevel) thinkingLevel = ev.thinkingLevel;
-
-      if (ev.type === 'message' && ev.message) {
-        const msg = ev.message;
-        if (msg.role === 'assistant') {
-          m.turns++;
-          totalTurns++;
-          if (msg.usage) {
-            const inp = msg.usage.input || 0;
-            const out = msg.usage.output || 0;
-            const rz = msg.usage.reasoning || 0;
-            const cr = msg.usage.cacheRead || 0;
-            const cw = msg.usage.cacheWrite || 0;
-            const tot = msg.usage.totalTokens || (inp + out + cr + cw);
-
-            m.inputTokens += inp;
-            m.outputTokens += out;
-            m.reasoningTokens += rz;
-            m.cacheReadTokens += cr;
-            m.cacheWriteTokens += cw;
-            m.totalTokens += tot;
-
-            totalInputTokens += inp;
-            totalOutputTokens += out;
-            totalReasoningTokens += rz;
-            totalCacheReadTokens += cr;
-            totalCacheWriteTokens += cw;
-            totalTokens += tot;
-          }
-          if (msg.durationMs) {
-            m.modelLatencyMs += msg.durationMs;
-            totalModelLatencyMs += msg.durationMs;
-          }
-          if (Array.isArray(msg.content)) {
-            for (const part of msg.content) {
-              if (part.type === 'toolCall') {
-                toolStats.total++;
-                toolStats.byName[part.name] = (toolStats.byName[part.name] || 0) + 1;
-                m.toolsUsed[part.name] = (m.toolsUsed[part.name] || 0) + 1;
-              }
-            }
-          }
-        } else if (msg.role === 'toolResult') {
-          if (msg.isError) {
-            toolStats.failures++;
-            toolFailuresList.push({
-              toolName: msg.toolName,
-              toolCallId: msg.toolCallId,
-              text: JSON.stringify(msg.content).slice(0, 200),
-            });
-          }
-        }
-      }
-    }
-    m.costUsd = calculateCost({
-      input: m.inputTokens,
-      output: m.outputTokens,
-      cacheRead: m.cacheReadTokens,
-      cacheWrite: m.cacheWriteTokens,
-    });
-  }
-
-  const totalCostUsd = calculateCost({
-    input: totalInputTokens,
-    output: totalOutputTokens,
-    cacheRead: totalCacheReadTokens,
-    cacheWrite: totalCacheWriteTokens,
-  });
-
-  // Collect artifact details and hashes
-  const artifactPaths = {
-    examJson: join(workspaceDir, 'exam.json'),
-    deliveryJson: join(workspaceDir, 'exam.delivery.json'),
-    evidenceJson: join(workspaceDir, 'evidence.json'),
-    passage1: join(workspaceDir, 'passage1.md'),
-    passage2: join(workspaceDir, 'passage2.md'),
-    passage3: join(workspaceDir, 'passage3.md'),
-    semanticReport: join(workspaceDir, 'semantic-checker/report.json'),
-    semanticDerivations: join(workspaceDir, 'semantic-checker/derivations.json'),
-    examinerReport: join(workspaceDir, 'ielts-examiner/report.json'),
-    examinerDerivations: join(workspaceDir, 'ielts-examiner/derivations.json'),
-    factualReport: join(workspaceDir, 'fact-checker/report.json'),
-    completionManifest: join(workspaceDir, 'reading.completion.json'),
-    completionEvaluation: join(workspaceDir, 'reading.completion.evaluation.json'),
-  };
-
-  const artifactHashes = {};
-  for (const [key, p] of Object.entries(artifactPaths)) {
-    artifactHashes[key] = {
-      path: p,
-      exists: existsSync(p),
-      sizeBytes: existsSync(p) ? statSync(p).size : 0,
-      sha256: fileSha256(p),
+export function evaluateFull40QExam(examData) {
+  if (!examData || typeof examData !== 'object') {
+    return {
+      evaluator: 'langfens-full40q-evaluator/v1',
+      verdict: 'FAIL',
+      score: 0,
+      schemaValid: false,
+      importReady: false,
+      flaws: [{ code: 'MISSING_OR_INVALID_JSON', severity: 'CRITICAL', message: 'Artifact unavailable or invalid JSON.' }],
+      metrics: { sectionCount: 0, groupCount: 0, questionCount: 0, answerSlots: 0, scoringUnits: 0, passageWordCounts: [] },
     };
   }
 
-  // Canonical structural validation of exam.json
-  let canonicalValidation = { status: 'NOT_RUN', diagnostics: [], checks: [], data: null };
-  if (existsSync(artifactPaths.examJson) && canonicalContext && validateExam && createReport) {
-    try {
-      const examData = JSON.parse(readFileSync(artifactPaths.examJson, 'utf8'));
-      const rep = createReport(canonicalContext);
-      validateExam(canonicalContext, rep, examData, '/exam', false);
-      const res = rep.finish();
-      canonicalValidation = {
-        status: res.status,
-        checks: res.checks || [],
-        diagnostics: (res.diagnostics || []).map(d => ({ code: d.code, status: d.status, message: d.message })),
-        data: res.data || null,
-      };
-    } catch (e) {
-      canonicalValidation = { status: 'ERROR', error: e.message };
-    }
+  const baseEval = evaluateExamArtifact(examData, 40, { rq2Pilot: false });
+  const schemaErrors = [...getSchemaValidator().Errors(examData)];
+  const context = getCanonicalContext();
+  const report = createReport(context);
+  const shape = validateExam(context, report, examData, '/exam', false);
+  const hierarchyFailDiags = report.finish().diagnostics.filter(d => d.status === 'FAIL' || d.status === 'ERROR');
+
+  const extraFlaws = [];
+  for (const d of hierarchyFailDiags) {
+    extraFlaws.push({
+      code: d.code || 'HIERARCHY_FAIL',
+      severity: 'CRITICAL',
+      message: d.message || 'Hierarchy validation failure.',
+      ...(d.path ? { path: d.path } : {}),
+    });
+  }
+  if (schemaErrors.length > 0) {
+    extraFlaws.push({
+      code: 'FULL40_SCHEMA_ERROR',
+      severity: 'CRITICAL',
+      message: `${schemaErrors.length} schema violation(s): ${schemaErrors.slice(0, 3).map(e => `${e.instancePath || '/'} ${e.message}`).join('; ')}`,
+    });
   }
 
-  // Authoritative Completion Gate Evaluation
-  let gateEvaluation = { overallStatus: 'NOT_RUN', axes: {}, checks: [], diagnostics: [] };
-  if (existsSync(artifactPaths.completionManifest) && evaluateRuntimeCompletion) {
-    try {
-      const g = evaluateRuntimeCompletion(workspaceDir);
-      gateEvaluation = {
-        overallStatus: g.overallStatus,
-        publicationReady: g.publicationReady,
-        axes: g.axes,
-        checks: g.checks,
-        diagnostics: g.diagnostics,
-      };
-    } catch (e) {
-      gateEvaluation = { overallStatus: 'ERROR', error: e.message };
-    }
+  const sections = Array.isArray(examData.sections) ? examData.sections : [];
+  if (sections.length !== 3) {
+    extraFlaws.push({ code: 'FULL40_SECTION_COUNT', severity: 'CRITICAL', message: `Expected 3 sections, found ${sections.length}.` });
   }
 
-  // Compile full benchmark report data
-  const benchmarkReport = {
-    runId,
-    timestamp: new Date().toISOString(),
-    startIso: new Date(startTime).toISOString(),
-    endIso: new Date().toISOString(),
-    wallClockMs,
-    wallClockFormatted: `${Math.floor(wallClockMs / 60000)}m ${((wallClockMs % 60000) / 1000).toFixed(1)}s`,
-    exitCode: actualExitCode,
-    timedOut,
-    stages: {
-      startupMs: stages.startup.durationMs,
-      passagesMs: stages.passages.durationMs,
-      questionsMs: stages.questions.durationMs,
-      firstArtifactMs: stages.firstArtifact.elapsedMs,
-      validationMs: stages.validation.durationMs,
-      reviewsMs: stages.reviews.durationMs,
-      finalEvaluationMs: stages.finalEvaluation.durationMs,
+  const passageWordCounts = sections.map(s => (typeof s?.passageMd === 'string' ? s.passageMd.trim().split(/\s+/).filter(Boolean).length : 0));
+  passageWordCounts.forEach((wc, idx) => {
+    if (wc < 700) extraFlaws.push({ code: 'FULL40_PASSAGE_TOO_SHORT', severity: 'MAJOR', message: `Section ${idx + 1} passage has ${wc} words (min 700).` });
+    if (wc > 950) extraFlaws.push({ code: 'FULL40_PASSAGE_TOO_LONG', severity: 'MAJOR', message: `Section ${idx + 1} passage has ${wc} words (max 950).` });
+  });
+
+  if (shape.answerSlots !== 40 || shape.scoringUnits !== 40) {
+    extraFlaws.push({
+      code: 'FULL40_MARK_PARITY',
+      severity: 'CRITICAL',
+      message: `Expected 40 answerSlots and 40 scoringUnits, got slots=${shape.answerSlots}, units=${shape.scoringUnits}.`,
+    });
+  }
+
+  const allGroups = sections.flatMap(s => Array.isArray(s?.questionGroups) ? s.questionGroups : []);
+  const allGroupsBounded = allGroups.length > 0 && allGroups.every(g =>
+    Number.isInteger(g?.startIdx) && Number.isInteger(g?.endIdx) && typeof g?.instructionMd === 'string' && g.instructionMd.trim().length > 0
+  );
+  if (!allGroupsBounded) {
+    extraFlaws.push({ code: 'FULL40_GROUP_BOUNDS_MISSING', severity: 'CRITICAL', message: 'One or more QuestionGroups missing startIdx, endIdx, or instructionMd.' });
+  }
+
+  const flaws = [...baseEval.flaws, ...extraFlaws];
+  const criticalCount = flaws.filter(f => f.severity === 'CRITICAL').length;
+  const majorCount = flaws.filter(f => f.severity === 'MAJOR').length;
+  const score = Math.max(0, 100 - criticalCount * 30 - majorCount * 10);
+  const verdict = criticalCount === 0 && majorCount === 0 && baseEval.verdict === 'PASS' ? 'PASS' : 'FAIL';
+
+  return {
+    evaluator: 'langfens-full40q-evaluator/v1',
+    verdict,
+    score,
+    schemaValid: schemaErrors.length === 0,
+    importReady: verdict === 'PASS' && schemaErrors.length === 0 && allGroupsBounded && shape.answerSlots === 40 && shape.scoringUnits === 40,
+    flaws,
+    metrics: {
+      sectionCount: sections.length,
+      groupCount: allGroups.length,
+      questionCount: baseEval.metrics.questionCount,
+      answerSlots: shape.answerSlots,
+      scoringUnits: shape.scoringUnits,
+      passageWordCounts,
+      totalPassageWords: passageWordCounts.reduce((a, b) => a + b, 0),
     },
-    tokensAndCost: {
-      totalTokens,
-      inputTokens: totalInputTokens,
-      outputTokens: totalOutputTokens,
-      reasoningTokens: totalReasoningTokens,
-      cacheReadTokens: totalCacheReadTokens,
-      cacheWriteTokens: totalCacheWriteTokens,
-      totalCostUsd: Number(totalCostUsd.toFixed(6)),
-    },
-    agentMetrics,
-    toolStats,
-    toolFailuresList,
-    artifacts: artifactHashes,
-    canonicalValidation,
-    gateEvaluation,
   };
-
-  const metricsFile = join(metricsDir, `${runId}.json`);
-  writeFileSync(metricsFile, JSON.stringify(benchmarkReport, null, 2));
-  console.log(`\nMetrics saved to: ${metricsFile}`);
-
-  // Print Formatted Report
-  console.log('\n' + '='.repeat(75));
-  console.log('LANGFENS — LIVE 40Q BENCHMARK REPORT');
-  console.log('='.repeat(75));
-  console.log(`Total Wall-Clock Duration:    ${benchmarkReport.wallClockFormatted} (${(wallClockMs / 1000).toFixed(1)}s)`);
-  console.log(`Time to First 40Q Artifact:   ${stages.firstArtifact.elapsedMs ? `${(stages.firstArtifact.elapsedMs / 1000).toFixed(1)}s` : 'N/A'}`);
-  console.log(`Total Model Latency:          ${(totalModelLatencyMs / 1000).toFixed(1)}s (${((totalModelLatencyMs / wallClockMs) * 100).toFixed(1)}% of wall-clock)`);
-  console.log(`Total LLM Turns:              ${totalTurns}`);
-  console.log(`Total Tool Calls:             ${toolStats.total} (${toolStats.failures} failures)`);
-  console.log(`Total Tokens:                 ${totalTokens.toLocaleString()} (Reasoning: ${totalReasoningTokens.toLocaleString()})`);
-  console.log(`Total Paid Cost:              $${totalCostUsd.toFixed(4)} USD`);
-  console.log(`Structural Validation Status: ${canonicalValidation.status}`);
-  console.log(`Completion Gate Status:       ${gateEvaluation.overallStatus || 'N/A'}`);
-  console.log('-'.repeat(75));
-  console.log('Artifact SHA-256 Hashes:');
-  for (const [name, info] of Object.entries(artifactHashes)) {
-    if (info.exists) {
-      console.log(`  ${name.padEnd(22)}: ${info.sha256} (${info.sizeBytes} B)`);
-    } else {
-      console.log(`  ${name.padEnd(22)}: MISSING`);
-    }
-  }
-  console.log('='.repeat(75));
-
-  return benchmarkReport;
 }
 
-runBenchmark().catch(err => {
-  console.error('Benchmark fatal error:', err);
-  process.exit(1);
-});
+function seedAuth(runtimeDir) {
+  const customRuntime = process.env.GENERATION_HARNESS_RUNTIME_DIR ? resolve(process.env.GENERATION_HARNESS_RUNTIME_DIR) : null;
+  const candidates = [
+    ...(customRuntime ? [join(customRuntime, 'agent/auth.json'), join(customRuntime, 'reading/agent/auth.json')] : []),
+    join(harnessRoot, '.runtime/agent/auth.json'),
+    join(harnessRoot, '.runtime/reading/agent/auth.json'),
+  ];
+  const src = candidates.find(p => existsSync(p));
+  if (!src) throw new Error('No local auth.json found in GENERATION_HARNESS_RUNTIME_DIR or .runtime/');
+  const bytes = readFileSync(src);
+  for (const sub of ['agent', 'reading/agent']) {
+    const dir = join(runtimeDir, sub);
+    mkdirSync(dir, { recursive: true, mode: 0o700 });
+    writeFileSync(join(dir, 'auth.json'), bytes, { mode: 0o600 });
+  }
+}
+
+function stripAuth(runtimeDir) {
+  for (const rel of ['agent/auth.json', 'reading/agent/auth.json']) {
+    const p = join(runtimeDir, rel);
+    if (existsSync(p)) {
+      try { rmSync(p, { force: true }); } catch {}
+    }
+  }
+}
+
+function runCli(cliArgs, envOverrides, timeoutMs) {
+  return new Promise((res) => {
+    const child = spawn(process.execPath, cliArgs, {
+      cwd: harnessRoot,
+      env: { ...process.env, ...envOverrides },
+      detached: process.platform !== 'win32',
+      stdio: ['ignore', 'pipe', 'pipe'],
+    });
+    let stdout = '';
+    let stderr = '';
+    let timedOut = false;
+    const timer = setTimeout(() => {
+      timedOut = true;
+      try {
+        if (process.platform !== 'win32' && child.pid) process.kill(-child.pid, 'SIGTERM');
+        else child.kill('SIGTERM');
+      } catch {}
+      setTimeout(() => {
+        try {
+          if (process.platform !== 'win32' && child.pid) process.kill(-child.pid, 'SIGKILL');
+          else child.kill('SIGKILL');
+        } catch {}
+      }, 3000);
+    }, timeoutMs);
+    child.stdout.on('data', d => { stdout += d.toString(); });
+    child.stderr.on('data', d => { stderr += d.toString(); });
+    child.on('close', (code, signal) => {
+      clearTimeout(timer);
+      res({ code: timedOut ? -2 : (code ?? (signal ? -1 : 0)), stdout, stderr, timedOut });
+    });
+    child.on('error', err => {
+      clearTimeout(timer);
+      res({ code: -1, stdout, stderr: err.message, timedOut: false });
+    });
+  });
+}
+
+async function main() {
+  const args = process.argv.slice(2);
+  const arm = (args.find(a => a.startsWith('--arm='))?.slice(6) || 'A').toUpperCase();
+  const examIdx = Number(args.find(a => a.startsWith('--exam-index='))?.slice(13) || '1');
+  const provider = args.find(a => a.startsWith('--provider='))?.slice(11) || 'openai-codex';
+  const model = args.find(a => a.startsWith('--model='))?.slice(8) || 'gpt-6-luna';
+  const timeoutSec = Number(args.find(a => a.startsWith('--timeout='))?.slice(10) || '600');
+  const maxRepairs = Math.min(2, Math.max(0, Number(args.find(a => a.startsWith('--max-repairs='))?.slice(14) || '2')));
+  const isDryRun = args.includes('--dry-run');
+  const outDirArg = args.find(a => a.startsWith('--out-dir='))?.slice(10);
+
+  if (!['A', 'B', 'C'].includes(arm)) throw new Error(`Invalid --arm=${arm}; expected A, B, or C.`);
+  const examSpec = FULL_40Q_EXAMS[examIdx - 1];
+  if (!examSpec) throw new Error(`Invalid --exam-index=${examIdx}; expected 1..${FULL_40Q_EXAMS.length}.`);
+
+  const jobId = `${examSpec.id}-arm-${arm.toLowerCase()}`;
+  const jobDir = outDirArg
+    ? resolve(outDirArg)
+    : join(harnessRoot, 'benchmarks/runs', `full40q-${jobId}-${new Date().toISOString().replace(/[:.]/g, '-')}`);
+
+  if (isDryRun) {
+    console.log(`Dry-run OK: ${jobId} | ${provider}/${model} | 3 sections, 40 questions | schema=${readingExamSchemaPath}`);
+    return;
+  }
+
+  const runtimeDir = join(jobDir, 'runtime');
+  const sessionsDir = join(jobDir, 'sessions');
+  mkdirSync(runtimeDir, { recursive: true, mode: 0o700 });
+  mkdirSync(sessionsDir, { recursive: true, mode: 0o700 });
+  copyFileSync(readingExamSchemaPath, join(jobDir, 'schema.json'));
+  const prompt = build40QPrompt(examSpec);
+  writeFileSync(join(jobDir, 'prompt.txt'), prompt);
+  seedAuth(runtimeDir);
+
+  const startMs = Date.now();
+  const stdoutLogs = [];
+  const examPath = join(jobDir, 'exam.json');
+  let status = 'SUCCESS';
+  let examData = null;
+  let repairActions = [];
+  const revisions = [];
+
+  const recordRev = (idx, data, actionType, draft = {}) => {
+    const evaluation = evaluateFull40QExam(data);
+    const revSha = data ? sha256(JSON.stringify(data, null, 2)) : null;
+    const entry = {
+      revision: `rev-${idx}`,
+      index: idx,
+      actionType,
+      sha256: revSha,
+      ...(draft.invalidJson ? { invalidJsonSha256: sha256(draft.invalidJson), syntaxError: draft.syntaxError } : {}),
+      verdict: evaluation.verdict,
+      score: evaluation.score,
+      flawCount: evaluation.flaws.length,
+      evaluation,
+    };
+    revisions.push(entry);
+    return entry;
+  };
+
+  try {
+    const inspectDraft = (res) => {
+      if (res.timedOut) return { status: 'TIMED_OUT', examData: null };
+      if (res.code !== 0) return { status: 'CRASHED', examData: null };
+      const raw = existsSync(examPath) ? readFileSync(examPath, 'utf8') : null;
+      return inspectReviewDraft(raw, () => null);
+    };
+
+    if (arm === 'A') {
+      const cliArgs = ['scripts/run.mjs', '--provider', provider, '--model', `${provider}/${model}`, '--cwd', jobDir, '--session-dir', sessionsDir, '--no-extensions', '--mode', 'json', '-p', prompt];
+      const res = await runCli(cliArgs, { GENERATION_HARNESS_OFFLINE: '0', GENERATION_HARNESS_RUNTIME_DIR: runtimeDir }, timeoutSec * 1000);
+      stdoutLogs.push(res.stdout);
+      writeFileSync(join(jobDir, 'turn-1.stdout.jsonl'), res.stdout);
+      writeFileSync(join(jobDir, 'turn-1.stderr.log'), res.stderr);
+      const d = inspectDraft(res);
+      ({ status, examData } = d);
+      recordRev(0, examData, 'direct_generation', d);
+    } else if (arm === 'B') {
+      const cliArgs1 = ['scripts/run.mjs', '--provider', provider, '--model', `${provider}/${model}`, '--cwd', jobDir, '--session-dir', sessionsDir, '--no-extensions', '--mode', 'json', '-p', prompt];
+      const res1 = await runCli(cliArgs1, { GENERATION_HARNESS_OFFLINE: '0', GENERATION_HARNESS_RUNTIME_DIR: runtimeDir }, timeoutSec * 1000);
+      stdoutLogs.push(res1.stdout);
+      writeFileSync(join(jobDir, 'turn-1.stdout.jsonl'), res1.stdout);
+      writeFileSync(join(jobDir, 'turn-1.stderr.log'), res1.stderr);
+      const initial = inspectDraft(res1);
+      initial.revision = recordRev(0, initial.examData, 'initial_generation', initial);
+      const reviewed = await runSequentialReview({
+        initial,
+        maxRepairs,
+        repairInvalidJson: true,
+        canSpend: () => true,
+        recordRevision: (round, draft, action) => recordRev(round, draft.examData, action, draft),
+        runRound: async (round, syntaxError) => {
+          const checks = build40QReviewPrompt(round, maxRepairs);
+          const rp = syntaxError ? `${syntaxError} Fix "exam.json" JSON syntax first.\n\n${checks}` : checks;
+          const cliArgsR = ['scripts/run.mjs', '--provider', provider, '--model', `${provider}/${model}`, '--cwd', jobDir, '--session-dir', sessionsDir, '--no-extensions', '--mode', 'json', '-p', rp];
+          const resR = await runCli(cliArgsR, { GENERATION_HARNESS_OFFLINE: '0', GENERATION_HARNESS_RUNTIME_DIR: runtimeDir }, timeoutSec * 1000);
+          stdoutLogs.push(resR.stdout);
+          writeFileSync(join(jobDir, `turn-${round + 1}.stdout.jsonl`), resR.stdout);
+          writeFileSync(join(jobDir, `turn-${round + 1}.stderr.log`), resR.stderr);
+          return inspectDraft(resR);
+        },
+      });
+      ({ status, examData } = reviewed.current);
+      repairActions = reviewed.actions;
+    } else {
+      const multiPrompt = `${prompt}\n\nNote: This is a full 3-section, 40-question IELTS Reading exam (NOT a 13-mark single-section pilot). Use validate_exam({ exam: { file: "exam.json" } }) without pilot:true.`;
+      const cliArgs = ['scripts/run.mjs', '--reading', '--provider', provider, '--model', `${provider}/${model}`, '--cwd', jobDir, '--session-dir', sessionsDir, '--mode', 'json', '-p', multiPrompt];
+      const res = await runCli(cliArgs, { GENERATION_HARNESS_OFFLINE: '0', GENERATION_HARNESS_RUNTIME_DIR: runtimeDir }, timeoutSec * 1000);
+      stdoutLogs.push(res.stdout);
+      writeFileSync(join(jobDir, 'turn-1.stdout.jsonl'), res.stdout);
+      writeFileSync(join(jobDir, 'turn-1.stderr.log'), res.stderr);
+      const d = inspectDraft(res);
+      ({ status, examData } = d);
+      recordRev(0, examData, 'multi_agent_final', d);
+    }
+  } finally {
+    stripAuth(runtimeDir);
+  }
+
+  const wallMs = Date.now() - startMs;
+  const telemetry = collectJobTelemetry({ sessionsDir, runtimeDir, stdoutLogs, modelId: model });
+  const evaluation = evaluateFull40QExam(status === 'SUCCESS' ? examData : null);
+  const result = {
+    jobId,
+    examId: examSpec.id,
+    title: examSpec.title,
+    arm,
+    provider,
+    model,
+    status,
+    wallMs,
+    artifactSha256: examData ? sha256(JSON.stringify(examData, null, 2)) : null,
+    telemetry: {
+      tokens: telemetry.tokens,
+      costUsd: telemetry.costUsd,
+      costSource: telemetry.costSource,
+      modelCalls: telemetry.modelCalls,
+      retries: telemetry.retries,
+      subagentCalls: telemetry.subagentCalls,
+    },
+    revisions: revisions.map(({ evaluation: _e, ...rest }) => rest),
+    repairActions,
+    evaluation,
+    timestamp: new Date().toISOString(),
+  };
+
+  writeFileSync(join(jobDir, 'result.json'), JSON.stringify(result, null, 2));
+  console.log(`${jobId}: ${evaluation.verdict} (score=${evaluation.score}, importReady=${evaluation.importReady}, q=${evaluation.metrics.questionCount}, slots=${evaluation.metrics.answerSlots}, words=${JSON.stringify(evaluation.metrics.passageWordCounts)}, tok=${telemetry.tokens.total}, usd=$${telemetry.costUsd.toFixed(5)}, wall=${(wallMs / 1000).toFixed(1)}s, status=${status})`);
+}
+
+if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+  main().catch(err => {
+    console.error('40Q benchmark fatal error:', err);
+    process.exit(1);
+  });
+}

@@ -32,7 +32,10 @@ export function createReport(info: {hash?: string}={}): Report {
     addDiagnostic(d) {
       elevate(d.status);
       if(result.diagnostics.length<LIMITS.diagnostics) result.diagnostics.push(d);
-      else if(result.diagnostics.length===LIMITS.diagnostics) {
+      else if(d.status==='FAIL' || d.status==='ERROR') {
+        const idx=result.diagnostics.findLastIndex(x=>x.status==='UNVERIFIED');
+        if(idx>=0) result.diagnostics.splice(idx,1,d);
+      } else if(result.diagnostics.length===LIMITS.diagnostics) {
         result.diagnostics.push({code:'DIAGNOSTIC_LIMIT',status:'UNVERIFIED',path:'/',message:'Additional diagnostics were omitted.',suggestedCorrection:'Correct reported errors and validate again.'}); elevate('UNVERIFIED');
       }
     },

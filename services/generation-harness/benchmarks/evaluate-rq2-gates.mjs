@@ -7,7 +7,7 @@ import { Compile } from 'typebox/compile';
 import { evaluateExamArtifact, evaluateRq2ReadingArtifact, getCanonicalContext, RQ2_READING_EVALUATOR } from '../.generation/reading/evaluator.ts';
 import { validateExam } from '../.generation/reading/hierarchy.ts';
 import { createReport } from '../.generation/reading/support.ts';
-import { evaluateGrammarArtifact } from '../.generation/grammar/evaluator.ts';
+import { evaluateGrammarArtifact, evaluateRq2GrammarArtifact } from '../.generation/grammar/evaluator.ts';
 import { mcnemarTest } from './analyze-rq2-results.mjs';
 
 const grammarSchemaBytes = readFileSync(new URL(
@@ -64,7 +64,7 @@ export function evaluateArtifactGates(domain, status, text, { profile = 'rq2-v2'
   gates.contract = passed();
   const evaluation = domain === 'reading'
     ? (strictReading ? evaluateRq2ReadingArtifact(artifact) : evaluateExamArtifact(artifact))
-    : evaluateGrammarArtifact(artifact);
+    : (strictReading ? evaluateRq2GrammarArtifact(artifact) : evaluateGrammarArtifact(artifact));
   gates.rules = evaluation.verdict === 'PASS'
     ? passed() : failed(evaluation.flaws.map(flaw => flaw.code));
   return gates;

@@ -159,7 +159,8 @@
       ],
       "properties": {
         "id": {
-          "$ref": "#/$defs/LocalOrPersistedId"
+          "$ref": "#/$defs/LocalOrPersistedId",
+          "description": "Globally unique option ID across the entire exam paper (e.g., q1-opt-1, q1-opt-2; never reuse opt-1 across different questions)."
         },
         "idx": {
           "$ref": "#/$defs/PositiveIndex"
@@ -369,7 +370,8 @@
         "blankAcceptRegex": {
           "$ref": "#/$defs/BlankRegexMap"
         }
-      }
+      },
+      "description": "Completion questions use empty options [] and explicit [N] blank markers in promptMd matching blankAcceptTexts keys (never underscores ___ alongside [N]). For 13-mark independent scoring, each question has exactly one blank [1] with blankAcceptTexts['1'] containing verbatim passage text obeying the group instructionMd word limit."
     },
     "MatchingQuestion": {
       "allOf": [
@@ -1305,9 +1307,14 @@
     "QuestionGroup": {
       "type": "object",
       "additionalProperties": false,
+      "description": "Canonical question group container. Strict additionalProperties: false — NEVER include title, instructions, or instructionsMd; use ONLY id, idx, sectionId, startIdx, endIdx, instructionMd (singular), and questions.",
       "required": [
         "id",
         "idx",
+        "sectionId",
+        "startIdx",
+        "endIdx",
+        "instructionMd",
         "questions"
       ],
       "properties": {
@@ -1318,16 +1325,22 @@
           "$ref": "#/$defs/PositiveIndex"
         },
         "sectionId": {
-          "$ref": "#/$defs/LocalOrPersistedId"
+          "$ref": "#/$defs/LocalOrPersistedId",
+          "description": "Must match parent Section.id."
         },
         "startIdx": {
-          "$ref": "#/$defs/PositiveIndex"
+          "$ref": "#/$defs/PositiveIndex",
+          "description": "Inclusive first question idx in this group (required for operational exam-bank import)."
         },
         "endIdx": {
-          "$ref": "#/$defs/PositiveIndex"
+          "$ref": "#/$defs/PositiveIndex",
+          "description": "Inclusive last question idx in this group (required for operational exam-bank import)."
         },
         "instructionMd": {
-          "type": "string"
+          "type": "string",
+          "minLength": 1,
+          "pattern": "\\S",
+          "description": "Singular instructionMd (never instructionsMd, instructions, or title). For completion or short-answer groups, MUST state an explicit word/number limit (e.g., 'Write NO MORE THAN TWO WORDS from the passage for each answer.')."
         },
         "questions": {
           "type": "array",
@@ -1341,6 +1354,7 @@
     "Section": {
       "type": "object",
       "additionalProperties": false,
+      "description": "Canonical exam section. Include examId matching root Exam.id. Use questionGroups (not both questionGroups and questions). For the 13-mark RQ2 Reading profile, passageMd must be 750-950 whitespace-delimited words.",
       "required": [
         "id",
         "idx"
