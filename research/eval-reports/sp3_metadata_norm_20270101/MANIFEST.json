@@ -205,8 +205,8 @@
   },
   "artifacts": {
     "SP3_METADATA_NORM_REPORT.md": {
-      "bytes": 24140,
-      "sha256": "a0267c9950a3c51f9c544bd095e5fc63a26aed1cc0182fc6a800aaf45ed763d6"
+      "bytes": 21178,
+      "sha256": "25f9c7be8ac9acef1277e62f8fcd9a40ff30be442252ec464c422fac4b7403ca"
     },
     "analysis_summary_600.json": {
       "bytes": 52149,

@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <svg xmlns="http://www.w3.org/2000/svg" width="1180" height="840" viewBox="0 0 1180 840" role="img" aria-labelledby="fig3-14-class-title fig3-14-class-desc" id="fig3_14_uml_class_domain-root">
   <title id="fig3-14-class-title">Biểu đồ lớp miền cho cụm giao đề bất biến và xử lý tác vụ bất đồng bộ</title>
-  <desc id="fig3-14-class-desc">Biểu đồ lớp miền gồm hai cụm: Cụm A quản lý phiên bản đề, bản chụp bất biến Sa, phép chiếu lọc đáp án Π và phép chấm tất định 𝒢; Cụm B điều phối tác vụ phát âm, lưu lịch sử nhập vai và chấm bài viết bất đồng bộ kèm bộ ngắt mạch bảo vệ.</desc>
+  <desc id="fig3-14-class-desc">Biểu đồ lớp miền gồm hai cụm: Cụm A quản lý phiên bản đề, bản chụp bất biến Sₐ, phép chiếu lọc đáp án Π và phép chấm tất định 𝒢; Cụm B điều phối tác vụ phát âm, lưu lịch sử nhập vai và chấm bài viết bất đồng bộ kèm bộ ngắt mạch bảo vệ.</desc>
   <defs>
     <style>
       #fig3_14_uml_class_domain-root {
@@ -105,9 +105,9 @@
   <line x1="948" y1="668" x2="894" y2="668" stroke="#334155" stroke-width="1.6" marker-end="url(#fig3_14_arr)"/>
 
   <!-- ==================== ARROW LABELS (BORDERLESS OPAQUE MASKS) ==================== -->
-  <!-- Bản chụp Sa (beside vertical line, inside open corridor) -->
+  <!-- Bản chụp Sₐ (beside vertical line, inside open corridor) -->
   <rect x="138" y="232" width="84" height="20" rx="3" fill="#f8fafc"/>
-  <text x="142" y="246" class="arr-lbl-a" text-anchor="start">Bản chụp Sa</text>
+  <text x="142" y="246" class="arr-lbl-a" text-anchor="start">Bản chụp Sₐ</text>
 
   <!-- lọc -->
   <rect x="319" y="336" width="32" height="18" rx="3" fill="#ffffff"/>
@@ -172,7 +172,7 @@
   <line x1="52" y1="330" x2="292" y2="330" stroke="#cbd5e1" stroke-width="1.0"/>
   <text x="54" y="350" class="cls-body">• Mã định danh, mã người học</text>
   <text x="54" y="370" class="cls-body">• Mã đề gốc, trạng thái lượt</text>
-  <text x="54" y="390" class="cls-body">• Bản chụp đề bất biến (Sa)</text>
+  <text x="54" y="390" class="cls-body">• Bản chụp đề bất biến (Sₐ)</text>
   <text x="54" y="410" class="cls-muted">… điểm thô và điểm quy đổi</text>
 
   <!-- Bộ lọc bản chụp đề (FOCAL 1/2) -->
@@ -181,7 +181,7 @@
   <line x1="380" y1="330" x2="620" y2="330" stroke="#93c5fd" stroke-width="1.2"/>
   <text x="382" y="350" class="cls-body-f">+ Chiếu loại đáp án chuẩn (Π)</text>
   <text x="382" y="370" class="cls-body-f">+ Loại lời giải &amp; bản chép nghe</text>
-  <text x="382" y="390" class="cls-body-f">+ Tạo bản giao đề an toàn (Da)</text>
+  <text x="382" y="390" class="cls-body-f">+ Tạo bản giao đề an toàn (Dₐ)</text>
   <text x="382" y="410" class="cls-body-f">+ Giữ nguyên mã câu &amp; ô trống</text>
 
   <!-- Bộ chấm câu hỏi (strategy interface) -->
@@ -189,7 +189,7 @@
   <text x="336" y="486" class="cls-stereo">«giao diện chiến lược»</text>
   <text x="336" y="505" class="cls-title">Bộ chấm câu hỏi</text>
   <line x1="188" y1="514" x2="484" y2="514" stroke="#cbd5e1" stroke-width="1.0"/>
-  <text x="336" y="534" class="cls-body" text-anchor="middle">+ Chấm điểm tất định đối chiếu Sa (𝒢)</text>
+  <text x="336" y="534" class="cls-body" text-anchor="middle">+ Chấm điểm tất định đối chiếu Sₐ (𝒢)</text>
 
   <!-- 4 concrete strategies -->
   <rect x="40" y="582" width="136" height="64" rx="6" fill="#ffffff" stroke="#334155" stroke-width="1.3"/>

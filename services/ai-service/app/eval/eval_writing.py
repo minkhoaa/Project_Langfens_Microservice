@@ -34,13 +34,13 @@ DEFAULT_OUT_DIR = Path(__file__).resolve().parents[4] / "research" / "eval-repor
 WRITING_CORPUS = "writing_samples.jsonl"
 MIN_SHARED_WORDS = 12
 WORD_PATTERN = re.compile(r"[^\W_]+")
-# The existing golden set consists solely of Task 2 essays.
+# Default task type when an essay record does not specify one; the golden set includes Task 1 and Task 2.
 TASK_TYPE = "TASK_2"
 CRITERIA = {"ta": "task_response", "cc": "coherence", "lr": "vocabulary", "gr": "grammar"}
 RETRIEVED_SOURCES = {"writing_samples", "grammar_knowledge"}
 MODE_NOTES = {
     "mock": "Offline pipeline self-check; stub scores, retrieval rankings, and timings are not evidence of grading quality.",
-    "live": "Production grader measurements for these Task 2 essays and the configured retrieval and model services.",
+    "live": "Production grader measurements for 35 IELTS Writing essays (15 Task 1 and 20 Task 2) using the configured retrieval and model services.",
 }
 
 

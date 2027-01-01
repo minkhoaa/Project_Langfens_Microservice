@@ -147,7 +147,7 @@
   <!-- State Nodes -->
   <rect x="648" y="132" width="108" height="56" rx="8" fill="#ffffff" stroke="#334155" stroke-width="1.4"/>
   <text x="702" y="156" class="st-title">Khởi tạo</text>
-  <text x="702" y="175" class="st-sub">Cố định Sa</text>
+  <text x="702" y="175" class="st-sub">Cố định Sₐ</text>
 
   <rect x="788" y="132" width="108" height="56" rx="8" fill="#ffffff" stroke="#334155" stroke-width="1.4"/>
   <text x="842" y="156" class="st-title">Đang làm</text>
@@ -209,9 +209,9 @@
   <text x="320" y="540" class="st-title">Đang xử lý</text>
   <text x="320" y="559" class="st-sub">Giữ khóa &amp; hạn</text>
 
-  <rect x="442" y="458" width="122" height="56" rx="8" fill="#ffffff" stroke="#475569" stroke-width="1.6" stroke-dasharray="5,3"/>
-  <text x="503" y="482" class="st-title">Thất bại</text>
-  <text x="503" y="501" class="st-sub">Lỗi / hết 2 lượt</text>
+  <rect x="438" y="458" width="132" height="56" rx="8" fill="#ffffff" stroke="#475569" stroke-width="1.6" stroke-dasharray="5,3"/>
+  <text x="504" y="482" class="st-title">Thất bại</text>
+  <text x="504" y="501" class="st-sub" font-size="9.8">Lỗi / hết 2 lượt thu hồi</text>
 
   <rect x="442" y="572" width="122" height="56" rx="8" fill="#eff6ff" stroke="#1e3a5f" stroke-width="2.0"/>
   <text x="503" y="596" class="st-title-f">Hoàn tất</text>
@@ -275,8 +275,8 @@
   <rect x="792" y="620" width="356" height="114" rx="6" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.2" stroke-dasharray="5,4"/>
   <text x="806" y="642" class="note-title">Khôi phục tác vụ gián đoạn:</text>
   <text x="806" y="666" class="note-body">• Đã có bài nộp hợp lệ → Hoàn thành.</text>
-  <text x="806" y="690" class="note-body">• Hết số lượt thử tối đa → Thất bại.</text>
-  <text x="806" y="714" class="note-body">• Còn lượt thử → trả về Đang chờ.</text>
+  <text x="806" y="690" class="note-body">• Hết lượt thử → Thất bại; quá hạn → nhận lại.</text>
+  <text x="806" y="714" class="note-body">• Thử lại theo lịch / dừng êm → Đang chờ.</text>
 
   <!-- ==================== CLEAN HAIRLINE LEGEND STRIP ==================== -->
   <line x1="16" y1="770" x2="1164" y2="770" stroke="#94a3b8" stroke-width="1.0"/>

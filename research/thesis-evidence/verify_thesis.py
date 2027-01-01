@@ -32,6 +32,8 @@ ROOT = Path(__file__).resolve().parents[2]
 EVIDENCE_DIR = ROOT / "research" / "thesis-evidence"
 RQ1_DIR = ROOT / "research" / "pronunciation-rq1" / "evidence"
 PHASE3_DIR = ROOT / "research" / "eval-reports" / "phase3_live_rebench_20261229"
+SP3_DIR = ROOT / "research" / "eval-reports" / "sp3_metadata_norm_20270101"
+SP4_DIR = ROOT / "research" / "eval-reports" / "sp4_live_rebench_20270101"
 EVAL_REPORTS_DIR = ROOT / "research" / "eval-reports"
 
 
@@ -570,211 +572,110 @@ def _passes_extended_v2(pr_item: dict[str, Any], ex: dict[str, Any] | None) -> b
 
 
 def verify_rq2(v: Verifier) -> None:
-    print_header("PHẦN 3 · CHƯƠNG 5 (RQ2) — SINH ĐỀ READING & GRAMMAR (BẢNG 5.4–5.7)")
-    pr1 = json.loads((EVIDENCE_DIR / "rq2" / "round1" / "paired-results.json").read_text(encoding="utf-8"))
-    pr2 = json.loads((EVIDENCE_DIR / "rq2" / "round2" / "paired-results.json").read_text(encoding="utf-8"))
-    r1_dedup = list(csv.DictReader((EVIDENCE_DIR / "rq2" / "round1" / "dedup_costs_by_job.csv").open(encoding="utf-8")))
-    r1_cost_by_key: dict[tuple[str, str], float] = defaultdict(float)
-    for r in r1_dedup:
-        r1_cost_by_key[(r["domain"], r["arm"])] += float(r["cost_usd"])
+    print_header("PHẦN 3 · CHƯƠNG 5 (RQ2) — SINH ĐỀ READING & GRAMMAR 900 LƯỢT (BẢNG 5.4–5.7)")
+    s600 = json.loads((SP3_DIR / "summary_600.json").read_text(encoding="utf-8"))
+    s40 = json.loads((SP3_DIR / "summary_40q_100.json").read_text(encoding="utf-8"))
 
-    # Tổng token & chi phí toàn bộ 360 lượt (Mục 5.2.2)
-    tot_inp = sum(int(r["input_tokens"]) for r in r1_dedup)
-    tot_out = sum(int(r["output_tokens"]) for r in r1_dedup)
-    tot_cr = sum(int(r["cache_read_tokens"]) for r in r1_dedup)
-    tot_cost = sum(float(r["cost_usd"]) for r in r1_dedup)
-    for req in pr2.values():
-        for ad in req["arms"].values():
-            t = ad["generationStats"]["tokens"]
-            tot_inp += t["input"]
-            tot_out += t["output"]
-            tot_cr += t["cacheRead"]
-            tot_cost += ad["generationStats"]["costUsd"]
-    v.check_eq("RQ2", "Mục 5.2.2 · Tổng token đầu vào (360 lượt)", tot_inp, 23366364)
-    v.check_eq("RQ2", "Mục 5.2.2 · Tổng token đầu ra (360 lượt)", tot_out, 1888788)
-    v.check_eq("RQ2", "Mục 5.2.2 · Tổng token đọc bộ nhớ đệm (360 lượt)", tot_cr, 69737344)
-    v.check_float("RQ2", "Mục 5.2.2 · Tổng chi phí 360 lượt (USD)", tot_cost, 3.9784)
+    # Tổng token & chi phí toàn bộ 900 lượt (Mục 5.2.2)
+    t600_in = sum(s600["strataSummary"][d][a]["ALL"]["tokens"]["input"] for d in ("reading", "grammar") for a in ("A", "B", "C"))
+    t600_out = sum(s600["strataSummary"][d][a]["ALL"]["tokens"]["output"] for d in ("reading", "grammar") for a in ("A", "B", "C"))
+    t600_cr = sum(s600["strataSummary"][d][a]["ALL"]["tokens"]["cacheRead"] for d in ("reading", "grammar") for a in ("A", "B", "C"))
+    t600_tot = sum(s600["strataSummary"][d][a]["ALL"]["tokens"]["total"] for d in ("reading", "grammar") for a in ("A", "B", "C"))
+    c600_tot = sum(s600["strataSummary"][d][a]["ALL"]["costUsd"]["total"] for d in ("reading", "grammar") for a in ("A", "B", "C"))
 
-    # Mở 2 gói nén đề sinh gốc để kiểm tra chuẩn hóa T, quy tắc mở rộng v2, biên nhập và câu Grammar
-    tar_exams: dict[str, dict[str, dict[str, Any]]] = {"round1": {}, "round2": {}}
-    for rname in ("round1", "round2"):
-        tpath = EVIDENCE_DIR / "rq2" / rname / f"rq2_{rname}_outputs_and_revisions.tar.gz"
-        with tarfile.open(tpath) as tf:
-            for member in tf.getmembers():
-                if member.name.endswith("/exam.json") and member.name.startswith("jobs/"):
-                    jid = member.name.split("/")[1]
-                    try:
-                        tar_exams[rname][jid] = json.loads(tf.extractfile(member).read().decode("utf-8"))
-                    except Exception:
-                        pass
+    t40 = s40["tokens"]
+    c40_tot = s40["totalCostUsd"]
+    v.check_eq("RQ2", "Mục 5.2.2 · Tổng token đầu vào (900 lượt)", t600_in + t40["input"], 55250631)
+    v.check_eq("RQ2", "Mục 5.2.2 · Tổng token đầu ra (900 lượt)", t600_out + t40["output"], 6969753)
+    v.check_eq("RQ2", "Mục 5.2.2 · Tổng token đọc bộ nhớ đệm (900 lượt)", t600_cr + t40["cacheRead"], 348851689)
+    v.check_eq("RQ2", "Mục 5.2.2 · Tổng token 900 lượt", t600_tot + t40["total"], 411072073)
+    v.check_float("RQ2", "Mục 5.2.2 · Tổng chi phí 900 lượt (USD)", c600_tot + c40_tot, 12.4985, tol=1e-4)
 
-    # Bảng 5.4: Reading Đợt 1 & Đợt 2
-    t54_exp = {
-        ("round1", "A"): (0, 18, 98.3, 0.1697, 0.00566, 0.00943),
-        ("round1", "B"): (0, 23, 131.0, 0.2982, 0.00994, 0.01296),
-        ("round1", "C"): (24, 24, 252.7, 1.0468, 0.03489, 0.04362),
-        ("round2", "A"): (0, 13, 89.4, 0.1593, 0.00531, 0.01225),
-        ("round2", "B"): (0, 27, 125.6, 0.2870, 0.00957, 0.01063),
-        ("round2", "C"): (24, 25, 296.9, 1.1406, 0.03802, 0.04562),
-    }
+    # Bảng 5.4: Reading 13 câu (n=100) và Reading 40 câu (n=100)
+    t54_exp = [
+        ("Reading 13Q", "A", s600["strataSummary"]["reading"]["A"]["ALL"], (81, 81, 89.1, 86021, 0.4018, 0.00402, 0.00496)),
+        ("Reading 13Q", "B", s600["strataSummary"]["reading"]["B"]["ALL"], (98, 98, 123.8, 135961, 0.6262, 0.00626, 0.00639)),
+        ("Reading 13Q", "C", s600["strataSummary"]["reading"]["C"]["ALL"], (98, 97, 245.4, 1229178, 3.2390, 0.03239, 0.03305)),
+        ("Reading 40Q", "A", s40["byArm"]["A"], (43, 43, 146.8, 167270, 0.6550, 0.00655, 0.01523)),
+        ("Reading 40Q", "B", s40["byArm"]["B"], (66, 66, 213.1, 247377, 0.9691, 0.00969, 0.01468)),
+        ("Reading 40Q", "C", s40["byArm"]["C"], (84, 84, 311.8, 1971257, 5.1727, 0.05173, 0.06158)),
+    ]
     rows_54 = []
-    r2_T_by_arm: dict[str, dict[str, bool]] = {"A": {}, "B": {}, "C": {}}
-    r2_ext_counts: dict[str, int] = {}
-    r2_imp_counts: dict[str, int] = {}
-    for rname, pr in [("round1", pr1), ("round2", pr2)]:
-        for arm in ("A", "B", "C"):
-            req_ids = sorted(rid for rid, d in pr.items() if d["domain"] == "reading")
-            items = [pr[rid]["arms"][arm] for rid in req_ids]
-            raw_p = sum(1 for x in items if x["evaluation"]["verdict"] == "PASS")
-            t_map = {rid: _passes_after_T(pr[rid]["arms"][arm], tar_exams[rname].get(f"{rid}-arm-{arm.lower()}")) for rid in req_ids}
-            t_p = sum(t_map.values())
-            p50 = statistics.median(x["wallMs"] / 1000.0 for x in items)
-            cost = r1_cost_by_key[("reading", arm)] if rname == "round1" else sum(x["generationStats"]["costUsd"] for x in items)
-            c_req = cost / 30.0
-            c_pass = cost / t_p
-            exp = t54_exp[(rname, arm)]
-            ok = all([
-                v.check_eq("RQ2", f"Bảng 5.4 · Reading {rname} {arm} nguyên trạng", raw_p, exp[0]),
-                v.check_eq("RQ2", f"Bảng 5.4 · Reading {rname} {arm} sau chuẩn hóa T", t_p, exp[1]),
-                v.check_float("RQ2", f"Bảng 5.4 · Reading {rname} {arm} P50", p50, exp[2], tol=0.1, fmt=".1f"),
-                v.check_float("RQ2", f"Bảng 5.4 · Reading {rname} {arm} tổng USD", cost, exp[3], tol=1e-4),
-                v.check_float("RQ2", f"Bảng 5.4 · Reading {rname} {arm} USD/yêu cầu", c_req, exp[4], tol=1e-5, fmt=".5f"),
-                v.check_float("RQ2", f"Bảng 5.4 · Reading {rname} {arm} USD/đề đạt", c_pass, exp[5], tol=1e-5, fmt=".5f"),
-            ])
-            lbl = f"{arm}, {'đợt 1' if rname == 'round1' else 'đợt 2'}"
-            rows_54.append([lbl, f"{raw_p}/30", f"{t_p}/30", f"{p50:.1f}", f"{cost:.4f}", f"{c_req:.5f}", f"{c_pass:.5f}", "KHỚP" if ok else "LỆCH"])
+    for scale, arm, d, exp in t54_exp:
+        imp = d.get("importReadyOnPass", d.get("importReady"))
+        tok = round(d["tokens"].get("meanPerReq", d["tokens"].get("meanPerExam")))
+        creq = d["costUsd"].get("perReq", d["costUsd"].get("perExam"))
+        ok = all([
+            v.check_eq("RQ2", f"Bảng 5.4 · {scale} {arm} đạt", d["passed"], exp[0]),
+            v.check_eq("RQ2", f"Bảng 5.4 · {scale} {arm} đủ ĐK nhập (kiểm định)", imp, exp[1]),
+            v.check_float("RQ2", f"Bảng 5.4 · {scale} {arm} P50", d["latencySec"]["p50"], exp[2], tol=0.1, fmt=".1f"),
+            v.check_eq("RQ2", f"Bảng 5.4 · {scale} {arm} token/yêu cầu", tok, exp[3]),
+            v.check_float("RQ2", f"Bảng 5.4 · {scale} {arm} tổng USD", d["costUsd"]["total"], exp[4], tol=1e-4),
+            v.check_float("RQ2", f"Bảng 5.4 · {scale} {arm} USD/yêu cầu", creq, exp[5], tol=1e-5, fmt=".5f"),
+            v.check_float("RQ2", f"Bảng 5.4 · {scale} {arm} USD/đề đạt", d["costUsd"]["perPass"], exp[6], tol=1e-5, fmt=".5f"),
+        ])
+        rows_54.append([f"{scale} · {arm}", f"{d['passed']}/100", f"{imp}/100", f"{d['latencySec']['p50']:.1f}", f"{tok:,}", f"{d['costUsd']['total']:.4f}", f"{d['costUsd']['perPass']:.5f}", "KHỚP" if ok else "LỆCH"])
+    print("\nBảng 5.4 — Kết quả sinh đề Reading 13 câu và 40 câu (n=100 mỗi quy mô):")
+    print_table(["Quy mô · PA", "Đạt", "Nhập*", "P50 (s)", "Token/YC", "Tổng USD", "USD/đạt", "Đối chiếu"], rows_54)
 
-            if rname == "round2":
-                r2_T_by_arm[arm] = t_map
-                r2_ext_counts[arm] = sum(
-                    1 for rid in req_ids if _passes_extended_v2(pr[rid]["arms"][arm], tar_exams[rname].get(f"{rid}-arm-{arm.lower()}"))
-                )
-                imp = 0
-                for rid in req_ids:
-                    ex = tar_exams[rname].get(f"{rid}-arm-{arm.lower()}")
-                    if pr[rid]["arms"][arm]["evaluation"]["verdict"] != "PASS" or not isinstance(ex, dict):
-                        continue
-                    gs = ex.get("sections", [{}])[0].get("questionGroups", [])
-                    if gs and all("startIdx" in g and "endIdx" in g for g in gs) and ex.get("complete") is True:
-                        imp += 1
-                r2_imp_counts[arm] = imp
+    # Kiểm định McNemar chính xác hai phía (Mục 5.3.1, 5.4.1, 5.4.2)
+    m_r13 = s600["mcnemarExact"]["reading"]["ALL"]
+    m_g10 = s600["mcnemarExact"]["grammar"]["ALL"]
+    m_comb = s600["mcnemarExact"]["combined"]
+    m_r40 = s40["mcnemarExact"]
+    for lbl, rec, exp_b, exp_c, exp_p in [
+        ("Reading 13Q B-A", m_r13["B-A"], 18, 1, 7.629e-5),
+        ("Reading 13Q C-A", m_r13["C-A"], 19, 2, 2.213e-4),
+        ("Reading 13Q C-B", m_r13["C-B"], 2, 2, 1.0),
+        ("Reading 40Q B-A", m_r40["B-A"], 35, 12, 1.089e-3),
+        ("Reading 40Q C-A", m_r40["C-A"], 49, 8, 2.717e-8),
+        ("Reading 40Q C-B", m_r40["C-B"], 29, 11, 6.427e-3),
+        ("Grammar 10Q B-A", m_g10["B-A"], 4, 0, 0.125),
+        ("Grammar 10Q C-B", m_g10["C-B"], 0, 0, 1.0),
+        ("Gộp ngắn B-A", m_comb["B-A"], 22, 1, 5.722e-6),
+        ("Gộp ngắn C-A", m_comb["C-A"], 23, 2, 1.943e-5),
+    ]:
+        v.check_eq("RQ2", f"McNemar {lbl} b", rec["b"], exp_b)
+        v.check_eq("RQ2", f"McNemar {lbl} c", rec["c"], exp_c)
+        v.check_float("RQ2", f"McNemar {lbl} p", mcnemar_exact_two_sided(rec["b"], rec["c"]), exp_p, tol=max(1e-6, exp_p * 0.01), fmt=".3e")
 
-    # Kiểm định McNemar chính xác hai phía (H2a & độ nhạy sau T)
-    p_mcn_raw = mcnemar_exact_two_sided(24, 0)
-    b_bc = sum(1 for rid in r2_T_by_arm["B"] if r2_T_by_arm["B"][rid] and not r2_T_by_arm["C"][rid])
-    c_bc = sum(1 for rid in r2_T_by_arm["B"] if not r2_T_by_arm["B"][rid] and r2_T_by_arm["C"][rid])
-    p_mcn_bc = mcnemar_exact_two_sided(b_bc, c_bc)
-    v.check_float("RQ2", "Mục 5.3.1 · McNemar C vs A/B nguyên trạng (b=24, c=0)", p_mcn_raw, 1.192e-7, tol=1e-9, fmt=".3e")
-    v.check_eq("RQ2", "Mục 5.3.1 · Đợt 2 sau T cặp chỉ B đạt (b)", b_bc, 5)
-    v.check_eq("RQ2", "Mục 5.3.1 · Đợt 2 sau T cặp chỉ C đạt (c)", c_bc, 3)
-    v.check_float("RQ2", "Mục 5.3.1 · McNemar B vs C sau T đợt 2", p_mcn_bc, 0.727, tol=1e-3, fmt=".3f")
+    # Arm B phục hồi cú pháp JSON trên Reading 13Q (7/7 cú pháp, 6/7 vượt đủ 4 tiêu chí)
+    srb = s600["profiles"]["rq2-v2"]["selfReviewB"]["reading"]
+    v.check_eq("RQ2", "Mục 5.3.1 · Reading B sửa cú pháp JSON", srb["initialInvalidRecoveredJson"], 7)
+    v.check_eq("RQ2", "Mục 5.3.1 · Reading B vượt đủ 4 tiêu chí từ JSON lỗi", srb["initialInvalidRecoveredRules"], 6)
 
-    print("\nBảng 5.4 — Reading trước và sau chuẩn hóa lược đồ T (tự kiểm tra trực tiếp từng exam.json):")
-    print_table(["Phương án", "Nguyên trạng", "Sau chuẩn hóa T", "P50 (s)", "Tổng USD", "USD/yêu cầu", "USD/đề đạt", "Đối chiếu"], rows_54)
-    print(f"→ McNemar H2a (nguyên trạng, b=24, c=0): p = {p_mcn_raw:.3e} (ủng hộ H2a) | Sau T đợt 2 (B vs C, b={b_bc}, c={c_bc}): p = {p_mcn_bc:.3f}")
+    # Bảng 5.6: Grammar 10 câu (n=100)
+    t56_exp = [
+        ("A", s600["strataSummary"]["grammar"]["A"]["ALL"], (96, 96, 35.8, 12244, 0.1306, 0.00131, 0.00136)),
+        ("B", s600["strataSummary"]["grammar"]["B"]["ALL"], (100, 100, 74.4, 36363, 0.2914, 0.00291, 0.00291)),
+        ("C", s600["strataSummary"]["grammar"]["C"]["ALL"], (100, 100, 199.8, 225050, 1.0126, 0.01013, 0.01013)),
+    ]
+    rows_56 = []
+    for arm, d, exp in t56_exp:
+        tok = round(d["tokens"]["meanPerReq"])
+        ok = all([
+            v.check_eq("RQ2", f"Bảng 5.6 · Grammar {arm} đạt", d["passed"], exp[0]),
+            v.check_eq("RQ2", f"Bảng 5.6 · Grammar {arm} đủ ĐK nhập", d["importReadyOnPass"], exp[1]),
+            v.check_float("RQ2", f"Bảng 5.6 · Grammar {arm} P50", d["latencySec"]["p50"], exp[2], tol=0.1, fmt=".1f"),
+            v.check_eq("RQ2", f"Bảng 5.6 · Grammar {arm} token/yêu cầu", tok, exp[3]),
+            v.check_float("RQ2", f"Bảng 5.6 · Grammar {arm} tổng USD", d["costUsd"]["total"], exp[4], tol=1e-4),
+            v.check_float("RQ2", f"Bảng 5.6 · Grammar {arm} USD/yêu cầu", d["costUsd"]["perReq"], exp[5], tol=1e-5, fmt=".5f"),
+            v.check_float("RQ2", f"Bảng 5.6 · Grammar {arm} USD/đề đạt", d["costUsd"]["perPass"], exp[6], tol=1e-5, fmt=".5f"),
+        ])
+        rows_56.append([arm, f"{d['passed']}/100", f"{d['latencySec']['p50']:.1f}", f"{tok:,}", f"{d['costUsd']['total']:.4f}", f"{d['costUsd']['perPass']:.5f}", "KHỚP" if ok else "LỆCH"])
+    print("\nBảng 5.6 — Kết quả sinh đề Grammar 10 câu (n=100):")
+    print_table(["Phương án", "Đạt", "P50 (s)", "Token/YC", "Tổng USD", "USD/đạt", "Đối chiếu"], rows_56)
 
-    # Bảng 5.5: Quy tắc mở rộng & điều kiện nhập hệ thống (Đợt 2)
-    v.check_eq("RQ2", "Bảng 5.5 · Reading đợt 2 quy tắc mở rộng (A)", r2_ext_counts["A"], 10)
-    v.check_eq("RQ2", "Bảng 5.5 · Reading đợt 2 quy tắc mở rộng (B)", r2_ext_counts["B"], 21)
-    v.check_eq("RQ2", "Bảng 5.5 · Reading đợt 2 quy tắc mở rộng (C)", r2_ext_counts["C"], 21)
-    v.check_eq("RQ2", "Bảng 5.5 · Reading đợt 2 đủ điều kiện nhập (A)", r2_imp_counts["A"], 0)
-    v.check_eq("RQ2", "Bảng 5.5 · Reading đợt 2 đủ điều kiện nhập (B)", r2_imp_counts["B"], 0)
-    v.check_eq("RQ2", "Bảng 5.5 · Reading đợt 2 đủ điều kiện nhập (C)", r2_imp_counts["C"], 23)
-    print(f"→ Bảng 5.5 (Đợt 2): Quy tắc mở rộng A/B/C = {r2_ext_counts['A']}/{r2_ext_counts['B']}/{r2_ext_counts['C']} (luận văn 10/21/21) | "
-          f"Đủ điều kiện nhập A/B/C = {r2_imp_counts['A']}/{r2_imp_counts['B']}/{r2_imp_counts['C']} (luận văn 0/0/23).")
-
-    # Bảng 5.6: Phân loại 4 nhóm lỗi cấu trúc Reading ban đầu
-    t56_exp = {
-        ("round1", "A"): (29, 29, 20, 8, 0),
-        ("round1", "B"): (28, 28, 17, 2, 0),
-        ("round1", "C"): (29, 0, 0, 0, 5),
-        ("round2", "A"): (28, 27, 12, 10, 3),
-        ("round2", "B"): (30, 30, 18, 1, 1),
-        ("round2", "C"): (29, 1, 1, 0, 4),
-    }
-    for (rname, arm), exp in t56_exp.items():
-        pr = pr1 if rname == "round1" else pr2
-        valid = [d["arms"][arm] for d in pr.values() if d["domain"] == "reading" and d["arms"][arm]["status"] == "SUCCESS"]
-        g1 = sum(1 for x in valid if any(f["code"] in {"FIELD_UNKNOWN", "SCHEMA_UNEVALUATED_PROPERTIES"} for f in x["evaluation"]["flaws"]))
-        g2 = sum(1 for x in valid if any(f["code"] == "WORD_LIMIT_MISSING" for f in x["evaluation"]["flaws"]))
-        g3 = sum(1 for x in valid if any(f["code"] == "BLANK_MARKER_KEY_MISMATCH" for f in x["evaluation"]["flaws"]))
-        g4 = sum(1 for x in valid if any(f["code"] in {"QUESTION_COUNT_MISMATCH", "EXAM_QUESTION_COUNT", "COMPLETION_ANSWER_NOT_IN_PASSAGE"} for f in x["evaluation"]["flaws"]))
-        for name, act, ex in zip(["n", "nhóm 1", "nhóm 2", "nhóm 3", "nhóm 4"], [len(valid), g1, g2, g3, g4], exp):
-            v.check_eq("RQ2", f"Bảng 5.6 · {rname} {arm} {name}", act, ex)
-    print("→ Bảng 5.6: Toàn bộ 24 ô phân loại 4 nhóm lỗi cấu trúc Reading khớp 100%.")
-
-    # Bảng 5.7: Grammar Đợt 1 & Đợt 2
-    t57_exp = {
-        ("round1", "A"): (27, 41.4, 0.0556, 0.00185, 0.00206),
-        ("round1", "B"): (25, 74.0, 0.0927, 0.00309, 0.00371),
-        ("round1", "C"): (30, 165.2, 0.2742, 0.00914, 0.00914),
-        ("round2", "A"): (21, 38.0, 0.0481, 0.00160, 0.00229),
-        ("round2", "B"): (30, 78.8, 0.1078, 0.00359, 0.00359),
-        ("round2", "C"): (30, 165.7, 0.2985, 0.00995, 0.00995),
-    }
-    rows_57 = []
-    for rname, pr in [("round1", pr1), ("round2", pr2)]:
-        for arm in ("A", "B", "C"):
-            items = [d["arms"][arm] for d in pr.values() if d["domain"] == "grammar"]
-            passed = sum(1 for x in items if x["evaluation"]["verdict"] == "PASS")
-            p50 = statistics.median(x["wallMs"] / 1000.0 for x in items)
-            cost = r1_cost_by_key[("grammar", arm)] if rname == "round1" else sum(x["generationStats"]["costUsd"] for x in items)
-            c_req = cost / 30.0
-            c_pass = cost / passed
-            exp = t57_exp[(rname, arm)]
-            ok = all([
-                v.check_eq("RQ2", f"Bảng 5.7 · Grammar {rname} {arm} đạt", passed, exp[0]),
-                v.check_float("RQ2", f"Bảng 5.7 · Grammar {rname} {arm} P50", p50, exp[1], tol=0.1, fmt=".1f"),
-                v.check_float("RQ2", f"Bảng 5.7 · Grammar {rname} {arm} tổng USD", cost, exp[2], tol=1e-4),
-                v.check_float("RQ2", f"Bảng 5.7 · Grammar {rname} {arm} USD/yêu cầu", c_req, exp[3], tol=1e-5, fmt=".5f"),
-                v.check_float("RQ2", f"Bảng 5.7 · Grammar {rname} {arm} USD/đề đạt", c_pass, exp[4], tol=1e-5, fmt=".5f"),
-            ])
-            lbl = f"{arm}, {'đợt 1' if rname == 'round1' else 'đợt 2'}"
-            rows_57.append([lbl, f"{passed}/30", f"{p50:.1f}", f"{cost:.4f}", f"{c_req:.5f}", f"{c_pass:.5f}", "KHỚP" if ok else "LỆCH"])
-
-    print("\nBảng 5.7 — Kết quả kiểm định, thời gian và chi phí sinh đề Grammar:")
-    print_table(["Phương án", "Đạt kiểm định", "P50 (s)", "Tổng USD", "USD/yêu cầu", "USD/đề đạt", "Đối chiếu"], rows_57)
-
-    # Mục 5.4.2: Kiểm toán 18 đề Grammar / 22 câu điền khuyết (20 nhiều ô trống + 2 dùng __)
-    blank_exams = multi_b = two_u = 0
-    for rname, pr in [("round1", pr1), ("round2", pr2)]:
-        for rid, d in pr.items():
-            if d["domain"] != "grammar":
-                continue
-            for arm in ("A", "B", "C"):
-                if d["arms"][arm]["evaluation"]["verdict"] != "PASS":
-                    continue
-                ex = tar_exams[rname].get(f"{rid}-arm-{arm.lower()}", {})
-                bad = False
-                for it in ex.get("items", []):
-                    if "FILL" in str(it.get("type", "")).upper() or "BLANK" in str(it.get("type", "")).upper():
-                        p = it.get("prompt") or it.get("sentence") or it.get("stem") or ""
-                        blanks = re.findall(r"_{3,}", p)
-                        tu = re.findall(r"(?<!_)__(?!_)", p)
-                        if len(blanks) > 1:
-                            multi_b += 1
-                            bad = True
-                        elif len(blanks) == 0 and len(tu) > 0:
-                            two_u += 1
-                            bad = True
-                if bad:
-                    blank_exams += 1
-    v.check_eq("RQ2", "Mục 5.4.2 · Đề Grammar đạt nhưng vi phạm quy cách ô trống", blank_exams, 18)
-    v.check_eq("RQ2", "Mục 5.4.2 · Câu điền khuyết nhiều hơn 1 ô trống", multi_b, 20)
-    v.check_eq("RQ2", "Mục 5.4.2 · Câu điền khuyết chỉ dùng 2 dấu gạch dưới", two_u, 2)
-
-    # Mục 5.4.3: Độ ổn định Reading C qua 2 đợt (19 cả 2, 5 chỉ đợt 1, 5 chỉ đợt 2, 1 không đạt)
-    r_ids = sorted(rid for rid, d in pr1.items() if d["domain"] == "reading")
-    both_c = sum(1 for rid in r_ids if pr1[rid]["arms"]["C"]["evaluation"]["verdict"] == "PASS" and pr2[rid]["arms"]["C"]["evaluation"]["verdict"] == "PASS")
-    only1_c = sum(1 for rid in r_ids if pr1[rid]["arms"]["C"]["evaluation"]["verdict"] == "PASS" and pr2[rid]["arms"]["C"]["evaluation"]["verdict"] != "PASS")
-    only2_c = sum(1 for rid in r_ids if pr1[rid]["arms"]["C"]["evaluation"]["verdict"] != "PASS" and pr2[rid]["arms"]["C"]["evaluation"]["verdict"] == "PASS")
-    none_c = sum(1 for rid in r_ids if pr1[rid]["arms"]["C"]["evaluation"]["verdict"] != "PASS" and pr2[rid]["arms"]["C"]["evaluation"]["verdict"] != "PASS")
-    v.check_eq("RQ2", "Mục 5.4.3 · Reading C đạt ổn định cả 2 đợt", both_c, 19)
-    v.check_eq("RQ2", "Mục 5.4.3 · Reading C chỉ đạt đợt 1", only1_c, 5)
-    v.check_eq("RQ2", "Mục 5.4.3 · Reading C chỉ đạt đợt 2", only2_c, 5)
-    v.check_eq("RQ2", "Mục 5.4.3 · Reading C không đạt cả 2 đợt", none_c, 1)
-    print(f"→ Kiểm toán bổ sung: {blank_exams} đề Grammar vi phạm ô trống ({multi_b} nhiều ô + {two_u} dấu `__`); "
-          f"Reading C ổn định {both_c}/30 cả 2 đợt (5/5/1).")
+    # Tỷ số chi phí C/B trên 3 quy mô (Bảng 5.7 & Bảng 6.1)
+    r_g = s600["strataSummary"]["grammar"]["C"]["ALL"]["costUsd"]["perPass"] / s600["strataSummary"]["grammar"]["B"]["ALL"]["costUsd"]["perPass"]
+    r_r13 = s600["strataSummary"]["reading"]["C"]["ALL"]["costUsd"]["perPass"] / s600["strataSummary"]["reading"]["B"]["ALL"]["costUsd"]["perPass"]
+    r_r40 = s40["byArm"]["C"]["costUsd"]["perPass"] / s40["byArm"]["B"]["costUsd"]["perPass"]
+    r_r40_req = s40["byArm"]["C"]["costUsd"]["perExam"] / s40["byArm"]["B"]["costUsd"]["perExam"]
+    v.check_float("RQ2", "Bảng 5.7 · Tỷ số chi phí/đạt C/B Grammar", r_g, 3.47, tol=0.01, fmt=".2f")
+    v.check_float("RQ2", "Bảng 5.7 · Tỷ số chi phí/đạt C/B Reading 13Q", r_r13, 5.17, tol=0.01, fmt=".2f")
+    v.check_float("RQ2", "Bảng 5.7 · Tỷ số chi phí/đạt C/B Reading 40Q", r_r40, 4.19, tol=0.01, fmt=".2f")
+    v.check_float("RQ2", "Bảng 6.1 · Tỷ số chi phí/yêu cầu C/B Reading 40Q", r_r40_req, 5.34, tol=0.01, fmt=".2f")
+    print(f"→ Tỷ số chi phí/đạt C/B: Grammar={r_g:.2f}×, Reading 13Q={r_r13:.2f}×, Reading 40Q={r_r40:.2f}× (chi phí/yêu cầu 40Q={r_r40_req:.2f}×).")
 
 
 # ---------------------------------------------------------------------------
@@ -835,12 +736,12 @@ def verify_supporting_ai(v: Verifier) -> None:
     print("\nBảng 5.9 — Truy xuất học liệu lai RAG & kiểm soát OOS:")
     print_table(["Miền", "R@1", "R@3", "R@5", "MRR@5", "Truy nguyên · Khớp", "OOS", "Đối chiếu"], rows_59)
 
-    # Bảng 5.10: Chấm bài viết 2 giai đoạn (35 bài)
-    wr = json.loads((PHASE3_DIR / "writing_35" / "writing_eval_results.json").read_text(encoding="utf-8"))
+    # Bảng 5.10: Chấm bài viết 2 giai đoạn (35 bài, SP4 chính + Phase 3 tham chiếu)
+    wr = json.loads((SP4_DIR / "writing_35" / "writing_eval_results.json").read_text(encoding="utf-8"))
     t510_spec = [
-        ("Task 1 (15 bài)", "TASK_1", (13, 15, 0.8077, 7, 10, 52)),
-        ("Task 2 (20 bài)", "TASK_2", (12, 20, 0.5000, 8, 14, 48)),
-        ("Gộp toàn tập (35 bài)", "ALL", (25, 35, 0.6600, 15, 24, 100)),
+        ("Task 1 (15 bài)", "TASK_1", (15, 15, 0.9333, 9, 9, 36, 60)),
+        ("Task 2 (20 bài)", "TASK_2", (20, 20, 0.6000, 14, 16, 35, 80)),
+        ("Gộp toàn tập (35 bài)", "ALL", (35, 35, 0.7429, 23, 25, 71, 140)),
     ]
     rows_510 = []
     for label, task, exp in t510_spec:
@@ -849,6 +750,7 @@ def verify_supporting_ai(v: Verifier) -> None:
         errs = [abs(r["predicted_bands"]["overall"] - r["reference_bands"]["overall"]) for r in done]
         mae = statistics.fmean(errs)
         w05 = sum(1 for e in errs if e <= 0.5)
+        w10 = sum(1 for e in errs if e <= 1.0)
         c_cit = sum(1 for r in done for c in r.get("criteria", []) if c.get("evidence_ids"))
         c_tot = sum(len(r.get("criteria", [])) for r in done)
         ok = all([
@@ -856,20 +758,16 @@ def verify_supporting_ai(v: Verifier) -> None:
             v.check_eq("Support", f"Bảng 5.10 · {label} tổng bài", len(sub), exp[1]),
             v.check_float("Support", f"Bảng 5.10 · {label} MAE_A", mae, exp[2]),
             v.check_eq("Support", f"Bảng 5.10 · {label} lệch <= 0.5", w05, exp[3]),
-            v.check_eq("Support", f"Bảng 5.10 · {label} tiêu chí có trích dẫn", c_cit, exp[4]),
-            v.check_eq("Support", f"Bảng 5.10 · {label} tổng tiêu chí", c_tot, exp[5]),
+            v.check_eq("Support", f"Bảng 5.10 · {label} lệch <= 1.0", w10, exp[4]),
+            v.check_eq("Support", f"Bảng 5.10 · {label} tiêu chí có trích dẫn", c_cit, exp[5]),
+            v.check_eq("Support", f"Bảng 5.10 · {label} tổng tiêu chí", c_tot, exp[6]),
         ])
-        rows_510.append([label, f"{len(done)}/{len(sub)}", f"{mae:.4f}", f"{w05}/{len(done)}", f"{c_cit}/{c_tot}", "KHỚP" if ok else "LỆCH"])
-    t1_done = [r for r in wr["results"] if r["task_type"] == "TASK_1" and r.get("predicted_bands") is not None]
-    const7_mae = statistics.fmean(abs(7.0 - r["reference_bands"]["overall"]) for r in t1_done)
+        rows_510.append([label, f"{len(done)}/{len(sub)}", f"{mae:.4f}", f"{w05}/{len(done)}", f"{w10}/{len(done)}", f"{c_cit}/{c_tot}", "KHỚP" if ok else "LỆCH"])
     all_lats = sorted(r["latency_ms"] / 1000.0 for r in wr["results"])
-    done_lats = sorted(r["latency_ms"] / 1000.0 for r in wr["results"] if r.get("predicted_bands") is not None)
-    v.check_float("Support", "Mục 5.5.2 · Task 1 mốc hằng 7,0 MAE", const7_mae, 1.0385)
-    v.check_float("Support", "Mục 5.5.2 · Chấm viết P50 toàn đợt (s)", percentile_linear(all_lats, 0.5), 9.63, tol=0.02, fmt=".2f")
-    v.check_float("Support", "Mục 5.5.2 · Chấm viết P95 toàn đợt (s)", percentile_linear(all_lats, 0.95), 14.67, tol=0.02, fmt=".2f")
-    v.check_float("Support", "Mục 5.5.2 · Chấm viết P95 tập có điểm (s)", percentile_linear(done_lats, 0.95), 13.63, tol=0.02, fmt=".2f")
+    v.check_float("Support", "Mục 5.5.2 · Chấm viết P50 toàn đợt (s)", percentile_linear(all_lats, 0.5), 10.14, tol=0.02, fmt=".2f")
+    v.check_float("Support", "Mục 5.5.2 · Chấm viết P95 toàn đợt (s)", percentile_linear(all_lats, 0.95), 15.97, tol=0.02, fmt=".2f")
     print("\nBảng 5.10 — Đánh giá chấm bài viết hai giai đoạn (tự tính lại từ 35 bài):")
-    print_table(["Nhiệm vụ", "Hoàn tất", "MAE_A", "Lệch <= 0,5", "Tiêu chí có trích dẫn", "Đối chiếu"], rows_510)
+    print_table(["Nhiệm vụ", "Hoàn tất", "MAE_A", "Lệch <= 0,5", "Lệch <= 1,0", "Tiêu chí có trích dẫn", "Đối chiếu"], rows_510)
 
     # Bảng 5.11: Sửa lỗi & giải thích ngữ pháp (36 văn bản)
     gr = json.loads((EVIDENCE_DIR / "ai_campaign_20261221" / "grammar_eval_results.json").read_text(encoding="utf-8"))
