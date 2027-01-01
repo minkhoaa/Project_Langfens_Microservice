@@ -76,25 +76,42 @@ public class WritingGradingJobWorker : BackgroundService
     /// <summary>
     /// Scans the durable <c>writing_grading_jobs</c> table for runnable PENDING jobs and
     /// stale PROCESSING leases (worker crash recovery) and processes them sequentially.
+    /// On PostgreSQL, claims rows atomically via <c>FOR UPDATE SKIP LOCKED</c> so multiple
+    /// writing-service replicas can drain concurrently without lock contention or duplicate work.
     /// </summary>
     public async Task<int> DrainRunnableJobsAsync(CancellationToken stoppingToken)
     {
         var processed = 0;
+        var skippedIds = new HashSet<Guid>();
+        const int maxContentionSkips = 32;
+        var contentionSkips = 0;
+
         while (!stoppingToken.IsCancellationRequested)
         {
-            var nextJobId = await FindNextRunnableJobIdAsync(stoppingToken);
-            if (!nextJobId.HasValue)
+            var (hasMore, claimed) = await TryClaimNextRunnableJobAsync(skippedIds, stoppingToken);
+            if (!hasMore)
                 break;
 
-            var handled = await ProcessJobByIdAsync(nextJobId.Value, stoppingToken);
-            if (!handled)
-                break;
-            processed++;
+            if (claimed is null)
+            {
+                if (++contentionSkips >= maxContentionSkips)
+                    break;
+                continue;
+            }
+
+            contentionSkips = 0;
+            var handled = await ExecuteClaimedJobAsync(claimed, stoppingToken);
+            if (handled)
+                processed++;
+            else
+                skippedIds.Add(claimed.Id);
         }
         return processed;
     }
 
-    private async Task<Guid?> FindNextRunnableJobIdAsync(CancellationToken ct)
+    private async Task<(bool HasMore, ClaimedJob? Claimed)> TryClaimNextRunnableJobAsync(
+        HashSet<Guid> skippedIds,
+        CancellationToken ct)
     {
         try
         {
@@ -102,23 +119,115 @@ public class WritingGradingJobWorker : BackgroundService
             var db = scope.ServiceProvider.GetRequiredService<WritingDbContext>();
             var now = _clock.GetUtcNow().UtcDateTime;
 
-            return await db.WritingGradingJobs.AsNoTracking()
+            if (db.Database.IsRelational())
+            {
+                return await TryClaimNextRunnableJobRelationalAsync(db, now, ct);
+            }
+
+            var nextJobId = await db.WritingGradingJobs.AsNoTracking()
                 .Where(j =>
-                    (j.Status == "PENDING" && (j.NextRetryAtUtc == null || j.NextRetryAtUtc <= now)) ||
-                    (j.Status == "PROCESSING" && (j.LeaseUntilUtc == null || j.LeaseUntilUtc <= now)))
+                    !skippedIds.Contains(j.Id) &&
+                    ((j.Status == "PENDING" && (j.NextRetryAtUtc == null || j.NextRetryAtUtc <= now)) ||
+                     (j.Status == "PROCESSING" && (j.LeaseUntilUtc == null || j.LeaseUntilUtc <= now))))
                 .OrderBy(j => j.CreatedAt)
                 .Select(j => (Guid?)j.Id)
                 .FirstOrDefaultAsync(ct);
+
+            if (!nextJobId.HasValue)
+                return (false, null);
+
+            var claimed = await TryClaimJobAsync(nextJobId.Value, ct);
+            if (claimed is null)
+                skippedIds.Add(nextJobId.Value);
+            return (true, claimed);
         }
         catch (OperationCanceledException) when (ct.IsCancellationRequested)
         {
-            return null;
+            return (false, null);
         }
         catch (Exception ex)
         {
-            _logger.LogWarning(ex, "Error scanning writing_grading_jobs for runnable tasks");
-            return null;
+            _logger.LogWarning(ex, "Error claiming runnable job from writing_grading_jobs");
+            return (false, null);
         }
+    }
+
+    private async Task<(bool HasMore, ClaimedJob? Claimed)> TryClaimNextRunnableJobRelationalAsync(
+        WritingDbContext db,
+        DateTime now,
+        CancellationToken ct)
+    {
+        await using var tx = await db.Database.BeginTransactionAsync(ct);
+
+        var job = await db.WritingGradingJobs
+            .FromSqlInterpolated($"""
+                SELECT * FROM writing_grading_jobs
+                WHERE ("Status" = 'PENDING' AND ("NextRetryAtUtc" IS NULL OR "NextRetryAtUtc" <= {now}))
+                   OR ("Status" = 'PROCESSING' AND ("LeaseUntilUtc" IS NULL OR "LeaseUntilUtc" <= {now}))
+                ORDER BY "CreatedAt" ASC
+                FOR UPDATE SKIP LOCKED
+                LIMIT 1
+                """)
+            .FirstOrDefaultAsync(ct);
+
+        if (job is null)
+        {
+            await tx.CommitAsync(ct);
+            return (false, null);
+        }
+
+        // Idempotency guard inside the row-locked transaction: never double-grade an already-persisted submission.
+        var linkedSubmissionId = job.SubmissionId;
+        if (!linkedSubmissionId.HasValue)
+        {
+            linkedSubmissionId = await db.WritingSubmissions.AsNoTracking()
+                .Where(s => s.GradingJobId == job.Id)
+                .Select(s => (Guid?)s.Id)
+                .FirstOrDefaultAsync(ct);
+        }
+
+        if (linkedSubmissionId.HasValue)
+        {
+            job.Status = "SUCCEEDED";
+            job.SubmissionId = linkedSubmissionId.Value;
+            job.LeaseUntilUtc = null;
+            job.NextRetryAtUtc = null;
+            job.CompletedAt ??= now;
+            job.Version = Guid.NewGuid();
+            await db.SaveChangesAsync(ct);
+            await tx.CommitAsync(ct);
+            return (true, null);
+        }
+
+        var maxAttempts = job.MaxAttempts > 0 ? job.MaxAttempts : 3;
+        if (job.AttemptCount >= maxAttempts)
+        {
+            job.Status = "FAILED";
+            job.ErrorMessage = "AI grading exceeded maximum retry attempts after worker interruptions. Please submit again.";
+            job.LeaseUntilUtc = null;
+            job.NextRetryAtUtc = null;
+            job.CompletedAt = now;
+            job.Version = Guid.NewGuid();
+            await db.SaveChangesAsync(ct);
+            await tx.CommitAsync(ct);
+            return (true, null);
+        }
+
+        var nextAttempt = job.AttemptCount + 1;
+        var leaseUntil = now.Add(ProcessingLeaseDuration);
+        var claimVersion = Guid.NewGuid();
+        var startedAt = job.StartedAt ?? now;
+
+        job.Status = "PROCESSING";
+        job.AttemptCount = nextAttempt;
+        job.StartedAt = startedAt;
+        job.LeaseUntilUtc = leaseUntil;
+        job.NextRetryAtUtc = null;
+        job.Version = claimVersion;
+        await db.SaveChangesAsync(ct);
+        await tx.CommitAsync(ct);
+
+        return (true, new ClaimedJob(job.Id, job.UserId, job.RequestJson, nextAttempt, maxAttempts, claimVersion));
     }
 
     /// <summary>
@@ -145,6 +254,13 @@ public class WritingGradingJobWorker : BackgroundService
 
         if (claimed is null)
             return false;
+
+        return await ExecuteClaimedJobAsync(claimed, stoppingToken);
+    }
+
+    private async Task<bool> ExecuteClaimedJobAsync(ClaimedJob claimed, CancellationToken stoppingToken)
+    {
+        var jobId = claimed.Id;
 
         WritingSubmissionRequest? request;
         try
@@ -217,6 +333,25 @@ public class WritingGradingJobWorker : BackgroundService
         {
             // Retrying an unchanged over-budget payload cannot succeed.
             await CompleteAsFailedAsync(claimed, "Essay request exceeded the AI model token budget.", CancellationToken.None);
+            return true;
+        }
+        catch (AiRateLimitException ex)
+        {
+            _logger.LogWarning(
+                "Async writing grading job {JobId} hit upstream rate limit (429, Retry-After={RetryAfter}s) on attempt {Attempt}/{MaxAttempts}",
+                jobId, ex.RetryAfter?.TotalSeconds, claimed.AttemptCount, claimed.MaxAttempts);
+            var safeError = SanitizeErrorMessage("429 rate limit", isTimeout: false);
+            if (claimed.AttemptCount >= claimed.MaxAttempts)
+            {
+                await CompleteAsFailedAsync(claimed, safeError, CancellationToken.None);
+            }
+            else
+            {
+                var retryDelay = ex.RetryAfter.HasValue
+                    ? Math.Clamp((int)Math.Ceiling(ex.RetryAfter.Value.TotalSeconds), 5, 120)
+                    : 15;
+                await ScheduleRetryAsync(claimed, safeError, CancellationToken.None, overrideBackoffSeconds: retryDelay);
+            }
             return true;
         }
         catch (Exception ex)
@@ -421,12 +556,19 @@ public class WritingGradingJobWorker : BackgroundService
         catch (DbUpdateConcurrencyException) { /* lease reclaimed by another worker */ }
     }
 
-    private async Task ScheduleRetryAsync(ClaimedJob claimed, string safeError, CancellationToken ct)
+    private async Task ScheduleRetryAsync(
+        ClaimedJob claimed,
+        string safeError,
+        CancellationToken ct,
+        int? overrideBackoffSeconds = null)
     {
         using var scope = _scopeFactory.CreateScope();
         var db = scope.ServiceProvider.GetRequiredService<WritingDbContext>();
         var now = _clock.GetUtcNow().UtcDateTime;
-        var backoffSeconds = Math.Min(60, 5 * (1 << Math.Max(0, claimed.AttemptCount - 1)));
+        var defaultBackoff = Math.Min(60, 5 * (1 << Math.Max(0, claimed.AttemptCount - 1)));
+        var backoffSeconds = overrideBackoffSeconds.HasValue
+            ? Math.Max(defaultBackoff, Math.Clamp(overrideBackoffSeconds.Value, 1, 120))
+            : defaultBackoff;
         var nextRetryAt = now.AddSeconds(backoffSeconds);
         var nextVersion = Guid.NewGuid();
 

@@ -171,30 +171,41 @@ def _mock_network(writing: list[CorpusRecord]) -> Iterator[None]:
             yield
 
 
-async def _grade_essay(essay: GoldenEssay) -> EssayResult:
+async def _grade_essay(essay: GoldenEssay, *, rate_limit_retries: int = 0) -> EssayResult:
     from fastapi import HTTPException
 
     from app.schemas import WritingGradeRequest
     from app.services import grade_service
 
     start = perf_counter()
-    try:
-        request = WritingGradeRequest(
-            task=essay.topic,
-            answer=essay.essay_text,
-            task_type=essay.task_type,
-            word_count=len(essay.essay_text.split()),
-            chart_description=essay.chart_description,
-        )
-        response = await grade_service.grade_writing(request)
-    except HTTPException as exc:
-        error = f"HTTP {exc.status_code}"
-    except (AttributeError, KeyError, OverflowError, TypeError, ValueError) as exc:
-        # Keep provider payloads out of the report, including when validation fails.
-        error = type(exc).__name__
-    else:
-        return EssayResult(essay, (perf_counter() - start) * 1000, response=response)
-    return EssayResult(essay, (perf_counter() - start) * 1000, error=error)
+    request = WritingGradeRequest(
+        task=essay.topic,
+        answer=essay.essay_text,
+        task_type=essay.task_type,
+        word_count=len(essay.essay_text.split()),
+        chart_description=essay.chart_description,
+    )
+    attempts = 0
+    while True:
+        try:
+            response = await grade_service.grade_writing(request)
+        except HTTPException as exc:
+            if exc.status_code == 429 and attempts < rate_limit_retries:
+                attempts += 1
+                raw_ra = (exc.headers or {}).get("Retry-After")
+                try:
+                    wait_s = min(90.0, max(2.0, float(raw_ra))) if raw_ra else 15.0
+                except (TypeError, ValueError):
+                    wait_s = 15.0
+                await asyncio.sleep(wait_s)
+                continue
+            error = f"HTTP {exc.status_code}"
+        except (AttributeError, KeyError, OverflowError, TypeError, ValueError) as exc:
+            # Keep provider payloads out of the report, including when validation fails.
+            error = type(exc).__name__
+        else:
+            return EssayResult(essay, (perf_counter() - start) * 1000, response=response)
+        return EssayResult(essay, (perf_counter() - start) * 1000, error=error)
 
 
 def _pct(count: int, total: int) -> float | None:
@@ -294,17 +305,31 @@ def _result_payload(result: EssayResult) -> dict:
     }
 
 
-async def run_evaluation(*, mode: Literal["mock", "live"] = "mock", limit: int | None = None) -> dict:
+async def run_evaluation(
+    *,
+    mode: Literal["mock", "live"] = "mock",
+    limit: int | None = None,
+    pacing_seconds: float = 0.0,
+    rate_limit_retries: int = 0,
+) -> dict:
     if mode not in MODE_NOTES:
         raise ValueError(f"Invalid evaluation mode: {mode}")
     if limit is not None and limit < 1:
         raise ValueError("The essay limit must be positive")
+    if pacing_seconds < 0:
+        raise ValueError("Pacing seconds must be non-negative")
+    if rate_limit_retries < 0:
+        raise ValueError("Rate-limit retries must be non-negative")
 
     records, corpus_digest = _load_jsonl(RAG_DIR / WRITING_CORPUS)
     assert_no_leakage(GOLDEN_DATASET, records)
     selected = GOLDEN_DATASET if limit is None else GOLDEN_DATASET[:limit]
+    results: list[EssayResult] = []
     with _mock_network(records) if mode == "mock" else nullcontext():
-        results = [await _grade_essay(essay) for essay in selected]
+        for idx, essay in enumerate(selected):
+            if idx > 0 and mode == "live" and pacing_seconds > 0:
+                await asyncio.sleep(pacing_seconds)
+            results.append(await _grade_essay(essay, rate_limit_retries=rate_limit_retries))
     return {
         "mode": mode,
         "note": MODE_NOTES[mode],
@@ -344,13 +369,14 @@ def _markdown(report: dict) -> str:
     for label, key in (("Within 0.5 band", "within_half_band"), ("Within 1 band", "within_one_band")):
         rate = metrics[key]
         lines.append(f"| {label} | {_display(rate['pct'], '%')} | {rate['count']}/{rate['total']} |")
+    criteria_cov_pct = _pct(citations["criteria_with_citations"], citations["criteria_total"])
     lines.extend([
         f"| P50 latency | {_display(latency['p50'], ' ms')} | {latency['count']} attempted |",
         f"| P95 latency | {_display(latency['p95'], ' ms')} | {latency['count']} attempted |",
         f"| Citation resolution | {_display(citations['resolution_pct'], '%')} | {citations['resolved']}/{citations['total']} |",
         f"| Resolution to retrieved evidence | {_display(citations['retrieved_resolution_pct'], '%')} | "
         f"{citations['retrieved_resolved']}/{citations['total']} |",
-        f"| Criteria with citations | | {citations['criteria_with_citations']}/{citations['criteria_total']} |", "",
+        f"| Criteria with citations | {_display(criteria_cov_pct, '%')} | {citations['criteria_with_citations']}/{citations['criteria_total']} |", "",
         "Band errors use the matching golden band for each score and include only completed grades. "
         "Latency includes failed attempts and uses linear interpolation.", "",
         "Citation denominators count references emitted by the production response, not distinct IDs. "
@@ -402,14 +428,37 @@ def _positive_int(value: str) -> int:
     return number
 
 
+def _nonnegative_float(value: str) -> float:
+    number = float(value)
+    if number < 0:
+        raise argparse.ArgumentTypeError("must be non-negative")
+    return number
+
+
+def _nonnegative_int(value: str) -> int:
+    number = int(value)
+    if number < 0:
+        raise argparse.ArgumentTypeError("must be non-negative")
+    return number
+
+
 def main(argv: Sequence[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--mode", choices=tuple(MODE_NOTES), default="mock", help="Use offline stubs (default) or opt in to live services.")
     parser.add_argument("--limit", type=_positive_int, help="Grade only the first N essays after checking the full golden set for leakage.")
     parser.add_argument("--out-dir", type=Path, default=DEFAULT_OUT_DIR, help="Report output directory (default: research/eval-reports).")
+    parser.add_argument("--pacing-seconds", type=_nonnegative_float, default=0.0, help="Delay in seconds between live essays to avoid TPM bursts (default: 0).")
+    parser.add_argument("--rate-limit-retries", type=_nonnegative_int, default=0, help="Additional outer retries on HTTP 429 honoring Retry-After (default: 0).")
     args = parser.parse_args(argv)
     try:
-        report = asyncio.run(run_evaluation(mode=args.mode, limit=args.limit))
+        report = asyncio.run(
+            run_evaluation(
+                mode=args.mode,
+                limit=args.limit,
+                pacing_seconds=args.pacing_seconds,
+                rate_limit_retries=args.rate_limit_retries,
+            )
+        )
         _write_reports(args.out_dir, report)
     except (OSError, ValueError) as exc:
         parser.error(str(exc))

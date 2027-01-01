@@ -5,6 +5,7 @@ from __future__ import annotations
 import asyncio
 import json
 import logging
+import os
 import re
 from typing import Any
 from uuid import uuid4
@@ -93,8 +94,9 @@ async def enforce_exam_guard(
         raise blocked()
 
     headers = {"X-Authenticated-User-Id": user_id}
-    if settings.gateway_internal_auth_secret:
-        headers["X-Gateway-Internal-Secret"] = settings.gateway_internal_auth_secret
+    bridge_key = (os.getenv("INTERNAL_SERVICE_BRIDGE_KEY") or settings.internal_service_bridge_key or "").strip()
+    if bridge_key:
+        headers["X-Service-Bridge-Key"] = bridge_key
     if forward_auth:
         headers["Authorization"] = forward_auth
 

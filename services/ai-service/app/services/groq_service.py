@@ -3,6 +3,7 @@
 import asyncio
 import json
 import logging
+import math
 import os
 import random
 import re
@@ -25,6 +26,15 @@ class LLMPayloadTooLargeError(RuntimeError):
 
     def __init__(self, message: str, status_code: int = 413):
         super().__init__(message)
+        self.status_code = status_code
+
+
+class LLMRateLimitError(RuntimeError):
+    """Raised when all upstream LLM keys remain rate-limited (HTTP 429) after bounded cooldown waits."""
+
+    def __init__(self, message: str, retry_after_seconds: Optional[float] = None, status_code: int = 429):
+        super().__init__(message)
+        self.retry_after_seconds = retry_after_seconds
         self.status_code = status_code
 
 
@@ -217,7 +227,15 @@ class KeyManager:
                     if keys_str:
                         keys = [k.strip() for k in keys_str.split(",") if k.strip()]
                         self._keys[provider_name] = [
-                            {"key": k, "index": i, "exhausted": False, "exhausted_at": None, "cooldown_seconds": 3600}
+                            {
+                                "key": k,
+                                "index": i,
+                                "exhausted": False,
+                                "global_exhausted": False,
+                                "exhausted_at": None,
+                                "cooldown_seconds": 3600,
+                                "model_cooldowns": {},
+                            }
                             for i, k in enumerate(keys)
                         ]
                         logger.info(f"✅ {provider_name.upper()}: Loaded {len(keys)} API keys")
@@ -227,12 +245,44 @@ class KeyManager:
                     key = os.environ.get(single_key_env)
                     if key:
                         self._keys[provider_name] = [
-                            {"key": key, "index": 0, "exhausted": False, "exhausted_at": None, "cooldown_seconds": 3600}
+                            {
+                                "key": key,
+                                "index": 0,
+                                "exhausted": False,
+                                "global_exhausted": False,
+                                "exhausted_at": None,
+                                "cooldown_seconds": 3600,
+                                "model_cooldowns": {},
+                            }
                         ]
                         logger.info(f"✅ {provider_name.upper()}: Loaded 1 API key (single mode)")
             self._initialized = True
 
-    def get_next_key(self, provider: str) -> Optional[tuple[str, int]]:
+    @staticmethod
+    def _is_key_cooling_for_model(ki: dict, now: float, model: Optional[str]) -> bool:
+        """Check whether key `ki` is blocked for `model` (isolating per-model 429 limits from 401 global failures)."""
+        # Clean up elapsed global/legacy cooldown first
+        if ki.get("exhausted") and ki.get("exhausted_at"):
+            if (now - ki["exhausted_at"]) >= ki.get("cooldown_seconds", 3600):
+                ki["exhausted"] = False
+                ki["global_exhausted"] = False
+                ki["exhausted_at"] = None
+
+        model_cds: dict = ki.setdefault("model_cooldowns", {})
+        expired_models = [m for m, (ts, cd) in model_cds.items() if (now - ts) >= cd]
+        for m in expired_models:
+            del model_cds[m]
+
+        if model is None:
+            return bool(ki.get("exhausted"))
+        if ki.get("global_exhausted"):
+            return True
+        if model in model_cds:
+            return True
+        # Legacy callers/tests that set ki["exhausted"]=True directly without model_cooldowns
+        return bool(ki.get("exhausted")) and not model_cds
+
+    def get_next_key(self, provider: str, model: Optional[str] = None) -> Optional[tuple[str, int]]:
         with self._lock:
             keys = self._keys.get(provider, [])
             if not keys:
@@ -240,31 +290,46 @@ class KeyManager:
             start_idx = self._current_indices.get(provider, 0)
             attempts = 0
             now = time.time()
-            # Revival pass: any key whose cooldown has elapsed is re-enabled.
+            # Revival pass: log when any key revives.
             for ki in keys:
-                if ki["exhausted"] and ki["exhausted_at"]:
-                    cooldown = ki.get("cooldown_seconds", 3600)
-                    if (now - ki["exhausted_at"]) >= cooldown:
-                        ki["exhausted"] = False
-                        ki["exhausted_at"] = None
-                        logger.info(f"🔄 {provider.upper()}: Key #{ki['index'] + 1} cooldown elapsed, re-enabled")
+                was_exhausted = bool(ki.get("exhausted"))
+                cooling = self._is_key_cooling_for_model(ki, now, model)
+                if was_exhausted and not ki.get("exhausted"):
+                    logger.info(f"🔄 {provider.upper()}: Key #{ki['index'] + 1} cooldown elapsed, re-enabled")
+                _ = cooling
             while attempts < len(keys):
                 idx = (start_idx + attempts) % len(keys)
                 key_info = keys[idx]
-                if not key_info["exhausted"]:
+                if not self._is_key_cooling_for_model(key_info, now, model):
                     self._current_indices[provider] = (idx + 1) % len(keys)
                     return key_info["key"], idx
                 attempts += 1
             return None
 
-    def mark_exhausted(self, provider: str, key_index: int, error_msg: str = "", cooldown_seconds: int = 3600):
+    def mark_exhausted(
+        self,
+        provider: str,
+        key_index: int,
+        error_msg: str = "",
+        cooldown_seconds: int = 3600,
+        model: Optional[str] = None,
+    ):
         with self._lock:
             keys = self._keys.get(provider, [])
             if 0 <= key_index < len(keys):
-                keys[key_index]["exhausted"] = True
-                keys[key_index]["exhausted_at"] = time.time()
-                keys[key_index]["cooldown_seconds"] = cooldown_seconds
-                logger.warning(f"🚫 {provider.upper()}: Key #{key_index + 1} EXHAUSTED ({cooldown_seconds}s) - {error_msg}")
+                now = time.time()
+                ki = keys[key_index]
+                ki["exhausted"] = True
+                ki["exhausted_at"] = now
+                ki["cooldown_seconds"] = cooldown_seconds
+                if model:
+                    ki.setdefault("model_cooldowns", {})[model] = (now, cooldown_seconds)
+                else:
+                    ki["global_exhausted"] = True
+                scope = f"model={model}" if model else "global"
+                logger.warning(
+                    f"🚫 {provider.upper()}: Key #{key_index + 1} EXHAUSTED ({scope}, {cooldown_seconds}s) - {error_msg}"
+                )
 
     def mark_error(self, provider: str, key_index: int, error_msg: str = ""):
         with self._lock:
@@ -272,7 +337,7 @@ class KeyManager:
             if 0 <= key_index < len(keys):
                 logger.warning(f"⚠️ {provider.upper()}: Key #{key_index + 1} error - {error_msg}")
 
-    def get_min_cooldown_remaining(self, provider: str) -> Optional[float]:
+    def get_min_cooldown_remaining(self, provider: str, model: Optional[str] = None) -> Optional[float]:
         with self._lock:
             keys = self._keys.get(provider, [])
             if not keys:
@@ -280,9 +345,12 @@ class KeyManager:
             now = time.time()
             remaining: list[float] = []
             for ki in keys:
-                if not ki["exhausted"]:
+                if not self._is_key_cooling_for_model(ki, now, model):
                     return 0.0
-                if ki["exhausted_at"]:
+                if model and model in ki.get("model_cooldowns", {}):
+                    ts, cd = ki["model_cooldowns"][model]
+                    remaining.append(max(0.0, cd - (now - ts)))
+                elif ki.get("exhausted_at"):
                     rem = ki.get("cooldown_seconds", 3600) - (now - ki["exhausted_at"])
                     remaining.append(max(0.0, rem))
             return min(remaining) if remaining else None
@@ -397,6 +465,7 @@ class GroqService:
         route: Optional[str] = None,
         user_id: Optional[str] = None,
         completion_ceiling: Optional[int] = None,
+        required_keys: Optional[tuple[str, ...]] = None,
     ) -> dict:
         if completion_ceiling is not None and completion_ceiling < 1:
             raise LLMPayloadTooLargeError("No completion tokens left after prompt and system reserve")
@@ -417,7 +486,25 @@ class GroqService:
         else:
             providers_to_try = [(p, True) for p in self.provider_order]
 
+        from app.config import settings
+
         last_error = None
+        saw_rate_limit = False
+        last_retry_after: Optional[float] = None
+        last_model_name: Optional[str] = None
+        max_rate_limit_waits = max(
+            0, int(os.getenv("GROQ_RATE_LIMIT_MAX_WAITS", str(getattr(settings, "groq_rate_limit_max_waits", 2))))
+        )
+        max_wait_seconds = max(
+            0.0,
+            float(
+                os.getenv(
+                    "GROQ_RATE_LIMIT_MAX_WAIT_SECONDS",
+                    str(getattr(settings, "groq_rate_limit_max_wait_seconds", 65.0)),
+                )
+            ),
+        )
+
         for provider_name, _ in providers_to_try:
             if provider_name not in PROVIDERS:
                 continue
@@ -425,6 +512,7 @@ class GroqService:
             model_name = config["models"].get(model_size)
             if not model_name:
                 continue
+            last_model_name = model_name
 
             reasoning_model = _is_reasoning_model(model_name)
             use_json_mode = expect_json
@@ -434,26 +522,37 @@ class GroqService:
             transient_retries = 0
             max_transient_retries = 2
             rate_limit_waits = 0
-            max_rate_limit_waits = 1
-            max_attempts = 6
+            key_total = max(1, (key_manager.get_status(provider_name).get(provider_name) or {}).get("total", 1))
+            max_attempts = max(6, key_total * (max_rate_limit_waits + 1) + 2)
             attempts = 0
             while attempts < max_attempts:
-                key_info = key_manager.get_next_key(provider_name)
+                try:
+                    key_info = key_manager.get_next_key(provider_name, model=model_name)
+                except TypeError:
+                    # Compatibility with tests monkeypatching 1-arg lambdas onto key_manager.get_next_key
+                    key_info = key_manager.get_next_key(provider_name)
                 if not key_info:
-                    min_cd = key_manager.get_min_cooldown_remaining(provider_name)
+                    try:
+                        min_cd = key_manager.get_min_cooldown_remaining(provider_name, model=model_name)
+                    except TypeError:
+                        min_cd = key_manager.get_min_cooldown_remaining(provider_name)
+                    if min_cd is not None and min_cd > 0.0:
+                        saw_rate_limit = True
+                        last_retry_after = min_cd
                     if (
                         min_cd is not None
-                        and 0.0 < min_cd <= 8.0
+                        and 0.0 < min_cd <= max_wait_seconds
                         and rate_limit_waits < max_rate_limit_waits
                     ):
                         rate_limit_waits += 1
-                        wait_s = min_cd + random.uniform(0.1, 0.4)
+                        wait_s = min_cd + random.uniform(0.15, 0.45)
                         logger.warning(
-                            f"⏳ All {provider_name.upper()} keys cooling down; waiting {wait_s:.2f}s (retry {rate_limit_waits}/{max_rate_limit_waits})"
+                            f"⏳ All {provider_name.upper()} keys cooling down for {model_name}; "
+                            f"waiting {wait_s:.2f}s (retry {rate_limit_waits}/{max_rate_limit_waits})"
                         )
                         await asyncio.sleep(wait_s)
                         continue
-                    logger.warning(f"🚫 All {provider_name.upper()} keys exhausted")
+                    logger.warning(f"🚫 All {provider_name.upper()} keys exhausted for {model_name}")
                     break
                 api_key, key_index = key_info
                 client = self._get_client(provider_name, api_key)
@@ -515,6 +614,21 @@ class GroqService:
 
                     parsed = _extract_json_object(content)
                     if parsed is not None:
+                        if required_keys and not all(
+                            k in parsed and parsed[k] is not None for k in required_keys
+                        ):
+                            json_failures += 1
+                            missing = [k for k in required_keys if k not in parsed or parsed[k] is None]
+                            logger.warning(
+                                f"⚠️ {provider_name.upper()} JSON missing required keys {missing} "
+                                f"(attempt {json_failures}/{max_json_failures})"
+                            )
+                            if json_failures <= max_json_failures:
+                                use_json_mode = False
+                                if reasoning_model and effective_max_tokens < 3200:
+                                    effective_max_tokens = min(max(effective_max_tokens * 2, 1024), 4096)
+                                continue
+                            return parsed
                         logger.info(f"✅ {provider_name.upper()} response OK (key #{key_index + 1})")
                         return parsed
 
@@ -528,12 +642,13 @@ class GroqService:
                     )
                     if json_failures <= max_json_failures:
                         use_json_mode = False
-                        if reasoning_model and effective_max_tokens < 2048:
+                        if reasoning_model and effective_max_tokens < 3200:
                             effective_max_tokens = min(max(effective_max_tokens * 2, 1024), 4096)
                         continue
                     return {"text": content or "", "provider": provider_name}
 
                 except RateLimitError as e:
+                    saw_rate_limit = True
                     error_msg = str(e)
                     record_usage(
                         provider=provider_name,
@@ -544,12 +659,14 @@ class GroqService:
                         error=f"429: {error_msg[:200]}",
                     )
                     retry_after = _parse_retry_after_seconds(e)
-                    cooldown = int(min(60, max(2, retry_after))) if retry_after is not None else 60
+                    cooldown = int(min(3600, max(2, math.ceil(retry_after)))) if retry_after is not None else 60
+                    last_retry_after = retry_after if retry_after is not None else float(cooldown)
                     key_manager.mark_exhausted(
                         provider_name,
                         key_index,
                         f"rate limit (retry_after={retry_after})",
                         cooldown_seconds=cooldown,
+                        model=model_name,
                     )
                     last_error = e
                     continue
@@ -664,7 +781,7 @@ class GroqService:
                             )
                             break
                         use_json_mode = False
-                        if reasoning_model and effective_max_tokens < 2048:
+                        if reasoning_model and effective_max_tokens < 3200:
                             effective_max_tokens = min(max(effective_max_tokens * 2, 1024), 4096)
                         key_manager.mark_error(
                             provider_name,
@@ -696,6 +813,17 @@ class GroqService:
                     )
                     last_error = e
                     break
+
+        if isinstance(last_error, RateLimitError) or (saw_rate_limit and last_error is None):
+            try:
+                rem = key_manager.get_min_cooldown_remaining(self.provider_order[0], model=last_model_name)
+            except Exception:
+                rem = None
+            retry_after_out = rem if (rem is not None and rem > 0.0) else (last_retry_after or 15.0)
+            raise LLMRateLimitError(
+                f"All LLM providers rate-limited. Last error: {last_error}",
+                retry_after_seconds=retry_after_out,
+            )
 
         raise RuntimeError(f"All LLM providers exhausted. Last error: {last_error}")
 

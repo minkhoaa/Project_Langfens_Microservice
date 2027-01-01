@@ -4,6 +4,7 @@ using speaking_service.Contracts;
 using speaking_service.Domains.Entities;
 using speaking_service.Features.Helper;
 using speaking_service.Features.Services.Helper;
+using speaking_service.Features.Storage;
 using speaking_service.Infrastructure.Persistence;
 
 namespace speaking_service.Features.Pronunciation;
@@ -37,7 +38,8 @@ public sealed record SpeakingAudioResult(
 
 public sealed class SpeakingAudioPipeline(SpeakingDbContext db, IPronunciationAudioStore store,
     IPronunciationTranscriber transcriber, IPronunciationWorkerClient worker, ISpeakingGrader grader,
-    TimeProvider clock, ILogger<SpeakingAudioPipeline> logger)
+    TimeProvider clock, ILogger<SpeakingAudioPipeline> logger,
+    ISpeakingObjectStorage? objectStorage = null)
 {
     public Task<SpeakingAudioResult> RunAsync(IFormFile audio, Guid userId, string mode, string reference,
         string? task, CancellationToken ct) =>
@@ -63,6 +65,7 @@ public sealed class SpeakingAudioPipeline(SpeakingDbContext db, IPronunciationAu
             var stored = await store.SaveAsync(row.Id, audio, ct);
             row.AudioSha256 = stored.AudioSha256;
             row.OriginalSha256 = stored.OriginalSha256;
+            row.StorageObjectKey = stored.StorageObjectKey;
             if (stored.AudioQuality is not null)
                 row.AudioQualityJson = JsonSerializer.Serialize(stored.AudioQuality);
         }
@@ -87,7 +90,7 @@ public sealed class SpeakingAudioPipeline(SpeakingDbContext db, IPronunciationAu
             try
             {
                 PronunciationTranscript timed;
-                await using (var recording = store.Open(row.Id))
+                await using (var recording = await OpenAudioAsync(row, deadline.Token))
                 {
                     try { timed = await transcriber.TranscribeAsync(recording, deadline.Token); }
                     catch (SpeakingPipelineException) { throw; }
@@ -99,7 +102,7 @@ public sealed class SpeakingAudioPipeline(SpeakingDbContext db, IPronunciationAu
                 }
                 transcript = timed.Text;
 
-                await using var normalized = store.Open(row.Id);
+                await using var normalized = await OpenAudioAsync(row, deadline.Token);
                 report = await worker.AnalyzeAsync(normalized, mode, reference, row.AudioSha256, timed, normAccent, deadline.Token);
                 row.ResultJson = report.GetRawText();
                 row.Status = report.GetProperty("status").GetString()!;
@@ -144,8 +147,24 @@ public sealed class SpeakingAudioPipeline(SpeakingDbContext db, IPronunciationAu
             }
             return new(row.Id, row.Status, transcript, report, grade);
         }
-        finally { if (!retained) store.Delete(row.Id); }
+        finally
+        {
+            if (!retained)
+            {
+                store.Delete(row.Id);
+                if (!string.IsNullOrWhiteSpace(row.StorageObjectKey) && objectStorage is not null)
+                {
+                    try { await objectStorage.DeleteAsync(row.StorageObjectKey, CancellationToken.None); }
+                    catch (Exception ex) { logger.LogDebug(ex, "Failed to cleanup unretained pipeline object {Key}", row.StorageObjectKey); }
+                }
+            }
+        }
     }
+
+    private Task<Stream> OpenAudioAsync(PronunciationAnalysis row, CancellationToken ct) =>
+        !string.IsNullOrWhiteSpace(row.StorageObjectKey) && objectStorage is not null
+            ? objectStorage.OpenAsync(row.StorageObjectKey, ct)
+            : Task.FromResult(store.Open(row.Id));
 
     private static void EnsureCoverage(JsonElement report, string status)
     {

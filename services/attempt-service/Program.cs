@@ -88,12 +88,14 @@ if (string.IsNullOrEmpty(aiServiceUrl))
     aiServiceUrl = "http://localhost:8092";
 }
 Console.WriteLine($"[INFO] AI service URL: {aiServiceUrl}");
-var aiGatewaySecret = EnvOrDefault("GATEWAY_INTERNAL_AUTH_SECRET", null);
+var aiInternalKey = builder.Configuration["AiService:InternalKey"]
+    ?? builder.Configuration["AI_INTERNAL_KEY"]
+    ?? EnvOrDefault("AI_INTERNAL_KEY", null);
 void ApplyAiInternalAuth(HttpClient http)
 {
-    if (!string.IsNullOrWhiteSpace(aiGatewaySecret))
+    if (!string.IsNullOrWhiteSpace(aiInternalKey))
     {
-        http.DefaultRequestHeaders.TryAddWithoutValidation("X-Gateway-Internal-Secret", aiGatewaySecret);
+        http.DefaultRequestHeaders.TryAddWithoutValidation("X-Internal-Key", aiInternalKey);
     }
     http.DefaultRequestHeaders.TryAddWithoutValidation("X-Authenticated-User-Id", "service-attempt");
 }

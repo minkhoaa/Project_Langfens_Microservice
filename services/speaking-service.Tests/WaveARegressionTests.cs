@@ -610,7 +610,9 @@ public sealed class WaveARegressionTests
         builder.WebHost.UseTestServer();
         builder.Configuration.AddInMemoryCollection(new Dictionary<string, string?>
         {
-            ["Gateway:InternalAuthSecret"] = "internal-secret-for-test",
+            ["InternalAuth:ServiceBridgeKey"] = "bridge-secret-for-test",
+            ["Gateway:InternalAuthSecret"] = "gateway-secret-must-be-rejected",
+            ["Pronunciation:ApiKey"] = "pronunciation-key-must-be-rejected-32ch",
         });
         builder.Services.AddDbContext<SpeakingDbContext>(o => o.UseInMemoryDatabase(dbName));
         builder.Services.AddSingleton<TimeProvider>(new FixedClock());
@@ -643,8 +645,21 @@ public sealed class WaveARegressionTests
         }
 
         using var client = app.GetTestClient();
+
+        // Gateway secret and pronunciation key must be rejected on the service bridge channel.
+        using (var badGw = new HttpRequestMessage(HttpMethod.Delete, $"/internal/speaking/memory/facts/{userId}?skip_qdrant=true"))
+        {
+            badGw.Headers.Add("X-Gateway-Internal-Secret", "gateway-secret-must-be-rejected");
+            Assert.Equal(HttpStatusCode.Unauthorized, (await client.SendAsync(badGw)).StatusCode);
+        }
+        using (var badPron = new HttpRequestMessage(HttpMethod.Delete, $"/internal/speaking/memory/facts/{userId}?skip_qdrant=true"))
+        {
+            badPron.Headers.Add("X-Pronunciation-Key", "pronunciation-key-must-be-rejected-32ch");
+            Assert.Equal(HttpStatusCode.Unauthorized, (await client.SendAsync(badPron)).StatusCode);
+        }
+
         using var req = new HttpRequestMessage(HttpMethod.Delete, $"/internal/speaking/memory/facts/{userId}?skip_qdrant=true");
-        req.Headers.Add("X-Gateway-Internal-Secret", "internal-secret-for-test");
+        req.Headers.Add("X-Service-Bridge-Key", "bridge-secret-for-test");
         var resp = await client.SendAsync(req);
 
         Assert.Equal(HttpStatusCode.NoContent, resp.StatusCode);

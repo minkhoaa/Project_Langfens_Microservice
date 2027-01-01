@@ -106,14 +106,14 @@ public static class MeEndpoint
 
     private static bool IsInternalAuthorized(HttpContext ctx, IConfiguration cfg)
     {
-        var expectedSecret = cfg["Gateway:InternalAuthSecret"]
-            ?? cfg["GATEWAY_INTERNAL_AUTH_SECRET"]
-            ?? Environment.GetEnvironmentVariable("GATEWAY_INTERNAL_AUTH_SECRET");
-        var suppliedSecret = ctx.Request.Headers["X-Gateway-Internal-Secret"].FirstOrDefault();
-        return !string.IsNullOrEmpty(expectedSecret)
-            && !string.IsNullOrEmpty(suppliedSecret)
+        var expectedKey = cfg["InternalAuth:ServiceBridgeKey"]
+            ?? cfg["INTERNAL_SERVICE_BRIDGE_KEY"]
+            ?? Environment.GetEnvironmentVariable("INTERNAL_SERVICE_BRIDGE_KEY");
+        var suppliedKey = ctx.Request.Headers["X-Service-Bridge-Key"].FirstOrDefault();
+        return !string.IsNullOrEmpty(expectedKey)
+            && !string.IsNullOrEmpty(suppliedKey)
             && CryptographicOperations.FixedTimeEquals(
-                Encoding.UTF8.GetBytes(expectedSecret),
-                Encoding.UTF8.GetBytes(suppliedSecret));
+                Encoding.UTF8.GetBytes(expectedKey),
+                Encoding.UTF8.GetBytes(suppliedKey));
     }
 }

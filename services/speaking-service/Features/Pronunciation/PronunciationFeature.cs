@@ -54,6 +54,7 @@ public sealed class PronunciationService(SpeakingDbContext db, IPronunciationAud
         { return Results.Problem("Audio decoding exceeded its time limit.", statusCode: 422); }
         row.OriginalSha256 = stored.OriginalSha256;
         row.AudioSha256 = stored.AudioSha256;
+        row.StorageObjectKey = stored.StorageObjectKey;
         if (stored.AudioQuality is not null)
             row.AudioQualityJson = JsonSerializer.Serialize(stored.AudioQuality);
         var retained = false;
@@ -119,7 +120,18 @@ public sealed class PronunciationService(SpeakingDbContext db, IPronunciationAud
             }
             return Results.Accepted($"/api/speaking/pronunciation/{row.Id}", new { data = View(row) });
         }
-        finally { if (!retained) audioStore.Delete(row.Id); }
+        finally
+        {
+            if (!retained)
+            {
+                audioStore.Delete(row.Id);
+                if (!string.IsNullOrWhiteSpace(row.StorageObjectKey) && objectStorage is not null)
+                {
+                    try { await objectStorage.DeleteAsync(row.StorageObjectKey, CancellationToken.None); }
+                    catch (Exception ex) { logger.LogDebug(ex, "Failed to cleanup unretained pronunciation object {Key}", row.StorageObjectKey); }
+                }
+            }
+        }
     }
 
     private static IResult Duplicate(PronunciationAnalysis existing, PronunciationAnalysis incoming) =>
@@ -182,9 +194,17 @@ public sealed class PronunciationService(SpeakingDbContext db, IPronunciationAud
     public async Task<IResult> AudioAsync(Guid userId, Guid id, CancellationToken ct)
     {
         if (userId == Guid.Empty) return Results.Unauthorized();
-        if (!await db.PronunciationAnalyses.AnyAsync(a => a.Id == id && a.UserId == userId && a.ExpiresAt > clock.GetUtcNow(), ct))
+        var row = await db.PronunciationAnalyses.AsNoTracking()
+            .SingleOrDefaultAsync(a => a.Id == id && a.UserId == userId && a.ExpiresAt > clock.GetUtcNow(), ct);
+        if (row is null)
             return Results.NotFound();
-        try { return Results.Stream(audioStore.Open(id), "audio/wav", enableRangeProcessing: true); }
+        try
+        {
+            var stream = !string.IsNullOrWhiteSpace(row.StorageObjectKey) && objectStorage is not null
+                ? await objectStorage.OpenAsync(row.StorageObjectKey, ct)
+                : audioStore.Open(id);
+            return Results.Stream(stream, "audio/wav", enableRangeProcessing: true);
+        }
         catch (FileNotFoundException) { return Results.NotFound(); }
     }
 

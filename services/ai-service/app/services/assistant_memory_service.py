@@ -226,11 +226,22 @@ def set_l2_summary(user_id: str, session_id: str, summary: str) -> None:
 # L3: LearnerMemoryFact (PostgreSQL via speaking-service, local fallback)
 # ---------------------------------------------------------------------------
 
+_INITIAL_SERVICE_BRIDGE_KEY = settings.internal_service_bridge_key
+
+
+def _expected_service_bridge_key() -> str:
+    import os
+    if settings.internal_service_bridge_key != _INITIAL_SERVICE_BRIDGE_KEY:
+        return settings.internal_service_bridge_key.strip()
+    return (os.getenv("INTERNAL_SERVICE_BRIDGE_KEY") or settings.internal_service_bridge_key or "").strip()
+
+
 def _speaking_internal_headers() -> dict[str, str]:
+    """Headers for ai-service -> internal .NET bridge endpoints (auth consent & speaking memory)."""
     headers: dict[str, str] = {}
-    secret = settings.gateway_internal_auth_secret
-    if secret:
-        headers["X-Gateway-Internal-Secret"] = secret
+    key = _expected_service_bridge_key()
+    if key:
+        headers["X-Service-Bridge-Key"] = key
     return headers
 
 

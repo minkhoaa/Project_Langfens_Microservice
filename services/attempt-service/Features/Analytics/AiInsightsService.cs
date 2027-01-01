@@ -81,21 +81,12 @@ public class AiInsightsService : IAiInsightsService
             };
 
             var internalKey = FirstNonEmpty(
+                _configuration?["AiService:InternalKey"],
                 _configuration?["AI_INTERNAL_KEY"],
-                _configuration?["KB_ADMIN_KEY"],
-                _configuration?["PRONUNCIATION_INTERNAL_KEY"],
-                Environment.GetEnvironmentVariable("AI_INTERNAL_KEY"),
-                Environment.GetEnvironmentVariable("KB_ADMIN_KEY"),
-                Environment.GetEnvironmentVariable("PRONUNCIATION_INTERNAL_KEY"));
+                Environment.GetEnvironmentVariable("AI_INTERNAL_KEY"));
             if (!string.IsNullOrWhiteSpace(internalKey))
                 request.Headers.TryAddWithoutValidation("X-Internal-Key", internalKey);
 
-            var secret = FirstNonEmpty(
-                _configuration?["GATEWAY_INTERNAL_AUTH_SECRET"],
-                _configuration?["Gateway:InternalAuthSecret"],
-                Environment.GetEnvironmentVariable("GATEWAY_INTERNAL_AUTH_SECRET"));
-            if (!string.IsNullOrWhiteSpace(secret))
-                request.Headers.TryAddWithoutValidation("X-Gateway-Internal-Secret", secret);
             request.Headers.TryAddWithoutValidation("X-Authenticated-User-Id", userId.ToString());
 
             using var response = await _httpClient.SendAsync(request, token);

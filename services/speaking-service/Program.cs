@@ -91,7 +91,7 @@ builder.Services.AddScoped<IWhisperService, WhisperService>();
 builder.Services.AddScoped<ISpeakingService, SpeakingService>();
 builder.Services.AddScoped<IAdminService, AdminService>();
 builder.Services.AddSingleton<TimeProvider>(TimeProvider.System);
-builder.Services.AddSingleton<IPronunciationAudioStore, PronunciationAudioStore>();
+builder.Services.AddScoped<IPronunciationAudioStore, PronunciationAudioStore>();
 builder.Services.AddScoped<PronunciationService>();
 builder.Services.AddScoped<SpeakingAudioPipeline>();
 builder.Services.AddScoped<IPronunciationTranscriber, PronunciationTranscriber>();

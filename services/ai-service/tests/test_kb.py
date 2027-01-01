@@ -144,11 +144,16 @@ def test_admin_routes_require_an_exact_match_and_do_not_accept_secondary_key(
 
 
 @pytest.mark.parametrize("method,path", (("GET", "status"), ("POST", "reingest")))
-def test_admin_routes_accept_fallback_only_without_a_kb_key(api, monkeypatch, method, path):
+def test_admin_routes_fail_closed_when_kb_key_unset_even_if_other_internal_keys_exist(
+    api, monkeypatch, method, path,
+):
     monkeypatch.setattr(settings, "kb_admin_key", "")
+    monkeypatch.delenv("KB_ADMIN_KEY", raising=False)
     monkeypatch.setenv("PRONUNCIATION_INTERNAL_KEY", "pronunciation-test-key")
-    response = api.request(method, f"/api/v1/kb/{path}", headers={"X-Internal-Key": "pronunciation-test-key"})
-    assert response.status_code == 200
+    monkeypatch.setenv("AI_INTERNAL_KEY", "ai-internal-test-key")
+    for candidate in ("pronunciation-test-key", "ai-internal-test-key"):
+        response = api.request(method, f"/api/v1/kb/{path}", headers={"X-Internal-Key": candidate})
+        assert response.status_code == 503
 
 
 def test_status_distinguishes_manifest_counts_from_live_counts(api, vector_db):

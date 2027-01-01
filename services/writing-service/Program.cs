@@ -51,14 +51,16 @@ builder.Services.AddDbContext<WritingDbContext>(o =>
 // (e.g. http://ai-service:8080 — ai-service container listens on 8080
 // internally, mapped to host 8092).
 var aiServiceUrl = EnvOrDefault("AI_SERVICE_URL", "http://localhost:8092");
-var aiGatewaySecret = EnvOrDefault("GATEWAY_INTERNAL_AUTH_SECRET", null);
+var aiInternalKey = builder.Configuration["AiService:InternalKey"]
+    ?? builder.Configuration["AI_INTERNAL_KEY"]
+    ?? EnvOrDefault("AI_INTERNAL_KEY", null);
 var aiClient = new HttpClient {
     BaseAddress = new Uri(aiServiceUrl),
     Timeout = TimeSpan.FromMinutes(10)
 };
-if (!string.IsNullOrWhiteSpace(aiGatewaySecret))
+if (!string.IsNullOrWhiteSpace(aiInternalKey))
 {
-    aiClient.DefaultRequestHeaders.TryAddWithoutValidation("X-Gateway-Internal-Secret", aiGatewaySecret);
+    aiClient.DefaultRequestHeaders.TryAddWithoutValidation("X-Internal-Key", aiInternalKey);
 }
 aiClient.DefaultRequestHeaders.TryAddWithoutValidation("X-Authenticated-User-Id", "service-writing");
 

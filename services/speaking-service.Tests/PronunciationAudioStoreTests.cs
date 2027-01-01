@@ -1,8 +1,10 @@
+using System.Collections.Concurrent;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.Configuration;
 using Moq;
 using speaking_service.Features.Pronunciation;
+using speaking_service.Features.Storage;
 using Xunit;
 
 namespace SpeakingPronunciation.Tests;
@@ -10,10 +12,14 @@ namespace SpeakingPronunciation.Tests;
 public sealed class PronunciationAudioStoreTests : IDisposable
 {
     private readonly string _root = Path.Combine(Path.GetTempPath(), $"langfens-pronunciation-store-test-{Guid.NewGuid():N}");
-    private PronunciationAudioStore Store()
+    private PronunciationAudioStore Store(ISpeakingObjectStorage? objectStorage = null, string? root = null)
     {
-        var env = new Mock<IWebHostEnvironment>(); env.SetupGet(e => e.ContentRootPath).Returns(_root);
-        return new(new ConfigurationBuilder().AddInMemoryCollection(new Dictionary<string, string?> { ["Pronunciation:StoragePath"] = _root }).Build(), env.Object);
+        var dir = root ?? _root;
+        var env = new Mock<IWebHostEnvironment>(); env.SetupGet(e => e.ContentRootPath).Returns(dir);
+        return new(
+            new ConfigurationBuilder().AddInMemoryCollection(new Dictionary<string, string?> { ["Pronunciation:StoragePath"] = dir }).Build(),
+            env.Object,
+            objectStorage);
     }
     public void Dispose() { if (Directory.Exists(_root)) Directory.Delete(_root, true); }
 
@@ -33,11 +39,67 @@ public sealed class PronunciationAudioStoreTests : IDisposable
         var store = Store(); var id = Guid.NewGuid();
         var stored = await store.SaveAsync(id, Wav(.5), default);
         Assert.Equal(64, stored.AudioSha256.Length);
+        Assert.Null(stored.StorageObjectKey);
         await using (var normalized = store.Open(id)) Assert.Equal(16044, normalized.Length);
         Assert.Single(Directory.GetFiles(_root));
         await Assert.ThrowsAsync<InvalidDataException>(() => store.SaveAsync(Guid.NewGuid(), Wav(180.1), default));
         Assert.Single(Directory.GetFiles(_root));
         store.Delete(id); Assert.Empty(Directory.GetFiles(_root));
+    }
+
+    [Fact]
+    public async Task SharedObjectStorage_UploadsNormalizedWav_DeletesLocalTempFile_AndAllowsCrossReplicaRead()
+    {
+        var sharedBucket = new ConcurrentDictionary<string, byte[]>(StringComparer.Ordinal);
+        var objectStorage = new Mock<ISpeakingObjectStorage>();
+        objectStorage.SetupGet(s => s.IsS3Configured).Returns(true);
+        objectStorage.Setup(s => s.SaveStreamAsync(It.IsAny<string>(), It.IsAny<Stream>(), "audio/wav", It.IsAny<CancellationToken>()))
+            .Returns<string, Stream, string, CancellationToken>(async (key, stream, ctType, ct) =>
+            {
+                using var ms = new MemoryStream();
+                await stream.CopyToAsync(ms, ct);
+                var bytes = ms.ToArray();
+                sharedBucket[key] = bytes;
+                return new StoredObjectInfo(key, ctType, bytes.Length, DateTimeOffset.UtcNow.AddHours(24), "minio_s3_private");
+            });
+        objectStorage.Setup(s => s.OpenAsync(It.IsAny<string>(), It.IsAny<CancellationToken>()))
+            .Returns<string, CancellationToken>((key, _) =>
+            {
+                if (!sharedBucket.TryGetValue(key, out var bytes))
+                    throw new FileNotFoundException(key);
+                return Task.FromResult<Stream>(new MemoryStream(bytes));
+            });
+        objectStorage.Setup(s => s.DeleteAsync(It.IsAny<string>(), It.IsAny<CancellationToken>()))
+            .Returns<string, CancellationToken>((key, _ct) =>
+            {
+                sharedBucket.TryRemove(key, out _);
+                return Task.CompletedTask;
+            });
+
+        var replicaARoot = Path.Combine(_root, "replica-a");
+        var replicaBRoot = Path.Combine(_root, "replica-b");
+        var replicaA = Store(objectStorage.Object, replicaARoot);
+        var replicaB = Store(objectStorage.Object, replicaBRoot);
+
+        var id = Guid.NewGuid();
+        var stored = await replicaA.SaveAsync(id, Wav(.5), CancellationToken.None);
+
+        Assert.Equal(PronunciationAudioStore.StorageKeyFor(id), stored.StorageObjectKey);
+        Assert.Equal(64, stored.AudioSha256.Length);
+        // Zero persistent local WAV files left on Replica A.
+        Assert.Empty(Directory.GetFiles(replicaARoot));
+        Assert.Empty(Directory.GetFiles(replicaBRoot));
+        Assert.True(sharedBucket.ContainsKey(stored.StorageObjectKey!));
+
+        // Replica B (different container, empty local directory) reads the exact normalized WAV via MinIO/S3.
+        await using (var crossReplicaStream = await replicaB.OpenAsync(id, stored.StorageObjectKey, CancellationToken.None))
+        {
+            Assert.Equal(16044, crossReplicaStream.Length);
+        }
+
+        // Cleanup from Replica B deletes the shared object cleanly.
+        await replicaB.DeleteAsync(id, stored.StorageObjectKey, CancellationToken.None);
+        Assert.False(sharedBucket.ContainsKey(stored.StorageObjectKey!));
     }
 
     [Fact]

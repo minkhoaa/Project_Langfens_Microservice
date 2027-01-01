@@ -56,7 +56,7 @@ public static class RoleplayHistoryFeature
     }
 
     private static async Task<IResult> Sync(SyncInput input, ClaimsPrincipal user, SpeakingDbContext db,
-        TimeProvider clock, CancellationToken ct)
+        TimeProvider clock, IConfiguration cfg, CancellationToken ct)
     {
         var normalizedMode = string.IsNullOrWhiteSpace(input.Mode) ? "roleplay" : input.Mode.Trim().ToLowerInvariant();
         if (!ValidText(input.ExternalSessionId, 128) || !ValidText(input.ScenarioSlug, 128) ||
@@ -90,7 +90,9 @@ public static class RoleplayHistoryFeature
             db.Entry(row).Property(s => s.UpdatedAt).IsModified = true;
 
         var indexed = row.Turns.ToDictionary(t => t.TurnIndex);
-        var provenanceSecret = Environment.GetEnvironmentVariable("GATEWAY_INTERNAL_AUTH_SECRET");
+        var provenanceSecret = cfg["Roleplay:ProvenanceSecret"]
+            ?? cfg["ROLEPLAY_PROVENANCE_SECRET"]
+            ?? Environment.GetEnvironmentVariable("ROLEPLAY_PROVENANCE_SECRET");
         var verifiedScoredTurns = 0;
         var totalScoredTurns = 0;
         foreach (var item in input.Turns)

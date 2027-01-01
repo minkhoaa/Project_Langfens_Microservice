@@ -297,3 +297,40 @@ def test_failed_run_reports_undefined_score_and_citation_rates():
     assert metrics["latency_ms"] == {"count": 1, "p50": 100, "p95": 100}
     assert metrics["citations"]["resolution_pct"] is None
     assert metrics["citations"]["total"] == 0
+
+
+def test_live_rate_limit_retries_and_pacing_recover_from_429(corpus, tmp_path, monkeypatch):
+    from fastapi import HTTPException
+    from app.eval import eval_writing
+    from app.services import grade_service
+
+    sleeps: list[float] = []
+
+    async def fake_sleep(seconds: float) -> None:
+        sleeps.append(seconds)
+
+    calls = 0
+
+    async def flaky_grade(request):
+        nonlocal calls
+        calls += 1
+        if calls == 1:
+            raise HTTPException(status_code=429, detail="rate limited", headers={"Retry-After": "7"})
+        return _grade(6.5, 6.5, 6.5, 6.5, 6.5)
+
+    monkeypatch.setattr(eval_writing.asyncio, "sleep", fake_sleep)
+    monkeypatch.setattr(grade_service, "grade_writing", flaky_grade)
+
+    out_dir = tmp_path / "rate-limit-report"
+    exit_code = eval_writing.main([
+        "--mode", "live",
+        "--limit", "2",
+        "--pacing-seconds", "1.5",
+        "--rate-limit-retries", "1",
+        "--out-dir", str(out_dir),
+    ])
+
+    assert exit_code == 0
+    assert calls == 3  # essay 1 hit 429 -> slept 7s -> succeeded; essay 2 slept 1.5s pacing -> succeeded
+    assert sleeps == [7.0, 1.5]
+

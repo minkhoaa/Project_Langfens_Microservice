@@ -238,7 +238,7 @@ async def grade_writing(req: WritingGradeRequest) -> WritingGradeResponse:
     from app.prompts.writing_grade_criterion import (
         SYSTEM_RESERVE_TOKENS, build_budgeted_grade_prompt, estimate_prompt_tokens,
     )
-    from app.services.groq_service import LLMPayloadTooLargeError
+    from app.services.groq_service import LLMPayloadTooLargeError, LLMRateLimitError
 
     if not req.word_count:
         req = req.model_copy(update={"word_count": len(req.answer.split())})
@@ -338,6 +338,16 @@ async def grade_writing(req: WritingGradeRequest) -> WritingGradeResponse:
     )
 
     # Step 3: Call LLM with single emergency-trimmed fallback on HTTP 413 (B06)
+    # and preserve HTTP 429 + Retry-After on upstream rate limits (SP #4).
+    def _raise_rate_limit_429(exc: LLMRateLimitError) -> None:
+        retry_after = max(1, int(math.ceil(exc.retry_after_seconds or 15.0)))
+        logger.warning("LLM writing grade rate-limited; returning HTTP 429 (Retry-After=%ss)", retry_after)
+        raise HTTPException(
+            status_code=429,
+            detail="AI grading service is temporarily rate-limited. Please retry shortly.",
+            headers={"Retry-After": str(retry_after)},
+        ) from exc
+
     try:
         result = await llm_service.generate(
             prompt_template="{prompt}",
@@ -346,7 +356,10 @@ async def grade_writing(req: WritingGradeRequest) -> WritingGradeResponse:
             max_tokens=completion_tokens,
             completion_ceiling=budget_meta["completion_ceiling"],
             route="/api/v1/writing/grade",
+            required_keys=("ta", "cc", "lr", "gr"),
         )
+    except LLMRateLimitError as exc:
+        _raise_rate_limit_429(exc)
     except LLMPayloadTooLargeError as exc:
         logger.warning("LLM 413 payload too large (%s); retrying once with emergency evidence trim", exc)
         emergency_completion = min(completion_tokens, 1600)
@@ -384,7 +397,10 @@ async def grade_writing(req: WritingGradeRequest) -> WritingGradeResponse:
                 max_tokens=emergency_completion,
                 completion_ceiling=budget_meta["completion_ceiling"],
                 route="/api/v1/writing/grade",
+                required_keys=("ta", "cc", "lr", "gr"),
             )
+        except LLMRateLimitError as retry_exc:
+            _raise_rate_limit_429(retry_exc)
         except LLMPayloadTooLargeError as retry_exc:
             logger.error("LLM 413 persisted after emergency trim: %s", retry_exc)
             raise HTTPException(

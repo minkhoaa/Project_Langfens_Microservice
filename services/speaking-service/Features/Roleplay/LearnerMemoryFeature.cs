@@ -72,19 +72,15 @@ public static class LearnerMemoryFeature
 
     private static bool IsInternalAuthorized(HttpContext ctx, IConfiguration cfg)
     {
-        var expectedSecret = cfg["Gateway:InternalAuthSecret"]
-            ?? cfg["GATEWAY_INTERNAL_AUTH_SECRET"]
-            ?? Environment.GetEnvironmentVariable("GATEWAY_INTERNAL_AUTH_SECRET");
-        var suppliedSecret = ctx.Request.Headers["X-Gateway-Internal-Secret"].FirstOrDefault();
-        if (!string.IsNullOrEmpty(expectedSecret) && !string.IsNullOrEmpty(suppliedSecret) &&
-            CryptographicOperations.FixedTimeEquals(Encoding.UTF8.GetBytes(expectedSecret), Encoding.UTF8.GetBytes(suppliedSecret)))
-            return true;
-
-        var expectedPronKey = cfg["Pronunciation:ApiKey"] ?? Environment.GetEnvironmentVariable("PRONUNCIATION_INTERNAL_KEY");
-        var suppliedInternalKey = ctx.Request.Headers["X-Internal-Key"].FirstOrDefault()
-            ?? ctx.Request.Headers["X-Pronunciation-Key"].FirstOrDefault();
-        return !string.IsNullOrEmpty(expectedPronKey) && !string.IsNullOrEmpty(suppliedInternalKey) &&
-            CryptographicOperations.FixedTimeEquals(Encoding.UTF8.GetBytes(expectedPronKey), Encoding.UTF8.GetBytes(suppliedInternalKey));
+        var expectedKey = cfg["InternalAuth:ServiceBridgeKey"]
+            ?? cfg["INTERNAL_SERVICE_BRIDGE_KEY"]
+            ?? Environment.GetEnvironmentVariable("INTERNAL_SERVICE_BRIDGE_KEY");
+        var suppliedKey = ctx.Request.Headers["X-Service-Bridge-Key"].FirstOrDefault();
+        return !string.IsNullOrEmpty(expectedKey)
+            && !string.IsNullOrEmpty(suppliedKey)
+            && CryptographicOperations.FixedTimeEquals(
+                Encoding.UTF8.GetBytes(expectedKey),
+                Encoding.UTF8.GetBytes(suppliedKey));
     }
 
     private static async Task<IResult> ListForUser(Guid userId, string? skill, string? status, SpeakingDbContext db, CancellationToken ct)

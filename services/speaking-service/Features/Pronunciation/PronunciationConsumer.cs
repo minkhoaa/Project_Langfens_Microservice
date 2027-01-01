@@ -18,7 +18,8 @@ public sealed class PronunciationConsumer(SpeakingDbContext db, IPronunciationAu
     IPronunciationTranscriber transcriber, IPronunciationWorkerClient worker, TimeProvider clock,
     IPublishEndpoint bus, ILogger<PronunciationConsumer> logger,
     IServiceScopeFactory? scopeFactory = null,
-    PronunciationLeaseOptions? leaseOptions = null) : IConsumer<PronunciationRequested>
+    PronunciationLeaseOptions? leaseOptions = null,
+    ISpeakingObjectStorage? objectStorage = null) : IConsumer<PronunciationRequested>
 {
     public static readonly TimeSpan ProcessingLeaseDuration = TimeSpan.FromMinutes(3);
     public static readonly TimeSpan DefaultLeaseRenewalInterval = TimeSpan.FromMinutes(1);
@@ -67,9 +68,9 @@ public sealed class PronunciationConsumer(SpeakingDbContext db, IPronunciationAu
         try
         {
             PronunciationTranscript transcript;
-            await using (var audio = audioStore.Open(row.Id))
+            await using (var audio = await OpenAudioAsync(row, deadline.Token))
                 transcript = await transcriber.TranscribeAsync(audio, deadline.Token);
-            await using var recording = audioStore.Open(row.Id);
+            await using var recording = await OpenAudioAsync(row, deadline.Token);
             result = await worker.AnalyzeAsync(recording, row.Mode, row.Reference, row.AudioSha256, transcript, row.Accent, deadline.Token);
             status = result.GetProperty("status").GetString()!;
             resultJson = result.GetRawText();
@@ -238,6 +239,11 @@ public sealed class PronunciationConsumer(SpeakingDbContext db, IPronunciationAu
         if (shouldPublish && learningEvent is not null)
             await bus.Publish(learningEvent, ct);
     }
+
+    private Task<Stream> OpenAudioAsync(PronunciationAnalysis row, CancellationToken ct) =>
+        !string.IsNullOrWhiteSpace(row.StorageObjectKey) && objectStorage is not null
+            ? objectStorage.OpenAsync(row.StorageObjectKey, ct)
+            : Task.FromResult(audioStore.Open(row.Id));
 
     private static async Task StopHeartbeatAsync(CancellationTokenSource cts, Task heartbeatTask)
     {

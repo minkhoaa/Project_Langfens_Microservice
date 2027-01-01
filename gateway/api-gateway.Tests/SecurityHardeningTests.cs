@@ -38,6 +38,7 @@ public sealed class SecurityHardeningTests
                 ctx.Request.Path.Value ?? "",
                 ctx.Request.Headers["X-Internal-Key"].ToString(),
                 ctx.Request.Headers["X-Pronunciation-Key"].ToString(),
+                ctx.Request.Headers["X-Service-Bridge-Key"].ToString(),
                 ctx.Request.Headers["X-Authenticated-User-Id"].ToString(),
                 ctx.Request.Headers["X-Gateway-Internal-Secret"].ToString(),
                 ctx.Request.Headers["X-Authenticated-User-Role"].ToString(),
@@ -67,10 +68,11 @@ public sealed class SecurityHardeningTests
         Assert.Equal(HttpStatusCode.Forbidden, blocked.StatusCode);
         Assert.False(examDownstreamHit);
 
-        // 2. Non-AI routes (exams-api) must still strip all 6 spoofable inbound headers.
+        // 2. Non-AI routes (exams-api) must still strip all 7 spoofable inbound headers.
         using var spoofedReq = new HttpRequestMessage(HttpMethod.Get, "/api-exams/public/healthcheck");
         spoofedReq.Headers.Add("X-Internal-Key", "spoof-internal");
         spoofedReq.Headers.Add("X-Pronunciation-Key", "spoof-pron");
+        spoofedReq.Headers.Add("X-Service-Bridge-Key", "spoof-bridge");
         spoofedReq.Headers.Add("X-Authenticated-User-Id", "spoof-user");
         spoofedReq.Headers.Add("X-Gateway-Internal-Secret", "spoof-secret");
         spoofedReq.Headers.Add("X-Authenticated-User-Role", "ADMIN");
@@ -82,6 +84,7 @@ public sealed class SecurityHardeningTests
         Assert.NotNull(probe);
         Assert.Equal("", probe!.InternalKey);
         Assert.Equal("", probe.PronunciationKey);
+        Assert.Equal("", probe.ServiceBridgeKey);
         Assert.Equal("", probe.AuthenticatedUserId);
         Assert.Equal("", probe.GatewayInternalSecret);
         Assert.Equal("", probe.AuthenticatedUserRole);
@@ -98,6 +101,7 @@ public sealed class SecurityHardeningTests
             ctx.Request.Path.Value ?? "",
             ctx.Request.Headers["X-Internal-Key"].ToString(),
             ctx.Request.Headers["X-Pronunciation-Key"].ToString(),
+            ctx.Request.Headers["X-Service-Bridge-Key"].ToString(),
             ctx.Request.Headers["X-Authenticated-User-Id"].ToString(),
             ctx.Request.Headers["X-Gateway-Internal-Secret"].ToString(),
             ctx.Request.Headers["X-Authenticated-User-Role"].ToString(),
@@ -278,6 +282,49 @@ public sealed class SecurityHardeningTests
         Assert.False(aiDownstreamHit);
     }
 
+    [Fact]
+    public async Task KbRoutes_DoNotFallBackToPronunciationInternalKey_WhenKbAdminKeyUnset()
+    {
+        var aiBuilder = WebApplication.CreateBuilder();
+        aiBuilder.WebHost.UseUrls("http://127.0.0.1:0");
+        await using var aiDownstream = aiBuilder.Build();
+        aiDownstream.MapMethods("/{**path}", ["GET", "POST"], (HttpContext ctx) => Results.Json(new HeaderProbe(
+            ctx.Request.Path.Value ?? "",
+            ctx.Request.Headers["X-Internal-Key"].ToString(),
+            ctx.Request.Headers["X-Pronunciation-Key"].ToString(),
+            ctx.Request.Headers["X-Service-Bridge-Key"].ToString(),
+            ctx.Request.Headers["X-Authenticated-User-Id"].ToString(),
+            ctx.Request.Headers["X-Gateway-Internal-Secret"].ToString(),
+            ctx.Request.Headers["X-Authenticated-User-Role"].ToString(),
+            ctx.Request.Headers["X-Gateway-Auth-Verified"].ToString())));
+        await aiDownstream.StartAsync();
+
+        var builder = WebApplication.CreateBuilder();
+        builder.WebHost.UseTestServer();
+        builder.Configuration.Sources.Clear();
+        builder.Configuration.SetBasePath(AppContext.BaseDirectory).AddJsonFile("gateway-appsettings.json")
+            .AddInMemoryCollection(new Dictionary<string, string?>
+            {
+                ["JwtSettings:Issuer"] = "test-issuer",
+                ["JwtSettings:Audience"] = "test-audience",
+                ["JwtSettings:SignKey"] = HsKey,
+                ["ReverseProxy:Clusters:ai-cluster:Destinations:d1:Address"] = aiDownstream.Urls.Single(),
+                ["Gateway:InternalAuthSecret"] = "gateway-secret-123",
+                ["PRONUNCIATION_INTERNAL_KEY"] = "pron-key-must-never-leak-to-kb-channel",
+            });
+        await using var gateway = Program.BuildApp(builder);
+        await gateway.StartAsync();
+        using var client = gateway.GetTestClient();
+
+        client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", MakeHsJwt("admin-1", Roles.Admin));
+        var resp = await client.GetAsync("/api-ai/v1/kb/status");
+        resp.EnsureSuccessStatusCode();
+        var probe = await resp.Content.ReadFromJsonAsync<HeaderProbe>();
+        Assert.NotNull(probe);
+        Assert.Equal("", probe!.InternalKey);
+        Assert.Equal("gateway-secret-123", probe.GatewayInternalSecret);
+    }
+
     private static string MakeHsJwt(string sub, string role) => new JwtSecurityTokenHandler().WriteToken(new JwtSecurityToken(
         "test-issuer",
         "test-audience",
@@ -291,6 +338,7 @@ public sealed class SecurityHardeningTests
         string Path,
         string InternalKey,
         string PronunciationKey,
+        string ServiceBridgeKey,
         string AuthenticatedUserId,
         string GatewayInternalSecret,
         string AuthenticatedUserRole,

@@ -1,9 +1,15 @@
 extern alias AuthSvc;
 
+using System.Net;
 using System.Security.Claims;
 using System.Text.Json;
+using Microsoft.AspNetCore.Builder;
+using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Identity;
+using Microsoft.AspNetCore.TestHost;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.DependencyInjection;
 using Moq;
 using Shared.Security.Claims;
 using Xunit;
@@ -13,6 +19,47 @@ namespace platform_security.Tests;
 
 public sealed class MemoryConsentDefaultsTests(ITestOutputHelper output)
 {
+    [Fact]
+    public async Task InternalMemoryConsentEndpoint_RequiresServiceBridgeKey_AndRejectsGatewaySecret()
+    {
+        var userId = Guid.NewGuid().ToString();
+        var authSvc = new Mock<AuthSvc::auth_service.Application.Auth.IAuthService>();
+        authSvc.Setup(s => s.GetAiMemoryConsentAsync(userId, It.IsAny<CancellationToken>())).ReturnsAsync(true);
+
+        var builder = WebApplication.CreateBuilder();
+        builder.WebHost.UseTestServer();
+        builder.Configuration.AddInMemoryCollection(new Dictionary<string, string?>
+        {
+            ["InternalAuth:ServiceBridgeKey"] = "bridge-only-secret-32-chars",
+            ["Gateway:InternalAuthSecret"] = "gateway-secret-must-fail-here",
+        });
+        builder.Services.AddSingleton(authSvc.Object);
+        builder.Services.AddAuthentication();
+        builder.Services.AddAuthorization();
+
+        await using var app = builder.Build();
+        var group = app.MapGroup("/api/auth");
+        AuthSvc::auth_service.Features.Auth.MeEndpoint.MapMeEndpoint(group);
+        await app.StartAsync();
+
+        using var client = app.GetTestClient();
+
+        using (var gwReq = new HttpRequestMessage(HttpMethod.Get, $"/api/auth/internal/users/{userId}/memory-consent"))
+        {
+            gwReq.Headers.Add("X-Gateway-Internal-Secret", "gateway-secret-must-fail-here");
+            Assert.Equal(HttpStatusCode.Unauthorized, (await client.SendAsync(gwReq)).StatusCode);
+        }
+
+        using (var bridgeReq = new HttpRequestMessage(HttpMethod.Get, $"/api/auth/internal/users/{userId}/memory-consent"))
+        {
+            bridgeReq.Headers.Add("X-Service-Bridge-Key", "bridge-only-secret-32-chars");
+            var okResp = await client.SendAsync(bridgeReq);
+            Assert.Equal(HttpStatusCode.OK, okResp.StatusCode);
+            var body = await okResp.Content.ReadAsStringAsync();
+            Assert.Contains("\"consentAiMemory\":true", body);
+        }
+    }
+
     [Fact]
     public async Task C06_ProfileAndInternalConsentDefaultToOptOut_ExplicitPreferencePreserved()
     {

@@ -73,7 +73,18 @@ var ollamaInit = builder.AddContainer("ollama-init", "ollama/ollama", "latest")
 // Declared here so all downstream .NET services can reference its endpoint
 // for AI_SERVICE_URL injection. Python ai-service listens on container port
 // 8080; Aspire allocates the host port dynamically.
+// Channel-isolated internal secrets (least-privilege per service pair):
+// 1. gateway-internal-auth-secret: gateway -> ai-service proxy only
+// 2. ai-internal-api-key:          backend S2S (attempt/writing/vocabulary/speaking) -> ai-service
+// 3. kb-admin-api-key:             gateway -> ai-service /api/v1/kb/* only
+// 4. pronunciation-internal-api-key: speaking -> ai-service pronunciation/grade only
+// 5. internal-service-bridge-key:  ai-service -> auth-service / speaking-service internal bridges
+// 6. roleplay-provenance-secret:   ai-service <-> speaking-service HMAC turn-score attestation
 var pronunciationKey = builder.AddParameter("pronunciation-internal-api-key", secret: true);
+var aiInternalKey = builder.AddParameter("ai-internal-api-key", secret: true);
+var kbAdminKey = builder.AddParameter("kb-admin-api-key", secret: true);
+var serviceBridgeKey = builder.AddParameter("internal-service-bridge-key", secret: true);
+var roleplayProvenanceSecret = builder.AddParameter("roleplay-provenance-secret", secret: true);
 var ens3ModelSource = builder.Configuration["ENS3_MODEL_HOST_DIR"] ?? "../services/ai-service/models/koel-ens3";
 var p2bModelSource = builder.Configuration["P2B_MODEL_HOST_DIR"] ?? "../services/ai-service/models/koel0-18k-v2";
 var pronunciationEngine = builder.Configuration["PRONUNCIATION_ENGINE"] ?? "p2b_prod_conformer";
@@ -102,7 +113,10 @@ var aiService = builder.AddDockerfile("ai-service", "../", "services/ai-service/
     .WithEnvironment("GATEWAY_INTERNAL_AUTH_SECRET", gatewayAuthSecret)
     .WithEnvironment("REQUIRE_GATEWAY_AUTH", "true")
     .WithEnvironment("PRONUNCIATION_INTERNAL_KEY", pronunciationKey)
-    .WithEnvironment("AI_INTERNAL_KEY", pronunciationKey)
+    .WithEnvironment("AI_INTERNAL_KEY", aiInternalKey)
+    .WithEnvironment("KB_ADMIN_KEY", kbAdminKey)
+    .WithEnvironment("INTERNAL_SERVICE_BRIDGE_KEY", serviceBridgeKey)
+    .WithEnvironment("ROLEPLAY_PROVENANCE_SECRET", roleplayProvenanceSecret)
     .WithEnvironment("PRONUNCIATION_ENGINE", pronunciationEngine)
     .WithEnvironment("P2B_MODEL_DIR", "/app/models/koel0-18k-v2")
     .WithEnvironment("ENS3_MODEL_DIR", "/app/models/koel-ens3")
@@ -248,7 +262,7 @@ var auth = builder.AddProject("auth-service", "../services/auth-service/auth-ser
     .WithReference(authDb)
     .WithReference(redis)
     .WithEnvironment("ConnectionStrings__auth-redis", redis.Resource.ConnectionStringExpression)
-    .WithEnvironment("GATEWAY_INTERNAL_AUTH_SECRET", gatewayAuthSecret)
+    .WithEnvironment("INTERNAL_SERVICE_BRIDGE_KEY", serviceBridgeKey)
     .WithReference(rabbitmq)
     .WithComposeEnvFile("auth")
     .WithRabbitMqEnv(rabbitmq, rabbitUser, rabbitPass)
@@ -279,21 +293,22 @@ var attempt = builder.AddProject("attempt-service", "../services/attempt-service
     .WithEnvironment("ExamService__GrpcAddress", exam.GetEndpoint("grpc"))
     .WithEnvironment("EXAMSERVICE__INTERNAL__API__KEY", examInternalApiKey)
     .WithEnvironment("AI_SERVICE_URL", aiService.GetEndpoint("http"))
-    .WithEnvironment("GATEWAY_INTERNAL_AUTH_SECRET", gatewayAuthSecret)
-    .WithEnvironment("AI_INTERNAL_KEY", pronunciationKey)
+    .WithEnvironment("AI_INTERNAL_KEY", aiInternalKey)
     .WithEnvironment("JwtSettings__JwksUrl", authJwksUrl)
     .WaitFor(aiService)
     .WaitFor(attemptDb)
     .WaitFor(rabbitmq)
     .WaitFor(exam);
 
-// AI URL + internal gateway auth secret injection into writing, speaking, and vocabulary
+// AI URL + channel-isolated internal credentials for writing, speaking, and vocabulary
 writing.WithEnvironment("AI_SERVICE_URL", aiService.GetEndpoint("http"))
-    .WithEnvironment("GATEWAY_INTERNAL_AUTH_SECRET", gatewayAuthSecret);
+    .WithEnvironment("AI_INTERNAL_KEY", aiInternalKey);
 vocabulary.WithEnvironment("AI_SERVICE_URL", aiService.GetEndpoint("http"))
-    .WithEnvironment("GATEWAY_INTERNAL_AUTH_SECRET", gatewayAuthSecret);
+    .WithEnvironment("AI_INTERNAL_KEY", aiInternalKey);
 speaking.WithEnvironment("AI_SERVICE_URL", aiService.GetEndpoint("http"))
-    .WithEnvironment("GATEWAY_INTERNAL_AUTH_SECRET", gatewayAuthSecret)
+    .WithEnvironment("AI_INTERNAL_KEY", aiInternalKey)
+    .WithEnvironment("INTERNAL_SERVICE_BRIDGE_KEY", serviceBridgeKey)
+    .WithEnvironment("ROLEPLAY_PROVENANCE_SECRET", roleplayProvenanceSecret)
     .WithEnvironment("Pronunciation__WorkerUrl", aiService.GetEndpoint("http"))
     .WithEnvironment("Pronunciation__ApiKey", pronunciationKey)
     .WithEnvironment("Minio__Endpoint", minio.GetEndpoint("http"))
@@ -330,7 +345,7 @@ var gateway = builder.AddProject("api-gateway", "../gateway/api-gateway/api-gate
     .WithReference(email)
     .WithComposeEnvFile("gateway")
     .WithEnvironment("GATEWAY_INTERNAL_AUTH_SECRET", gatewayAuthSecret)
-    .WithEnvironment("KB_ADMIN_KEY", pronunciationKey)
+    .WithEnvironment("KB_ADMIN_KEY", kbAdminKey)
     .WithEnvironment("JwtSettings__JwksUrl", ReferenceExpression.Create($"{auth.GetEndpoint("http")}/api/auth/.well-known/jwks.json"))
     .WithEnvironment("ReverseProxy__Clusters__auth-cluster__Destinations__d1__Address", auth.GetEndpoint("http"))
     .WithEnvironment("ReverseProxy__Clusters__exam-cluster__Destinations__d1__Address", exam.GetEndpoint("http"))
@@ -510,9 +525,12 @@ internal static class AppHostExtensions
                 key is "Kestrel__HttpPort" or "Kestrel__GrpcPort" ||
                 key == "AI_SERVICE_URL" ||
                 key == "JwtSettings__JwksUrl" ||
-                key is "Gateway__InternalAuthSecret" or "REQUIRE_GATEWAY_AUTH" ||
+                key is "GATEWAY_INTERNAL_AUTH_SECRET" or "Gateway__InternalAuthSecret" or "REQUIRE_GATEWAY_AUTH" ||
                 key is "PRONUNCIATION_INTERNAL_KEY" or "Pronunciation__WorkerUrl" or "Pronunciation__ApiKey"
-                    or "AI_INTERNAL_KEY" or "KB_ADMIN_KEY"
+                    or "AI_INTERNAL_KEY" or "AiService__InternalKey"
+                    or "KB_ADMIN_KEY" or "Gateway__KbInternalKey"
+                    or "INTERNAL_SERVICE_BRIDGE_KEY" or "InternalAuth__ServiceBridgeKey"
+                    or "ROLEPLAY_PROVENANCE_SECRET" or "Roleplay__ProvenanceSecret"
                     or "PRONUNCIATION_ENGINE" or "P2B_MODEL_DIR" or "ENS3_MODEL_DIR"
                     or "HF_HUB_OFFLINE" or "TRANSFORMERS_OFFLINE" ||
                 key == "REDIS_HOST" ||

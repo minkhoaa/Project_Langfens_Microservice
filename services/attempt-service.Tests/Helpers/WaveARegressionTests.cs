@@ -80,11 +80,12 @@ public sealed class WaveARegressionTests
         Assert.NotNull(captured);
         Assert.Equal("/internal/v1/assistant/insights", captured!.RequestUri!.AbsolutePath);
         Assert.Equal("wave-a-internal-key-secret-value-1234", captured.Headers.GetValues("X-Internal-Key").Single());
+        Assert.False(captured.Headers.Contains("X-Gateway-Internal-Secret"));
         Assert.NotNull(result);
     }
 
     [Fact]
-    public async Task AiInsightsService_FallsBackWhenPrimaryInternalKeyIsEmptyString()
+    public async Task AiInsightsService_DoesNotFallBackToKbOrPronunciationKeys_WhenAiInternalKeyMissing()
     {
         await using var db = new OfflineAttemptDbContext();
         var userId = Guid.NewGuid();
@@ -120,15 +121,17 @@ public sealed class WaveARegressionTests
         var cfg = new ConfigurationBuilder().AddInMemoryCollection(new Dictionary<string, string?>
         {
             ["AI_INTERNAL_KEY"] = "",
-            ["KB_ADMIN_KEY"] = "   ",
+            ["KB_ADMIN_KEY"] = "kb-admin-must-not-leak",
             ["PRONUNCIATION_INTERNAL_KEY"] = "fallback-pronunciation-key-32-chars",
+            ["GATEWAY_INTERNAL_AUTH_SECRET"] = "gw-secret-must-not-leak",
         }).Build();
 
         var service = new AiInsightsService(db, http, NullLogger<AiInsightsService>.Instance, cfg);
         await service.GetAiInsights(userId, CancellationToken.None);
 
         Assert.NotNull(captured);
-        Assert.Equal("fallback-pronunciation-key-32-chars", captured!.Headers.GetValues("X-Internal-Key").Single());
+        Assert.False(captured!.Headers.Contains("X-Internal-Key"));
+        Assert.False(captured.Headers.Contains("X-Gateway-Internal-Secret"));
     }
 
     // -----------------------------------------------------------------------

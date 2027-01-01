@@ -14,11 +14,19 @@ from app.services import ingestion_service
 logger = logging.getLogger(__name__)
 
 _ALLOWED_GATEWAY_ROLES = frozenset({"ADMIN", "CONTENT_REVIEWER", "CONTENTREVIEWER"})
+_INITIAL_KB_ADMIN_KEY = app_config.settings.kb_admin_key
 
 
 def _get_settings():
     getter = getattr(app_config, "get_settings", None)
     return getter() if callable(getter) else app_config.settings
+
+
+def _expected_kb_admin_key(cfg) -> str:
+    cfg_val = getattr(cfg, "kb_admin_key", "") or ""
+    if cfg_val != _INITIAL_KB_ADMIN_KEY:
+        return cfg_val.strip()
+    return (os.getenv("KB_ADMIN_KEY", "") or cfg_val).strip()
 
 
 def _require_admin_key(
@@ -31,15 +39,10 @@ def _require_admin_key(
         return
 
     cfg = _get_settings()
-    expected_key = (
-        getattr(cfg, "kb_admin_key", "")
-        or os.getenv("KB_ADMIN_KEY", "")
-        or os.getenv("PRONUNCIATION_INTERNAL_KEY", "")
-    )
+    expected_key = _expected_kb_admin_key(cfg)
     expected_gateway_secret = (
         getattr(cfg, "gateway_internal_auth_secret", "")
         or os.getenv("GATEWAY_INTERNAL_AUTH_SECRET", "")
-        or os.getenv("GATEWAY_INTERNAL_SECRET", "")
     )
 
     if expected_gateway_secret:

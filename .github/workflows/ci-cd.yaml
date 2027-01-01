@@ -74,7 +74,11 @@ jobs:
     env:
       DOCKERHUB_USER: ci-validate
       TAG: ci
-      GATEWAY_INTERNAL_AUTH_SECRET: ci-validate-secret
+      GATEWAY_INTERNAL_AUTH_SECRET: ci-validate-gateway-secret-32chars
+      AI_INTERNAL_KEY: ci-validate-ai-internal-key-32chars
+      KB_ADMIN_KEY: ci-validate-kb-admin-key-32chars
+      INTERNAL_SERVICE_BRIDGE_KEY: ci-validate-bridge-key-32chars
+      ROLEPLAY_PROVENANCE_SECRET: ci-validate-provenance-secret-32chars
       EXAMSERVICE__INTERNAL__API__KEY: ci-validate-exam-internal-key-32chars
       PRONUNCIATION_INTERNAL_KEY: ci-validate-pronunciation-internal-key-32chars
       MINIO_KMS_SECRET_KEY: langfens-ci-key:MDEyMzQ1Njc4OWFiY2RlZjAxMjM0NTY3ODlhYmNkZWY=
@@ -86,6 +90,8 @@ jobs:
           docker compose -f deploy/compose.yaml config -q
           docker compose -f deploy/compose.consolidated.yaml config -q
           docker compose -f deploy/compose.local.yaml config -q
+          docker compose -f deploy/compose.yaml -f deploy/compose.ha.yaml config -q
+          docker compose -f deploy/compose.consolidated.yaml -f deploy/compose.ha.yaml config -q
 
       - name: Check Repo Secret & Media Hygiene
         run: |
@@ -272,7 +278,11 @@ jobs:
     needs: [l1_dotnet_and_offline_units, l2_compose_and_security_lint, l3_contract_and_redteam_offline]
     env:
       # Compose interpolates runtime variables during build/push; deployment reads the real secret on the host.
-      GATEWAY_INTERNAL_AUTH_SECRET: compose-build-only
+      GATEWAY_INTERNAL_AUTH_SECRET: compose-build-only-gateway-secret
+      AI_INTERNAL_KEY: compose-build-only-ai-internal-key
+      KB_ADMIN_KEY: compose-build-only-kb-admin-key
+      INTERNAL_SERVICE_BRIDGE_KEY: compose-build-only-bridge-key
+      ROLEPLAY_PROVENANCE_SECRET: compose-build-only-provenance-secret
       EXAMSERVICE__INTERNAL__API__KEY: compose-build-only-exam-internal-key-32chars
       PRONUNCIATION_INTERNAL_KEY: compose-build-only-internal-key-32chars
       MINIO_KMS_SECRET_KEY: langfens-build-key:MDEyMzQ1Njc4OWFiY2RlZjAxMjM0NTY3ODlhYmNkZWY=

@@ -183,14 +183,14 @@ async def _retrieve_one(
         return await search_service.search_and_reassemble(
             collection=settings.qdrant_collection_writing,
             query=query,
-            top_k=3,
+            top_k=4,
             filters=filters,
         )
     except Exception as exc:
         logger.warning("per_criterion_rag: %s query failed: %s", criterion, exc)
         return []
 
-async def _retrieve_grammar_rules(task: str) -> list[SearchResult]:
+async def _retrieve_grammar_rules(task: str, essay: str = "") -> list[SearchResult]:
     """Retrieve explicit grammar rules for the `gr` criterion.
 
     Uses the regular `search` primitive (not `search_and_reassemble`)
@@ -200,7 +200,8 @@ async def _retrieve_grammar_rules(task: str) -> list[SearchResult]:
     have content to show (the fallback covers the most common IELTS
     grammar pitfalls).
     """
-    query = f"{task} {GRAMMAR_RULES_QUERY}"
+    essay_snippet = (essay or "")[:200]
+    query = f"{task} {GRAMMAR_RULES_QUERY} {essay_snippet}".strip()
     try:
         hits = await search_service.search(
             collection=settings.qdrant_collection_grammar,
@@ -233,11 +234,29 @@ async def retrieve(task: str, task_type: str, essay: str = "", band_estimate: fl
     (78% Band 6.5-7.5) from anchoring low-band essays to mid-band.
     """
     criteria: tuple[Literal["ta", "cc", "lr", "gr"], ...] = ("ta", "cc", "lr", "gr")
-    essay_results, grammar_rules = await asyncio.gather(
+    raw_essay_results, grammar_rules = await asyncio.gather(
         asyncio.gather(*(_retrieve_one(c, task, task_type, essay, band_estimate) for c in criteria)),
-        _retrieve_grammar_rules(task),
+        _retrieve_grammar_rules(task, essay),
     )
-    return {**dict(zip(criteria, essay_results)), "grammar_rules": grammar_rules}
+
+    # Cross-criterion diversification (SP #4): pick up to 2 reference essays per
+    # criterion, preferring parent_ids not yet assigned to an earlier criterion so
+    # CC/LR/GR each display fresh, visible reference excerpts rather than collapsing
+    # into deduplication pointers under TA. Falls back to already-seen IDs if fewer
+    # than 2 unseen candidates exist for a criterion.
+    per_criterion_limit = 2
+    seen_parents: set[str] = set()
+    diversified: dict[str, list] = {}
+    for crit, candidates in zip(criteria, raw_essay_results):
+        unseen = [item for item in candidates if item.parent_id not in seen_parents]
+        already = [item for item in candidates if item.parent_id in seen_parents]
+        chosen = (unseen + already)[:per_criterion_limit]
+        diversified[crit] = chosen
+        for item in chosen:
+            if item.parent_id:
+                seen_parents.add(item.parent_id)
+
+    return {**diversified, "grammar_rules": grammar_rules}
 
 
 def build_writing_evidence(

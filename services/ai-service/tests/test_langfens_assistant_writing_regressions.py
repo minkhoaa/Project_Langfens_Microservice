@@ -174,9 +174,12 @@ async def test_c06_missing_auth_config_never_grants_consent(monkeypatch):
 @pytest.mark.parametrize("consent,expected", [(True, True), (False, False), ("false", False), ("true", False), (1, False)])
 async def test_c06_only_authority_boolean_true_grants_consent(monkeypatch, consent, expected):
     monkeypatch.setattr(memory.settings, "auth_service_url", "http://fixture")
-    monkeypatch.setattr(memory.settings, "gateway_internal_auth_secret", "synthetic")
-    mock_http(monkeypatch, memory, response(data={"consentAiMemory": consent}))
+    monkeypatch.setattr(memory.settings, "internal_service_bridge_key", "synthetic-bridge")
+    get = mock_http(monkeypatch, memory, response(data={"consentAiMemory": consent}))
     assert await memory.is_ai_memory_consented("synthetic-user") is expected
+    sent_headers = get.await_args.kwargs["headers"]
+    assert sent_headers.get("X-Service-Bridge-Key") == "synthetic-bridge"
+    assert "X-Gateway-Internal-Secret" not in sent_headers
 
 
 @pytest.mark.asyncio

@@ -170,3 +170,32 @@ async def test_grade_writing_does_not_backfill_uncited_builtin_grammar_rules(mon
         "fallback-article": ("builtin_fallback", 0.0),
         "fallback-tense": ("builtin_fallback", 0.0),
     }
+
+
+@pytest.mark.asyncio
+async def test_retrieve_diversifies_reference_essays_across_criteria():
+    shared_pool = [_ref("e1"), _ref("e2"), _ref("e3"), _ref("e4")]
+
+    async def same_pool(collection, query, top_k, filters):
+        return list(shared_pool)
+
+    with patch(
+        "app.services.search_service.search_and_reassemble",
+        new=AsyncMock(side_effect=same_pool),
+    ), patch(
+        "app.services.search_service.search",
+        new=AsyncMock(return_value=[]),
+    ), patch(
+        "app.services.per_criterion_rag.settings"
+    ) as mock_settings:
+        mock_settings.qdrant_collection_writing = "writing_samples"
+        mock_settings.qdrant_collection_grammar = "grammar_knowledge"
+        from app.services import per_criterion_rag
+
+        out = await per_criterion_rag.retrieve("topic", "TASK_2")
+
+    assert [r.parent_id for r in out["ta"]] == ["e1", "e2"]
+    assert [r.parent_id for r in out["cc"]] == ["e3", "e4"]
+    # When all 4 pool essays are already used, lr/gr still fall back cleanly to 2 refs.
+    assert len(out["lr"]) == 2 and len(out["gr"]) == 2
+

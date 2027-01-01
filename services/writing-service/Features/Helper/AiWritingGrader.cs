@@ -1,8 +1,15 @@
+using System.Net;
 using System.Text.Json;
 using Microsoft.Extensions.DependencyInjection;
 using writing_service.Contracts;
 
 namespace writing_service.Features.Helper;
+
+public sealed class AiRateLimitException(string message, TimeSpan? retryAfter = null)
+    : HttpRequestException(message, null, HttpStatusCode.TooManyRequests)
+{
+    public TimeSpan? RetryAfter { get; } = retryAfter;
+}
 
 public class AiWritingGrader : IWritingGrader
 {
@@ -40,6 +47,20 @@ public class AiWritingGrader : IWritingGrader
         try
         {
             using var response = await _http.PostAsJsonAsync("/api/v1/writing/grade", request, ct);
+            if (response.StatusCode == HttpStatusCode.TooManyRequests)
+            {
+                TimeSpan? retryAfter = response.Headers.RetryAfter?.Delta;
+                if (!retryAfter.HasValue && response.Headers.RetryAfter?.Date is { } retryDate)
+                {
+                    var delta = retryDate - DateTimeOffset.UtcNow;
+                    if (delta > TimeSpan.Zero) retryAfter = delta;
+                }
+                _logger.LogWarning(
+                    "AI grade call rate-limited (HTTP 429, Retry-After={RetryAfterSeconds}s) for task {Task}",
+                    retryAfter?.TotalSeconds, submission.Task);
+                throw new AiRateLimitException("AI grading service is temporarily rate-limited.", retryAfter);
+            }
+
             response.EnsureSuccessStatusCode();
             _circuitBreaker.RecordSuccess();
 
@@ -65,11 +86,17 @@ public class AiWritingGrader : IWritingGrader
 
             return result;
         }
-        catch (HttpRequestException ex) when (ex.StatusCode == System.Net.HttpStatusCode.RequestEntityTooLarge)
+        catch (HttpRequestException ex) when (ex.StatusCode == HttpStatusCode.RequestEntityTooLarge)
         {
             // 413 is a deterministic request-specific budget rejection, not an upstream outage.
             // Keep it neutral (neither increments nor resets failure counters).
             _logger.LogInformation("AI grade call rejected: essay request exceeds the token budget");
+            throw;
+        }
+        catch (HttpRequestException ex) when (ex.StatusCode == HttpStatusCode.TooManyRequests)
+        {
+            // 429 is an upstream quota/rate-limit backpressure signal, not a service outage.
+            // Keep circuit breaker neutral so queued retries honor Retry-After without tripping Open.
             throw;
         }
         catch (Exception ex)

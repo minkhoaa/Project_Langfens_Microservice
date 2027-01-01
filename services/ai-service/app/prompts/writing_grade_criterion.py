@@ -196,7 +196,7 @@ def build_criterion_evidence_block(
         parts.append(header)
         k1_line = get_k1_descriptor(crit, task_type, band_estimate) if band_estimate is not None else ""
         if k1_line:
-            parts.append(f"Rubric Anchor (K1): {k1_line}")
+            parts.append(f"Rubric Anchor (K1 — band guide only; NEVER quote or cite for evidence_ids): {k1_line}")
         if crit == "gr":
             parts.append(_render_gr_block(
                 refs,
@@ -282,9 +282,17 @@ def build_grade_prompt_criterion(
     augmented_body = body.format(
         min_words=minimum_words(task_type, min_word_count),
         citation_instructions=(
-            "In c, compare with relevant evidence and quote a short distinctive phrase "
-            "attributed to the reference. Use its exact unbracketed ID in evidence_ids, "
-            "or [] if unsupported. Never cite K1.\n"
+            "Citation grounding (REQUIRED for every criterion with non-empty Allowed IDs):\n"
+            "- For EACH of ta, cc, lr, gr whose Allowed IDs list below is non-empty, pick at least ONE "
+            "allowed ID from THAT criterion's list inside <criterion_evidence> (even if its excerpt is shown "
+            "above under an earlier section or on a different topic—compare its IELTS technique: position/development "
+            "for ta, cohesion/paragraphing for cc, lexis/collocations for lr, sentence variety or grammar rule for gr).\n"
+            "- In c, write 2–3 concise sentences: quote the student's essay E:, compare with that reference from "
+            "<criterion_evidence>, and quote a short distinctive phrase (5–8 exact words copied STRICTLY from "
+            "the reference essay or grammar rule prose after [ID]—if it says 'shown above under TA/CC/...', "
+            "scroll up to that section and copy 5–8 words from that [ID]'s prose; NEVER quote from Rubric Anchor "
+            "(K1) or attribute the student's E: essay to a reference ID), then put its exact unbracketed ID in evidence_ids.\n"
+            "- Use [] ONLY when that criterion's Allowed IDs list is empty or no reference applies. Never cite K1.\n"
             f"Allowed IDs by criterion: {json.dumps(choices)}"
         ),
         **{f"{key}_ids": '["<supported ID>"]' if ids else "[]" for key, ids in choices.items()},

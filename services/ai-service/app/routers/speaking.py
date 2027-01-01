@@ -70,6 +70,21 @@ logger = logging.getLogger(__name__)
 router = APIRouter(prefix="/v1/speaking", tags=["Speaking Roleplay & Memory"])
 
 _MAX_AUDIO_BYTES = 25 * 1024 * 1024  # 25 MB hard limit
+_INITIAL_AI_INTERNAL_KEY = settings.ai_internal_key
+_INITIAL_PROVENANCE_SECRET = settings.roleplay_provenance_secret
+
+
+def _expected_ai_internal_key() -> str:
+    if settings.ai_internal_key != _INITIAL_AI_INTERNAL_KEY:
+        return settings.ai_internal_key.strip()
+    return (os.getenv("AI_INTERNAL_KEY") or settings.ai_internal_key or "").strip()
+
+
+def _expected_provenance_secret() -> str:
+    """Dedicated HMAC signing secret for roleplay score provenance (isolated from gateway auth)."""
+    if settings.roleplay_provenance_secret != _INITIAL_PROVENANCE_SECRET:
+        return settings.roleplay_provenance_secret.strip()
+    return (os.getenv("ROLEPLAY_PROVENANCE_SECRET") or settings.roleplay_provenance_secret or "").strip()
 
 
 def _sign_roleplay_turn_provenance(
@@ -83,7 +98,7 @@ def _sign_roleplay_turn_provenance(
     off_topic: bool | None,
 ) -> str | None:
     """Create HMAC-SHA256 provenance attestation over server-generated roleplay coaching scores (D08)."""
-    secret = (os.getenv("GATEWAY_INTERNAL_AUTH_SECRET") or settings.gateway_internal_auth_secret or "").strip()
+    secret = _expected_provenance_secret()
     if not secret:
         return None
     def _fmt(v: float | None) -> str:
@@ -126,24 +141,36 @@ class _SpeechTurnPayload(RoleplayTurnWithSpeechRequest):
 
 
 def _resolve_authenticated_user_id(request: Request, claimed_user_id: str | None = None) -> str:
+    require_auth = (
+        (os.getenv("REQUIRE_GATEWAY_AUTH") or str(settings.require_gateway_auth)).lower() == "true"
+        or (os.getenv("ENVIRONMENT") or settings.environment).lower() == "production"
+    )
     trusted_ids = request.headers.getlist("X-Authenticated-User-Id")
     if trusted_ids:
-        secret = os.getenv("GATEWAY_INTERNAL_AUTH_SECRET") or settings.gateway_internal_auth_secret
-        supplied_secrets = request.headers.getlist("X-Gateway-Internal-Secret")
-        if secret and (len(supplied_secrets) != 1 or not hmac.compare_digest(
-            secret.encode(), supplied_secrets[0].encode()
-        )):
+        gw_secret = (os.getenv("GATEWAY_INTERNAL_AUTH_SECRET") or settings.gateway_internal_auth_secret or "").strip()
+        internal_key = _expected_ai_internal_key()
+        supplied_gw = request.headers.getlist("X-Gateway-Internal-Secret")
+        supplied_internal = request.headers.getlist("X-Internal-Key")
+
+        if supplied_gw:
+            if (gw_secret and (len(supplied_gw) != 1 or not hmac.compare_digest(
+                gw_secret.encode("utf-8"), supplied_gw[0].encode("utf-8")
+            ))) or (not gw_secret and require_auth):
+                raise HTTPException(status_code=403, detail="Unverified gateway identity")
+        elif supplied_internal:
+            if (internal_key and (len(supplied_internal) != 1 or not hmac.compare_digest(
+                internal_key.encode("utf-8"), supplied_internal[0].encode("utf-8")
+            ))) or (not internal_key and require_auth):
+                raise HTTPException(status_code=403, detail="Unverified internal service identity")
+        elif gw_secret or internal_key or require_auth:
             raise HTTPException(status_code=403, detail="Unverified gateway identity")
+
         if len(trusted_ids) != 1 or not trusted_ids[0].strip() or "," in trusted_ids[0]:
             raise HTTPException(status_code=403, detail="Invalid gateway identity")
         if claimed_user_id is not None and claimed_user_id != trusted_ids[0]:
             raise HTTPException(status_code=403, detail="User ID mismatch with authenticated identity")
         return trusted_ids[0].strip()
 
-    require_auth = (
-        (os.getenv("REQUIRE_GATEWAY_AUTH") or str(settings.require_gateway_auth)).lower() == "true"
-        or (os.getenv("ENVIRONMENT") or settings.environment).lower() == "production"
-    )
     if require_auth:
         raise HTTPException(status_code=401, detail="Gateway authentication required")
     if not claimed_user_id or not claimed_user_id.strip():

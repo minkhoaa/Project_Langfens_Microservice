@@ -20,6 +20,7 @@ from app.services.groq_service import (
     GroqService,
     KeyManager,
     LLMPayloadTooLargeError,
+    LLMRateLimitError,
     _parse_retry_after_seconds,
 )
 
@@ -405,3 +406,149 @@ async def test_grade_writing_syncs_envelope_evidence_strictly_with_trimmed_promp
     assert "ta-dropped-2" not in cited_by_crit.get("task_response", [])
     assert "cc-dropped-1" not in cited_by_crit.get("coherence_cohesion", [])
     assert "cc-dropped-1" not in cited_by_crit.get("coherence_and_cohesion", [])
+
+
+# --- SP #4: Per-model 429 cooldown isolation, bounded TPM wait, HTTP 429 propagation ---
+
+@pytest.mark.asyncio
+async def test_429_waits_for_tpm_cooldown_and_recovers_without_503(monkeypatch):
+    from app.services import groq_service as gs_mod
+
+    km = KeyManager()
+    km._keys["groq"] = [
+        {"key": "gsk_k1", "index": 0, "exhausted": False, "global_exhausted": False, "exhausted_at": None, "cooldown_seconds": 3600, "model_cooldowns": {}},
+    ]
+    km._initialized = True
+    monkeypatch.setattr(gs_mod, "key_manager", km)
+
+    sleeps: list[float] = []
+    async def fake_sleep(sec):
+        sleeps.append(sec)
+        # Simulate cooldown expiring during sleep
+        km._keys["groq"][0]["model_cooldowns"].clear()
+        km._keys["groq"][0]["exhausted"] = False
+        km._keys["groq"][0]["exhausted_at"] = None
+    monkeypatch.setattr(gs_mod.asyncio, "sleep", fake_sleep)
+
+    calls = 0
+    class Flaky429:
+        def create(self, **kwargs):
+            nonlocal calls
+            calls += 1
+            if calls == 1:
+                raise _make_http_error(429, "TPM reached", headers={"Retry-After": "18"})
+            return _make_fake_response('{"ok": true}')
+
+    svc = GroqService()
+    monkeypatch.setattr(svc, "_get_client", lambda _p, _k: SimpleNamespace(chat=SimpleNamespace(completions=Flaky429())))
+
+    res = await svc.generate("{prompt}", {"prompt": "grade"}, expect_json=True)
+    assert res == {"ok": True}
+    assert calls == 2
+    assert len(sleeps) == 1
+    assert 17.5 <= sleeps[0] <= 19.0
+
+
+@pytest.mark.asyncio
+async def test_429_cooldown_is_isolated_per_model_between_xlarge_and_large(monkeypatch):
+    from app.services import groq_service as gs_mod
+
+    km = KeyManager()
+    km._keys["groq"] = [
+        {"key": "gsk_k1", "index": 0, "exhausted": False, "global_exhausted": False, "exhausted_at": None, "cooldown_seconds": 3600, "model_cooldowns": {}},
+    ]
+    km._initialized = True
+    monkeypatch.setattr(gs_mod, "key_manager", km)
+    monkeypatch.setenv("GROQ_RATE_LIMIT_MAX_WAITS", "0")
+
+    def fake_client(_p, _key):
+        class C:
+            def create(self, **kwargs):
+                if kwargs["model"] == gs_mod.PROVIDERS["groq"]["models"]["xlarge"]:
+                    raise _make_http_error(429, "120b TPM limit", headers={"Retry-After": "45"})
+                return _make_fake_response('{"model": "large_ok"}')
+        return SimpleNamespace(chat=SimpleNamespace(completions=C()))
+
+    svc = GroqService()
+    monkeypatch.setattr(svc, "_get_client", fake_client)
+
+    with pytest.raises(LLMRateLimitError) as exc_info:
+        await svc.generate("{prompt}", {"prompt": "estimate"}, model_size="xlarge", expect_json=True)
+    assert exc_info.value.status_code == 429
+    assert exc_info.value.retry_after_seconds and exc_info.value.retry_after_seconds >= 40
+
+    # Large model (gpt-oss-20b) MUST still succeed immediately on the same key!
+    large_res = await svc.generate("{prompt}", {"prompt": "grade"}, model_size="large", expect_json=True)
+    assert large_res == {"model": "large_ok"}
+
+
+@pytest.mark.asyncio
+async def test_grade_writing_surfaces_http_429_with_retry_after_instead_of_503(monkeypatch):
+    from app.services import grade_service, per_criterion_rag
+
+    monkeypatch.setattr(grade_service, "_estimate_band_with_llm", AsyncMock(return_value=(6.5, {"estimator": "mock"})))
+    monkeypatch.setattr(per_criterion_rag, "retrieve", AsyncMock(return_value={
+        "ta": [], "cc": [], "lr": [], "gr": [], "grammar_rules": [],
+    }))
+    monkeypatch.setattr(
+        grade_service.llm_service,
+        "generate",
+        AsyncMock(side_effect=LLMRateLimitError("all keys rate-limited", retry_after_seconds=22.3)),
+    )
+
+    req = WritingGradeRequest(
+        task="Discuss urban transport.",
+        answer="Public transit supports modern cities effectively. " * 30,
+        word_count=210,
+    )
+    with pytest.raises(HTTPException) as exc_info:
+        await grade_service.grade_writing(req)
+
+    assert exc_info.value.status_code == 429
+    assert exc_info.value.headers is not None
+    assert exc_info.value.headers.get("Retry-After") == "23"
+
+
+@pytest.mark.asyncio
+async def test_incomplete_rubric_json_retries_when_required_keys_missing(monkeypatch):
+    from app.services import groq_service as gs_mod
+
+    km = KeyManager()
+    km._keys["groq"] = [
+        {"key": "gsk_k1", "index": 0, "exhausted": False, "global_exhausted": False, "exhausted_at": None, "cooldown_seconds": 3600, "model_cooldowns": {}},
+    ]
+    km._initialized = True
+    monkeypatch.setattr(gs_mod, "key_manager", km)
+
+    calls = 0
+    full_rubric = json.dumps({
+        "ob": 7.0,
+        "ta": {"b": 7.0, "c": "Good.", "evidence_ids": []},
+        "cc": {"b": 7.0, "c": "Clear.", "evidence_ids": []},
+        "lr": {"b": 7.0, "c": "Varied.", "evidence_ids": []},
+        "gr": {"b": 7.0, "c": "Accurate.", "evidence_ids": []},
+    })
+
+    class TruncatedThenFull:
+        def create(self, **kwargs):
+            nonlocal calls
+            calls += 1
+            if calls == 1:
+                # Simulates prematurely closed JSON missing cc/lr/gr
+                return _make_fake_response('{"ob": 7.0, "ta": {"b": 7.0, "c": "Good."}}')
+            return _make_fake_response(full_rubric)
+
+    svc = GroqService()
+    monkeypatch.setattr(svc, "_get_client", lambda _p, _k: SimpleNamespace(chat=SimpleNamespace(completions=TruncatedThenFull())))
+
+    res = await svc.generate(
+        "{prompt}",
+        {"prompt": "grade"},
+        expect_json=True,
+        max_tokens=2200,
+        required_keys=("ta", "cc", "lr", "gr"),
+    )
+    assert calls == 2
+    assert set(("ta", "cc", "lr", "gr")).issubset(res.keys())
+
+

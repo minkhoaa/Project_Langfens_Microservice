@@ -52,7 +52,8 @@ Output ONLY one JSON object with EXACTLY this schema (replace every placeholder 
 
 Field requirements:
 - b: Band score (float).
-- c: Detailed analysis string. MUST quote specific errors from the essay to justify the score.
+- c: Detailed analysis string. MUST quote specific phrases/errors from the essay AND, whenever that criterion has Allowed IDs, compare with at least one allowed reference by quoting a 5–10 word verbatim phrase from it.
+- evidence_ids: Exact unbracketed ID(s) from THAT criterion's Allowed IDs list that you directly quoted/compared in c (include at least 1 ID whenever a relevant allowed reference exists; [] only if empty/unsupported).
 - s: Array of 3 specific actionable improvements (e.g., 'Replace [bad phrase] with [better phrase]').
 - p: A rewritten version of one body paragraph (approx 50-80 words) demonstrating band 8.0+ style.
 - errors: 2-4 specific grammatical issues you noticed in THIS essay. Each `quote` MUST be a contiguous substring of the essay (never a generic example — copy the exact words from the student's text). Categories: tense, subject-verb, article, preposition, pronoun, word-order, collocation, other. A typical IELTS essay at band 5-7 has 2-4 such issues — do not return [] unless the writing is genuinely flawless.
@@ -105,7 +106,8 @@ Output ONLY one JSON object with EXACTLY this schema (replace every placeholder 
 
 Field requirements:
 - b: Band score (float).
-- c: Detailed analysis string. MUST quote specific phrases from the essay to justify the score. For ta, compare student's data claims against the chart description.
+- c: Detailed analysis string. MUST quote specific phrases from the essay to justify the score (for ta, compare student's data claims against the chart description) AND, whenever that criterion has Allowed IDs, compare with at least one allowed reference by quoting a 5–10 word verbatim phrase from it.
+- evidence_ids: Exact unbracketed ID(s) from THAT criterion's Allowed IDs list that you directly quoted/compared in c (include at least 1 ID whenever a relevant allowed reference exists; [] only if empty/unsupported).
 - s: Array of 3 specific actionable improvements.
 - p: A rewritten version of one body paragraph (approx 50-80 words) demonstrating band 8.0+ Task 1 style (accurate data reporting, trend language, comparisons).
 - errors: 2-4 specific grammatical issues you noticed in THIS essay. Each `quote` MUST be a contiguous substring of the essay (never a generic example — copy the exact words from the student's text). Categories: tense, subject-verb, article, preposition, pronoun, word-order, collocation, other. A typical IELTS essay at band 5-7 has 2-4 such issues — do not return [] unless the writing is genuinely flawless.

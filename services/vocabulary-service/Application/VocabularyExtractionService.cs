@@ -105,11 +105,11 @@ public class VocabularyExtractionService(
 
     private void AttachInternalAuthHeaders(HttpRequestMessage request)
     {
-        var secret = configuration?["GATEWAY_INTERNAL_AUTH_SECRET"]
-            ?? configuration?["Gateway:InternalAuthSecret"]
-            ?? Environment.GetEnvironmentVariable("GATEWAY_INTERNAL_AUTH_SECRET");
-        if (!string.IsNullOrWhiteSpace(secret))
-            request.Headers.TryAddWithoutValidation("X-Gateway-Internal-Secret", secret);
+        var internalKey = configuration?["AiService:InternalKey"]
+            ?? configuration?["AI_INTERNAL_KEY"]
+            ?? Environment.GetEnvironmentVariable("AI_INTERNAL_KEY");
+        if (!string.IsNullOrWhiteSpace(internalKey))
+            request.Headers.TryAddWithoutValidation("X-Internal-Key", internalKey);
 
         var user = httpContextAccessor?.HttpContext?.User;
         var userId = user?.FindFirstValue(CustomClaims.Sub)

@@ -30,7 +30,7 @@ async def test_consent_false_blocks_both_remote_and_local_l3_writes(monkeypatch)
     assistant_memory_service._l3_fallback_store.pop(uid, None)
     monkeypatch.setattr(assistant_memory_service.settings, "auth_service_url", "http://auth-service:8080")
     monkeypatch.setattr(assistant_memory_service.settings, "speaking_service_url", "http://speaking-service:8080")
-    monkeypatch.setattr(assistant_memory_service.settings, "gateway_internal_auth_secret", "shared-secret-32-chars-minimum!!")
+    monkeypatch.setattr(assistant_memory_service.settings, "internal_service_bridge_key", "bridge-secret-32-chars-minimum!!")
 
     mock_http = AsyncMock()
     mock_http.__aenter__.return_value.get = AsyncMock(
@@ -61,7 +61,7 @@ async def test_consent_true_allows_l3_recording(monkeypatch):
     assistant_memory_service._l3_fallback_store.pop(uid, None)
     monkeypatch.setattr(assistant_memory_service.settings, "auth_service_url", "http://auth-service:8080")
     monkeypatch.setattr(assistant_memory_service.settings, "speaking_service_url", "")
-    monkeypatch.setattr(assistant_memory_service.settings, "gateway_internal_auth_secret", "shared-secret-32-chars-minimum!!")
+    monkeypatch.setattr(assistant_memory_service.settings, "internal_service_bridge_key", "bridge-secret-32-chars-minimum!!")
 
     mock_http = AsyncMock()
     mock_http.__aenter__.return_value.get = AsyncMock(
@@ -93,7 +93,7 @@ async def test_consent_unreachable_fails_closed_when_gateway_auth_required(monke
     monkeypatch.setenv("ENVIRONMENT", "production")
     monkeypatch.setattr(assistant_memory_service.settings, "auth_service_url", "http://auth-service:8080")
     monkeypatch.setattr(assistant_memory_service.settings, "speaking_service_url", "")
-    monkeypatch.setattr(assistant_memory_service.settings, "gateway_internal_auth_secret", "shared-secret-32-chars-minimum!!")
+    monkeypatch.setattr(assistant_memory_service.settings, "internal_service_bridge_key", "bridge-secret-32-chars-minimum!!")
 
     mock_http = AsyncMock()
     mock_http.__aenter__.return_value.get = AsyncMock(side_effect=ConnectionError("auth-service down"))
@@ -126,7 +126,7 @@ async def test_handle_assistant_turn_respects_consent_opt_out(monkeypatch):
     monkeypatch.setattr(assistant_orchestrator, "_maybe_refresh_l2", AsyncMock(return_value=""))
     monkeypatch.setattr(assistant_memory_service.settings, "auth_service_url", "http://auth-service:8080")
     monkeypatch.setattr(assistant_memory_service.settings, "speaking_service_url", "")
-    monkeypatch.setattr(assistant_memory_service.settings, "gateway_internal_auth_secret", "shared-secret-32-chars-minimum!!")
+    monkeypatch.setattr(assistant_memory_service.settings, "internal_service_bridge_key", "bridge-secret-32-chars-minimum!!")
 
     llm_output = {
         "reply": "Try pronouncing the final /t/ sound clearly in 'worked'.",

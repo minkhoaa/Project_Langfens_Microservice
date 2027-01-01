@@ -109,9 +109,10 @@ ALL_TOOLS = TIER_0_TOOLS | TIER_1_TOOLS | TIER_2_TOOLS
 
 
 def _action_secret() -> bytes:
+    import os
     secret = (
-        settings.assistant_action_secret
-        or settings.gateway_internal_auth_secret
+        os.getenv("ASSISTANT_ACTION_SECRET")
+        or settings.assistant_action_secret
         or _EPHEMERAL_ACTION_SECRET
     )
     return secret.encode("utf-8")
@@ -188,9 +189,11 @@ def verify_pending_action_token(token: str, authenticated_user_id: str) -> dict[
 
 
 def _service_headers(user_id: str, forward_auth: str | None = None) -> dict[str, str]:
+    import os
     headers = {"X-Authenticated-User-Id": user_id}
-    if settings.gateway_internal_auth_secret:
-        headers["X-Gateway-Internal-Secret"] = settings.gateway_internal_auth_secret
+    bridge_key = (os.getenv("INTERNAL_SERVICE_BRIDGE_KEY") or settings.internal_service_bridge_key or "").strip()
+    if bridge_key:
+        headers["X-Service-Bridge-Key"] = bridge_key
     if forward_auth:
         headers["Authorization"] = forward_auth
     return headers

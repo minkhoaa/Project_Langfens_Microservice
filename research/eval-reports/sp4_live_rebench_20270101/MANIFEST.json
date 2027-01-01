@@ -1,0 +1,85 @@
+{
+  "reportId": "sp4_live_rebench_20270101",
+  "title": "SP #4 Live 35-Essay IELTS Writing Grader Re-Benchmark",
+  "generatedAt": "2027-01-01T01:17:00Z",
+  "mode": "live",
+  "dataset": {
+    "goldenEssayCount": 35,
+    "task1Count": 15,
+    "task2Count": 20,
+    "writingCorpusChunks": 120,
+    "writingCorpusSha256": "275afcf9c58dbabbeb7ad66511eafce726da1bb24b6b2afce37db18e50b2da9d",
+    "antiLeakageMinSharedWords": 12,
+    "antiLeakagePassed": true
+  },
+  "summaryMetrics": {
+    "baseline20261229": {
+      "completed": 25,
+      "attempted": 35,
+      "completionPct": 71.43,
+      "overallMae": 0.66,
+      "withinHalfBandOfCompletedPct": 60,
+      "withinHalfBandOfAttemptedPct": 42.86,
+      "withinOneBandOfCompletedPct": 80,
+      "p50LatencyMs": 9627.07,
+      "p95LatencyMs": 14670.19,
+      "citationsResolved": 25,
+      "citationsTotal": 25,
+      "criteriaWithCitations": 24,
+      "criteriaTotal": 100,
+      "criteriaCitationCoveragePct": 24
+    },
+    "postFix20270101": {
+      "completed": 35,
+      "attempted": 35,
+      "completionPct": 100,
+      "overallMae": 0.7429,
+      "task1Mae": 0.9333,
+      "task2Mae": 0.6,
+      "previouslyFailed10Mae": 0.7,
+      "previouslyCompleted25Mae": 0.76,
+      "criterionMae": {
+        "ta": 0.7714,
+        "cc": 0.7571,
+        "lr": 0.8857,
+        "gr": 0.7857
+      },
+      "withinHalfBand": {
+        "count": 23,
+        "total": 35,
+        "pct": 65.71
+      },
+      "withinOneBand": {
+        "count": 25,
+        "total": 35,
+        "pct": 71.43
+      },
+      "p50LatencyMs": 10136.81,
+      "p95LatencyMs": 15966.19,
+      "citationsResolved": 71,
+      "citationsTotal": 71,
+      "fallbackCitations": 0,
+      "criteriaWithCitations": 71,
+      "criteriaTotal": 140,
+      "criteriaCitationCoveragePct": 50.71
+    }
+  },
+  "artifacts": {
+    "SP4_WRITING_BENCHMARK_REPORT.md": {
+      "bytes": 8531,
+      "sha256": "98f0ae9d1dee15d8bf1e63d837bc2b20f0fe7b5fa3223033f3a4f5987e3758ad"
+    },
+    "writing_35/WRITING_EVAL_REPORT.md": {
+      "bytes": 1521,
+      "sha256": "f9ac56ff6f811112c2d2633950bb41054ff091bfe6e795a73546d35265ece6aa"
+    },
+    "writing_35/writing_eval_results.json": {
+      "bytes": 525998,
+      "sha256": "efbfa5c06aebc37823a08bf5e36cd74d032ffdc57ca6cd86548d49f05e9faad9"
+    },
+    "writing_35/writing_human_review.csv": {
+      "bytes": 485247,
+      "sha256": "2bebbab4557c6d14d7c6073c67979f4ebc30dd587ca139ed4d73471945627ff9"
+    }
+  }
+}

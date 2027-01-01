@@ -327,6 +327,13 @@ public sealed class SpeakingGradingJobConsumer(
                 await using var cleanupScope = scopeFactory.CreateAsyncScope();
                 var cleanupDb = cleanupScope.ServiceProvider.GetRequiredService<SpeakingDbContext>();
                 cleanupScope.ServiceProvider.GetService<IPronunciationAudioStore>()?.Delete(analysisId);
+                var storageKey = await cleanupDb.PronunciationAnalyses
+                    .AsNoTracking()
+                    .Where(a => a.Id == analysisId && a.UserId == userId)
+                    .Select(a => a.StorageObjectKey)
+                    .SingleOrDefaultAsync(ct);
+                if (!string.IsNullOrWhiteSpace(storageKey))
+                    await storage.DeleteAsync(storageKey, CancellationToken.None);
                 if (cleanupDb.Database.IsRelational())
                 {
                     await cleanupDb.PronunciationDiagnosticSummaries

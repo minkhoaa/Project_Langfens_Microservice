@@ -12,6 +12,7 @@ public partial class Program
     [
         "X-Internal-Key",
         "X-Pronunciation-Key",
+        "X-Service-Bridge-Key",
         "X-Authenticated-User-Id",
         "X-Gateway-Internal-Secret",
         "X-Authenticated-User-Role",
@@ -58,8 +59,6 @@ public partial class Program
         var kbInternalKey = builder.Configuration["KB_ADMIN_KEY"];
         if (string.IsNullOrEmpty(kbInternalKey))
             kbInternalKey = builder.Configuration["Gateway:KbInternalKey"];
-        if (string.IsNullOrEmpty(kbInternalKey))
-            kbInternalKey = builder.Configuration["PRONUNCIATION_INTERNAL_KEY"];
 
         builder.Services
             .AddReverseProxy()

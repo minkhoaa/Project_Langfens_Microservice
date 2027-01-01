@@ -37,6 +37,8 @@ logger = logging.getLogger(__name__)
 
 _ADMIN_KB_ROLES = frozenset({"ADMIN", "CONTENT_REVIEWER", "CONTENTREVIEWER"})
 _INITIAL_GATEWAY_SECRET = settings.gateway_internal_auth_secret
+_INITIAL_AI_INTERNAL_KEY = settings.ai_internal_key
+_INITIAL_KB_ADMIN_KEY = settings.kb_admin_key
 
 
 @asynccontextmanager
@@ -78,12 +80,15 @@ def _auth_enforced() -> bool:
     return req_flag or env_val == "production"
 
 
-def _valid_gateway_secret(request: Request) -> tuple[bool, bool]:
-    """Return (configured, matched) for X-Gateway-Internal-Secret."""
+def _expected_gateway_secret() -> str:
     if settings.gateway_internal_auth_secret != _INITIAL_GATEWAY_SECRET:
-        secret = settings.gateway_internal_auth_secret
-    else:
-        secret = os.getenv("GATEWAY_INTERNAL_AUTH_SECRET") or settings.gateway_internal_auth_secret
+        return settings.gateway_internal_auth_secret.strip()
+    return (os.getenv("GATEWAY_INTERNAL_AUTH_SECRET") or settings.gateway_internal_auth_secret or "").strip()
+
+
+def _valid_gateway_secret(request: Request) -> tuple[bool, bool]:
+    """Return (configured, matched) for X-Gateway-Internal-Secret (gateway -> ai-service only)."""
+    secret = _expected_gateway_secret()
     if not secret:
         return False, False
     supplied = request.headers.getlist("X-Gateway-Internal-Secret")
@@ -93,16 +98,31 @@ def _valid_gateway_secret(request: Request) -> tuple[bool, bool]:
 
 
 def _expected_internal_key() -> str:
-    return (
-        os.getenv("AI_INTERNAL_KEY", "")
-        or settings.kb_admin_key
-        or os.getenv("KB_ADMIN_KEY", "")
-        or os.getenv("PRONUNCIATION_INTERNAL_KEY", "")
-    )
+    """Backend service-to-service key (AI_INTERNAL_KEY only; never falls back to KB or pronunciation keys)."""
+    if settings.ai_internal_key != _INITIAL_AI_INTERNAL_KEY:
+        return settings.ai_internal_key.strip()
+    return (os.getenv("AI_INTERNAL_KEY") or settings.ai_internal_key or "").strip()
 
 
 def _valid_internal_key(request: Request) -> bool:
     expected = _expected_internal_key()
+    if not expected:
+        return False
+    supplied = request.headers.getlist("X-Internal-Key")
+    if len(supplied) != 1:
+        return False
+    return hmac.compare_digest(supplied[0].encode("utf-8"), expected.encode("utf-8"))
+
+
+def _expected_kb_admin_key() -> str:
+    """Knowledge-base admin key (KB_ADMIN_KEY only; never falls back to AI or pronunciation keys)."""
+    if settings.kb_admin_key != _INITIAL_KB_ADMIN_KEY:
+        return settings.kb_admin_key.strip()
+    return (os.getenv("KB_ADMIN_KEY") or settings.kb_admin_key or "").strip()
+
+
+def _valid_kb_admin_key(request: Request) -> bool:
+    expected = _expected_kb_admin_key()
     if not expected:
         return False
     supplied = request.headers.getlist("X-Internal-Key")
@@ -144,10 +164,11 @@ class GatewayAuthMiddleware(BaseHTTPMiddleware):
     """
     Global FastAPI auth boundary enforced when REQUIRE_GATEWAY_AUTH=true or ENVIRONMENT=production:
     - /api/health: exempt
-    - /internal/pronunciation/analyze (and /api/v1/speaking/grade): X-Pronunciation-Key
-    - /api/v1/kb/*: X-Internal-Key OR (X-Gateway-Internal-Secret + Admin/ContentReviewer role)
-    - /api/v1/telemetry/*: X-Internal-Key OR valid gateway auth
-    - All other routes: X-Gateway-Internal-Secret + X-Authenticated-User-Id
+    - /internal/pronunciation/analyze (and /api/v1/speaking/grade): X-Pronunciation-Key (PRONUNCIATION_INTERNAL_KEY only)
+    - /internal/v1/assistant/*: X-Internal-Key (AI_INTERNAL_KEY only)
+    - /api/v1/kb/*: X-Internal-Key (KB_ADMIN_KEY only) OR (X-Gateway-Internal-Secret + Admin/ContentReviewer role)
+    - /api/v1/telemetry/*: X-Internal-Key (AI_INTERNAL_KEY only) OR valid gateway auth
+    - All other routes: (X-Gateway-Internal-Secret OR X-Internal-Key [AI_INTERNAL_KEY]) + X-Authenticated-User-Id
     """
 
     async def dispatch(self, request: Request, call_next):
@@ -229,14 +250,11 @@ class GatewayAuthMiddleware(BaseHTTPMiddleware):
                         request_route_var.reset(token_r)
                 return JSONResponse(status_code=403, content={"detail": "KB admin authentication required."})
 
-            expected_kb_key = (
-                settings.kb_admin_key
-                or os.getenv("KB_ADMIN_KEY", "")
-                or os.getenv("PRONUNCIATION_INTERNAL_KEY", "")
-            )
+            expected_kb_key = _expected_kb_admin_key()
             if not expected_kb_key:
                 return JSONResponse(status_code=503, content={"detail": "KB admin authentication is not configured."})
-            if _valid_internal_key(request):
+            if _valid_kb_admin_key(request):
+                request.state.kb_authorized = True
                 token_r = request_route_var.set(path)
                 try:
                     return await call_next(request)
@@ -244,7 +262,7 @@ class GatewayAuthMiddleware(BaseHTTPMiddleware):
                     request_route_var.reset(token_r)
             return JSONResponse(status_code=403, content={"detail": "KB admin authentication required."})
 
-        # 3. Telemetry routes (allow X-Internal-Key or Gateway Secret + ADMIN role or standard gateway auth)
+        # 3. Telemetry routes (allow AI_INTERNAL_KEY or Gateway Secret + ADMIN role or standard gateway auth)
         if path.startswith("/api/v1/telemetry"):
             if _valid_internal_key(request):
                 token_r = request_route_var.set(path)
@@ -263,14 +281,29 @@ class GatewayAuthMiddleware(BaseHTTPMiddleware):
                     request_user_var.reset(token_u)
                     request_route_var.reset(token_r)
 
-        # 4. Standard gateway auth for all other routes
+        # 4. Standard routes: accept gateway proxy (GATEWAY_INTERNAL_AUTH_SECRET)
+        #    or internal backend service-to-service caller (AI_INTERNAL_KEY).
         secret_configured, secret_matched = _valid_gateway_secret(request)
-        if not secret_configured:
+        internal_configured = bool(_expected_internal_key())
+        has_gw_header = request.headers.get("X-Gateway-Internal-Secret") is not None
+        has_internal_header = request.headers.get("X-Internal-Key") is not None
+
+        if not secret_configured and not internal_configured:
             return JSONResponse(status_code=503, content={"detail": "Gateway internal authentication is not configured."})
-        if not request.headers.get("X-Gateway-Internal-Secret"):
+
+        if has_gw_header:
+            if not secret_configured:
+                return JSONResponse(status_code=503, content={"detail": "Gateway internal authentication is not configured."})
+            if not secret_matched:
+                return JSONResponse(status_code=403, content={"detail": "Unverified gateway identity"})
+        elif has_internal_header:
+            if not internal_configured or not _valid_internal_key(request):
+                return JSONResponse(status_code=403, content={"detail": "Unverified internal service identity"})
+        else:
+            if not secret_configured:
+                return JSONResponse(status_code=503, content={"detail": "Gateway internal authentication is not configured."})
             return JSONResponse(status_code=401, content={"detail": "Gateway authentication required"})
-        if not secret_matched:
-            return JSONResponse(status_code=403, content={"detail": "Unverified gateway identity"})
+
         if not user_id:
             return JSONResponse(status_code=401, content={"detail": "Authenticated user identity required"})
 

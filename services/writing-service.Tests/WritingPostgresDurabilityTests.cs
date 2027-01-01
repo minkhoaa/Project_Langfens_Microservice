@@ -295,4 +295,93 @@ public sealed class WritingPostgresDurabilityTests
             await DropIsolatedDatabaseAsync(baseConn, isolatedConn);
         }
     }
+
+    [Fact]
+    public async Task Postgres_MultiReplica_SkipLocked_DrainDistributesJobsWithoutDuplicates()
+    {
+        var baseConn = GetPgConnection();
+        if (string.IsNullOrWhiteSpace(baseConn))
+            return;
+
+        var isolatedConn = await CreateIsolatedDatabaseAsync(baseConn);
+        try
+        {
+            var userId = Guid.NewGuid();
+            var graderCalls = 0;
+            var grader = new Mock<IWritingGrader>();
+            grader.Setup(g => g.GradeAsync(It.IsAny<ContentSubmission>(), It.IsAny<CancellationToken>()))
+                .Returns<ContentSubmission, CancellationToken>(async (_, ct) =>
+                {
+                    Interlocked.Increment(ref graderCalls);
+                    await Task.Delay(50, ct);
+                    return BuildFakeGradeResult(7.0);
+                });
+
+            await using var sp = BuildPostgresProvider(isolatedConn, grader.Object, userId);
+            using (var migScope = sp.CreateScope())
+                await migScope.ServiceProvider.GetRequiredService<WritingDbContext>().Database.MigrateAsync();
+
+            var examId = Guid.NewGuid();
+            var clock = new MutableClock(new DateTimeOffset(2026, 12, 31, 10, 0, 0, TimeSpan.Zero));
+            using (var seedScope = sp.CreateScope())
+            {
+                var db = seedScope.ServiceProvider.GetRequiredService<WritingDbContext>();
+                db.WritingExams.Add(new WritingExam
+                {
+                    Id = examId,
+                    Title = "PG Multi-Replica SkipLocked Test",
+                    Slug = "pg-skiplocked-" + Guid.NewGuid().ToString("N")[..6],
+                    TaskText = "Discuss public transit.",
+                    ExamType = WritingCategory.WRITING_TASK2,
+                    ImageUrl = "",
+                    CreatedAt = DateTime.UtcNow,
+                    CreatedBy = userId,
+                });
+                for (var i = 0; i < 6; i++)
+                {
+                    db.WritingGradingJobs.Add(new WritingGradingJob
+                    {
+                        Id = Guid.NewGuid(),
+                        UserId = userId,
+                        ExamId = examId,
+                        RequestId = Guid.NewGuid(),
+                        Status = "PENDING",
+                        MaxAttempts = 3,
+                        RequestJson = JsonSerializer.Serialize(new WritingSubmissionRequest(
+                            examId, $"Essay batch item {i} discussing urban transit.", 250, "TASK_2")),
+                        CreatedAt = clock.Current.UtcDateTime.AddSeconds(i),
+                    });
+                }
+                await db.SaveChangesAsync();
+            }
+
+            var replica1 = new WritingGradingJobWorker(
+                new WritingGradingJobQueue(),
+                sp.GetRequiredService<IServiceScopeFactory>(),
+                NullLogger<WritingGradingJobWorker>.Instance,
+                clock);
+            var replica2 = new WritingGradingJobWorker(
+                new WritingGradingJobQueue(),
+                sp.GetRequiredService<IServiceScopeFactory>(),
+                NullLogger<WritingGradingJobWorker>.Instance,
+                clock);
+
+            var counts = await Task.WhenAll(
+                replica1.DrainRunnableJobsAsync(CancellationToken.None),
+                replica2.DrainRunnableJobsAsync(CancellationToken.None));
+
+            Assert.Equal(6, counts[0] + counts[1]);
+            Assert.True(counts[0] >= 1 && counts[1] >= 1, $"Expected both replicas to claim work via SKIP LOCKED, got [{counts[0]}, {counts[1]}].");
+            Assert.Equal(6, graderCalls);
+
+            using var verifyScope = sp.CreateScope();
+            var verifyDb = verifyScope.ServiceProvider.GetRequiredService<WritingDbContext>();
+            Assert.Equal(6, await verifyDb.WritingGradingJobs.CountAsync(j => j.Status == "SUCCEEDED"));
+            Assert.Equal(6, await verifyDb.WritingSubmissions.CountAsync());
+        }
+        finally
+        {
+            await DropIsolatedDatabaseAsync(baseConn, isolatedConn);
+        }
+    }
 }

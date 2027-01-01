@@ -654,4 +654,149 @@ public sealed class WritingDurableWorkerTests
         Assert.Equal(5, handler.Calls);
     }
 
+    [Fact]
+    public async Task Worker_DrainRunnableJobs_ContinuesAfterRecoveringOrphanOrExhaustedRow()
+    {
+        var userId = Guid.NewGuid();
+        var dbName = $"writing_drain_skip_{Guid.NewGuid():N}";
+        var grader = new Mock<IWritingGrader>();
+        grader.Setup(g => g.GradeAsync(It.IsAny<ContentSubmission>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(() => BuildFakeGradeResult(7.0));
+
+        var clock = new MutableClock(new DateTimeOffset(2026, 12, 31, 10, 0, 0, TimeSpan.Zero));
+        await using var sp = BuildProvider(dbName, grader.Object, userId: userId);
+        var exam = await SeedExamAsync(sp);
+        var reqJson = JsonSerializer.Serialize(new WritingSubmissionRequest(exam.Id, "Urban parks improve health.", 260, "TASK_2"));
+
+        var orphanJobId = Guid.NewGuid();
+        var pending1Id = Guid.NewGuid();
+        var pending2Id = Guid.NewGuid();
+        using (var scope = sp.CreateScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<WritingDbContext>();
+            db.WritingGradingJobs.AddRange(
+                new WritingGradingJob
+                {
+                    Id = orphanJobId,
+                    UserId = userId,
+                    ExamId = exam.Id,
+                    Status = "PROCESSING",
+                    SubmissionId = Guid.NewGuid(), // already completed earlier; must finalize without aborting drain
+                    AttemptCount = 1,
+                    LeaseUntilUtc = clock.Current.UtcDateTime.AddMinutes(-5),
+                    RequestJson = reqJson,
+                    CreatedAt = clock.Current.UtcDateTime.AddMinutes(-10),
+                },
+                new WritingGradingJob
+                {
+                    Id = pending1Id,
+                    UserId = userId,
+                    ExamId = exam.Id,
+                    Status = "PENDING",
+                    RequestJson = reqJson,
+                    CreatedAt = clock.Current.UtcDateTime.AddMinutes(-9),
+                },
+                new WritingGradingJob
+                {
+                    Id = pending2Id,
+                    UserId = userId,
+                    ExamId = exam.Id,
+                    Status = "PENDING",
+                    RequestJson = reqJson,
+                    CreatedAt = clock.Current.UtcDateTime.AddMinutes(-8),
+                });
+            await db.SaveChangesAsync();
+        }
+
+        var worker = new WritingGradingJobWorker(
+            new WritingGradingJobQueue(),
+            sp.GetRequiredService<IServiceScopeFactory>(),
+            NullLogger<WritingGradingJobWorker>.Instance,
+            clock);
+
+        var processed = await worker.DrainRunnableJobsAsync(CancellationToken.None);
+        Assert.Equal(2, processed);
+        grader.Verify(g => g.GradeAsync(It.IsAny<ContentSubmission>(), It.IsAny<CancellationToken>()), Times.Exactly(2));
+
+        using var verifyScope = sp.CreateScope();
+        var verifyDb = verifyScope.ServiceProvider.GetRequiredService<WritingDbContext>();
+        Assert.Equal("SUCCEEDED", (await verifyDb.WritingGradingJobs.SingleAsync(j => j.Id == orphanJobId)).Status);
+        Assert.Equal("SUCCEEDED", (await verifyDb.WritingGradingJobs.SingleAsync(j => j.Id == pending1Id)).Status);
+        Assert.Equal("SUCCEEDED", (await verifyDb.WritingGradingJobs.SingleAsync(j => j.Id == pending2Id)).Status);
+    }
+
+    private sealed class RateLimitHandler(int retryAfterSeconds) : HttpMessageHandler
+    {
+        public int Calls { get; private set; }
+        protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken ct)
+        {
+            Calls++;
+            var resp = new HttpResponseMessage(System.Net.HttpStatusCode.TooManyRequests)
+            {
+                Content = new StringContent("Rate limited"),
+            };
+            resp.Headers.RetryAfter = new System.Net.Http.Headers.RetryConditionHeaderValue(TimeSpan.FromSeconds(retryAfterSeconds));
+            return Task.FromResult(resp);
+        }
+    }
+
+    [Fact]
+    public async Task Worker_429_HonorsRetryAfter_AndDoesNotTripCircuitBreaker()
+    {
+        var userId = Guid.NewGuid();
+        var handler = new RateLimitHandler(retryAfterSeconds: 25);
+        var breaker = new CircuitBreaker();
+        using var http = new HttpClient(handler) { BaseAddress = new Uri("http://fixture.invalid") };
+        var grader = new AiWritingGrader(http, NullLogger<AiWritingGrader>.Instance, breaker);
+        await using var sp = BuildProvider($"writing_429_{Guid.NewGuid():N}", grader, userId: userId);
+        var exam = await SeedExamAsync(sp);
+
+        var jobId = Guid.NewGuid();
+        using (var scope = sp.CreateScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<WritingDbContext>();
+            db.WritingGradingJobs.Add(new WritingGradingJob
+            {
+                Id = jobId,
+                UserId = userId,
+                ExamId = exam.Id,
+                Status = "PENDING",
+                MaxAttempts = 3,
+                RequestJson = JsonSerializer.Serialize(new WritingSubmissionRequest(exam.Id, "Synthetic essay.", 120, "TASK_2")),
+            });
+            await db.SaveChangesAsync();
+        }
+
+        var clock = new MutableClock(new DateTimeOffset(2026, 12, 31, 18, 0, 0, TimeSpan.Zero));
+        var worker = new WritingGradingJobWorker(
+            sp.GetRequiredService<WritingGradingJobQueue>(),
+            sp.GetRequiredService<IServiceScopeFactory>(),
+            NullLogger<WritingGradingJobWorker>.Instance,
+            clock);
+
+        Assert.True(await worker.ProcessJobByIdAsync(jobId, CancellationToken.None));
+        using (var scope = sp.CreateScope())
+        {
+            var job = await scope.ServiceProvider.GetRequiredService<WritingDbContext>().WritingGradingJobs.SingleAsync(j => j.Id == jobId);
+            Assert.Equal("PENDING", job.Status);
+            Assert.Equal(1, job.AttemptCount);
+            Assert.NotNull(job.NextRetryAtUtc);
+            // Retry-After: 25s must override the default 5s exponential backoff on attempt 1.
+            Assert.Equal(clock.Current.UtcDateTime.AddSeconds(25), job.NextRetryAtUtc!.Value);
+            Assert.Contains("rate-limited", job.ErrorMessage ?? "", StringComparison.OrdinalIgnoreCase);
+        }
+
+        // 6 repeated 429 responses must NEVER trip the circuit breaker Open.
+        for (var i = 0; i < 6; i++)
+        {
+            var ex = await Assert.ThrowsAsync<AiRateLimitException>(() =>
+                grader.GradeAsync(new ContentSubmission { Task = "Fixture", Answer = "Fixture", TaskType = "TASK_2" }, CancellationToken.None));
+            Assert.Equal(System.Net.HttpStatusCode.TooManyRequests, ex.StatusCode);
+            Assert.Equal(TimeSpan.FromSeconds(25), ex.RetryAfter);
+        }
+        Assert.Equal(7, handler.Calls);
+        Assert.Equal(CircuitState.Closed, breaker.State);
+        Assert.True(breaker.CanExecute());
+    }
+
 }

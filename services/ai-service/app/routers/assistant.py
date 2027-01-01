@@ -32,13 +32,14 @@ internal_router = APIRouter(prefix="/internal/v1/assistant", tags=["Assistant In
 telemetry_router = APIRouter(prefix="/v1/telemetry", tags=["Telemetry"])
 
 
+_INITIAL_AI_INTERNAL_KEY = settings.ai_internal_key
+
+
 def _expected_internal_key() -> str:
-    return (
-        os.getenv("AI_INTERNAL_KEY", "")
-        or settings.kb_admin_key
-        or os.getenv("KB_ADMIN_KEY", "")
-        or os.getenv("PRONUNCIATION_INTERNAL_KEY", "")
-    )
+    """Backend service-to-service key (AI_INTERNAL_KEY only; no fallback to KB or pronunciation keys)."""
+    if settings.ai_internal_key != _INITIAL_AI_INTERNAL_KEY:
+        return settings.ai_internal_key.strip()
+    return (os.getenv("AI_INTERNAL_KEY") or settings.ai_internal_key or "").strip()
 
 
 def _require_internal_key(request: Request) -> None:
@@ -57,20 +58,34 @@ def _require_internal_key(request: Request) -> None:
 
 
 def _resolve_user_id(request: Request, fallback_user_id: str | None = None) -> str:
-    trusted = request.headers.getlist("X-Authenticated-User-Id")
-    if trusted:
-        secret = os.getenv("GATEWAY_INTERNAL_AUTH_SECRET") or settings.gateway_internal_auth_secret
-        supplied = request.headers.getlist("X-Gateway-Internal-Secret")
-        if secret and (len(supplied) != 1 or not hmac.compare_digest(secret.encode(), supplied[0].encode())):
-            raise HTTPException(status_code=403, detail="Unverified gateway identity")
-        if len(trusted) != 1 or not trusted[0].strip() or "," in trusted[0]:
-            raise HTTPException(status_code=403, detail="Invalid gateway identity")
-        return trusted[0].strip()
-
     require_auth = (
         (os.getenv("REQUIRE_GATEWAY_AUTH") or str(settings.require_gateway_auth)).lower() == "true"
         or (os.getenv("ENVIRONMENT") or settings.environment).lower() == "production"
     )
+    trusted = request.headers.getlist("X-Authenticated-User-Id")
+    if trusted:
+        gw_secret = (os.getenv("GATEWAY_INTERNAL_AUTH_SECRET") or settings.gateway_internal_auth_secret or "").strip()
+        internal_key = _expected_internal_key()
+        supplied_gw = request.headers.getlist("X-Gateway-Internal-Secret")
+        supplied_internal = request.headers.getlist("X-Internal-Key")
+
+        if supplied_gw:
+            if (gw_secret and (len(supplied_gw) != 1 or not hmac.compare_digest(
+                gw_secret.encode("utf-8"), supplied_gw[0].encode("utf-8")
+            ))) or (not gw_secret and require_auth):
+                raise HTTPException(status_code=403, detail="Unverified gateway identity")
+        elif supplied_internal:
+            if (internal_key and (len(supplied_internal) != 1 or not hmac.compare_digest(
+                internal_key.encode("utf-8"), supplied_internal[0].encode("utf-8")
+            ))) or (not internal_key and require_auth):
+                raise HTTPException(status_code=403, detail="Unverified internal service identity")
+        elif gw_secret or internal_key or require_auth:
+            raise HTTPException(status_code=403, detail="Unverified gateway identity")
+
+        if len(trusted) != 1 or not trusted[0].strip() or "," in trusted[0]:
+            raise HTTPException(status_code=403, detail="Invalid gateway identity")
+        return trusted[0].strip()
+
     if require_auth:
         raise HTTPException(status_code=401, detail="Gateway authentication required")
     if fallback_user_id and fallback_user_id.strip():

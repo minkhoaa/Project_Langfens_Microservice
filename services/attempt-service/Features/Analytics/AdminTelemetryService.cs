@@ -57,20 +57,10 @@ public sealed class AdminTelemetryService(
         try
         {
             using var request = new HttpRequestMessage(HttpMethod.Get, $"/api/v1/telemetry/usage?limit={limit}");
-            var secret = FirstNonEmpty(
-                configuration?["GATEWAY_INTERNAL_AUTH_SECRET"],
-                configuration?["Gateway:InternalAuthSecret"],
-                Environment.GetEnvironmentVariable("GATEWAY_INTERNAL_AUTH_SECRET"));
-            if (!string.IsNullOrWhiteSpace(secret))
-                request.Headers.TryAddWithoutValidation("X-Gateway-Internal-Secret", secret);
-
             var internalKey = FirstNonEmpty(
+                configuration?["AiService:InternalKey"],
                 configuration?["AI_INTERNAL_KEY"],
-                configuration?["KB_ADMIN_KEY"],
-                configuration?["PRONUNCIATION_INTERNAL_KEY"],
-                Environment.GetEnvironmentVariable("AI_INTERNAL_KEY"),
-                Environment.GetEnvironmentVariable("KB_ADMIN_KEY"),
-                Environment.GetEnvironmentVariable("PRONUNCIATION_INTERNAL_KEY"));
+                Environment.GetEnvironmentVariable("AI_INTERNAL_KEY"));
             if (!string.IsNullOrWhiteSpace(internalKey))
                 request.Headers.TryAddWithoutValidation("X-Internal-Key", internalKey);
 

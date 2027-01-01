@@ -8,7 +8,7 @@ services:
       - ASPNETCORE_ENVIRONMENT=Production
       - GATEWAY_INTERNAL_AUTH_SECRET=${GATEWAY_INTERNAL_AUTH_SECRET:?Set the shared gateway-to-AI secret}
       - Gateway__InternalAuthSecret=${GATEWAY_INTERNAL_AUTH_SECRET:?Set the shared gateway-to-AI secret}
-      - KB_ADMIN_KEY=${PRONUNCIATION_INTERNAL_KEY:?Set PRONUNCIATION_INTERNAL_KEY}
+      - KB_ADMIN_KEY=${KB_ADMIN_KEY:?Set KB_ADMIN_KEY}
       - JwtSettings__JwksUrl=http://auth-service:8080/api/auth/.well-known/jwks.json
       - OTEL_SERVICE_NAME=api-gateway
       - OTEL_EXPORTER_OTLP_ENDPOINT=http://otel-collector:4317
@@ -36,7 +36,7 @@ services:
       - path: ./envs/auth.env
         required: false
     environment:
-      - GATEWAY_INTERNAL_AUTH_SECRET=${GATEWAY_INTERNAL_AUTH_SECRET:?Set the shared gateway-to-AI secret}
+      - INTERNAL_SERVICE_BRIDGE_KEY=${INTERNAL_SERVICE_BRIDGE_KEY:?Set INTERNAL_SERVICE_BRIDGE_KEY}
       - OTEL_SERVICE_NAME=auth-service
       - OTEL_EXPORTER_OTLP_ENDPOINT=http://otel-collector:4317
     expose:
@@ -61,8 +61,7 @@ services:
       - ExamService__GrpcAddress=http://exam-service:8081
       - EXAMSERVICE__INTERNAL__API__KEY=${EXAMSERVICE__INTERNAL__API__KEY:?Set EXAMSERVICE__INTERNAL__API__KEY}
       - AI_SERVICE_URL=http://ai-service:8080
-      - GATEWAY_INTERNAL_AUTH_SECRET=${GATEWAY_INTERNAL_AUTH_SECRET:?Set the shared gateway-to-AI secret}
-      - AI_INTERNAL_KEY=${PRONUNCIATION_INTERNAL_KEY:?Set PRONUNCIATION_INTERNAL_KEY}
+      - AI_INTERNAL_KEY=${AI_INTERNAL_KEY:?Set AI_INTERNAL_KEY}
       - JwtSettings__Issuer=${JwtSettings__Issuer:-IssuerName}
       - JwtSettings__Audience=${JwtSettings__Audience:-AudienceName}
       - JwtSettings__JwksUrl=http://auth-service:8080/api/auth/.well-known/jwks.json
@@ -147,7 +146,7 @@ services:
         required: false
     environment:
       - AI_SERVICE_URL=http://ai-service:8080
-      - GATEWAY_INTERNAL_AUTH_SECRET=${GATEWAY_INTERNAL_AUTH_SECRET:?Set the shared gateway-to-AI secret}
+      - AI_INTERNAL_KEY=${AI_INTERNAL_KEY:?Set AI_INTERNAL_KEY}
       - JwtSettings__Issuer=${JwtSettings__Issuer:-IssuerName}
       - JwtSettings__Audience=${JwtSettings__Audience:-AudienceName}
       - JwtSettings__JwksUrl=http://auth-service:8080/api/auth/.well-known/jwks.json
@@ -178,7 +177,9 @@ services:
         required: false
     environment:
       - AI_SERVICE_URL=http://ai-service:8080
-      - GATEWAY_INTERNAL_AUTH_SECRET=${GATEWAY_INTERNAL_AUTH_SECRET:?Set the shared gateway-to-AI secret}
+      - AI_INTERNAL_KEY=${AI_INTERNAL_KEY:?Set AI_INTERNAL_KEY}
+      - INTERNAL_SERVICE_BRIDGE_KEY=${INTERNAL_SERVICE_BRIDGE_KEY:?Set INTERNAL_SERVICE_BRIDGE_KEY}
+      - ROLEPLAY_PROVENANCE_SECRET=${ROLEPLAY_PROVENANCE_SECRET:?Set ROLEPLAY_PROVENANCE_SECRET}
       - Pronunciation__WorkerUrl=http://ai-service:8080
       - Pronunciation__ApiKey=${PRONUNCIATION_INTERNAL_KEY:?Set PRONUNCIATION_INTERNAL_KEY}
       - Pronunciation__StoragePath=/app/.pronunciation-data
@@ -212,7 +213,7 @@ services:
         required: false
     environment:
       - AI_SERVICE_URL=http://ai-service:8080
-      - GATEWAY_INTERNAL_AUTH_SECRET=${GATEWAY_INTERNAL_AUTH_SECRET:?Set the shared gateway-to-AI secret}
+      - AI_INTERNAL_KEY=${AI_INTERNAL_KEY:?Set AI_INTERNAL_KEY}
       - JwtSettings__Issuer=${JwtSettings__Issuer:-IssuerName}
       - JwtSettings__Audience=${JwtSettings__Audience:-AudienceName}
       - JwtSettings__JwksUrl=http://auth-service:8080/api/auth/.well-known/jwks.json
@@ -607,7 +608,10 @@ services:
       GATEWAY_INTERNAL_AUTH_SECRET: ${GATEWAY_INTERNAL_AUTH_SECRET:?Set the shared gateway-to-AI secret}
       REQUIRE_GATEWAY_AUTH: "true"
       PRONUNCIATION_INTERNAL_KEY: ${PRONUNCIATION_INTERNAL_KEY:?Set PRONUNCIATION_INTERNAL_KEY}
-      AI_INTERNAL_KEY: ${PRONUNCIATION_INTERNAL_KEY:?Set PRONUNCIATION_INTERNAL_KEY}
+      AI_INTERNAL_KEY: ${AI_INTERNAL_KEY:?Set AI_INTERNAL_KEY}
+      KB_ADMIN_KEY: ${KB_ADMIN_KEY:?Set KB_ADMIN_KEY}
+      INTERNAL_SERVICE_BRIDGE_KEY: ${INTERNAL_SERVICE_BRIDGE_KEY:?Set INTERNAL_SERVICE_BRIDGE_KEY}
+      ROLEPLAY_PROVENANCE_SECRET: ${ROLEPLAY_PROVENANCE_SECRET:?Set ROLEPLAY_PROVENANCE_SECRET}
       PRONUNCIATION_ENGINE: ${PRONUNCIATION_ENGINE:-p2b_prod_conformer}
       P2B_MODEL_DIR: /app/models/koel0-18k-v2
       ENS3_MODEL_DIR: /app/models/koel-ens3

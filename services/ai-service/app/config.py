@@ -49,6 +49,8 @@ class Settings(BaseSettings):
     # using GROQ_API_KEYS (comma-separated) or GROQ_API_KEY as a single-key fallback.
     groq_base_url: str = "https://api.groq.com/openai/v1"
     groq_model: str = "openai/gpt-oss-20b"
+    groq_rate_limit_max_wait_seconds: float = 65.0
+    groq_rate_limit_max_waits: int = 2
 
     # --- Local Ollama chat (speaking roleplay) ---
     # Groq is the only cloud LLM provider; local models remain supported
@@ -73,6 +75,9 @@ class Settings(BaseSettings):
 
     # --- Gateway Auth & Internal Services ---
     gateway_internal_auth_secret: str = ""
+    ai_internal_key: str = ""
+    internal_service_bridge_key: str = ""
+    roleplay_provenance_secret: str = ""
     require_gateway_auth: bool = False
     auth_service_url: str = "http://auth-service:8080"
     speaking_service_url: str = "http://speaking-service:8080"

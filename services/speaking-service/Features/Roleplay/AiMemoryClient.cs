@@ -12,10 +12,10 @@ public interface IAiMemoryClient
 public sealed class AiMemoryClient(HttpClient http, IConfiguration configuration, ILogger<AiMemoryClient> logger)
     : IAiMemoryClient
 {
-    private string? InternalSecret =>
-        configuration["Gateway:InternalAuthSecret"]
-        ?? configuration["GATEWAY_INTERNAL_AUTH_SECRET"]
-        ?? Environment.GetEnvironmentVariable("GATEWAY_INTERNAL_AUTH_SECRET");
+    private string? AiInternalKey =>
+        configuration["AiService:InternalKey"]
+        ?? configuration["AI_INTERNAL_KEY"]
+        ?? Environment.GetEnvironmentVariable("AI_INTERNAL_KEY");
 
     public async Task<bool> DeleteSessionMemoryAsync(Guid userId, string externalSessionId, CancellationToken ct)
     {
@@ -95,7 +95,7 @@ public sealed class AiMemoryClient(HttpClient http, IConfiguration configuration
     private void AttachAuthHeaders(HttpRequestMessage request, Guid userId)
     {
         request.Headers.Add("X-Authenticated-User-Id", userId.ToString());
-        if (!string.IsNullOrEmpty(InternalSecret))
-            request.Headers.Add("X-Gateway-Internal-Secret", InternalSecret);
+        if (!string.IsNullOrEmpty(AiInternalKey))
+            request.Headers.Add("X-Internal-Key", AiInternalKey);
     }
 }
